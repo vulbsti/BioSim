@@ -166,7 +166,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
-**[Hold one absorbing cell](TOURS.md#intestines-and-digestion).** On the villus replay, switch between the entire villus, the moving nutrient and **Frame cell**. The fixed frame stays on the brush, nucleus and exit even as the nutrient reaches blood. Selecting a part should only dim its neighbours. At the same minute, switch to protein or fat and check that neither glucose carrier remains in the illustration.
+**[Hold one absorbing cell](TOURS.md#intestines-and-digestion).** On the villus replay, switch between the entire villus, the moving nutrient and **Frame cell**. The fixed frame stays on the brush, nucleus and exit even as the nutrient reaches blood. Tap either carrier, the bristles or the nucleus. The outline of the cell and travelling sample stay visible while other tissue fades. Step through the crossing. The replay names the current stage even with a part selected. At the same minute, switch to protein or fat and check that neither glucose carrier remains in the illustration.
 
 **[Where the blood journey starts](TOURS.md#intestines-and-digestion).** On the first stretch of either blood route, the moving gut section uses the same cell and receiving vessel as **Enter villus**. Check the same minute before and after opening the cell. At zero uptake there should be no route into an active example here.
 

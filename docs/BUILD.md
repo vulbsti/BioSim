@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Turn the phone with the body open](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 905](https://github.com/vulbsti/BioSim/pull/905). Wait for both windows to come alive. Turn the phone sideways, select the air sac and enter the lung. Return to the body, switch to Meal and select the stomach. The clock and anatomy should hold still on selection.
+**Current work.** [Hold the sample at the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 906](https://github.com/vulbsti/BioSim/pull/906). Tap the green carrier on the right. Choose Frame cell and move back one step to see the gold ring in the brush. Step forward twice to see the sample leave through the blue side. Try selecting the nucleus, then changing to fat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Investigate the open intestinal cell. A tap near the green glucose carrier can select the cell, where the older test expected microvilli. Check both visible targets and the tissue side on mobile and desktop. Then review finding the interior from the meal overview.
+**Next visible work.** Follow the first visit from Meal to the stomach, the larger interior and the outlet. Compare what the cut shows with what the visitor sees inside. Make the local work and its consequence visible without a saved link.
 
-**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. A full 904 run and the earlier 902 desktop browser run are under way. The 904 browser continuation reached an outdated brush tap in the intestinal villus. Reproduced the 88 px overflow, then measured zero overflow on the first frame through five alternating turns. Checked live placement, selection, camera and clock in four experiments at 390 × 844, 844 × 390, 568 × 320 and 667 × 375. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 904 run passed 624 Body and 18 Pulse tests. The desktop run on 902 includes superseded meal and villus checks. The 904 continuation stopped at the former brush touch, now covered on 906. Eight focused checks passed, including sample position, opacity and picking for glucose, amino acid, water and fat. Inspected the brush, carrier and exit at both cell scales. Checked in-place selection, stepping, material change and shared return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the meal sample visible through in-place inspection · [PR 906](https://github.com/vulbsti/BioSim/pull/906)
+
+Selecting a structure on the open villus keeps the traced material readable, with an outline of its cell for orientation. The part card explains the anatomy. The replay names the stage even while a part stays selected. The old test tapped a gap next to the new carrier. The check now touches the actual bristles, both carriers, the cell, nucleus and exit rim, then probes the time control and recovery by link.
 
 ### 29 December · Keep the two working tissue windows in reach as the phone turns · [PR 905](https://github.com/vulbsti/BioSim/pull/905)
 

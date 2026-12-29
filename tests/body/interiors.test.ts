@@ -20168,9 +20168,11 @@ test("The villus section keeps both glucose passages registered to the same abso
   const fringe = s.group.children.find(
     (m) => m.name === "brush" && m.userData.cellPart && m instanceof T.InstancedMesh,
   ) as T.InstancedMesh;
+  const waterFrame = timeline("drink", 600)[48];
   const step = (k: string, t: number, target = "") => {
-    const view = studyFor("gut", "villus~~~" + k, "meal", true)!;
-    s.update(f, 0, 0, target, 1, t, false, view);
+    const view = studyFor("gut", "villus~~~" + k, k === "water" ? "drink" : "meal", true)!;
+    assert.equal(view.transfer, k);
+    s.update(k === "water" ? waterFrame : f, 0, 0, target, 1, t, false, view);
     s.group.updateMatrixWorld(true);
     return s.follow!.clone();
   };
@@ -20197,6 +20199,32 @@ test("The villus section keeps both glucose passages registered to the same abso
     }
     step("glucose", 0.33);
     assert.ok(entry.visible && exit.visible && fringe.count === count);
+    // The tracked example is still readable and pickable when inspecting
+    // a different feature. Ordinary streams have no instances during a replay.
+    for (const material of ["glucose", "water", "amino", "fat"]) {
+      step(material, 0.33);
+      const example: T.Mesh<T.BufferGeometry, T.Material>[] = [];
+      s.group.traverseVisible((m) => {
+        if (m instanceof T.Mesh && !(m instanceof T.InstancedMesh) && m.name === "uptake") example.push(m);
+      });
+      assert.ok(example.length, material);
+      const normal = example.map((m) => m.material.opacity);
+      const at = s.follow!.clone();
+      for (const part of ["brush", "base", "nucleus", "cell", "blood", "lymph", ""]) {
+        step(material, 0.33, part);
+        assert.deepEqual(
+          example.map((m) => m.material.opacity),
+          normal,
+          material + " " + part,
+        );
+        assert.equal(s.follow!.distanceTo(at), 0);
+        const direction = new T.Vector3().fromArray(absorptionEye).normalize();
+        assert.equal(
+          s.pick(new T.Raycaster(at.clone().addScaledVector(direction, 43), direction.negate())),
+          "uptake",
+        );
+      }
+    }
   } finally {
     s.dispose();
   }

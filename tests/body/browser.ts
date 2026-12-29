@@ -34263,7 +34263,19 @@ async function inspectLocalReplays(
       assert.equal(await cv.getAttribute("data-camera"), pose);
     };
     await hit(-1.71, 1.7, "nucleus", /DNA/);
-    await hit(3.38, 1, "brush", /microvilli/);
+    // Check the bristles and each carrier, not a gap left open
+    // in the brush for the enlarged green protein.
+    await hit(3.28, -0.64, "brush", /microvilli/);
+    await hit(-4.35, 0.82, "base", /GLUT2.*tissue fluid/i);
+    await hit(4.34, 1.02, "brush", /SGLT1/);
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Across the lining");
+    await click("Previous replay step");
+    await bar.and(p.locator('[aria-valuetext="Through the brush"]')).waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "brush");
+    assert.equal(await bar.inputValue(), "21");
+    await click("Next replay step");
+    await bar.and(p.locator('[aria-valuetext="Across the lining"]')).waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "brush");
     await hit(-3.25, 0.41, "base", /tissue fluid/i);
     await hit(1.07, 2.11, "cell", /glucose/);
     await kind.selectOption("fat");
