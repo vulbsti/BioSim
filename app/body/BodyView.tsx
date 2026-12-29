@@ -2228,6 +2228,36 @@ export function BodyView(props: Props) {
   useEffect(() => {
     if (depth?.biteProtein) traceBite(biteId(depth.target));
   }, [depth?.biteProtein, depth?.target]);
+  // A portion lasts longer than one contraction. Save the stomach view's
+  // phase separately so the return trip does not wrap to an unrelated pose.
+  const stomachOrigin =
+    depth?.kind !== "bend"
+      ? ""
+      : depth.portionPhase !== undefined
+        ? unpackStudy(depth.parent).parent
+        : depth.parent;
+  const biteDeparture = useRef(
+    mark?.waveAt !== undefined &&
+      stomachOrigin.startsWith("antrum~") &&
+      biteId(unpackStudy(stomachOrigin).target)
+      ? { view: stomachOrigin, at: mark.waveAt }
+      : null,
+  );
+  useLayoutEffect(() => {
+    const held = biteDeparture.current;
+    if (!held) return;
+    if (props.view === held.view && depth?.kind === "antrum") {
+      gastricTime.current = held.at * squeezeSeconds;
+      traceBite(biteId(depth.target));
+      facePits(false);
+      props.freeze();
+      biteDeparture.current = null;
+    } else if (!depth || props.id !== "meal") biteDeparture.current = null;
+  }, [props.view, props.id]);
+  function holdFollowedBite() {
+    if (depth?.kind === "antrum" && tracedBite && tracedBite === biteId(depth.target))
+      biteDeparture.current = { view: props.view, at: onWave(gastricTime.current) / squeezeSeconds };
+  }
   function goToOutlet() {
     if (!depth) return;
     traceBite(biteId(depth.target));
@@ -2489,6 +2519,16 @@ export function BodyView(props: Props) {
     !atPits &&
     (props.id === "meal" || props.id === "drink") &&
     followingAllowed(entryAt(props.frame, 0));
+  function rideFromBite() {
+    holdFollowedBite();
+    // This is the passage's example flake after tearing. The meal does
+    // not identify which group supplied it. Keep the meal minute still.
+    gastricTime.current = endSplit;
+    setOpenings((prev) => ({ ...prev, bend: 100 }));
+    seeBend("in-bend");
+    study(address("bend", props.view, "flake"));
+    props.localMotion.start();
+  }
   function rideThroughOutlet() {
     // The stomach repeats. Join the first turn of the longer passage
     // at the same point in the current squeeze, even after many waves.
@@ -17875,6 +17915,7 @@ export function BodyView(props: Props) {
                   <button
                     className={cutPiece || fromBite ? "depthBack primaryVisit" : "depthBack"}
                     onClick={() => {
+                      holdFollowedBite();
                       setOpenings((prev) => ({ ...prev, bend: 100 }));
                       moveInBend("pylorus");
                       study(address("bend", props.view, cutPiece ? depth.target : "sorting"));
@@ -19836,6 +19877,20 @@ export function BodyView(props: Props) {
             ref={alongMucus ? juiceSites : undefined}
             data-juice-sites={alongMucus || undefined}
           >
+            {withBite &&
+              !mealLens &&
+              canSeeSorting &&
+              tracedBite === biteId(depth.target) &&
+              !props.breakup?.next && (
+                <button
+                  type="button"
+                  className="rideFromBite primaryVisit"
+                  title="Ride a sample flake from this meal to the intestinal lining"
+                  onClick={rideFromBite}
+                >
+                  <Play size={12} fill="currentColor" aria-hidden /> Ride flake
+                </button>
+              )}
             {depth.hepatocyte && !nearStores && (
               <select
                 className="airPocketPicker liverCellPicker"
@@ -24635,10 +24690,12 @@ export function BodyView(props: Props) {
                       ? mixAt.current
                       : undefined,
                   waveAt:
-                    (props.id === "meal" || drinking) &&
-                    (depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "passage")
-                      ? (gastricTime.current / squeezeSeconds) % 1
-                      : undefined,
+                    stomachOrigin === biteDeparture.current?.view
+                      ? biteDeparture.current.at
+                      : (props.id === "meal" || drinking) &&
+                          (depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "passage")
+                        ? (gastricTime.current / squeezeSeconds) % 1
+                        : undefined,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   pull: props.pullSite || undefined,

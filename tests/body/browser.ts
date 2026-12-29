@@ -38510,4 +38510,73 @@ async function inspectLocalReplays(
     await p.getByLabel("Track a bite").selectOption("bite-8");
     assert.equal(await p.getByRole("button", { name: "Meal protein", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=24&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7",
+    );
+    const bite = p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]");
+    await bite.waitFor({ timeout: 60000 });
+    await ready();
+    await p.waitForTimeout(560);
+    const before = await bite.getAttribute("data-camera");
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      time = p.getByLabel("Experiment time");
+    const ride = p.getByRole("button", { name: "Ride flake", exact: true });
+    const restored = async () => {
+      await bite.waitFor();
+      await p.waitForTimeout(530);
+      assert.equal(await wave.inputValue(), "45");
+      assert.equal(await time.inputValue(), "24");
+      assert.equal(await bite.getAttribute("data-camera"), before);
+    };
+    assert.ok(
+      await ride.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }),
+    );
+    await ride.click();
+    await p.locator(".spotInfo summary").filter({ hasText: "Example flake" }).waitFor();
+    const flake = p.locator("canvas[data-extent=in-bend][data-target=flake]");
+    await flake.waitFor();
+    const portion = p.getByLabel("Follow one portion");
+    await p.getByRole("button", { name: "Pause portion" }).waitFor();
+    const a = Number(await portion.inputValue());
+    await p.waitForTimeout(730);
+    assert.ok(Number(await portion.inputValue()) > a);
+    await p.getByRole("button", { name: "Meet the lining", exact: true }).waitFor({ timeout: 45000 });
+    assert.equal(await portion.inputValue(), "1000");
+    assert.equal(await time.inputValue(), "24");
+    await click("Meet the lining");
+    const tip = p.locator("canvas[data-extent^=beside-leaf-]");
+    await tip.waitFor();
+    const leaf = await tip.getAttribute("data-target");
+    await click("Follow uptake");
+    await p.locator(".spotInfo summary").filter({ hasText: "Glucose at the lining" }).waitFor();
+    await p.locator("canvas[data-extent=gut-contact-track-bend]").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    assert.equal(new URL(link).searchParams.get("waveAt"), "0.45");
+    assert.ok(new URL(link).searchParams.get("view")!.includes(leaf!));
+    const back = async () => {
+      await click("Back to selected villus");
+      await click("Back to folds");
+      await click("Back inside stomach");
+      await restored();
+    };
+    await back();
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus]").waitFor();
+    await wave.fill("86");
+    await click("Back inside stomach");
+    await restored();
+    await p.goto(link);
+    await p.locator("canvas[data-extent=gut-contact-track-bend]").waitFor({ timeout: 60000 });
+    await back();
+    await time.fill("0");
+    await ready();
+    await ride.waitFor({ state: "hidden" });
+  }
 }

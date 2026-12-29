@@ -488,7 +488,7 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    & > :is(.sites, .depthTop) button:not([aria-pressed="true"]) {
+    & > :is(.sites, .depthTop) button:not([aria-pressed="true"], .rideFromBite) {
       background: #0c1b29ed;
       color: #e6faf9;
       border-color: #ddfffc52;

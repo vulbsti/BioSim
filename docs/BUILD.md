@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Compare protein samples above the same food](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7~coil-5&phase=.45&still=1&full=1&angle=at-bite-7&compare=acidity) · [PR 934](https://github.com/vulbsti/BioSim/pull/934). At **24 min** compare the two views of sample 5. At **Start** both are joined. Return to 24 minutes and try sample 10. Tap either chain for the pepsin replay. Use **Back inside** and **Bite** to return.
+**Current work.** [Ride a flake from the stomach to an absorbing cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=24&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7) · [PR 935](https://github.com/vulbsti/BioSim/pull/935). Choose **Ride flake** beside the bite selector. The sample travels through the ring and past the ducts. At the folds, choose **Meet the lining**, then **Follow uptake**. **Back to selected villus → Back to folds → Back inside stomach** returns to Bite 7 at the original squeeze.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Walk from the selected food past the outlet to an absorbing cell. Make the outgoing example and the next available tissue interaction evident from inside on a phone. Preserve time, scale and the original bite on return. Then compare this path with the first experience from the whole body.
+**Next visible work.** Improve the wall at the end of the ride. The current villus reads like a smooth piece of tissue with a fade to vessels. Show how its wet surface, lining cells, capillaries and lymph channel sit together. Preserve identity, the moving liquid edge and inspection in place. Then review who can find this experience from the opening screen.
 
-**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. A later walk stopped on a forearm tap. Its preceding duct and skin sequence passed separately. A fresh walk is running on 933. 12 focused tests passed. Checked phone, landscape, tablet and desktop captions. Entering from a bite, switching pH, minute and sample, opening a cut, returning to the same camera and wave and reopening a shared link passed at 320, 390, 844 and 1366 px. Production build and desktop and phone checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 933 walk has passed the forearm selection that interrupted the earlier run and is still running. 91 focused checks passed. The production build and desktop and phone checks covered the moving flake, its stop at a wet villus, the glucose crossing and the same camera, bite and wave on return, including a reopened link. At minute zero there is no outgoing ride. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Go from a bite to the intestinal lining in one ride · [PR 935](https://github.com/vulbsti/BioSim/pull/935)
+
+The existing route went through several views. Some of the choices were beyond the edge of a phone. A visible Ride flake action takes the illustrated outgoing piece to the first bend and stops at the folds. Keep the meal clock still. Save the departure phase for both this trip and Watch sorting. Carry that phase through the shared cell link so the return camera follows the same bite.
 
 ### 29 December · Keep the bite visible through a change of scale · [PR 934](https://github.com/vulbsti/BioSim/pull/934)
 

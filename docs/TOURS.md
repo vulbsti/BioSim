@@ -230,6 +230,10 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[Ride from Bite 7 to a working fold](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=24&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7).** Choose **Ride flake** next to the bite selector. Stay with the pale piece as the ring opens, pass the ducts and stop at the folds. Use **Meet the lining** to stay beside a projection that touches the passing liquid. Choose **Follow uptake** to go with dissolved glucose. See the difference between the flake in the gut and the much smaller material that enters a cell. Use **Back to selected villus**, **Back to folds**, then **Back inside stomach**.
+
+The flake is an example from the meal. We cannot identify which bite it came from. The ride holds the experiment time. The squeeze and the moving liquid have separate progress controls. **Watch sorting** is still available for comparing a large piece with a small one at the outlet.
+
 **[See the same food at two scales](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7~coil-5&phase=.45&still=1&full=1&angle=at-bite-7&compare=acidity).** From the close-up of Bite 7 in a mixed meal, choose **Meal protein**, then **pH 4**. At 24 minutes, sample 5 is two short gold pieces at pH 2 and one long pink chain at pH 4. Choose **Start**. Both are joined. Return to **24 min** and choose sample 10. Both are split. The food pieces behind the lenses stay in the same arrangement when only pH changes.
 
 These ten samples illustrate the share of protein in shorter chains across the stomach. Their numbering has no connection to the numbers on the bites. The two fixed pH settings are illustrative inputs. Tap a lens to see how pepsin cuts a link. The large replay always shows a successful reaction. The meal strip shows the state of the chosen sample at the current minute. Choose **Back inside** to return to the two samples, then **Bite** to return to the food.
