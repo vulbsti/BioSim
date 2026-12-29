@@ -18266,6 +18266,37 @@ test("Explore opens three journeys without introducing fermentation into the wro
   }
 });
 
+import { boundary as exchangeBoundary } from "../../app/body/circuitExchange";
+test("The red cell bends into both exchanging reaches without shrinking or piercing either wall", () => {
+  const lens = circuitCell(),
+    f = timeline("run", 60)[48];
+  const cell = lens.group.getObjectByName("cell") as T.Mesh;
+  const walls = [lens.group.getObjectByName("air wall")!, lens.group.getObjectByName("working fibre")!];
+  const { vertices, measures } = cellDimensions(cell),
+    base = measures();
+  try {
+    for (let i = 0; i <= 240; i++) {
+      lens.update(f, 0, 0, "", 1, i / 240);
+      const sample = measures();
+      assert.ok(Math.abs(sample.volume / base.volume - 1) < 0.004);
+      assert.ok(Math.abs(sample.area / base.area - 1) < 0.012);
+      assert.deepEqual(cell.scale.toArray(), [1, 1, 1]);
+      const wall = walls.find((o) => o.visible);
+      if (!wall) continue;
+      const side = wall === walls[0] ? 1 : -1;
+      let radius = 0;
+      for (const p of vertices) {
+        p.applyMatrix4(cell.matrix);
+        radius = Math.max(radius, Math.abs(p.y - cell.position.y));
+        const gap = side * (wall.position.y - p.y) + exchangeBoundary(p.x - wall.position.x);
+        assert.ok(gap > 0.005);
+      }
+      if (Math.abs(wall.position.y) < 0.19) assert.ok(radius < 0.41);
+    }
+  } finally {
+    lens.dispose();
+  }
+});
 test("The oxygen lens opens only the wall at the exchanging end and keeps the red cell in blood", () => {
   const lens = circuitCell();
   const cell = lens.group.getObjectByName("cell") as T.Mesh;
@@ -18302,7 +18333,7 @@ test("The oxygen lens opens only the wall at the exchanging end and keeps the re
       assert.equal(stream.visible, false);
       const wall = side === 1 ? air : muscle;
       const edge = wall.position.y * side;
-      assert.ok(side * cell.position.y + 0.48 * Math.max(cell.scale.x, cell.scale.z) < edge);
+      assert.equal(cell.morphTargetInfluences!.at(-1), 1);
       for (const pair of cargo) {
         if (!pair.visible) continue;
         const y = side * pair.position.y;

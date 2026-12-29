@@ -13,7 +13,7 @@ export function exchangeWindow(id: string, part: number) {
   return smooth(0, lung ? 0.112 : 0.17, part) * (1 - smooth(lung ? 0.735 : 0.84, 1, part));
 }
 
-function boundary(x: number) {
+export function boundary(x: number) {
   return 0.021 * sin(x * 7) + 0.008 * cos(x * 21) + 0.012 * sin(x * 13.6);
 }
 export function exchangeTissue(d: Section, lung: boolean) {
