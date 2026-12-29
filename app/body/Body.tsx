@@ -1,3 +1,4 @@
+import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
 import { heldBrush } from "./brushStudy";
 import { movingAttachment, pullSites } from "./MusclePull";
@@ -280,6 +281,7 @@ const resumeBeat =
     : undefined;
 function Plot({
   samples = false,
+  marker,
   waterRates = false,
   urineCharts = false,
   portalPair = false,
@@ -296,6 +298,7 @@ function Plot({
   seek: (n: number) => void;
   moments: ExperimentMoment[];
   samples?: boolean;
+  marker?: (withScan: boolean) => void;
   waterRates?: boolean;
   urineCharts?: boolean;
   portalPair?: boolean;
@@ -494,6 +497,8 @@ function Plot({
             </button>
           ))}
         </div>
+      ) : marker && !moments.length ? (
+        <MarkerTimes data={data} index={i} choose={marker} seek={seek} />
       ) : moments.length ? (
         <div className="ends bodyMoments" role="group" aria-label="Moments in this experiment">
           {moments.map((m) => (
@@ -6817,6 +6822,14 @@ export default function Body() {
             </div>
           </div>
           <Plot
+            marker={
+              emptyingPair(data.trial) && (focus === "stomach" || focus === "gut") && !pending
+                ? (withScan) => {
+                    pauseClocks();
+                    compare(withScan ? "retention" : "free-emptying");
+                  }
+                : undefined
+            }
             waterRates={waterRates}
             urineCharts={urineCharts}
             portalPair={portalPair}

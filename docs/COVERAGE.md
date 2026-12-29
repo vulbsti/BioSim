@@ -121,6 +121,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **[Same meal, different timing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach)** Change **Emptying** from **Scan** to **Model**. Compare the food level and open space above it, then compare the villus uptake. Follow **Track glucose**. The four fictional marker readings constrain retention only. Local wave speed, nutrient split, absorption and storage are modeled. In **Inputs → Stomach** remove the scan to restore the usual comparison.
 
+**[Hold the stomach open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&still=1&compare=retention&trace=stomach&organ=stomach&view=cutaway&phase=.46&cut=100&angle=surface&pose=0,0,1,0,0,0&full=1).** Press **Contents** and alternate **Model** and **Scan** beneath the graph. Try **Over pool**. The selected food and place in the squeeze should hold while the pool changes. The percentages refer to the original solid meal still in the stomach. The ≈ sign marks an estimate between samples.
+
 **[Find a bite from Meal](TOURS.md#mouth-and-stomach)** Open the stomach window and choose **Find a bite**. The wall and camera should stay fixed. The magnifier is on a visible cluster, favouring one coming apart at the current meal time. Use **Follow this bite** for the slower breakup, protein and passage into the gut. When only traces remain the suggestion goes away. The numbered picker still lets you investigate a particular bite. For a single squeeze use **Watch food split**, then **Ride flake** beside the tissue labels.
 
 **[Is a crumb breaking off the same as protein splitting?](TOURS.md#mouth-and-stomach)** Keep a mixed meal bite in place. **Meal protein** compares the same numbered sample under two fixed pH assumptions. The amounts are for the whole stomach. Open a chain for one successful pepsin reaction. Return to the original fragments at the same time and squeeze.
@@ -199,6 +201,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 </details>
 
 ## Small intestine
+
+**[A villus at minute 30](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1).** Switch to **Model**. Check that the liquid reaches the same villus, that carb uptake changes, and that the camera stays beside the wall. The liquid level is an illustration of available contents, independent of the number of real villi in contact.
 
 **[A vessel behind the neighbouring villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1)** In the first bend, try the green lymphatic near the base and the red loop near the tip. The neighbouring leaves are faint context inside this silhouette. The cut must reach a vessel before a tap can select it. Outside the chosen leaf, neighbours remain selectable.
 

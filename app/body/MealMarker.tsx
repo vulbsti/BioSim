@@ -1,5 +1,5 @@
 import { remainingAt, slowMeal } from "../simulation/retention";
-import { emptyingPair, type Series, type Trial } from "./model";
+import { emptyingPair, experiments, steps, type Series, type Frame, type Trial } from "./model";
 
 const dots = slowMeal.map(({ minute, percent }) => [minute, 100 - percent]);
 const path = Array.from(
@@ -108,6 +108,72 @@ export function MealMarker({
           ? "Replaces your comparison. The local wave still runs at replay speed."
           : "Starts a separate experiment. Use Back to return."}
       </small>
+    </div>
+  );
+}
+
+// The meal has a single solid compartment. Show its fill rather than
+// implying the selected microscopic structure has a scan of its own.
+export function MarkerTimes({
+  data,
+  index,
+  choose,
+  seek,
+}: {
+  data: Series;
+  index: number;
+  choose: (withScan: boolean) => void;
+  seek: (index: number) => void;
+}) {
+  const on = data.trial === "retention";
+  const current = data.frames[index],
+    other = data.reference[index];
+  const t = current.time / 60;
+  const exact = slowMeal.some((s) => s.minute === t);
+  const percent = (f: Frame) =>
+    Math.round((100 * (f.stomach + f.stomachProtein + f.stomachFat)) / (data.dose + f.proteinIn + f.fatIn)) +
+    "%";
+  const option = (scan: boolean, label: string) => {
+    const use = on === scan;
+    const value = percent(use ? current : other);
+    const source = scan
+      ? exact
+        ? "Fictional scan sample"
+        : "Estimated between fictional samples"
+      : "Modeled emptying";
+    return (
+      <button
+        type="button"
+        aria-label={scan ? "Use the meal scan" : "Use model emptying"}
+        aria-pressed={use}
+        title={source + " · " + value + " of solids left in the stomach"}
+        onClick={() => {
+          if (!use) choose(scan);
+        }}
+      >
+        {label} {scan && !exact ? "≈" : ""}
+        {value}
+      </button>
+    );
+  };
+  return (
+    <div className="ends retentionTimes" role="group" aria-label="Solids left in stomach">
+      <span>In stomach</span>
+      {option(false, "Model")}
+      {option(true, "Scan")}
+      <div>
+        {slowMeal.slice(1).map((p) => (
+          <button
+            type="button"
+            key={p.minute}
+            aria-label={"Visit meal scan at " + p.minute + " minutes"}
+            aria-current={t === p.minute ? "time" : undefined}
+            onClick={() => seek(Math.round((p.minute * steps) / experiments.meal.minutes))}
+          >
+            {p.minute} min
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
