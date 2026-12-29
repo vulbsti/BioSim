@@ -36671,4 +36671,52 @@ async function inspectLocalReplays(
       assert.equal(await dial.inputValue(), "150");
     }
   }
+  {
+    // A sample started on a named branch stays local through the
+    // escaped parents of the duct, a wall and a shared comparison.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.21&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2453",
+    );
+    await ready();
+    await click("See delay");
+    const bar = p.getByLabel("Scrub one breath"),
+      loss = p.getByLabel("Airway diameter loss"),
+      phase = p.getByLabel("Air sac breath phase"),
+      labels = p.locator(".fillingLabels b");
+    await p.locator('.branchLens[data-tip="40"][data-flow="Air in"]').waitFor();
+    const at = await bar.inputValue();
+    await click("Inspect this small airway");
+    await click("Compare sacs");
+    const same = async () => {
+      await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+      assert.deepEqual(await labels.allTextContents(), ["Emptying", "Filling"]);
+      assert.equal(await loss.inputValue(), "40");
+      assert.equal(await phase.inputValue(), at);
+    };
+    await same();
+    await click("Back to airway");
+    await click("Duct");
+    await p.locator('canvas[data-tissue="alveoli"]').waitFor();
+    assert.equal(await p.getByLabel("Duct breath phase").inputValue(), at);
+    await p.locator('.airwayFlow[data-flow="in"]').waitFor();
+    await click("Air sac ›");
+    await p.locator('.airwayFlow[data-flow="in"]').waitFor();
+    await click("Compare air");
+    await same();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("tip"), "1");
+    await p.goto(link);
+    await ready();
+    await same();
+    await loss.fill("0");
+    await p.locator(".fillingLabels b[data-action=Emptying]").nth(1).waitFor();
+    await click("Back to duct");
+    await click("Back to airway");
+    assert.equal(await loss.inputValue(), "0");
+    await click("Back to lungs");
+    await p.locator('.branchLens[data-segment="FJ2453"][data-tip="0"][data-flow="Air out"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

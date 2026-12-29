@@ -1,4 +1,5 @@
 import type { Study, Site } from "./depth";
+import { unpackStudy } from "./studyAddress";
 
 // The surface atlas has five lobes. The airway atlas splits some segmental
 // trees into many meshes. These ids are the first mesh of each named tree,
@@ -75,6 +76,23 @@ export const branches = lobes.flatMap(([code, lobe, numbers]) =>
 // Stay just inside a segment when entering from the outside. Looking
 // all the way through its tip can frame a neighbouring wall instead.
 export const segmentEntry = 95;
+// A wall sample can be several levels below the named bronchus.
+// Decode each parent in turn. The visitor may have switched branches
+// while looking down the bronchus, without changing their return path.
+export function airwayOrigin(view: string) {
+  while (view) {
+    const { name, parent, sample } = unpackStudy(view);
+    const route = name === "air-entry" && sample?.startsWith("to-");
+    if (name === "activity" || route) {
+      const id = route ? sample!.slice(3) : parent;
+      return branches.some((b) => b.id === id) ? id : "";
+    }
+    if (!["air-entry", "bronchiole", "alveoli", "air-sac", "hemoglobin"].includes(name)) break;
+    view = parent;
+  }
+  return "";
+}
+
 export function branchTo(id: string) {
   return (
     branches.find((p) => p.id === id || p.group === id)?.id ??
