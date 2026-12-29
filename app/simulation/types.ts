@@ -175,6 +175,7 @@ export type BodyState = {
   };
   /** Protein-equivalent grams partly cleaved here, in transit and to date. */
   gastric: {
+    marker?: import("./retention").SolidMarker;
     fixedPH: 2 | 4 | null;
     short: number;
     intestinalShort: number;

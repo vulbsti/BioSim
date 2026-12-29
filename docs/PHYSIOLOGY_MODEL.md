@@ -31,6 +31,14 @@ Use the [alveolar ventilation equation](https://pmc.ncbi.nlm.nih.gov/articles/PM
 
 The air-sac view shows the change in cumulative gas transfer per minute over the preceding frame. There is no CO₂ interval at the initial instant. The initial oxygen estimate comes from resting consumption. The visual counts and cell speeds are scaled. See the [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) for the anatomical mechanism.
 
+### Solids remaining after the meal
+
+The [NSW Agency for Clinical Innovation guide to gastric emptying scintigraphy](https://aci.health.nsw.gov.au/__data/assets/pdf_file/0010/824590/ACI-gastric-emptying-scintigraphy-clinical-practice-guide.pdf#page=19) describes reporting the fraction of a marked meal retained after eating, along with separate solid and liquid protocols. The [review on gastric emptying and glycaemia](https://pubmed.ncbi.nlm.nih.gov/37273253/) motivates following delivery to the intestine and the subsequent glucose response. Food, test protocol, glucose itself and other factors can change the observations. The two-hour demonstration is neither a complete clinical test nor a diagnostic cutoff.
+
+**Inputs → Stomach** uses invented percentages at 0, 30, 60 and 120 minutes. The clock starts at the end of the modeled meal. Only the dots are provided. A monotone cubic joins them with a flat initial slope and shared slopes at internal samples. Between adjacent simulation times the model transfers the loss divided by the fraction remaining at the start of the step. The [interpolation](../app/simulation/retention.ts) stops at the last measurement. A new solid meal invalidates the example. With the marker absent, the existing mixing and feedback rule controls emptying.
+
+The model assumes one mixed pool of solids. Equal fractional loss of carbohydrate, protein and fat is an illustration. The scan does not report individual nutrient fluxes, meal volume, a cause, sphincter diameter or the speed of any contraction. Water retains its own rule. The existing mass transfer, cleavage and absorption steps carry the changed delivery forward. **Model** and **Scan** exchange the same two runs. Look at both amount and rate. Later in the example a fuller stomach can be passing more per minute than a nearly empty one.
+
 ### Timed meal observations
 
 **Inputs → Insulin → Meal samples** offers a fictional two-hour record against the 75 g mixed meal. A sample has a meal-relative second, a source, a name, a unit and a value or an explicit gap. Glucose uses mg/dL and insulin uses µIU/mL. The reader rejects duplicates, wrong units, invalid concentrations, other sources and times outside the record. Matching uses exact model seconds. An absent test leaves a gap, including at 60 minutes for insulin and at 90 for glucose. No interpolation or fitting occurs.

@@ -41,6 +41,8 @@ export function comparison({ trial, dose, id, recipe }: Series) {
   if (trial === "adrenaline") return ["Steady release", "Usual release"];
   if (trial === "protease") return ["Half protease", "Usual activity"];
   if (trial === "lipase") return ["Half activity", "Usual activity"];
+  if (trial === "retention") return ["With scan", "Model only"];
+  if (trial === "free-emptying") return ["Model only", "With scan"];
   if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
@@ -79,6 +81,7 @@ export function question(data: Series, f: Frame) {
   if (data.trial === "filtration") return "What if less fluid is filtered?";
   if (data.trial === "protease") return "When can protein cross the wall?";
   if (data.trial === "lipase") return "What breaks down fat?";
+  if (data.trial === "retention" || data.trial === "free-emptying") return "How much has left the stomach?";
   if (data.trial === "acidity") return "How does acidity affect protein?";
   if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
@@ -154,6 +157,8 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "meal") {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (data.trial === "retention" || data.trial === "free-emptying")
+      return "The scan example records the fraction of a solid marker left in the stomach. The model uses that fraction for each solid nutrient. Follow the change into the intestine.";
     if (data.trial === "protease")
       return data.recipe === "mixed"
         ? "Compare the amount of meal protein in small pieces ready for uptake, then the rate at which the lining absorbs it."
@@ -361,6 +366,17 @@ export function insight(data: Series, i: number, k: Metric) {
             display(r, "proteinProcessed") +
             " g at usual activity. Ready for uptake counts only what is still in the intestine."
         : "This meal contains no dietary protein.";
+    if (data.trial === "retention" || data.trial === "free-emptying") {
+      const marked = data.trial === "retention" ? f : r;
+      const usual = marked === f ? r : f;
+      return (
+        "Carbs still in the stomach at this minute · " +
+        display(marked, "stomach") +
+        " g with the example scan and " +
+        display(usual, "stomach") +
+        " g with model emptying."
+      );
+    }
     if (data.trial === "lipase")
       return data.recipe === "mixed"
         ? display(f, "fatSplit") +

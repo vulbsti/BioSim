@@ -119,6 +119,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Same meal, different timing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach)** Change **Emptying** from **Scan** to **Model**. Compare the food level and open space above it, then compare the villus uptake. Follow **Track glucose**. The four fictional marker readings constrain retention only. Local wave speed, nutrient split, absorption and storage are modeled. In **Inputs → Stomach** remove the scan to restore the usual comparison.
+
 **[Find a bite from Meal](TOURS.md#mouth-and-stomach)** Open the stomach window and choose **Find a bite**. The wall and camera should stay fixed. The magnifier is on a visible cluster, favouring one coming apart at the current meal time. Use **Follow this bite** for the slower breakup, protein and passage into the gut. When only traces remain the suggestion goes away. The numbered picker still lets you investigate a particular bite. For a single squeeze use **Watch food split**, then **Ride flake** beside the tissue labels.
 
 **[Is a crumb breaking off the same as protein splitting?](TOURS.md#mouth-and-stomach)** Keep a mixed meal bite in place. **Meal protein** compares the same numbered sample under two fixed pH assumptions. The amounts are for the whole stomach. Open a chain for one successful pepsin reaction. Return to the original fragments at the same time and squeeze.

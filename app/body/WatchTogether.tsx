@@ -248,6 +248,7 @@ type Condition = {
   right: string;
   changed: boolean;
   hint: string;
+  compareBoth?: boolean;
 };
 export function conditionFor({
   id,
@@ -255,6 +256,15 @@ export function conditionFor({
   trial,
   recipe,
 }: Pick<Series, "id" | "dose" | "trial" | "recipe">): Condition | undefined {
+  if (id === "meal" && (trial === "retention" || trial === "free-emptying"))
+    return {
+      what: "Emptying",
+      left: "Model",
+      right: "Scan",
+      changed: trial === "retention",
+      compareBoth: true,
+      hint: "Hold the meal and minute still. Scan uses a fictional series of solid marker readings. Volume and nutrient delivery are modeled.",
+    };
   // A lab example, local recording or existing comparison owns its inputs.
   if (trial !== null && trial !== "runoff" && typeof trial !== "number") return;
   if (id === "heat")
@@ -371,19 +381,20 @@ export function LiveReading({
   choice?: Condition;
 }) {
   const current = rateLabel(frame, metric) + " " + readings[metric][1];
-  if (!choice?.changed || !reference) return <b>{current}</b>;
+  if ((!choice?.changed && !choice?.compareBoth) || !reference) return <b>{current}</b>;
   const other = rateLabel(reference, metric) + " " + readings[metric][1];
   const name = (input: string) => (choice.what === "Water (mL)" ? input + " mL" : input);
   return (
     <span className="sameTime" role="group" aria-label={choice.what + " at the same instant"}>
-      <span className="alternative">
-        <span>{name(choice.left)}</span>
-        <em>{other}</em>
-      </span>
-      <span className="chosen">
-        <span>{name(choice.right)}</span>
-        <b>{current}</b>
-      </span>
+      {[choice.left, choice.right].map((label, i) => {
+        const active = choice.changed === Boolean(i);
+        return (
+          <span key={label} className={active ? "chosen" : "alternative"}>
+            <span>{name(label)}</span>
+            {active ? <b>{current}</b> : <em>{other}</em>}
+          </span>
+        );
+      })}
     </span>
   );
 }

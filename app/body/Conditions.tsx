@@ -1,4 +1,6 @@
 import { ArrowRight, Check, X, ArrowUpRight, Droplet, HeartPulse, Dna, Waves, Activity } from "lucide-react";
+import { MealMarker } from "./MealMarker";
+import { emptyingPair } from "./model";
 import { LungInputs, type LungInput } from "./LungSignals";
 import { RefluxInputs, type ProbeControl } from "./RefluxInputs";
 import { MealSamples, type RecordControl } from "./MealSamples";
@@ -13,6 +15,7 @@ import type { ValveView } from "../simulation/duplex";
 import { questions, condition, suggested, investigation, sceneFor, type Condition } from "./inputScenes";
 
 export type ConditionsProps = {
+  showMarker: () => void;
   record: RecordControl;
   breath: LungInput;
   probe: ProbeControl;
@@ -37,6 +40,7 @@ const optionName: Record<Condition, string> = {
 const marks = [Droplet, HeartPulse, Dna, Activity, Waves];
 
 function currentRule({ id, trial }: Series) {
+  if (emptyingPair(trial)) return "Model and scan use the same meal. The visible local wave is illustrative.";
   if (trial === "walk") return "A walk runs from minute 20 to minute 40.";
   if (trial === "protease")
     return "The model halves intestinal protease activity. The stomach still supplies its own enzyme.";
@@ -101,6 +105,7 @@ function Evidence({ value }: { value: Condition }) {
   );
 }
 export function Conditions({
+  showMarker,
   record,
   probe,
   breath,
@@ -114,8 +119,8 @@ export function Conditions({
   pending,
 }: ConditionsProps) {
   const active = condition(series.trial);
-  const [local, showLocal] = useState<"lungs" | "reflux" | null>(
-    breath.reading ? "lungs" : probe.current ? "reflux" : null,
+  const [local, showLocal] = useState<"marker" | "lungs" | "reflux" | null>(
+    breath.reading ? "lungs" : probe.current ? "reflux" : emptyingPair(series.trial) ? "marker" : null,
   );
   const [testing, showTests] = useState(record.shown);
   const [key, show] = useState<Condition>(record.shown ? "sensitivity" : (active ?? suggested(series.id)));
@@ -213,8 +218,35 @@ export function Conditions({
             </b>
             {breath.reading?.sample && <Check className="inUse" aria-label="In use" size={14} />}
           </button>
+          <button
+            type="button"
+            aria-label="Stomach inputs"
+            aria-pressed={local === "marker"}
+            onClick={() => showLocal("marker")}
+          >
+            <span>
+              {pics["cutaway"] ? (
+                <img src={pics["cutaway"]} alt="" data-source="Stomach" />
+              ) : (
+                <Waves size={22} />
+              )}
+            </span>
+            <b>
+              Stomach<small>Emptying</small>
+            </b>
+            {emptyingPair(series.trial) && <Check className="inUse" aria-label="In use" size={14} />}
+          </button>
         </div>
-        {local === "lungs" ? (
+        {local === "marker" ? (
+          <MealMarker
+            series={series}
+            index={index}
+            pending={pending}
+            change={change}
+            show={showMarker}
+            close={close}
+          />
+        ) : local === "lungs" ? (
           <LungInputs control={breath} tidal={frame.tidal} close={close} pending={pending} />
         ) : local === "reflux" ? (
           <RefluxInputs control={probe} close={close} pending={pending} />

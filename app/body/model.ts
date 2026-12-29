@@ -10,6 +10,7 @@ import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulati
 import { coarseFat, lipaseActivity } from "../simulation/fatDigestion";
 import { activePepsin, intestinalProtease, longInGut } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
+import { slowMeal } from "../simulation/retention";
 import { portion, type Recipe } from "./recipe";
 import { mealFate } from "../physical/body-lens";
 import { concentration } from "../simulation/transport";
@@ -355,6 +356,8 @@ export type Trial =
   | "walk"
   | SampleId
   | "acidity"
+  | "retention"
+  | "free-emptying"
   | "protease"
   | "lipase"
   | "runoff"
@@ -368,7 +371,12 @@ export function parseTrial(id: Case, query: URLSearchParams): Trial {
   if (id === "heat" && value === "runoff") return value;
   if (
     id === "meal" &&
-    (value === "walk" || value === "acidity" || value === "protease" || value === "lipase")
+    (value === "free-emptying" ||
+      value === "retention" ||
+      value === "walk" ||
+      value === "acidity" ||
+      value === "protease" ||
+      value === "lipase")
   )
     return value;
   const n = Number(value),
@@ -419,6 +427,7 @@ export function timeline(
             : { temperature: dose, evaporation: trial === "runoff" ? reducedEvaporation : usualEvaporation },
       });
   }
+  if (meal && trial === "retention") s.gastric.marker = slowMeal;
   const localLoss = id === "run" ? (coronaryFinding(key)?.loss ?? 0) : 0;
   const frames = [snapshot(s, undefined, 0, localLoss)];
   for (let i = 1; i <= steps; i++) {
@@ -646,11 +655,23 @@ export const defaults: Record<Case, Metric[]> = {
 };
 export type TrialInput = { id: Case; dose: number; trial: Trial; recipe?: Recipe };
 export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };
+export function emptyingPair(trial: Trial) {
+  return trial === "retention" || trial === "free-emptying";
+}
+
+// Swap the same two timelines. A new meal without an explicit comparison
+// would otherwise use carbs alone or rest for its second timeline.
+export function usualEmptying(run: Series): Series {
+  if (run.id !== "meal" || run.trial !== "retention") return run;
+  return { ...run, trial: "free-emptying", frames: run.reference, reference: run.frames };
+}
 export function simulate(
   input: TrialInput,
   resting = timeline(input.id, input.dose, true, sampleId(input.trial)),
 ): Series {
   const { id, dose, trial, recipe } = input;
+  if (id === "meal" && trial === "free-emptying")
+    return usualEmptying(simulate({ ...input, trial: "retention" }, resting));
   return {
     ...input,
     resting,

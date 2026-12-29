@@ -238,6 +238,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+[What if the stomach keeps more food?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach) · Choose **Model**, then **Scan**, without moving the clock. Watch the space above the food change. How much sugar enters blood per minute at the intestinal wall? Move to the end of the two hours and compare again. **Inputs → Stomach** shows the four marker readings. The example uses the same meal throughout.
+
 **[Ride from Bite 7 to a working fold](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=24&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7).** Choose **Ride flake** next to the bite selector. Stay with the pale piece as the ring opens, pass the ducts and stop at the folds. Use **Meet the lining** to stay beside a projection that touches the passing liquid. Choose **Follow uptake** to go with dissolved glucose. See the difference between the flake in the gut and the much smaller material that enters a cell. Use **Back to selected villus**, **Back to folds**, then **Back inside stomach**.
 
 The flake is an example from the meal. We cannot identify which bite it came from. The ride holds the experiment time. The squeeze and the moving liquid have separate progress controls. **Watch sorting** is still available for comparing a large piece with a small one at the outlet.

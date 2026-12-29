@@ -147,6 +147,8 @@ import {
   type Series,
   type Trial,
   parseTrial,
+  emptyingPair,
+  usualEmptying,
   alternateDose,
   emptyBladder,
   emptyingIndex,
@@ -878,13 +880,22 @@ export default function Body() {
   const [switchTo, requestSwitch] = useState<typeof config.id>();
   const requested = switchTo
     ? firstView(switchTo)
-    : usual
-      ? { ...shown, trial: "sensitivity" as const }
-      : shown;
+    : shown.trial === "free-emptying"
+      ? { ...shown, trial: "retention" as const }
+      : usual
+        ? { ...shown, trial: "sensitivity" as const }
+        : shown;
   const { id: nextId, dose: nextDose, trial: workerTrial, recipe: nextRecipe } = requested;
   const data = useMemo(
-    () => (usual && calculated ? usualSensitivity(calculated) : calculated),
-    [usual, calculated],
+    () =>
+      !calculated
+        ? undefined
+        : usual
+          ? usualSensitivity(calculated)
+          : shown.trial === "free-emptying"
+            ? usualEmptying(calculated)
+            : calculated,
+    [usual, shown.trial, calculated],
   );
   const matches = (s: Series | undefined) =>
     !!s && s.id === nextId && s.dose === nextDose && s.trial === workerTrial && s.recipe === nextRecipe;
@@ -1709,23 +1720,25 @@ export default function Body() {
         ? ["aldo", "saltResponse", "kidneySodium", "saltUrine"]
         : !focus && data.trial === "adrenaline"
           ? ["heartRate", "adrenaline", "epinephrineRelease", "output"]
-          : !focus && mixed && data.trial === "protease"
-            ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
-            : !focus && mixed && data.trial === "lipase"
-              ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
-              : coronary
-                ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-                : !focus && blood
-                  ? watchHome && metric === "venousContent"
-                    ? ["venousContent", "venousSaturation", "content", "saturation"]
-                    : ["content", "saturation", "carried", "delivery"]
-                  : !focus && (data.trial === "filtration" || waterBalance === "kidneys")
-                    ? ["gfr", "urine", wholeMetric === "reclaimed" ? "reclaimed" : "urineTotal", "bladder"]
-                    : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-                      ? routeReadings[nutrient]
-                      : focus && organs[focus][2].length
-                        ? metricsFor(id, focus)
-                        : defaults[id]);
+          : !focus && emptyingPair(data.trial) && nutrient === "Carbs"
+            ? ["stomach", "emptying", "absorption", "glucose"]
+            : !focus && mixed && data.trial === "protease"
+              ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
+              : !focus && mixed && data.trial === "lipase"
+                ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+                : coronary
+                  ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+                  : !focus && blood
+                    ? watchHome && metric === "venousContent"
+                      ? ["venousContent", "venousSaturation", "content", "saturation"]
+                      : ["content", "saturation", "carried", "delivery"]
+                    : !focus && (data.trial === "filtration" || waterBalance === "kidneys")
+                      ? ["gfr", "urine", wholeMetric === "reclaimed" ? "reclaimed" : "urineTotal", "bladder"]
+                      : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+                        ? routeReadings[nutrient]
+                        : focus && organs[focus][2].length
+                          ? metricsFor(id, focus)
+                          : defaults[id]);
   const following = depth?.transfer
     ? depth.transfer === "fat"
       ? "Fat"
@@ -4684,6 +4697,19 @@ export default function Body() {
   const visitingFromHome = liveStage && (entered || watch) && !!focus && !preview;
   const bodyInputs = (
     <Inputs
+      showMarker={() => {
+        choose(null);
+        setShowHome(true);
+        maximize(false);
+        setWatch(false);
+        showWindows(true);
+        overlaySamples(false);
+        saveMetric("stomach");
+        pick("stomach");
+        seek(Math.round((steps * 60) / experiments.meal.minutes));
+        compare("retention");
+        if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+      }}
       breath={{
         reading: focus === "lungs" && !depth ? signalView(view) : undefined,
         inOrgan: focus === "lungs" && !preview,
@@ -5527,9 +5553,14 @@ export default function Body() {
           changeCondition={
             position || recordShown
               ? undefined
-              : id === "meal"
-                ? toggleComposition
-                : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
+              : emptyingPair(trial)
+                ? () => {
+                    pauseClocks();
+                    compare(trial === "retention" ? "free-emptying" : "retention");
+                  }
+                : id === "meal"
+                  ? toggleComposition
+                  : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
           }
           selectedSection={selectedSection}
           activeSample={
@@ -6378,17 +6409,19 @@ export default function Body() {
                                 Undo ·{" "}
                                 {trial === "adrenaline"
                                   ? "usual release"
-                                  : trial === "protease"
-                                    ? "usual protease"
-                                    : trial === "lipase"
-                                      ? "usual lipase"
-                                      : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                                        ? "reference inputs"
-                                        : typeof trial === "number"
-                                          ? "back to " + trial + " " + p.unit
-                                          : trial === "acidity"
-                                            ? "back to pH 2"
-                                            : "meal only"}
+                                  : emptyingPair(trial)
+                                    ? "remove scan"
+                                    : trial === "protease"
+                                      ? "usual protease"
+                                      : trial === "lipase"
+                                        ? "usual lipase"
+                                        : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                                          ? "reference inputs"
+                                          : typeof trial === "number"
+                                            ? "back to " + trial + " " + p.unit
+                                            : trial === "acidity"
+                                              ? "back to pH 2"
+                                              : "meal only"}
                               </>
                             )}
                           </button>

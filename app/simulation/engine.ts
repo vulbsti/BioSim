@@ -32,6 +32,7 @@ import {
 } from "./transport";
 
 import { processFat, startDigestion } from "./fatDigestion";
+import { solidExit } from "./retention";
 import { cleave, passProtein, processProtein } from "./gastricProtein";
 import { sweatDrive, sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
@@ -252,7 +253,11 @@ export function applyAction(s: BodyState, action: Action, label?: string) {
   if (action.kind === "meal") {
     const m = action.meal;
     for (const k of ["carbs", "protein", "fat", "water"] as const) s.stomach[k] += m[k];
-    if (m.carbs + m.protein + m.fat > 0) s.lastFood = s.time;
+    if (m.carbs + m.protein + m.fat > 0) {
+      // A record for a single meal cannot describe a second bolus.
+      if (s.gastric.marker) s.gastric.marker = undefined;
+      s.lastFood = s.time;
+    }
     markMeal(s, m);
     // Sodium is a rapidly mixed extracellular pool; gut sodium transit is not resolved.
     s.sodium += m.sodium / sodiumMg;
@@ -307,8 +312,10 @@ function digest(s: BodyState, dt: number) {
   // Solid food is churned for the first quarter hour before the stomach empties it at full pace.
   const mixing = s.lastFood < 0 ? 1 : clamp((s.time - s.lastFood) / 900, 0.15, 1);
   cleave(s, dt, mixing);
+  const scanned = s.gastric.marker && solidExit(s.gastric.marker, s.time - s.lastFood, 60 * dt);
+  const solids = scanned ?? -Math.expm1(-dt / (tau / mixing));
   for (const k of ["carbs", "protein", "fat", "water"] as const) {
-    const amount = s.stomach[k] * -Math.expm1(-dt / (k === "water" ? 12 : tau / mixing));
+    const amount = s.stomach[k] * (k === "water" ? -Math.expm1(-dt / 12) : solids);
     if (k === "protein") passProtein(s, amount);
     if (k !== "water") carryMark(s, "stomach", "intestinal lumen", NUTRIENT_OF[k], amount, s.stomach[k]);
     s.stomach[k] -= amount;
