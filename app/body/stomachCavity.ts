@@ -1,5 +1,6 @@
 import * as T from "three";
 import { v3, smooth, sin, cos, pi, noise, tissue, type sheet } from "./tissue";
+import { airFilm } from "./gastricWater";
 import type { gastricState } from "./gastric";
 import type { Section } from "./cells";
 import { passageEye } from "./insideBend";
@@ -238,12 +239,23 @@ export function onPool(s: Section, top: Grid) {
     "meal",
     new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xfdd387, "morsel", 0.37, 2.4, 0.07), 168),
   );
-  const shine = s.add(
+  const oil = s.add(
     "meal",
     new T.InstancedMesh(new T.SphereGeometry(1, 12, 7), tissue(0xffeab6, "fluid", 0.19), 204),
   );
-  clumps.visible = shine.visible = false;
+  // Extend the cap just below the contact line, allowing for the
+  // curvature of the sheet between neighbouring sample points.
+  const caps = s.add(
+    "meal",
+    new T.InstancedMesh(new T.SphereGeometry(1, 24, 11, 0, 2 * pi, 0, pi * 0.56), airFilm(), 460),
+  );
+  caps.userData.airCaps = true;
+  caps.renderOrder = 1;
+  clumps.visible = oil.visible = caps.visible = false;
   const tmp = new T.Object3D(),
+    up = v3(0, 1, 0),
+    across = v3(),
+    normal = v3(),
     scratch = v3(),
     color = new T.Color();
   const { sample } = mealSurface(top);
@@ -258,47 +270,61 @@ export function onPool(s: Section, top: Grid) {
   }
   return (load: Load, active: boolean, t: number) => {
     let grains = 0,
+      drops = 0,
       bubbles = 0;
     if (active && load.amountVisible) {
       const q = t * 2 * pi;
-      const n = Math.round((load.water ? 44 : 147) * load.fill);
+      const n = Math.round((load.water ? 44 : 147) * load.fill * smooth(0.058, 0.14, load.fill));
       for (let i = 0; i < n; i++) {
         const seed = noise(39 * i + 0.53);
         const r = Math.sqrt(noise(12 * i + 41));
         const start = noise(8 * i + 91) * 2 * pi;
         const angle = start + 0.28 * sin(q + start * 2) + 0.084 * cos(2 * q + start);
-        const u = 0.51 + 0.41 * r * sin(angle) + 0.025 * sin(5 * angle + seed);
-        const v = 0.49 + 0.404 * r * cos(angle) + 0.029 * cos(4 * angle + q);
-        sample(u, v, tmp.position);
+        const u = 0.5 + 0.35 * r * sin(angle) + 0.018 * sin(5 * angle + seed);
+        const v = 0.5 + 0.361 * r * cos(angle) + 0.022 * cos(4 * angle + q);
         const chip = !load.water && seed < 0.39;
         const fat = load.fat > 0 && seed > 0.82;
         const size =
           (0.25 + 0.86 * noise(i + 13)) *
           smooth(0, 0.31, load.fill) *
-          (chip ? 1.22 - 0.73 * load.broken : fat ? 1.06 : 0.58);
+          (chip ? 1.22 - 0.73 * load.broken : fat ? 1.06 : 0.69);
+        if (!chip && !fat) {
+          // Small groups drift with the larger parent. Fit the normal
+          // again at each contact instead of tilting the whole group.
+          const count = 1 + (seed > 0.55 ? 2 : 0);
+          for (let j = 0; j < count; j++) {
+            const a = angle + (j === 1 ? -0.36 : 0.39);
+            const span = j === 0 ? 0 : size * (j === 1 ? 1.36 : 1.26);
+            const x = u + (span * cos(a)) / 61,
+              z = v + (span * sin(a)) / 51;
+            sample(x, z, tmp.position);
+            across.copy(sample(x + 0.001, z, scratch)).sub(tmp.position);
+            normal.copy(sample(x, z + 0.001, scratch)).sub(tmp.position);
+            normal.crossVectors(across, normal).normalize();
+            if (normal.y < 0) normal.negate();
+            const radius = size * (j === 0 ? 1 : j === 1 ? 0.34 : 0.25);
+            tmp.quaternion.setFromUnitVectors(up, normal);
+            tmp.scale.set(radius, radius * (0.56 + 0.29 * seed), radius);
+            tmp.updateMatrix();
+            caps.setMatrixAt(bubbles++, tmp.matrix);
+          }
+          continue;
+        }
+        sample(u, v, tmp.position);
         tmp.position.y -= size * 0.065;
         tmp.rotation.set(chip ? 0.32 * cos(angle * 2) : 0, angle + i, chip ? 0.27 * sin(angle) : 0);
-        tmp.scale.set(size * (chip ? 1.43 : fat ? 1.34 : 1), size * (chip ? 0.51 : fat ? 0.125 : 0.72), size);
+        tmp.scale.set(size * (chip ? 1.43 : 1.34), size * (chip ? 0.51 : 0.125), size);
         tmp.updateMatrix();
-        const mesh = chip ? clumps : shine;
-        const index = chip ? grains++ : bubbles++;
+        const mesh = chip ? clumps : oil;
+        const index = chip ? grains++ : drops++;
         mesh.setMatrixAt(index, tmp.matrix);
-        color.setHex(
-          load.water
-            ? 0xc3fbff
-            : chip
-              ? load.protein && seed < 0.097
-                ? 0xdd8267
-                : 0xe6b778
-              : fat
-                ? 0xe79f37
-                : 0xffdfa7,
-        );
+        color.setHex(chip ? (load.protein && seed < 0.097 ? 0xdd8267 : 0xe6b778) : 0xe79f37);
         mesh.setColorAt(index, color);
       }
     }
     show(clumps, grains);
-    show(shine, bubbles);
+    show(oil, drops);
+    show(caps, bubbles);
   };
 }
 

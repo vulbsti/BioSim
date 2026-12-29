@@ -4,6 +4,7 @@ import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTimi
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
+import { airFilm, waterSurface } from "./gastricWater";
 import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge, floats } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteAnchor, biteState, biteSlot, boluses, mixingPool } from "./bolus";
@@ -239,7 +240,8 @@ export function stomachScene(): InteriorScene {
     skin = sheet(count, 108);
   const side = [sheet(count, 18), sheet(count, 18)];
   const lips = [sheet(8, 224), sheet(8, 224)];
-  const mucosa = gastricLining(0xd26d65);
+  const mucosa = gastricLining(0xd26d65),
+    wallTone = mucosa.color.clone();
   const rest = liningCoordinates(lumen);
   const map = serosaMap();
   const border = tissue(0xffffff, "edge", 0.44);
@@ -384,7 +386,9 @@ export function stomachScene(): InteriorScene {
   const intake = incomingWater();
   const sip = add("meal", new T.Mesh(intake.g, lightWater));
   sip.userData.intake = true;
-  const waterTop = add("meal", new T.Mesh(meniscus.g, lightWater));
+  const waterSkin = waterSurface();
+  const waterTop = add("meal", new T.Mesh(meniscus.g, waterSkin.paint));
+  waterTop.userData.waterSurface = true;
   const crumbGeometry = new T.DodecahedronGeometry(1, 1);
   const crumbPos = crumbGeometry.getAttribute("position");
   for (let i = 0; i < crumbPos.count; i++) {
@@ -407,8 +411,8 @@ export function stomachScene(): InteriorScene {
     new T.InstancedMesh(crumbGeometry, tissue(0xffb191, "morsel", 0.42, 7), 112),
   );
   crumbs.userData.suspended = flecksOfProtein.userData.suspended = true;
-  const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc9d, "fluid", 0.18), 104));
-  const ripples = add("meal", new T.InstancedMesh(sphere, tissue(0xb1e8e5, "fluid", 0.18), 72));
+  const foam = add("meal", new T.InstancedMesh(sphere, airFilm(), 104));
+  const ripples = add("meal", new T.InstancedMesh(sphere, airFilm(), 72));
   const tmp = new T.Object3D();
   // The slice goes through the middle of the liquid. At the outlet the
   // front of the advancing portion bulges out of that plane. Its back
@@ -642,6 +646,7 @@ export function stomachScene(): InteriorScene {
     top.visible = amountVisible && !water;
     waterFront.visible = !inside && amountVisible && water;
     waterTop.visible = amountVisible && water;
+    waterSkin.wave.value = phase * 2 * pi;
     if (!inside || !amountVisible) {
       float(load, false, phase);
       oilFilm.draw(load, false, phase);
@@ -735,9 +740,9 @@ export function stomachScene(): InteriorScene {
     meniscus.color.array.fill(1);
     bites(load, phase, arrival);
     if (inside) {
-      float(load, true, phase);
       oilFilm.draw(load, true, phase);
       underFolds(meniscus);
+      float(load, true, phase);
     } else {
       // Compress only the visible portion of the surface into the slice.
       // Each source row lies ahead of the destination, so it is safe to
@@ -906,7 +911,21 @@ export function stomachScene(): InteriorScene {
     // the translucent sheet can draw straight through the wall.
     const pit = target === "wet-piece" ? follow : cutPit(target);
     const overBite = inside && !!biteState(load, biteId(target));
-    const overPool = inside && !!(pit || target === "juice" || target === "meal-oil" || overBite);
+    const overPool =
+      inside && !!(pit || target === "juice" || target === "meal-oil" || overBite || target === "meal");
+    // From inside, the lining is the back of the room. Recede by
+    // darkening it. Making it see-through would expose the extension
+    // under the folds and fragments on the far side of the wall.
+    mucosa.color.copy(wallTone);
+    if (target === "meal") {
+      if (inside) mucosa.color.multiplyScalar(0.39);
+      if (mucosa.transparent === inside) {
+        mucosa.transparent = !inside;
+        mucosa.needsUpdate = true;
+      }
+    }
+    ripples.renderOrder = inside ? -2 : 0;
+    waterTop.renderOrder = inside ? -1 : 0;
     lining.renderOrder = overPool ? -3 : 0;
     top.renderOrder = overPool ? -2 : 0;
     mucosa.depthWrite = overPool || !mucosa.transparent;
@@ -945,6 +964,7 @@ export function stomachScene(): InteriorScene {
       lightWater.opacity = inside ? 0.44 : 0.24;
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
+    waterSkin.paint.opacity = lightWater.opacity;
     const guide = film(load, phase, lastAngle, surface, inside, target, follow);
     poolEdge = guide?.food;
     if (guide) moveThrough(inside, opening, load, false, guide);

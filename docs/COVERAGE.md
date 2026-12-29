@@ -119,6 +119,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **[Where can I stand inside?](TOURS.md#mouth-and-stomach)** The first drag on the outer stomach opens the lining in the same frame. The wall and the wave have separate controls. Selecting Folds or visible Contents adds a direct view along the lining or across the surface. These are two stops on the same route from the inlet. The inside view preserves the selection and the wave, even when the meal is held.
 
+**[Can I see the water move without emptying the stomach?](TOURS.md#mouth-and-stomach)** In Water, choose Contents and Over pool. One wave changes the surface under the bubbles at a held minute. Moving the experiment clock changes the amount. When the drink is gone the sheet disappears. On the same route after a mixed meal, clear curved bubbles sit alongside amber oil and rough fragments.
+
 **[Where does the liquid on the fold come from?](TOURS.md#mouth-and-stomach)** The descent looks across a bank of folds. At **By folds**, the **Juice source** label follows the opening of Pit 8 on the moving lining. Compare a meal with water. Tap to see the gland beneath that spot, then follow the pale film. The opening is an enlarged example. Its pace and size do not measure acid output.
 
 Selecting **Juice** opens a live view of the swallowed material above the lining. **In liquid** opens that magnified current. The pair beside the mucus and the one passing above it are illustrative. The gland and its secretion do not supply these microbes. Check that the magnifier clears with no meal or drink. Each local replay keeps its own position while the experiment time stays fixed.

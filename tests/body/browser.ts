@@ -38292,4 +38292,39 @@ async function inspectLocalReplays(
     await client?.detach();
     await p.setViewportSize(viewport);
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~meal~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-extent=gastric-cavity][data-target=meal]");
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    await cv.waitFor({ timeout: 45000 });
+    await p.waitForTimeout(600);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const sample = async (t: number, phase: number) => {
+      if ((await clock.inputValue()) !== String(t)) await clock.fill(String(t));
+      await wave.fill(String(phase));
+      await p.waitForTimeout(700);
+      await ready();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await clock.inputValue(), String(t));
+      assert.equal(await wave.inputValue(), String(phase));
+      return p.screenshot({
+        clip: {
+          x: box.x + box.width * 0.27,
+          y: box.y + box.height * 0.38,
+          width: box.width * 0.46,
+          height: box.height * 0.32,
+        },
+      });
+    };
+    const here = await sample(48, 45);
+    assert.ok(!here.equals(await sample(48, 77)), "The wave changes the liquid at a held minute");
+    assert.ok(!here.equals(await sample(215, 45)), "The liquid recedes");
+    assert.ok(here.equals(await sample(48, 45)), "The same wave and inventory restore the same pool");
+  }
 }
