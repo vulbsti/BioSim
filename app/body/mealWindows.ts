@@ -231,7 +231,17 @@ const chestWindows = {
   tricuspid: [veins, rightHeart],
   pulmonary: [rightHeart, pulmonary],
   mitral: [pulmonary, leftHeart],
-  aortic: [leftHeart, windows[1]],
+  aortic: [
+    leftHeart,
+    {
+      ...windows[1],
+      kind: "insulin-arrival",
+      name: "At muscle",
+      scale: 68,
+      offset: [-1, 31, 4],
+      posed: true,
+    },
+  ],
 } as const;
 const releaseWindows = [
   { ...windows[0], name: "Beta cell 5", offset: [-1, 6, 3], scale: 69, posed: true },

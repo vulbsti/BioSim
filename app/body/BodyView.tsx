@@ -183,6 +183,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
+import { arrivalStep } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { RhythmControl, showRhythm } from "./RhythmControl";
@@ -4043,6 +4044,7 @@ export function BodyView(props: Props) {
       seeTract(true);
       props.clip?.seek(phase);
     }
+    if (route.chest === "aortic" && depth?.kind === "insulin-arrival") props.clip?.seek(phase);
     if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
   }, [props.focus]);
   const [admittedSugar, setAdmittedSugar] = useState("");
@@ -4981,6 +4983,10 @@ export function BodyView(props: Props) {
           orbit.minPolarAngle = 0.48;
           orbit.maxPolarAngle = 2.66;
         }
+      } else if (mode === "insulin-arrival") {
+        size = Math.max(73, 66 / camera.aspect);
+        center.set(-1, 30, 4);
+        camera.near = 0.08;
       } else if (mode === "insulin-capture") {
         const near = live.current.zone === "follow-receptor";
         const coat = live.current.zone === "outer-coat";
@@ -11839,6 +11845,7 @@ export function BodyView(props: Props) {
             | "beta-release"
             | "uptake"
             | "insulin-capture"
+            | "insulin-arrival"
             | "branch-tip"
             | "sinusoids"
             | "reserve"
@@ -11860,6 +11867,7 @@ export function BodyView(props: Props) {
             (kind === "uptake" ||
               kind === "branch-tip" ||
               kind === "insulin-capture" ||
+              kind === "insulin-arrival" ||
               ((kind === "islet" || kind === "beta-release") && routeClock.stage.metric === "release"))
           ) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
@@ -11879,6 +11887,11 @@ export function BodyView(props: Props) {
               const entry = board.querySelector('[data-muscle-step="entry"]');
               if (receptor && receptor.textContent !== left) receptor.textContent = left;
               if (entry && entry.textContent !== right) entry.textContent = right;
+            }
+            if (kind === "insulin-arrival") {
+              const label = board.querySelector("[data-arrival-step]");
+              const step = arrivalStep(u).name;
+              if (label && label.textContent !== step) label.textContent = step;
             }
             if (kind === "insulin-capture") {
               const label = board.querySelector("[data-capture-step]");
@@ -16172,6 +16185,24 @@ export function BodyView(props: Props) {
                 {depth.blocked ? "Turn cutting on" : "Turn cutting off"}
               </button>
             )}
+            {depth.kind === "insulin-arrival" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  props.freeze();
+                  deliveryAt.current = 0.05;
+                  setSampleZoom("binding");
+                  study(address("uptake", props.view));
+                }}
+              >
+                {recruitment(props.frame, 0).active ? "See binding" : "See receptor"}
+              </button>
+            )}
+            {depth.kind === "reserve" && props.id === "meal" && (
+              <button className="depthBack" onClick={() => study(address("insulin-arrival", props.view))}>
+                Insulin arrival
+              </button>
+            )}
             {depth.kind === "reserve" && props.id === "meal" && (
               <button
                 className="depthBack membraneEntry"
@@ -18512,6 +18543,7 @@ export function BodyView(props: Props) {
               depth.kind === "pancreas-cut" ||
               depth.kind === "sinusoids" ||
               depth.kind === "insulin-capture" ||
+              depth.kind === "insulin-arrival" ||
               depth.kind === "sinusoid-wall" ||
               depth.kind === "liver-cut" ||
               depth.kind === "barrier" ||

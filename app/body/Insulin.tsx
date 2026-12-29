@@ -121,9 +121,11 @@ export function ResponseWindows({
               aria-label={
                 onMembrane && !binding
                   ? "Select glucose carriers"
-                  : kind === "pancreas-cut"
-                    ? "Select pancreas"
-                    : "Select " + name.toLowerCase()
+                  : kind === "insulin-arrival"
+                    ? "Select muscle"
+                    : kind === "pancreas-cut"
+                      ? "Select pancreas"
+                      : "Select " + name.toLowerCase()
               }
               aria-pressed={selected ?? preview === key}
               onClick={() => (onMembrane ? watch.replay?.chooseSite(site) : inspect(key))}
@@ -139,27 +141,29 @@ export function ResponseWindows({
                     ? i
                       ? "Enter collecting duct"
                       : "Enter pituitary"
-                    : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
-                      ? "Enter " + name.toLowerCase()
-                      : binding
-                        ? "Inspect insulin binding"
-                        : id === "receptor"
-                          ? "Follow liver receptor"
-                          : kind === "pancreas-cut"
-                            ? "Return to " + name.toLowerCase()
-                            : kind === "beta-release"
-                              ? "Enter one insulin release"
-                              : kind === "branch-tip"
-                                ? "Enter one glycogen branch"
-                                : watch.replay?.active && watch.replay.stage.organ === key
-                                  ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                                  : kind === "uptake"
-                                    ? "Enter glucose uptake"
-                                    : key === "muscle"
-                                      ? "Enter muscle storage"
-                                      : key === "liver"
-                                        ? "Enter liver lobule"
-                                        : "Enter pancreatic islet"
+                    : kind === "insulin-arrival"
+                      ? "Enter muscle capillary"
+                      : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
+                        ? "Enter " + name.toLowerCase()
+                        : binding
+                          ? "Inspect insulin binding"
+                          : id === "receptor"
+                            ? "Follow liver receptor"
+                            : kind === "pancreas-cut"
+                              ? "Return to " + name.toLowerCase()
+                              : kind === "beta-release"
+                                ? "Enter one insulin release"
+                                : kind === "branch-tip"
+                                  ? "Enter one glycogen branch"
+                                  : watch.replay?.active && watch.replay.stage.organ === key
+                                    ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                                    : kind === "uptake"
+                                      ? "Enter glucose uptake"
+                                      : key === "muscle"
+                                        ? "Enter muscle storage"
+                                        : key === "liver"
+                                          ? "Enter liver lobule"
+                                          : "Enter pancreatic islet"
               }
               onClick={
                 onMembrane
@@ -178,6 +182,7 @@ export function ResponseWindows({
                 <ArrowUpRight size={13} />
               </span>
               <b
+                data-arrival-step={kind === "insulin-arrival" ? "" : undefined}
                 data-entry={kind === "uptake" && !binding ? "" : undefined}
                 data-muscle-step={onMembrane ? (binding ? "receptor" : "entry") : undefined}
                 data-capture-step={id === "receptor" ? "" : undefined}
@@ -190,6 +195,8 @@ export function ResponseWindows({
                   ) : (
                     "Carriers"
                   )
+                ) : kind === "insulin-arrival" ? (
+                  "In blood"
                 ) : kind === "pancreas-cut" ? (
                   watch.replay?.source?.vein
                 ) : id === "receptor" ? (
@@ -257,6 +264,7 @@ export function ResponseWindows({
                 </span>
               )}
               {reference &&
+                kind !== "insulin-arrival" &&
                 !binding &&
                 kind !== "beta-release" &&
                 !(kind === "islet" && watch.replay?.stage.metric === "release") &&

@@ -71,6 +71,7 @@ import { alveolarScene } from "./alveoli";
 import { pleuralSection, wetPleura } from "./pleura";
 import { bronchioleScene } from "./bronchiole";
 import { sinusoidScene } from "./crossSinusoid";
+import { arrivalScene } from "./insulinArrival";
 import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
@@ -301,6 +302,7 @@ export const specimens: Record<
   "liver-cut": liverSection,
   "sinusoid-wall": sinusoidScene,
   "insulin-capture": captureScene,
+  "insulin-arrival": arrivalScene,
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
   kidney: () => kidneyScene(true),

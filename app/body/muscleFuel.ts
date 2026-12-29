@@ -19,12 +19,12 @@ import { recruitment, glucoseSamples, sampleAtSite } from "./recruitment";
 import { sites, granules } from "./glycogen";
 import type { Frame } from "./model";
 
-const surface = (x: number) => 10 + 1.35 * cos(0.067 * x) + 0.51 * sin(x * 0.16);
-const vessel = (u: number) =>
+export const surface = (x: number) => 10 + 1.35 * cos(0.067 * x) + 0.51 * sin(x * 0.16);
+export const vessel = (u: number) =>
   v3((u - 0.5) * 220, 36 + 2.8 * sin(7.3 * u) + 0.9 * cos(21 * u), 6 + 0.72 * sin(11 * u));
 // Connective tissue between the endothelium and the outer muscle surface.
-function matrix(scene: Section) {
-  const paint = tissue(0x793b45, "mucosa", 0.49, 4);
+function matrix(scene: Section, arrival: boolean) {
+  const paint = tissue(arrival ? 0x3a293a : 0x793b45, "mucosa", 0.49, 4);
   const web = sheet(126, 22);
   for (let i = 0; i <= web.rows; i++) {
     const u = i / web.rows,
@@ -37,7 +37,7 @@ function matrix(scene: Section) {
       web.points.setXYZ(
         k,
         p.x,
-        low - 9 + (p.y - low + 5) * v,
+        low - 9 + (p.y - low + (arrival ? 13 : 5)) * v,
         -5.8 + 1.32 * cos(9 * u + v) + 0.16 * sin(61 * u + 8 * v),
       );
       web.color.setXYZ(k, shade, shade * 0.84, shade * 0.86);
@@ -45,7 +45,7 @@ function matrix(scene: Section) {
   }
   web.finish();
   scene.add("tissue", new T.Mesh(web.g, paint));
-  const collagen = tissue(0xa65f5f, "vessel", 0.52, 3);
+  const collagen = tissue(arrival ? 0x73566c : 0xa65f5f, "vessel", 0.52, 3);
   for (let j = 0; j < 12; j++) {
     const arc = new T.CatmullRomCurve3(
       Array.from({ length: 74 }, (_, i) => {
@@ -54,7 +54,10 @@ function matrix(scene: Section) {
           low = surface(p.x);
         return v3(
           p.x,
-          low + (p.y - low - 10) * noise(j + 31) + 1.93 * sin(28 * u + 9 * j) + 0.56 * sin(112 * u + 5 * j),
+          low +
+            (p.y - low - (arrival ? 1 : 10)) * noise(j + 31) +
+            1.93 * sin(28 * u + 9 * j) +
+            0.56 * sin(112 * u + 5 * j),
           -2 + 0.85 * cos(17 * u + j),
         );
       }),
@@ -62,8 +65,8 @@ function matrix(scene: Section) {
     scene.add("tissue", new T.Mesh(new T.TubeGeometry(arc, 167, 0.13 + 0.32 * noise(j + 67), 5), collagen));
   }
 }
-function fibre(scene: Section) {
-  matrix(scene);
+export function fibre(scene: Section, arrival = false) {
+  matrix(scene, arrival);
 
   const strandPaint = tissue(0xbd5448, "muscle", 0.46, 1.7, 0.18);
   const organelles = scatter(

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Turn the insulin journey sideways](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=819&live=1) · [PR 914](https://github.com/vulbsti/BioSim/pull/914). Move through the nine stops, open a membrane selection and check both sample captions against the route controls.
+**Current work.** [At the muscle capillary](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=682&live=1) · [PR 915](https://github.com/vulbsti/BioSim/pull/915). Choose **At muscle** and select **Vessel lining**. Step forward until the teal insulin reaches the space beside the fibre. Select **Receptor**, enter binding, then return to the capillary.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On the way from the heart to the limbs, replace the early view of storage with the blood supply at a muscle fibre. Watch for the boundary between blood, the vessel lining and tissue fluid. Test switching from the artery to the capillary and back while holding the meal minute.
+**Next visible work.** Return to the heart from the body, using the regular wall slider and no saved view. The four chambers are labelled near full depth but the earlier openings are difficult to interpret. Make the working outlets and their directions easier to find and inspect without an automatic camera move.
 
-**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. The older 902 desktop walk failed a pixel comparison when rewinding the cerebral aqueduct. Its isolated replay passed. The 906 browser walk is still in progress. Checked all nine stops in the live layout at 844 × 390 and 568 × 320. Both entry captions, sample buttons, camera controls and the dial are inside the viewport with their centres unobstructed. Selected and cleared the receptor at both sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. The older 902 desktop walk failed a pixel comparison when rewinding the cerebral aqueduct. Its isolated replay passed. The 906 browser walk is still in progress. Fourteen focused tests passed. Checked the handoff to binding, camera during selection, returning to the same receptor and step, the route position, the held meal minute and a separate entry from storage on desktop and in phone emulation. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Follow insulin from blood to the surface of a muscle fibre · [PR 915](https://github.com/vulbsti/BioSim/pull/915)
+
+The arterial stop now shows the capillary, vessel lining, tissue fluid and muscle membrane in one cut. A featured insulin molecule slips behind the lining and emerges on the other side while red cells flow past. The precise crossing is unresolved. Inspect five parts in place, open binding and return to the same position. The meal experiment changes the number of background insulin molecules.
 
 ### 29 December · Keep the insulin captions beside the samples on short screens · [PR 914](https://github.com/vulbsti/BioSim/pull/914)
 

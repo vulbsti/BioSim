@@ -1302,6 +1302,67 @@ test("A surface patch expands through a smooth neck without changing the vesicle
     assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
   }
 });
+test("In muscle, blood and the fibre are separated by an inspectable capillary lining", async () => {
+  const { arrivalScene } = await import("../../app/body/insulinArrival");
+  const { arrivalSteps } = await import("../../app/body/insulinArrivalStudy");
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const frame = timeline("meal", 75, false, null, "mixed");
+  const view = "insulin-arrival~reserve!inside";
+  const d = studyFor("muscle", view, "meal", true)!;
+  assert.equal(studyFor("muscle", view, "run"), null);
+  assert.equal(insulinWindows(undefined, "aortic")[1].kind, d.kind);
+  assert.equal(d.parent, "reserve~inside");
+  assert.deepEqual(stepsOf(d), arrivalSteps);
+  const held = studyFor("muscle", targetAddress(d, "lining"), "meal", true)!;
+  assert.equal(held.target, "lining");
+  const binding = studyFor("muscle", address("uptake", targetAddress(d, "lining")), "meal", true)!;
+  assert.equal(binding.parent, targetAddress(d, "lining"));
+  const room = arrivalScene(),
+    g = room.group;
+  const insulin = g.children.find((c) => c.name === "insulin") as T.Mesh<T.BufferGeometry, T.Material>;
+  const stream = g.children.filter(
+    (c): c is T.InstancedMesh => c instanceof T.InstancedMesh && c.name === "blood",
+  );
+  const background = stream.find((c) => c.geometry === insulin.geometry)!;
+  const red = stream.find((c) => c.geometry.type === "LatheGeometry")!;
+  function show(t: number, target = "", f = frame[48]) {
+    room.update(f, 0, 0, target, 1, t, false, d);
+    g.updateMatrixWorld(true);
+    const centre = room.follow!.clone();
+    assert.ok(centre.distanceTo(insulin.getWorldPosition(new T.Vector3())) < 0.0001);
+    const eye = centre.clone();
+    eye.z += 70;
+    return room.pick(new T.Raycaster(eye, new T.Vector3(0, 0, -1)));
+  }
+  try {
+    const [inBlood, edge, wall, fluid, end] = arrivalSteps.map((s) => s.at);
+    assert.equal(show(inBlood), "insulin");
+    const start = insulin.position.clone(),
+      m = new T.Matrix4();
+    red.getMatrixAt(5, m);
+    const count = background.count;
+    assert.equal(show(edge), "insulin");
+    assert.equal(show(wall), "lining");
+    assert.equal(show(fluid), "insulin");
+    const pos = room.follow!.clone();
+    show(fluid, "lining");
+    assert.ok(room.follow!.equals(pos) && insulin.material.opacity === 1);
+    assert.ok((red.material as T.Material).opacity < 0.25);
+    show(end);
+    assert.ok(start.y - insulin.position.y > 19 && insulin.position.y > 24);
+    assert.equal(show(inBlood), "insulin");
+    assert.ok(start.equals(insulin.position));
+    const rewind = new T.Matrix4();
+    red.getMatrixAt(5, rewind);
+    assert.ok(rewind.equals(m));
+    show(inBlood, "", frame[0]);
+    assert.ok(background.count > 0 && background.count < count);
+    show(inBlood, "", { ...frame[0], insulin: 0 });
+    assert.ok(!insulin.visible && background.count === 0);
+  } finally {
+    room.dispose();
+  }
+});
 test("At the muscle stop, insulin binding and glucose uptake share a clock and keep distinct subjects", async () => {
   const { insulinWindows } = await import("../../app/body/mealWindows");
   const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");
