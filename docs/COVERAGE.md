@@ -158,6 +158,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Follow a sample off the food](TOURS.md#how-to-explore)** From inside the first bend or beside a wet villus farther along the intestine, choose **Follow uptake**. The replay starts close enough to watch the material cross the selected cell. A direct tap on the exposed liquid in a section keeps the wider framing. On narrow phones, the route to the lining and the way back share two rows. Compare the same instant in both views and return through the portal branches. The crossing illustrates a sample of the meal at the chosen minute. The model does not identify an individual molecule in another organ.
+
 The close section shows the current moving around a villus, a wet brush and separate blood and lymph routes. Touch the liquid then a cell. Switching between liquid and lining should preserve the camera. At both ends of a replay the tracked sample and its surroundings should agree with the selected experiment.
 
 The meal and drink windows hold the brush border, one opened cell and its exit in view as a sample crosses. The caption follows the stage when selected. Only after transfer does the camera follow the receiving vessel. At zero uptake the window shows the tissue at rest.

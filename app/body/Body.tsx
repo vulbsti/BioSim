@@ -675,7 +675,12 @@ export default function Body() {
   useEffect(() => {
     if (focus !== "brain") fromSupply.current = "";
   }, [focus, experiment]);
-  const [lastCrossing, rememberCrossing] = useState("");
+  const [lastCrossing, rememberCrossing] = useState<{
+    view: string;
+    entered: typeof entered;
+    patch: string;
+    wholeMetric: Metric | null;
+  }>();
   function locate(r: Region) {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (watch) setWatch(false);
@@ -964,7 +969,7 @@ export default function Body() {
     empty(0);
     setWatch(false);
     replays.clear();
-    rememberCrossing("");
+    rememberCrossing(undefined);
     restart((n) => n + 1);
     set(firstView(id));
     seek(48);
@@ -1240,7 +1245,7 @@ export default function Body() {
     (id === "meal" || id === "drink")
       ? mealRoute(id === "drink" ? "Water" : nutrient, territory)
       : undefined;
-  const fromCrossing = transfer && lastCrossing ? studyFor("gut", lastCrossing, id, mixed) : undefined;
+  const fromCrossing = transfer && lastCrossing ? studyFor("gut", lastCrossing.view, id, mixed) : undefined;
   const material = id === "drink" ? "water" : transfer?.fat ? "fat" : transfer?.protein ? "amino" : "glucose";
   const pickup =
     transfer && inTransit(data.frames[i], material)
@@ -1251,12 +1256,17 @@ export default function Body() {
             previewAt(false);
             expand(false);
             select("gut");
-            rememberEntry(null);
+            // The liver and lymph visits borrow the body entry. Restore
+            // the original visit so the same camera still fits on a phone.
+            rememberEntry(lastCrossing?.entered ?? null);
+            if (lastCrossing) enteredPatch.current = lastCrossing.patch;
             // An unchanged route returns to the exact inspection. A
             // different material can share the site, but its symbol
             // and receiving vessel may have changed.
-            if (fromCrossing?.transfer === material) study(lastCrossing);
-            else if (fromCrossing?.transfer) {
+            if (lastCrossing && fromCrossing?.transfer === material) {
+              if (lastCrossing.entered) saveMetric(lastCrossing.wholeMetric);
+              study(lastCrossing.view);
+            } else if (fromCrossing?.transfer) {
               if (fromCrossing.kind === "bend") study(bendCrossing(fromCrossing, material));
               else
                 study(
@@ -2631,7 +2641,7 @@ export default function Body() {
       clip?.pause();
       const route = mealRoute(id === "drink" ? "Water" : following);
       run(false);
-      rememberCrossing(view);
+      rememberCrossing({ view, entered, patch: enteredPatch.current, wholeMetric });
       if (depth.transfer === "fat") enterInside.current?.prepare("duct-route");
       setWatch(false);
       inspect("vessels", true);

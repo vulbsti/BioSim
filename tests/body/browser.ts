@@ -7904,8 +7904,7 @@ try {
     await click("Follow uptake");
     await heading("Glucose at the lining");
     await phase.fill("44");
-    await p.locator('canvas[data-extent=gut-contact-bend][data-target="' + key + '"]').waitFor();
-    await click("Travel with it");
+    await p.locator('canvas[data-extent=gut-contact-track-bend][data-target="' + key + '"]').waitFor();
     await p.getByLabel("Follow at the lining").selectOption("fat");
     await heading("Food fat at the lining");
     await phase.fill("93");
@@ -10419,6 +10418,8 @@ try {
     await p.keyboard.press("Escape");
     await click("Follow uptake");
     await heading("Food fat at the lining");
+    await p.locator("canvas[data-extent=gut-contact-track-wall][data-target=villus-5673]").waitFor();
+    await click("See whole fold");
     const local = p.locator("canvas[data-extent=gut-contact-wall][data-target=villus-5673]");
     await local.waitFor();
     const phase = p.getByLabel("Scrub contact");
@@ -17021,7 +17022,6 @@ async function followThroughTissues(
     await click("Follow uptake");
     await heading("Glucose at the lining");
     await phase.fill("31");
-    await click("Travel with it");
     await p.locator('canvas[data-extent="gut-contact-track-bend"]').waitFor();
     const cell = await camera();
     assert.notEqual(cell, start);
@@ -24072,8 +24072,27 @@ async function inspectTransfersAndMovement(
     const cv = p.locator("canvas[data-tissue=bend][data-camera]");
     const slider = p.getByLabel("Reveal villus vessels in place");
     const pose = () => cv.getAttribute("data-camera");
+    const visibleAction = async (name: string) => {
+      const button = p.getByRole("button", { name, exact: true });
+      await button.waitFor();
+      const box = (await button.boundingBox())!;
+      assert.ok(
+        box.x >= 0 && box.x + box.width <= p.viewportSize()!.width,
+        name + " is visible without a swipe",
+      );
+      assert.ok(
+        await button.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return element.contains(
+            document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
+          );
+        }),
+      );
+    };
+    await visibleAction("Meet the lining");
     await click("Meet the lining");
     await slider.waitFor();
+    await visibleAction("Follow uptake");
     await p.waitForTimeout(440);
     const outside = await cv.screenshot(),
       before = await pose(),
@@ -24104,7 +24123,7 @@ async function inspectTransfersAndMovement(
     assert.equal(new URL(link).searchParams.get("cut"), "95");
     await p.keyboard.press("Escape");
     await click("Follow uptake");
-    await p.locator("canvas[data-extent=gut-contact-bend]").waitFor();
+    await p.locator("canvas[data-extent=gut-contact-track-bend]").waitFor();
     const route = p.getByLabel("Follow at the lining");
     assert.equal(await route.inputValue(), "fat");
     await click("Back to selected villus");
@@ -24130,7 +24149,7 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
     await click("Blood");
     await click("Follow uptake");
-    await p.locator("canvas[data-extent=gut-contact-bend]").waitFor();
+    await p.locator("canvas[data-extent=gut-contact-track-bend]").waitFor();
     assert.match(p.url(), /water-1000000/);
   }
   {
@@ -24143,7 +24162,7 @@ async function inspectTransfersAndMovement(
     await click("Follow uptake");
     const phase = p.getByLabel("Scrub contact"),
       which = p.getByLabel("Follow at the lining");
-    const start = p.locator("canvas[data-extent=gut-contact-bend][data-target=leaf-27321]");
+    const start = p.locator("canvas[data-extent=gut-contact-track-bend][data-target=leaf-27321]");
     for (const [nutrient, trace] of [
       ["glucose", "taggedPortal"],
       ["amino", "proteinPortal"],
@@ -25528,7 +25547,7 @@ async function traceMaterialsAcrossScales(
     assert.match(await card.innerText(), /lymph/);
     await click("Follow uptake");
     const site = p.locator('canvas[data-target="' + key + '"]');
-    await site.and(p.locator("[data-extent=gut-contact-wall]")).waitFor();
+    await site.and(p.locator("[data-extent=gut-contact-track-wall]")).waitFor();
     await p.getByLabel("Follow at the lining").selectOption("fat");
     await site.and(p.locator("[data-crossing=fat]")).waitFor();
     await click("Back to selected villus");
@@ -28306,7 +28325,6 @@ async function traceMaterialsAcrossScales(
       const focus = p.locator('canvas[data-target="' + site + '"][data-crossing="' + material + '"]');
       await focus.waitFor();
       await p.getByLabel("Scrub contact").fill("35");
-      await click("Travel with it");
       await focus.and(p.locator("[data-extent=gut-contact-track]")).waitFor();
       if (material === "water") {
         await click("Link to this view");
@@ -31725,7 +31743,7 @@ async function followEventsFromBody(
         await p.locator('canvas[data-extent="bend-tip"]').waitFor();
       }
       await click("Follow uptake");
-      const active = p.locator('canvas[data-extent="gut-contact-bend"]');
+      const active = p.locator('canvas[data-extent="gut-contact-track-bend"]');
       await active.waitFor();
       const choice = p.getByLabel("Follow at the lining");
       assert.equal(await choice.inputValue(), kind);
@@ -34405,7 +34423,6 @@ async function followEventsFromBody(
     const bar = p.getByLabel("Scrub contact"),
       part = p.getByLabel("Inspect at the lining");
     await bar.fill("35");
-    await click("Travel with it");
     await p.locator('canvas[data-extent="gut-contact-track-bend"]').waitFor();
     await p.waitForTimeout(660);
     const box = (await cv.boundingBox())!,
@@ -35991,5 +36008,54 @@ async function followEventsFromBody(
     await click("Back to atrium");
     await p.locator('canvas[data-extent="in-ra-above"]').waitFor();
     assert.equal(await clock.inputValue(), "775");
+  }
+  {
+    // Follow a meal without preselecting an organ, camera, time or tissue in a link.
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await ready();
+    await click("75 g carbs · Mixed");
+    await ready();
+    await click("Select in place · Stomach");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    const minute = p.getByLabel("Experiment time");
+    const held = await minute.inputValue();
+    await click("Enter stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Past the outlet");
+    await click("Follow food");
+    await click("Step inside");
+    await click("Reach the downstream folds");
+    await click("Meet the lining");
+    const here = p.locator('canvas[data-extent^="beside-leaf-"]');
+    await here.waitFor();
+    const site = await here.getAttribute("data-target");
+    await click("Follow uptake");
+    const ring = p.locator(
+      'canvas[data-extent=gut-contact-track-bend][data-crossing=glucose][data-target="' + site + '"]',
+    );
+    await ring.waitFor();
+    const where = p.getByLabel("Scrub contact");
+    await where.fill("36");
+    await p.waitForTimeout(470);
+    const cell = await ring.getAttribute("data-camera");
+    await where.fill("96");
+    await p.waitForTimeout(470);
+    const vein = await ring.getAttribute("data-camera");
+    assert.notEqual(vein, cell, "The camera follows glucose out of the cell");
+    await click("To portal vein");
+    await click("Open liver branches");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    assert.equal(await minute.inputValue(), held);
+    await click("Back to route");
+    await click("Back to uptake");
+    await ring.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await where.inputValue(), "96");
+    assert.equal(await ring.getAttribute("data-camera"), vein);
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await minute.inputValue(), held);
   }
 }

@@ -7674,3 +7674,27 @@ dialog.circuitList {
     }
   }
 }
+
+/* At the last fold the fourth action changes from the ducts to the
+   wet villus. Keep it and the return path in sight at the same time. */
+.lab.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed > .depthTop.bendTools {
+  & button:is(.primaryVisit, .membraneEntry) {
+    color: #062b2d;
+    background: #94e9d4;
+    border-color: #b7f4df;
+  }
+  @media (max-width: 495px) and (min-height: 560px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: min(100%, 370px);
+    & > :is(button, select) {
+      width: 100%;
+      max-width: none;
+      min-height: 32px;
+      padding-inline: 6px;
+      font-size: 12px;
+      text-align: center;
+    }
+  }
+}
