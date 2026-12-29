@@ -37002,4 +37002,42 @@ async function inspectLocalReplays(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.equal(await release.inputValue(), "76");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=gland]");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const b = (await cv.boundingBox())!;
+    const camera = await cv.getAttribute("data-camera");
+    const span = Math.min(b.height, (b.width * 164) / 220);
+    const gap = { position: { x: b.width / 2 + 0.04 * span, y: b.height / 2 - 0.324 * span } };
+    if (p.viewportSize()!.width < 711) await cv.tap(gap);
+    else await cv.click(gap);
+    await cv.and(p.locator("canvas[data-target=juice]")).waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "juice");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await p.getByLabel("Scrub gastric secretion").fill("56");
+    await click("Pepsin");
+    await cv.and(p.locator("canvas[data-target=enzyme]")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Food level");
+    await click("pH 4");
+    await ready();
+    await p.waitForTimeout(830);
+    const held = await cv.getAttribute("data-camera");
+    const bounds = await cv.boundingBox();
+    const sample = p.getByLabel("Inspect a protein sample");
+    await sample.selectOption("5");
+    await p.locator("[data-loupe=coil4]").filter({ hasText: "Joined" }).waitFor();
+    await p.locator("[data-loupe=coil2]").filter({ hasText: "Split" }).waitFor();
+    await p.waitForTimeout(600);
+    assert.deepEqual(await cv.boundingBox(), bounds);
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "56");
+  }
 }

@@ -2,6 +2,7 @@ import * as T from "three";
 import { foodProtein } from "./foodProtein";
 import { portionNumber, cutShare } from "./glandStudy";
 import { glandJuice } from "./glandJuice";
+import { glandContents, pepsinOutline } from "./glandContents";
 import { squeezeSeconds } from "./gastricTiming";
 import { releaseAt } from "./gastricPits";
 import {
@@ -46,6 +47,7 @@ export function glandScene(): InteriorScene {
   const scene = diorama();
   const { group, add, focus, dispose } = scene;
   const film = glandJuice(scene, center);
+  const contents = glandContents(scene, crown);
   const obj = new T.Object3D(),
     yAxis = v3(0, 1, 0);
   const axis = v3(),
@@ -407,15 +409,18 @@ export function glandScene(): InteriorScene {
   }
   const acidMat = tissue(0xffb34e, "fluid", 0.18, 3);
   const proMat = tissue(0xc6a1ff, "fluid", 0.21, 3);
-  const activeMat = tissue(0xffce66, "fluid", 0.19, 2);
+  const activeMat = tissue(0x41bebf, "fluid", 0.24, 2);
   for (const mat of [acidMat, proMat, activeMat]) {
     mat.emissive.copy(mat.color);
     mat.emissiveIntensity = 0.35;
   }
   const drops = add("parietal", new T.InstancedMesh(nucleus, acidMat, 230));
   const stored = add("chief", new T.InstancedMesh(nucleus, proMat, 140));
-  const enzymes = add("enzyme", new T.InstancedMesh(nucleus, activeMat, 210));
-  function secrete(t: number, state: ReturnType<typeof glandSignal>) {
+  const enzymes = add("enzyme", new T.InstancedMesh(pepsinOutline(), activeMat, 112));
+  const secretions = new Set<T.Material>([acidMat, proMat, activeMat]);
+  for (const mesh of group.children)
+    if (mesh instanceof T.Mesh && mesh.userData.confluence) secretions.add(mesh.material);
+  function secrete(phase: number, state: ReturnType<typeof glandSignal>, full: boolean) {
     let acid = 0,
       zymogen = 0,
       active = 0;
@@ -423,41 +428,38 @@ export function glandScene(): InteriorScene {
     for (let i = 0; i < 112; i++) {
       const cell = sources[i % sources.length];
       if (noise(37 * i + 52) > 0.14 + 0.86 * supply) continue;
-      const u = (t * 0.213 + noise(i + 14)) % 1;
-      const y = cell.y + (49 - cell.y) * u;
+      // Follow each cue all the way from the secreting cell, through
+      // the common mouth and into the fluid above the mucus.
+      const progress = (phase + noise(i + 14)) % 1;
+      const u = min(1, progress / 0.61);
+      const out = max(0, (progress - 0.61) / 0.39);
+      const y = cell.y + (44 - cell.y) * u;
       const x = center(y, cell.side);
       const transition = smooth(-2, 14, y);
       const cx = (1 - transition) * x + transition * (1 + 2.8 * sin(i * 3 + y * 0.12));
       const advance = smooth(0, 0.19, u);
+      const acidCue = cell.kind === "parietal";
+      const acting = !acidCue && y >= 17 && action >= noise(i + 362);
+      const spread = full ? (acting ? 1 : 0.56) : 0.17;
+      const reach = cell.side * (49 + 32 * noise(i + 38)) * spread * out;
+      const curl = sin(2 * pi * out + i * 1.4);
       obj.position.set(
-        cell.x + (cx - cell.x) * advance + 1.45 * sin(y * 0.23 + 1.7 * i),
-        y,
-        4 + 0.96 * sin(0.1 * y + 4 * i),
+        cell.x + (cx - cell.x) * advance + 1.45 * sin(y * 0.23 + 1.7 * i) * advance + reach,
+        y + spread * (13 + 5 * curl) * smooth(0, 0.65, out),
+        cell.z + (4 - cell.z + 0.96 * sin(0.1 * y + 4 * i)) * advance + 5 * curl * out,
       );
-      const size = (0.52 + 0.48 * noise(i + 9)) * min(1, u * 12, (1 - u) * 18);
-      obj.scale.set(size, size * (cell.kind === "parietal" ? 2.48 : 1.3), size);
-      obj.rotation.set(0, 0, 0.3 * sin(i + y * 0.23));
-      obj.updateMatrix();
-      if (cell.kind === "parietal") {
-        drops.setMatrixAt(acid++, obj.matrix);
-      } else if (y < 17 || 0.17 + 0.8 * action < noise(i + 362)) {
-        stored.setMatrixAt(zymogen++, obj.matrix);
-      } else enzymes.setMatrixAt(active++, obj.matrix);
-    }
-    // The enzyme acts in the gastric contents. The mantle of mucus stays
-    // at the epithelium beneath it.
-    for (let i = 0; i < 42; i++) {
-      if (noise(i + 375) > action) continue;
-      const u = (t * 0.228 + noise(i + 551)) % 1;
-      obj.position.set(
-        4 * sin(3 * i) + sin(21 * i) * 63 * u,
-        45 + 14 * sqrt(u) + 4 * sin(8 * u + i),
-        6 * sin(4 * u + i),
+      const size = (0.52 + 0.48 * noise(i + 9)) * min(1, u * 12, (1 - out) * 5);
+      const w = size * (acting ? 1.42 + 0.84 * smooth(0, 0.3, out) : 1);
+      obj.scale.set(w, w * (acidCue ? 2.1 : 1.11), w);
+      obj.rotation.set(
+        acting ? i + out * 5 : 0,
+        acting ? y * 0.21 + out * 7 : 0,
+        0.3 * sin(i + y * 0.23) - cell.side * out * 1.6,
       );
-      const w = min(1, 5 * u, 8 * (1 - u)) * (1 + 0.34 * noise(i + 261));
-      obj.scale.set(w, w, 1.33 * w);
       obj.updateMatrix();
-      enzymes.setMatrixAt(active++, obj.matrix);
+      if (acidCue) drops.setMatrixAt(acid++, obj.matrix);
+      else if (acting) enzymes.setMatrixAt(active++, obj.matrix);
+      else stored.setMatrixAt(zymogen++, obj.matrix);
     }
     instancedEnd(drops, acid);
     instancedEnd(stored, zymogen);
@@ -466,7 +468,10 @@ export function glandScene(): InteriorScene {
 
   const strands = foodProtein(scene);
   function pick(ray: T.Raycaster) {
-    const hit = scene.firstHit(ray);
+    // The transparent liquid is selectable in the gaps. It must not
+    // take a tap intended for a visible protein or the pit beneath it.
+    const hits = scene.hits(ray);
+    const hit = hits.find((h) => h.object.name !== "juice") ?? hits[0];
     if (!hit) return;
     const number = hit.object.userData.coils?.[hit.instanceId ?? 0];
     return number ? "coil-" + number : hit.object.name;
@@ -485,14 +490,15 @@ export function glandScene(): InteriorScene {
   ) {
     t = elapsed ?? t + dt;
     const signal = glandSignal(f);
-    focus(portionNumber(target) ? "one-coil" : target);
+    focus(portionNumber(target) ? "one-coil" : target, target === "juice" ? secretions : undefined);
     blade.normal.set(0, -1, -0.16).normalize().applyQuaternion(group.quaternion);
     blade.constant = 52 - 125 * opening;
     for (const part of frontParts) part.visible = opening < 1;
     const pit = info?.gastricPit ?? 1;
     film(t, pit);
     barrier(t);
-    secrete(t + releaseAt(pit, 0) * squeezeSeconds, signal);
+    const phase = releaseAt(pit, t / squeezeSeconds);
+    secrete(phase, signal, contents(f, phase));
     strands(t, f, target);
   }
   return { group, pick, dispose, update };

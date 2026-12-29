@@ -12323,6 +12323,73 @@ test("One pit keeps the phase of its gland, moving rim and meal contact in the p
     g.dispose();
   }
 });
+test("Above the lining, gastric juice reaches food. pH changes pepsin, not liquid motion or meal time", () => {
+  const scene = glandScene();
+  const meal = timeline("meal", 75, false, null, "mixed")[48];
+  const buffered = timeline("meal", 75, false, "acidity", "mixed")[48];
+  const view = studyFor(
+    "stomach",
+    address("gland", address("antrum", "cutaway", "pit-1"), "juice"),
+    "meal",
+    true,
+  )!;
+  const liquid = scene.group.getObjectByName("juice") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const enzymes = scene.group.getObjectByName("enzyme") as T.InstancedMesh;
+  const protein = scene.group.children.find(
+    (o) => o.name === "protein" && o instanceof T.InstancedMesh && o.geometry.type === "SphereGeometry",
+  ) as T.InstancedMesh;
+  const mat = new T.Matrix4(),
+    pos = new T.Vector3();
+  function sample(frame: typeof meal, phase: number) {
+    scene.update(frame, 0, 0, view.target, 1, phase * squeezeSeconds, false, view);
+    scene.group.updateMatrixWorld(true);
+    const surface = liquid.geometry.getAttribute("position");
+    const layer = Array.from({ length: surface.count }, (_, i) => surface.getY(i));
+    let above = 0;
+    for (let i = 0; i < enzymes.count; i++) {
+      enzymes.getMatrixAt(i, mat);
+      pos.setFromMatrixPosition(mat);
+      if (pos.y > 44) above++;
+      assert.ok(pos.toArray().every(Number.isFinite));
+    }
+    return {
+      layer,
+      above,
+      active: enzymes.count,
+      samples: protein.count,
+      colour: liquid.material.color.getHex(),
+    };
+  }
+  try {
+    assert.equal(view.target, "juice");
+    const fed = sample(meal, 0.12);
+    assert.ok(fed.above > 0 && fed.active > fed.above);
+    const picked = new Set<string>();
+    const dir = new T.Vector3(0, 0, -1).transformDirection(scene.group.matrixWorld);
+    for (let i = 0; i < protein.count; i += 3) {
+      protein.getMatrixAt(i, mat);
+      pos.setFromMatrixPosition(mat);
+      const origin = new T.Vector3(pos.x, pos.y, 129).applyMatrix4(scene.group.matrixWorld);
+      const ray = new T.Raycaster(origin, dir);
+      assert.ok(ray.intersectObject(liquid).length);
+      const hit = scene.pick(ray);
+      if (hit) picked.add(hit);
+    }
+    for (let i = 1; i <= 10; i++) assert.ok(picked.has("coil-" + i));
+    const milder = sample(buffered, 0.12);
+    assert.deepEqual(milder.layer, fed.layer);
+    assert.ok(milder.active < fed.active && cutShare(buffered) < cutShare(meal));
+    assert.notDeepEqual(sample(meal, 0.44).layer, fed.layer);
+    assert.deepEqual(sample(meal, 0.12), fed);
+    const water = sample(timeline("drink", 600)[24], 0.12);
+    const empty = sample(timeline("run", 60)[36], 0.12);
+    assert.equal(water.samples + empty.samples, 0);
+    assert.notEqual(water.colour, fed.colour);
+    assert.ok(Math.max(...empty.layer) < Math.max(...water.layer) - 14);
+  } finally {
+    scene.dispose();
+  }
+});
 test("A gland section uncovers the upper channel, fork and chief cells in order and closes again", () => {
   const s = glandScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

@@ -66,8 +66,13 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
       id: "enzyme",
       trace: "activePepsin",
       name: "Pepsin",
-      color: "#fcd978",
-      note: "Active pepsin cuts proteins into shorter chains. At the higher of these two pH settings it works more slowly. The intestinal enzymes can continue digesting protein.",
+      color: "#68d8d4",
+      note: "Teal pepsin cuts proteins into shorter chains. At the higher of these two pH settings it works more slowly. The intestinal enzymes can continue digesting protein.",
+    },
+    {
+      id: "juice",
+      name: "Juice",
+      note: "Gastric juice flows up the pit into the liquid above the green mucus. The pale swirls show mixing. The colours and thickness are illustrative.",
     },
   ];
   if (mixed)
