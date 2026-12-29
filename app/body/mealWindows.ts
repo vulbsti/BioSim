@@ -591,6 +591,23 @@ export function placePreviews(canvas: HTMLCanvasElement) {
   });
 }
 
+// Three normally links even hidden geometry. The live windows reuse scenes
+// that also contain the other cuts and rides. Visit just the current pose,
+// with its own lights. Borrow the roots without reparenting the originals.
+export function compileVisible(
+  renderer: T.WebGLRenderer,
+  camera: T.Camera,
+  ...roots: (T.Object3D | undefined)[]
+) {
+  const batch = new T.Group();
+  for (const root of roots) if (root) batch.children.push(root);
+  batch.traverse = batch.traverseVisible;
+  const programs = renderer.info.programs ?? [],
+    prior = programs.length;
+  renderer.compile(batch, camera);
+  return programs.slice(prior);
+}
+
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   const network = metabolicStudy("islet", "meal", "", "", true);
   // chamberContents masks blood to the exposed chamber with stencil bits.
@@ -641,19 +658,17 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     prepare(group: T.Group) {
       const visible = group.visible,
         before = renderer.getRenderTarget();
-      const programs = renderer.info.programs ?? [],
-        prior = programs.length;
+      let work: ReturnType<typeof compileVisible>;
       try {
         group.visible = true;
         renderer.setRenderTarget(target);
-        renderer.compile(group, lens);
+        work = compileVisible(renderer, lens, group);
       } finally {
         renderer.setRenderTarget(before);
         group.visible = visible;
       }
       const gl = renderer.getContext(),
         ext = gl.getExtension("KHR_parallel_shader_compile");
-      const work = programs.slice(prior);
       // Query the links together before new draw calls are in the
       // queue. Reading one after each first draw can stall on that draw.
       return () => {
