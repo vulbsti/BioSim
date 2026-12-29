@@ -204,6 +204,17 @@ uniform vec3 tracerTint;
         // Let the current break up towards its edge so the leaflet
         // border remains visible through the moving blood.
         alpha=plume*aperture*(.19+.52*lit)*(.37+.41*gleam+.14*base);
+      }else{
+        // In the ventricle the eye can be inside the stream. Keep a
+        // clear margin along its edge and break up the far sheet of
+        // liquid. Only the moving highlights carry the tracer colour.
+        float wet=smoothstep(.31,.76,.57*base+.43*turnLight);
+        float strand=field(sheet*vec3(4.,4.,1.43)+turnLight*.57);
+        float thread=smoothstep(.53,.82,.25*base+.45*turnLight+.30*strand);
+        vec3 plasma=mix(vec3(.31,.022,.048),vec3(.62,.086,.053),dye);
+        vec3 highlight=tracerTint*(.64+.56*wet)+vec3(.54,.35,.23)*thread;
+        c=mix(plasma,highlight,.19+.63*wet+.17*thread);
+        alpha=plume*aperture*(.12+.84*lit)*(.07+.45*wet+.48*thread);
       }
       alpha*=smoothstep(1.,10.,length(eye))*(.86+.41*gleam);
     }

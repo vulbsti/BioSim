@@ -20180,6 +20180,7 @@ export function BodyView(props: Props) {
             )}
             {depth.kind === "oxygen-loop" && branchKey(depth.target) ? null : cardiac && !onSection ? (
               <ChamberControls
+                mealSample={depth.bloodNutrient ? props.frame.mealBlood[depth.bloodNutrient] : undefined}
                 initialPhase={beatPhase.current}
                 ride={passageSide}
                 tracing={!!tracing}

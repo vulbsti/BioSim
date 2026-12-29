@@ -273,6 +273,12 @@ export function localHeartReading(c: HeartCycle, phase: number, target: string) 
 // sectionFromBody recentres a private copy for close visits. Put it back
 // in atlas millimetres when a visitor opens the wall in the surface view.
 export const heartOrigin = new T.Vector3(20, 1332, 22);
+// A marker names the material in the adjacent modelled pool. There
+// are no concentration samples at individual flaps or inside a chamber.
+export function valvePool(valve: Valve) {
+  return valve === "tricuspid" ? "returning" : valve === "aortic" ? "arterial" : "lungs";
+}
+
 export function cardiacSection(body?: BodyMeshes): InteriorScene {
   const group = new T.Group();
   const surface = body!.get("heart")!.geometry;
@@ -315,14 +321,13 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       group.quaternion.identity();
       const nutrient = info.bloodNutrient;
       const marked = !!(info.insulinBlood || nutrient);
-      const side = chamberIn(marked ? info.target : target);
-      const signal = marked && !info.inRoom;
+      const side = info.inRoom ?? chamberIn(marked ? info.target : target);
+      const signal = marked && (!inside || !!nutrient);
       const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
       const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
       // A marker identifies the moving current. Its colour carries identity,
       // not concentration. No marker if the adjacent blood pool is empty.
-      const pool = valve === "tricuspid" ? "returning" : valve === "aortic" ? "arterial" : "lungs";
-      const tinted = signal && (!nutrient || (!!valve && f.mealBlood[nutrient][pool] > 0));
+      const tinted = signal && (!nutrient || (!!valve && f.mealBlood[nutrient][valvePool(valve)] > 0));
       const tint = model.bloodMotion.tracerTint.value;
       if (nutrient === "glucose") tint.set(1, 0.72, 0.15);
       else if (nutrient === "aminoAcids") tint.set(1, 0.35, 0.55);
