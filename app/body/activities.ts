@@ -74,6 +74,7 @@ const examples = {
     "Cilia and mucus",
     "case=run&dose=60&t=48&phase=.34&angle=dust-33&cut=100&pose=0,0,1,0,0,0&still=1",
   ],
+  "insulin-arrival": ["Mixed meal · 24 min", meal + "&t=48&phase=.416&still=1&full=1"],
   "glucose-crossing": [
     "Mixed meal · 1 h",
     meal + "&t=120&watch=insulin&angle=track-ring-6&phase=.88&pose=0,0,1,0,0,0&still=1&full=1",
@@ -145,10 +146,7 @@ const examples = {
     meal + "&t=48&angle=reflux-wall&pose=-.137,.171,1,0,0,0&phase=.6&cut=23&still=1",
   ],
   arch: ["Exercise · ejection", run + "&beat=.24&still=1"],
-  valve: [
-    "From the left ventricle",
-    run + "&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0",
-  ],
+  valve: ["From the left ventricle", run + "&beat=.706&still=1&angle=in-lv-mitral&cut=93&full=1"],
   throat: [
     "One bite · side view",
     meal + "&t=48&swallow=42&pose=.5793,.1303,.8047,0,0,0&angle=throat&cut=92&still=1",
@@ -298,10 +296,10 @@ export const destinations: Destination[] = [
     subject: "Blood",
     title: "Look up at the mitral valve",
     region: "heart",
-    view: "chambers",
+    view: "chambers~~mitral",
     preset: "valve",
     words:
-      "step inside chambers aortic pulmonary tricuspid bicuspid cardiac heart valves ventricle atrium atria heartbeat filling pumping",
+      "step inside chambers aortic pulmonary tricuspid bicuspid cardiac heart valves ventricle atrium atria heartbeat filling pumping pressure difference open close opening closing flaps leaflets",
   },
   {
     subject: "Blood",
@@ -1765,6 +1763,16 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Watch insulin reach a muscle",
+    region: "muscle",
+    view: "insulin-arrival~reserve!inside",
+    preset: "insulin-arrival",
+    viewpoint: true,
+    words:
+      "blood vessel capillary capillaries wall lining endothelium tissue fluid delivery arrive travel cross crossing receptor fibre",
+  },
+  {
+    subject: "Fuel",
     title: "Follow glucose into muscle",
     region: "muscle",
     view: "uptake~reserve!inside~ring-6",
@@ -2000,6 +2008,7 @@ export function available(
   )
     return id === "meal";
   if (
+    d.view.startsWith("insulin-arrival") ||
     d.view.startsWith("uptake") ||
     d.view.startsWith("sinusoid-wall") ||
     d.view.startsWith("insulin-capture")

@@ -5554,6 +5554,29 @@
     min-height: 55px;
   }
 }
+/* A single answer has room to show the actual scene. Keep the compact
+   list if a location, another result or the on-screen controls need it. */
+@media (min-height: 650px) {
+  .explorer:not(.fromSelection) .discoveries > .activityResults:only-child > .foundActivity:only-child {
+    display: block;
+    grid-column: 1 / -1;
+    max-width: 465px;
+    & .destination {
+      width: 100%;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 4px 4px 9px;
+      gap: 7px;
+      font-size: 15px;
+    }
+    & .resultPicture {
+      grid-column: 1 / -1;
+      aspect-ratio: 1.8;
+    }
+    & .resultTitle {
+      padding: 3px 8px;
+    }
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .sceneStill img {
     transition: transform 0.25s ease-out;

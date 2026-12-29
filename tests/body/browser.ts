@@ -37497,4 +37497,60 @@ async function inspectLocalReplays(
     await click("Back to section");
     await stage.waitFor({ state: "detached" });
   }
+  {
+    const question = "How does insulin reach a muscle?";
+    const search = p.getByLabel("Search activities");
+    const cv = p.locator(".bodyScene canvas");
+    const opened = async (q: string) => {
+      await p.goto(url + "?" + q);
+      await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+      await click("Explore");
+      await click("This experiment");
+      await search.fill(question);
+    };
+    const scene = p.locator(".explorer .destination").filter({ hasText: "Watch insulin reach a muscle" });
+    const arrival = async () => {
+      await p.locator('canvas[data-tissue="insulin-arrival"]').waitFor({ timeout: 60000 });
+      await p
+        .locator("h1:visible, summary:visible")
+        .filter({ hasText: "Insulin at muscle" })
+        .first()
+        .waitFor();
+      await ready();
+    };
+    await opened("case=run&dose=60&t=48&live=1&still=1");
+    await p.getByText("Available as an example").waitFor();
+    assert.equal(await scene.count(), 0);
+    await click("Show this example");
+    assert.equal(await search.inputValue(), question);
+    assert.equal(new URL(p.url()).searchParams.get("case"), "run");
+    assert.match((await scene.getAttribute("href"))!, /case=meal.*t=48.*view=insulin-arrival/);
+    const preview = await scene.locator('[data-scene="insulin-arrival"]').boundingBox();
+    if (p.viewportSize()!.height >= 650)
+      assert.ok(preview && preview.width >= Math.min(280, p.viewportSize()!.width * 0.7));
+    await search.press("Enter");
+    await arrival();
+    assert.equal(await p.getByLabel("Insulin arriving at muscle").inputValue(), "42");
+    await opened("case=meal&dose=60&t=84&live=1&still=1");
+    await scene.click();
+    await arrival();
+    assert.equal(await p.getByLabel("Insulin arriving at muscle").inputValue(), "41");
+    const pose = await cv.getAttribute("data-camera");
+    await click("Vessel lining");
+    await p.locator("canvas[data-target=lining]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Next replay step");
+    await p.locator(".currentStep").filter({ hasText: "Across the wall" }).waitFor({ state: "attached" });
+    const q = new URL(p.url()).searchParams;
+    assert.deepEqual(
+      ["case", "dose", "t", "food"].map((k) => q.get(k)),
+      ["meal", "60", "84", null],
+    );
+    await click("Explore");
+    await search.fill("Why do heart valves open?");
+    await search.press("Enter");
+    await p
+      .locator('.valvePressure[data-pressure-at="mitral"][data-state="Open"]')
+      .waitFor({ timeout: 60000 });
+  }
 }

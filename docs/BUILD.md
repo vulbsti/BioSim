@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Look through the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral&beat=.706&cut=93&angle=in-lv-mitral&still=1&full=1) · [PR 917](https://github.com/vulbsti/BioSim/pull/917). Read the pressure on either side. Choose **Other side**. The view turns but the numbers stay put. Try **Ejection** and watch the flaps meet as the ventricular pressure rises.
+**Current work.** [Try Explore](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 918](https://github.com/vulbsti/BioSim/pull/918). Ask **How does insulin reach a muscle?**. Choose **This experiment** during a run, then **Show this example**. Opening the picture takes you to the lining. During a meal, the same question can open the capillary at your current minute. Ask **Why do heart valves open?** to see pressures across the mitral valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Find insulin delivery to muscle from Explore without a saved address. A first visit returned eleven scenes for “insulin” but none for “How does insulin reach a muscle?”. Give this scene a real picture, support the same question within a compatible meal and keep the distinction between examples and a held experiment.
+**Next visible work.** Turn a phone sideways in an organ. Recheck a heart wall cut and opening the mitral valve both from the body and a saved link. In a short viewport, using the controls scrolled part of the heart off the screen. Keep the moving structures, selection and time in view together.
 
-**Verification so far.** The latest full run passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind, which had failed once on 902. That older walk is still running. Compared the pressure, valve state and cusp movement at every sample of a resting and exercise beat. Verified both sides of the inflow valves on a phone viewport. The browser scenario checks opening, closure, returning to the same pressure pair, reading the explanation, holding the camera and leaving the section on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last completed full run on 915 passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued into later journeys. Rebuilt the gallery from rendered scenes on the preview server. Checked the single answer and multiple results on a phone viewport. Verified keyboard entry from a run, preview without switching, direct entry from a separate meal at minute 42, selecting the vessel lining without moving the camera, and opening the valve view on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Find the capillary and the working valve by asking a question · [PR 918](https://github.com/vulbsti/BioSim/pull/918)
+
+Explore now leads from a question about insulin delivery to its passage out of blood and from a question about valve opening to pressure readings inside a beating heart. A single result shows a larger view. When a scene needs a different experiment, the visitor can preview the matching example without losing the search or switching the active body.
 
 ### 29 December · Compare pressures where each valve moves · [PR 917](https://github.com/vulbsti/BioSim/pull/917)
 

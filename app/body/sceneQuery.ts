@@ -74,7 +74,8 @@ guide(
 );
 guide("absorb food|absorb nutrients|absorb sugar|food intestine", "villus villus-glucose passage fat-uptake");
 guide("fat absorb|digest fat|fat", "fat-uptake lipase-cut lymph adipose");
-guide("insulin|insulin sugar|blood sugar", "islet cell-signal uptake insulin-capture");
+guide("insulin|insulin sugar|blood sugar", "islet insulin-arrival cell-signal uptake insulin-capture");
+guide("insulin muscle|insulin blood muscle|insulin blood", "insulin-arrival cell-signal uptake");
 guide("muscle sugar|muscle use sugar|muscle absorb sugar", "glucose-crossing uptake muscle-sugar");
 guide("store sugar|sugar", "villus-glucose lobule reserve muscle-sugar");
 guide("heart|beat heart|heartbeat|heart pump|heart pump blood", "heart-activity rhythm chambers cell-lv");
