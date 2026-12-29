@@ -416,8 +416,10 @@ export function washContact(
     close.draw(m, t, k, part);
     const faded = !!part && part !== "cargo";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
-    // Keep the ring visible while locating its way in through the brush.
-    sugar.material.opacity = part === "brush" || part === "sodium" ? 0.7 : faded ? 0.22 : 1;
+    // The selected carrier and its cargo tell the same story. Keep
+    // glucose distinct as it leaves the blue section for tissue fluid.
+    sugar.material.opacity =
+      !faded || part === "base" || part === "brush" ? 1 : part === "sodium" ? 0.7 : 0.22;
     paint.opacity = faded ? 0.22 : 1;
     columnFrame(brushSpace.value, m, entryCell().pose);
     const cellHeight = sample.setFromMatrixColumn(brushSpace.value, 1).length();

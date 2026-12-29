@@ -20751,6 +20751,20 @@ test("The two faces of a wet villus meet their own glucose sample and separate f
     const b = replay("glucose", 0.45);
     assert.equal(b.label(0.45), "Out of the cell");
     assert.ok(exit.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) < 1e-6);
+    const held = exit.matrixWorld.clone();
+    const steps = replay("glucose-base", 0.45);
+    assert.equal(steps.label(0.38), "Inside the cell");
+    assert.equal(steps.label(0.45), "At GLUT2");
+    assert.equal(steps.label(0.51), "Just outside");
+    assert.ok(exit.matrixWorld.equals(held));
+    const plane = exit.userData.sectionPlane.value;
+    assert.ok(plane < -0.25);
+    assert.ok(exit.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) < 1e-6);
+    replay("glucose-base", 0.59);
+    assert.equal(Math.abs(exit.userData.sectionPlane.value), 0);
+    assert.ok(exit.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) > 0.01);
+    replay("glucose-base", 0.45);
+    assert.equal(exit.userData.sectionPlane.value, plane);
     for (const kind of ["fat", "amino"]) {
       const c = replay(kind, 0.21);
       assert.equal(entry.visible || exit.visible, false);

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Bite 7 as it lands](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 966](https://github.com/vulbsti/BioSim/pull/966). Select **Bite 1**, then **Bite 7**. The enlarged view follows the chosen piece. Scrub to the end to compare the other ten. **Watch inside** keeps the selection in the larger view.
+**Current work.** [Glucose at the blue exit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1) · [PR 967](https://github.com/vulbsti/BioSim/pull/967). Step backwards to see the ring inside a lining cell. Step through **At GLUT2**, **Just outside**, **In tissue fluid** and **Into blood**. **Clear** returns the arrows to the whole journey.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the magnified glucose crossing. The remaining browser walk hit the space just beyond the green carrier. Check both faces and which structure opens on a phone. Review what a visitor can follow through entry, the cell and the exit without guessing the direction.
+**Next visible work.** Follow the food and its protein sample at two pH values. Check why the camera reports a small drift on the second selection during the longer browser run. Then check the path from the blue exit to the portal branches as a first-time visitor would.
 
-**Verification so far.** The full 962 suite passed 659 Body and 18 Pulse checks, with 70 targeted tests on 965. A later part of the browser walk on 964 stopped at the brush border. The remaining groups are running on 965. The first experiment switch can still take seconds on integrated graphics. Reviewed each of the 12 groups at full stomach volume. At 1366, 390 and 320 px selected a piece, verified the pointer moved, switched inside, returned to it, restored a link, rewound and closed and reopened the wall. Checked the first bite and the first sip at desktop and phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 962 suite passed 659 Body and 18 Pulse checks. A full run on 967 is in progress. The browser walk next stopped on the camera check while comparing meal protein. Remaining groups are running on 966. A cold switch between experiments can take seconds. 54 focused tests passed. Selected the green and blue carriers at 1366, 390 and 320 px, stepped through both sides, restored a link and cleared to the normal stops. Reviewed the gold ring before, in and after the exit. The old green test point was in the gap by the brush and now falls on the carrier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the gold glucose leave the lining cell before it reaches blood · [PR 967](https://github.com/vulbsti/BioSim/pull/967)
+
+Selecting GLUT2 used to fade the glucose almost to invisibility. Keep the cargo and the selected face clear. Deepen the section through each transporter at contact and use the same plane for picking. Add stops on both sides of the blue exit without changing positions, path or clock. The surface is a prediction. The cut is a viewing aid. The local concentration difference is an assumption.
 
 ### 30 December · Centre the magnifier on the selected moving food in the body · [PR 966](https://github.com/vulbsti/BioSim/pull/966)
 

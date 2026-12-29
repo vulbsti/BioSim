@@ -108,7 +108,55 @@ const sodiumSteps: Moment[] = [
     what: "Removing sodium helps the cell take up more glucose. The pump and the green carrier run independently.",
   },
 ];
+// Inspecting the blue face puts extra stops on the same glucose path.
+// The carrier surface is sectioned to see the ring, not animated as a
+// measured series of protein conformations.
+const exitSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.21,
+    name: "From the meal",
+    what: "Look across the cell from blue GLUT2. Green SGLT1 brings glucose in with sodium.",
+  },
+  {
+    start: 0.27,
+    at: 0.33,
+    name: "Across the lining",
+    what: "Blue GLUT2 faces tissue fluid. Follow the gold ring past the nucleus to this side of the cell.",
+  },
+  {
+    start: 0.362,
+    at: 0.38,
+    name: "Inside the cell",
+    what: "This example assumes more glucose inside the cell than in tissue fluid. It tends to move out through GLUT2.",
+  },
+  {
+    start: 0.412,
+    at: leaveCell,
+    name: "At GLUT2",
+    what: "The section opens to show glucose in blue GLUT2. This carrier moves sugar without taking sodium along.",
+  },
+  {
+    start: 0.477,
+    at: 0.51,
+    name: "Just outside",
+    what: "The gold ring has left the cell. It still has to cross the space between the lining and a blood vessel.",
+  },
+  {
+    start: 0.551,
+    at: 0.59,
+    name: "In tissue fluid",
+    what: "Follow the gold ring toward the red vessel. Glucose has to cross that vessel wall to reach plasma.",
+  },
+  {
+    start: joinVessel,
+    at: 0.76,
+    name: "Into blood",
+    what: "The gold ring travels in the fluid around the red cells. Blood carries absorbed glucose toward the liver.",
+  },
+];
 export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): Moment[] {
+  if (k === "glucose" && edge && part === "base") return exitSteps;
   if (k === "glucose" && edge && part === "sodium") return sodiumSteps;
   const fat = k === "fat",
     water = k === "water";
@@ -281,7 +329,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
       return fat
         ? "The package leaves here. It crosses tissue fluid before reaching lymph."
         : k === "glucose"
-          ? "Blue GLUT2 lets glucose out into tissue fluid. The ring still has to cross into a blood vessel."
+          ? exitSteps.reduce((what, step) => (t >= step.start ? step.what : what), exitSteps[0].what)
           : "The cell releases material here. Tissue fluid separates it from blood.";
     case "blood":
       return fat
@@ -385,34 +433,36 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     note:
       part === "sodium" && k === "glucose"
         ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
-        : edge && k === "glucose"
-          ? "Follow the gold ring into this villus. Tap the purple pump to see why sodium can help glucose enter. The arrows pause at each step."
-          : selectedTip
-            ? "Follow the " +
-              cue +
-              " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
-              (k === "fat"
-                ? "fat package."
-                : k === "glucose"
-                  ? "ring."
-                  : k === "water"
-                    ? "cluster."
-                    : "pair.")
-            : edge
-              ? "Track the " +
+        : edge && k === "glucose" && part === "base"
+          ? "Follow the gold ring through blue GLUT2. Step out of the cell and into tissue fluid, then look for the first red vessel."
+          : edge && k === "glucose"
+            ? "Follow the gold ring. Tap the green carrier for entry, the purple pump for sodium, or the blue carrier for exit. Use the arrows to step through."
+            : selectedTip
+              ? "Follow the " +
                 cue +
-                " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
-              : d.target && d.target !== "uptake"
-                ? d.note
-                : d.target === "uptake"
-                  ? fat
-                    ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
-                    : "The " +
+                " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
+                (k === "fat"
+                  ? "fat package."
+                  : k === "glucose"
+                    ? "ring."
+                    : k === "water"
+                      ? "cluster."
+                      : "pair.")
+              : edge
+                ? "Track the " +
+                  cue +
+                  " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
+                : d.target && d.target !== "uptake"
+                  ? d.note
+                  : d.target === "uptake"
+                    ? fat
+                      ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
+                      : "The " +
+                        cue +
+                        " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
+                    : "Tap the " +
                       cue +
-                      " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
-                  : "Tap the " +
-                    cue +
-                    " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
+                      " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
       gutUptake(f, k) + " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>

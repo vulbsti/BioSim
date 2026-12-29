@@ -36380,8 +36380,10 @@ async function inspectLocalReplays(
     const pos = await cv.getAttribute("data-camera");
     const box = (await cv.boundingBox())!;
     const scale = Math.min(box.width / 390, box.height / 335);
+    // Aim at the visible green carrier. The old point sat in the empty
+    // space just past the row of microvilli after reframing the cell.
     for (const [dx, dy, key, carrier] of [
-      [-113, -71, "brush", "SGLT1"],
+      [-83, -65, "brush", "SGLT1"],
       [106, 67, "base", "GLUT2"],
     ] as const) {
       const x = box.x + box.width / 2 + dx * scale,
@@ -36393,6 +36395,26 @@ async function inspectLocalReplays(
       assert.equal(await bar.inputValue(), "33");
       assert.equal(await cv.getAttribute("data-camera"), pos);
     }
+    // The two carriers have distinct approaches. The blue exit
+    // remains selected from the inside face to the tissue side.
+    for (const [at, step] of [
+      ["38", "Inside the cell"],
+      ["45", "At GLUT2"],
+      ["51", "Just outside"],
+      ["59", "In tissue fluid"],
+    ]) {
+      await click("Next replay step");
+      await bar.and(p.locator('[aria-valuetext="' + step + '"]')).waitFor();
+      assert.equal(await bar.inputValue(), at);
+      assert.equal(await part.inputValue(), "base");
+    }
+    await click("Link to this view");
+    const exitLink = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(exitLink);
+    await ready();
+    await cv.and(p.locator('[data-crossing-part="base"]')).waitFor();
+    assert.equal(await bar.inputValue(), "59");
+    await bar.fill("33");
     await part.selectOption("");
     await cv.and(p.locator('[data-crossing-part=""]')).waitFor();
     for (const [action, at, label] of [

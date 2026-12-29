@@ -202,6 +202,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Leaving a cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1).** Tap the blue transporter or select **Exit** on the villus. Pause just inside the cell, at the protein and just outside. Keep the gold glucose visible with the selected protein and show the separate journey through tissue fluid before blood. Check that the brush, pump and exit are individually selectable on the same view.
+
 **[A villus at minute 30](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1).** Switch to **Model**. Check that the liquid reaches the same villus, that carb uptake changes, and that the camera stays beside the wall. The liquid level is an illustration of available contents, independent of the number of real villi in contact.
 
 [Delivery at the ring](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway&angle=one-portion&pose=-.196,-.059,.979,0,0,0&phase=.257&still=1&cut=100&full=1) follows the same modeled meal rate in the stomach and the duodenum. Compare **Scan** and **Model** at 30 and 120 minutes. The direction of the stream stays the same while the faster example switches sides. Check that the pale fragment can still be selected among the others. At minute zero the moving portion and **Step inside** should be absent.
