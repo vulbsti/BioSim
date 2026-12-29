@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Choose a nutrient](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 895](https://github.com/vulbsti/BioSim/pull/895). Open Meal. Try **Track glucose**, then **Back to meal**. With a mixed meal, choose **Protein → Track amino acids** or **Fat → Track fat**. The minute stays fixed across all three.
+**Current work.** [Both ends of the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=lymphFat&angle=duct-route&pose=0,0,1,0,0,0&organ=vessels&scope=body&view=absorption-route&junctionAt=.47&across=.74) · [PR 896](https://github.com/vulbsti/BioSim/pull/896). Pick **Jejunum**. Tap a window to inspect in place, its caption to enter. Scrub either sample and come back to the branch. **Back to meal** keeps the nutrient and minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the action at the lymph junction and the uptake in the villus into the initial fat route. Make it possible to see the valve work, select a branch and come back to this meal. Then review discovery and visible motion in Exercise, including the heart and lungs.
+**Next visible work.** Return to the first Exercise view, including the lungs and beating heart. Check what a new visitor sees without a bookmark and how easily they get from the working body to moving chambers and branch interiors. Prioritize the gaps visible in those journeys.
 
-**Verification so far.** The 894 suite failed one catalogue check out of 618 Body checks. The missing exchange was added and all 11 focused tests passed. The 895 suite and the 888 browser walk are running. Followed all three choices and the return through the duct in desktop and phone viewports. Checked the original bite and sip sequences, narrow landscape controls, and the LAT1 search through to the muscle fibre. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 894 suite failed one catalogue check out of 618 Body checks. The missing exchange was added and all 11 focused tests passed. The 895 suite and the 888 browser walk are running. Checked independent movement at minute 24, branch and camera stability, both local entries, shared positions after reopening, zero transfer at the start and return to Meal on desktop and in a phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Show uptake and the valve at the same meal minute · [PR 896](https://github.com/vulbsti/BioSim/pull/896)
+
+Track fat starts local tissue motion while holding the meal minute. The active route now shows the intestinal villus and the valve at the vein in the body. Tapping either window pauses and highlights that tissue. A closer visit returns to the selected intestinal branch, each sample retaining its own position. Throughput refers to the whole organ. The two replays are separate examples.
 
 ### 29 December · Make three routes visible from the first meal · [PR 895](https://github.com/vulbsti/BioSim/pull/895)
 

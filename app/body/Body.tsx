@@ -22,7 +22,7 @@ import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
 import { inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
-import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
+import { mealRoute, branchView, isDrainage, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
@@ -1102,15 +1102,27 @@ export default function Body() {
   const watchHome = liveStage && (!focus || preview);
   const onOverview =
     (maximized || watchHome) && windows && layout !== "small" && !step && !view && preview && focus && !watch;
+  // Both magnified ends belong to the active branch. Inspecting a
+  // tissue window should not clear that selection or move the camera.
+  const fatWindows =
+    watchHome &&
+    windows &&
+    preview &&
+    focus === "vessels" &&
+    !watch &&
+    isDrainage(view) &&
+    id === "meal" &&
+    data &&
+    tracing(data.frames[i], wholeMetric) === "Fat";
   const selectedSection =
-    onOverview && pin && data
+    (onOverview || fatWindows) && pin && data
       ? liveSections(
           id,
           tracing(data.frames[i], wholeMetric),
           false,
-          ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
+          !!fatWindows || ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
           id === "drink" && drinkIntake(wholeMetric),
-        ).find((s) => s.region === focus && s.key === pin)
+        ).find((s) => (fatWindows || s.region === focus) && s.key === pin)
       : undefined;
   const foodAt = id === "meal" ? mealLocation(wholeMetric ?? undefined) : undefined;
   const sample =
@@ -2276,9 +2288,12 @@ export default function Body() {
       select("gut");
     if (
       (id === "meal" || id === "drink") &&
-      depth?.kind === "villus" &&
-      (next === "absorption-route" || territoryIn(next))
+      (depth?.kind === "villus" || depth?.kind === "lymph-valve") &&
+      isDrainage(next)
     ) {
+      if (id === "meal" && nutrient === "Fat" && (depth.kind === "lymph-valve" || showHome)) {
+        enterInside.current?.prepare("duct-route");
+      }
       inspectRoute(territoryIn(next));
       return;
     }
@@ -5374,7 +5389,10 @@ export default function Body() {
           }
           inspectWindow={(section: LiveSection) => {
             const isNew = selectedSection?.key !== section.key;
-            inspect(section.region, isNew);
+            if (fatWindows) {
+              pauseClocks();
+              animate(false);
+            } else inspect(section.region, isNew);
             pinSection(isNew ? section.key : "");
           }}
           visitWindow={({ region, kind, key }, sample, junctionAt) => {
@@ -5383,7 +5401,17 @@ export default function Body() {
             pinSection(key);
             if (key === "evaporation") pick("cooling");
             enteredPatch.current = "";
-            rememberEntry(waterBalance === "kidneys" ? "body" : region);
+            rememberEntry(waterBalance === "kidneys" || fatWindows ? "body" : region);
+            if (fatWindows) {
+              animate(false);
+              const target = address(kind, view) + (kind === "villus" && sample ? "~~fat" : "");
+              const detail = studyFor(region, target, id, mixed);
+              const phase = kind === "villus" ? sample?.position : junctionAt;
+              if (phase !== undefined) clockFor(replays, detail, false)?.seek(phase);
+              study(target);
+              pick(kind === "villus" ? "fatUptake" : "lymphOutflow");
+              return;
+            }
             if (kind === "villus" && sample && inTransit(data.frames[i], sample.material)) {
               const view = "villus~~~" + sample.material;
               const detail = studyFor("gut", view, id, mixed);

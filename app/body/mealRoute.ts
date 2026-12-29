@@ -11,6 +11,10 @@ export function branchView(site?: Territory) {
   return site ? "absorption-route~" + site : "absorption-route";
 }
 
+export function isDrainage(view: string) {
+  return view === "absorption-route" || !!territoryIn(view);
+}
+
 // These are readings at the same instant. The transport solver tracks
 // a meal separately from what was already in each compartment.
 export type Intake = Portion | "Water";

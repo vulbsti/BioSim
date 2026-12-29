@@ -36542,4 +36542,64 @@ async function inspectLocalReplays(
     await click("Back to fibre");
     await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
   }
+  {
+    // Hold the branch and the two independent tissue clocks.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=lymphFat&angle=duct-route&pose=0,0,1,0,0,0&organ=vessels&scope=body&view=absorption-route&junctionAt=.47&across=.74",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=duct-route][data-together=junction]");
+    const valve = p.getByLabel("Passage into the vein");
+    const villus = p.getByLabel("Absorption in the villus window");
+    const time = p.getByLabel("Experiment time");
+    const at = async (left: string, right: string) => {
+      await cv.waitFor();
+      await p.locator("[data-loupe=absorb][data-rect]").waitFor();
+      assert.equal(await time.inputValue(), "48");
+      assert.equal(await valve.inputValue(), left);
+      assert.equal(await villus.inputValue(), right);
+    };
+    await at("47", "74");
+    const camera = await cv.getAttribute("data-camera");
+    await click("Jejunum");
+    await p.locator("canvas[data-territory=jejunum]").waitFor();
+    await valve.fill("23");
+    await click("Select in place · Lymph into blood");
+    await p.locator("[data-loupe=junction].focused").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Enter · Lymph into blood");
+    const pulse = p.getByLabel("One lymph pulse");
+    await pulse.waitFor();
+    assert.equal(await pulse.inputValue(), "23");
+    await pulse.fill("64");
+    await click("Back to route");
+    await at("64", "74");
+    assert.equal(await cv.getAttribute("data-territory"), "jejunum");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Select in place · Intestinal villus");
+    await p.locator("[data-loupe=absorb].focused").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Enter · Intestinal villus");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    const uptake = p.getByLabel("Scrub absorption");
+    assert.equal(await uptake.inputValue(), "74");
+    await uptake.fill("36");
+    await click("Back to branches");
+    await at("64", "36");
+    assert.equal(await cv.getAttribute("data-territory"), "jejunum");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await at("64", "36");
+    assert.equal(await cv.getAttribute("data-territory"), "jejunum");
+    await time.fill("0");
+    await p.getByText("No meal fat now", { exact: true }).waitFor();
+    await p.getByText("No uptake now", { exact: true }).waitFor();
+    await time.fill("48");
+    await at("64", "36");
+    await click("Back to meal");
+    await p.getByRole("button", { name: "Track fat" }).waitFor();
+  }
 }

@@ -1,3 +1,4 @@
+import { isDrainage } from "./mealRoute";
 import type { Study, Site } from "./depth";
 import { display } from "./model";
 import type { Moment } from "./replaySteps";
@@ -96,8 +97,15 @@ export function lymphValveStudy(parent: string, target: string, arriving = true)
   const selected = parts.find((s) => s.id === target);
   return {
     kind: "lymph-valve",
-    parent: parent === "fat-pair" || parent.startsWith("lymph~") ? parent : "lymph~fat-body~angle",
-    back: parent === "fat-pair" ? "Back to absorption" : "Back to duct",
+    parent:
+      isDrainage(parent) || parent === "fat-pair" || parent.startsWith("lymph~")
+        ? parent
+        : "lymph~fat-body~angle",
+    back: isDrainage(parent)
+      ? "Back to route"
+      : parent === "fat-pair"
+        ? "Back to absorption"
+        : "Back to duct",
     sites: parts,
     target: selected?.id ?? "",
     opening: "Open junction wall",

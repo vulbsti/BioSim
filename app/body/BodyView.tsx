@@ -404,7 +404,7 @@ import { beadAge, beadPresent, beadStage, evaporates, skinClock } from "./skinSu
 import { atEmission, chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
-import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
+import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
@@ -3429,11 +3429,13 @@ export function BodyView(props: Props) {
   // The experiment selection survives an in-place inspection. A meal's
   // sugar and protein go first to the liver. Fat follows lymph to a vein.
   const destination = mealLocation(props.visits.here.wholeMetric ?? undefined);
+  const pairedDuct = fitDuct && props.watchingHome && props.routeActive && mixed && portion === "Fat";
   const downstream =
-    props.id === "meal" &&
-    wide !== "meal" &&
-    !fitMeal &&
-    (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat"));
+    pairedDuct ||
+    (props.id === "meal" &&
+      wide !== "meal" &&
+      !fitMeal &&
+      (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat")));
   const experimentPair = useMemo(
     () => liveSections(props.id, portion, followUptake, downstream, drinking),
     [props.id, portion, followUptake, downstream, drinking],
@@ -3458,10 +3460,11 @@ export function BodyView(props: Props) {
     !bodySection &&
     !monitoring &&
     !survey &&
-    !props.routeActive &&
+    (!props.routeActive || pairedDuct) &&
     !selection &&
     (!selectedPlace || selectedPlace === "digesting" || downstream) &&
     (!props.preview ||
+      pairedDuct ||
       ((!props.view || inspectingMuscle) && experimentPair.some(({ region }) => region === props.preview)));
   const offerPair = canWatch && maximized;
   const pairButton = canWatch && !props.preview && sectionLayout === "compact";
@@ -8123,6 +8126,7 @@ export function BodyView(props: Props) {
       oldWallDetail = "",
       oldBlocked = false,
       oldPreview: Region | null = null,
+      oldWindow: Region | null = null,
       oldPortion: Portion | undefined,
       oldRouteActive = false,
       oldTerritory: Territory | undefined,
@@ -8369,6 +8373,10 @@ export function BodyView(props: Props) {
       const filtrate = mode === "nephron" || pair?.[0].key === "filter";
       const withLymph = pair?.[0].key === "junction";
       const atNeck = withLymph && live.current.selectedSection?.key === "junction";
+      const pickedWindow =
+        withLymph && live.current.routeActive
+          ? (live.current.selectedSection?.region ?? null)
+          : live.current.preview;
       const pairMeal = !glucoseSite && pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const sectionKey = glucoseSite ? "sensitivity" : (trialView ?? bloodView ?? pair?.[0].key ?? "");
@@ -9002,6 +9010,7 @@ export function BodyView(props: Props) {
         (depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right") ===
           (canvas.dataset.earSide ?? "") &&
         oldPreview === live.current.preview &&
+        oldWindow === pickedWindow &&
         oldRouteActive === live.current.routeActive &&
         oldTerritory === live.current.territory &&
         oldPortion === live.current.nutrient &&
@@ -9089,6 +9098,7 @@ export function BodyView(props: Props) {
       oldRouteActive = live.current.routeActive;
       if (oldPreview !== live.current.preview) dirty = true;
       oldPreview = live.current.preview;
+      oldWindow = pickedWindow;
       if (focus === "liver" && !mode && lens === "Activity")
         canvas.dataset.liver = liverMode(live.current.view);
       else if (canvas.dataset.liver) delete canvas.dataset.liver;
@@ -9263,7 +9273,12 @@ export function BodyView(props: Props) {
         lastJunction = atJunction.current;
         fieldProgress(junctionBar.current, lastJunction, pulseAtVein.label(lastJunction));
       }
-      if (mode === "lymph-valve" && depth?.parent === "fat-pair" && replay)
+      if (
+        mode === "lymph-valve" &&
+        depth &&
+        (depth.parent === "fat-pair" || isDrainage(depth.parent)) &&
+        replay
+      )
         atJunction.current = replay.current;
       if (pairMeal) {
         const u = (lastWave / squeezeSeconds) % 1;
@@ -11462,7 +11477,7 @@ export function BodyView(props: Props) {
           board,
           f,
           moving ? dt : 0,
-          live.current.preview,
+          pickedWindow,
           shown === 1 ? pair.slice(0, 1) : pair,
           (kind) => {
             let q = details.get(kind);
@@ -12769,10 +12784,12 @@ export function BodyView(props: Props) {
                     onClick={
                       portion === "Fat"
                         ? () => {
-                            props.freeze();
+                            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) props.freeze();
+                            else props.localMotion.start();
                             setFrame(undefined);
                             showAll("duct");
                             props.inspectRoute();
+                            props.trace("lymphFat");
                           }
                         : startBloodRoute
                     }
@@ -22576,7 +22593,7 @@ export function BodyView(props: Props) {
           reference={props.reference}
           choice={lowFilter && !drinking ? capacityChoice : pairChoice}
           renalRate={rateSplit && waterRate(storeTrace) ? storeTrace : undefined}
-          selected={props.preview}
+          selected={pairedDuct ? (props.selectedSection?.region ?? null) : props.preview}
           pinned={props.selectedSection}
           inspect={props.inspectWindow}
           enter={(s) => {
@@ -23978,7 +23995,11 @@ export function BodyView(props: Props) {
                     props.id === "run" && (together || atSac || sampledMuscle)
                       ? localPassage(passage.current)
                       : undefined,
-                  junctionAt: props.id === "meal" && destination === "lymph" ? atJunction.current : undefined,
+                  junctionAt:
+                    props.id === "meal" &&
+                    (destination === "lymph" || pairedDuct || (!!depth && isDrainage(depth.parent)))
+                      ? atJunction.current
+                      : undefined,
                   across:
                     (props.id === "meal" || drinking) &&
                     (together || depth?.kind === "cutaway") &&
