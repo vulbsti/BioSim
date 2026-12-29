@@ -215,6 +215,15 @@ export const chamberIn = (key: string): Chamber =>
       bloodRoom(key) ??
       CHAMBERS.find((h) => h === key) ??
       (valveIn(key) === "tricuspid" || valveIn(key) === "pulmonary" ? "rv" : "lv"));
+// With the arterial lining in place, keep the tips of the three
+// moving cusps behind the cut at each outlet stop. The pulmonary
+// bend first comes into view above 17 mm. Keep the inlet, arch and
+// both ends of the slider at their original depths.
+export const chamberCut = (wall: number) =>
+  cutAt(wall) +
+  2.77 * T.MathUtils.smoothstep(wall, 10, 23) +
+  4.57 * T.MathUtils.smoothstep(wall, 23, 38) -
+  7.34 * T.MathUtils.smoothstep(wall, 38, 55);
 export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
   const valve: Valve = side[0] === "r" ? (fill ? "tricuspid" : "pulmonary") : fill ? "mitral" : "aortic";
   const phase = midpoint(cycle, valve);
@@ -327,6 +336,9 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       const room =
         info.kind === "chambers" || (info.kind === "aorta" && !info.aboveCusps) ? info.inRoom : undefined;
       const wall = info.inRoom ? 100 : 100 * (1 - opening);
+      const sectionRoots = info.kind === "chambers" && !inside && !trace && opening > 0;
+      const height = sectionRoots ? chamberCut(wall) : cutAt(wall);
+      const rootCut = sectionRoots && height <= 50 ? height : undefined;
       blood.update(
         info.pulse,
         phase,
@@ -335,13 +347,14 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         info.ventricularTip,
         info.withHeartCell ? group : undefined,
         info.kind === "chambers" && !signal && !info.inRoom && (opening > 0 || !!trace),
-        cutAt(wall),
+        height,
       );
-      linings.update(info.pulse, phase, room ?? trace, target, info.kind === "chambers", journey?.x);
+      linings.update(info.pulse, phase, room ?? trace, target, info.kind === "chambers", journey?.x, rootCut);
       model.update(
         {
           met: 1,
           gases: f,
+          rootCut,
           inRoom: info.inRoom,
           outlet: info.kind === "aorta" ? "aortic" : undefined,
           externalRoot: !!info.aboveCusps,

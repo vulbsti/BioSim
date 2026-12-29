@@ -10679,6 +10679,9 @@
   align-items: flex-start;
   gap: 3px;
 }
+.whole .chamberLabels[data-corners="true"] button:not(:hover, [aria-pressed="true"]) {
+  background: #08121bc4;
+}
 .whole .chamberLabels button small {
   color: #c6d5e3;
   font-size: 11px;
@@ -16818,6 +16821,9 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .valveLabel[data-tight="true"] button > span:nth-child(2) {
+  display: none;
+}
 .whole .valveLabel {
   position: absolute;
   pointer-events: none;

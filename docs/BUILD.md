@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [At the muscle capillary](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=682&live=1) · [PR 915](https://github.com/vulbsti/BioSim/pull/915). Choose **At muscle** and select **Vessel lining**. Step forward until the teal insulin reaches the space beside the fibre. Select **Receptor**, enter binding, then return to the capillary.
+**Current work.** [Where does each valve lead?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.706&cut=62&still=1&full=1) · [PR 916](https://github.com/vulbsti/BioSim/pull/916). Select **Pulmonary** at 62%, then **Ejection**. Watch the three cusps separate and enter the outlet. Return, clear the selection and move the wall slider to 77% to find the aortic valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the heart from the body, using the regular wall slider and no saved view. The four chambers are labelled near full depth but the earlier openings are difficult to interpret. Make the working outlets and their directions easier to find and inspect without an automatic camera move.
+**Next visible work.** When entering a valve, the large automatic note can cover the moving flaps. Show how pressure on the two sides changes as the valve opens and closes, while keeping the movement visible. Test both chambers and both sides of the heart.
 
-**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. The older 902 desktop walk failed a pixel comparison when rewinding the cerebral aqueduct. Its isolated replay passed. The 906 browser walk is still in progress. Fourteen focused tests passed. Checked the handoff to binding, camera during selection, returning to the same receptor and step, the route position, the held meal minute and a separate entry from storage on desktop and in phone emulation. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The latest full run passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind, which had failed once on 902. That older walk is still running. All 49 focused tests passed. Checked the actual cusp meshes across a beat at rest and during exercise. Verified both outlet selections, the chamber view, the return angle, reopening at the held phase, four-valve pressure changes and the original papillary muscle picks. Checked phone and desktop layouts. On short landscape screens the scene and sliders can require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Expose the moving roots of both arteries in the heart cut · [PR 916](https://github.com/vulbsti/BioSim/pull/916)
+
+The regular section now uses the lining from each chamber at the outlet. The cuts near the two valves preserve the tips that meet when the cusps close. The original vessel ends no longer cap those openings. A label identifies each valve and its destination before selection and tracks the open state. This adjustment preserves the deep cut, arch and the separate Pulse viewer.
 
 ### 29 December · Follow insulin from blood to the surface of a muscle fibre · [PR 915](https://github.com/vulbsti/BioSim/pull/915)
 

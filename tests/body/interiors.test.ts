@@ -6496,7 +6496,7 @@ test("The enlarged capillary plays reversibly. The initial frame stays relaxed, 
   assert.equal(studyFor("muscle", "fibres~FJ1394~reticulum", "run")?.target, "reticulum");
   s.dispose();
 });
-import { sectionAt, localHeartReading } from "../../app/body/chamberSection";
+import { sectionAt, localHeartReading, chamberCut } from "../../app/body/chamberSection";
 import { swing } from "../../app/pulse/valveTiming";
 test("The cut and the reading expose the same solved valve on either side of a beating heart", () => {
   for (const heartRate of [72, 138]) {
@@ -18074,7 +18074,7 @@ test("The pulmonary bend and aortic arch stay connected to their valves at a sha
       rise = "Flow into the arch";
     assert.ok(valveSample(c, "pulmonary", phase).show);
     const draw = (cut: number, t = phase, id = "rv") =>
-      blood.update(c, t, undefined, id, false, undefined, true, cutAt(100 - cut));
+      blood.update(c, t, undefined, id, false, undefined, true, chamberCut(100 - cut));
     draw(62);
     assert.ok(centers(turn).length > 0 && centers(turn).every((p) => p.z > -2));
     draw(43);
@@ -20750,5 +20750,69 @@ test("By folds keeps the labelled source on a visible gastric pit for meal and w
     }
   } finally {
     s.dispose();
+  }
+});
+
+test("The outlet section keeps the meeting point of the moving cusps and the lining behind it", async () => {
+  const { valveOutlets } = await import("../../app/body/valveOutlets");
+  const { fourChamberNormal } = await import("../../app/pulse/section");
+  for (let n = 1; n <= 100; n++) {
+    assert.ok(chamberCut(n) > chamberCut(n - 1));
+    if (n <= 10 || n >= 55) assert.ok(Math.abs(chamberCut(n) - cutAt(n)) < 1e-6);
+  }
+  const walls = valveOutlets({});
+  const layer = (k: string) =>
+    walls.group.getObjectByName(k + " outflow") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+  try {
+    for (const heartRate of [72, 138]) {
+      const c = heartCycle({
+        heartRate,
+        strokeVolume: heartRate === 72 ? 70 : 90,
+        map: 96,
+        sympathetic: heartRate === 72 ? 0.16 : 0.72,
+      });
+      for (const side of ["rv", "lv"] as const) {
+        const { phase, valve, opening } = sectionAt(c, side, false)!;
+        const h = chamberCut(100 - opening);
+        const ids = leafletIds.filter((id) => leafletGroup(id) === valve);
+        assert.equal(ids.length, 3);
+        const tips = ids.map((id) => {
+          const g = valveLeaflet(valve, id);
+          const width = (g.attributes.rim.array as Float32Array).findIndex((t) => t > 0);
+          const p = new T.Vector3().fromBufferAttribute(
+            g.attributes.position,
+            g.attributes.position.count - 1 - Math.floor(width / 2),
+          );
+          g.dispose();
+          return p;
+        });
+        assert.ok(tips.every((p) => p.distanceTo(tips[0]) < 0.001));
+        for (let i = 0; i < 100; i++) {
+          const p = inMovingHeart(tips[0].clone(), c, i / 100);
+          assert.ok(p.dot(fourChamberNormal) < h, valve + " loses its centre at " + i);
+        }
+        walls.update(c, phase, undefined, valve, true, undefined, h);
+        const wall = layer(valve);
+        assert.ok(wall.visible && wall.material.depthWrite);
+        assert.equal(wall.material.uniforms.inSection.value, 1);
+        assert.equal(wall.material.uniforms.liningId.value, chamberPartId(valve));
+        const full = wall.material.uniforms.stretch.value;
+        walls.update(c, 0.72, undefined, "wall", true, undefined, h);
+        assert.ok(!wall.material.depthWrite);
+        assert.notEqual(wall.material.uniforms.stretch.value, full);
+        walls.update(c, 0.72, side, "", true);
+        assert.equal(wall.material.uniforms.inSection.value, 0);
+        assert.equal(
+          wall.material.uniforms.liningId.value,
+          chamberPartId(side === "lv" ? "aorta-lining" : "trunk-lining"),
+        );
+        assert.ok(wall.visible);
+        assert.ok(walls.group.children.every((m) => m === wall || !m.visible));
+        walls.update(c, 0.72, undefined, "");
+        assert.equal(walls.group.visible, false);
+      }
+    }
+  } finally {
+    walls.dispose();
   }
 });
