@@ -779,6 +779,86 @@ export function ChainShare({ long }: { long: number }) {
   );
 }
 
+// The close-up replays one successful cut. These ten equal portions
+// continue to read the stomach pools at the held minute, never the clip.
+function StomachProtein({ frame, reference, parent }: { frame: Frame; reference?: Frame; parent: string }) {
+  const source = unpackStudy(parent);
+  const selected = source.name === "gland" ? portionNumber(source.target) : 0;
+  function portions(f: Frame, ph: number) {
+    const share = cutShare(f);
+    const present = f.stomachProtein > 0.025;
+    const split = present && selected > 0 && splitAt(share, selected);
+    return (
+      <div className="proteinAt" data-ph={ph} data-split={!selected || !!split}>
+        <span>pH {ph}</span>
+        <svg aria-hidden="true" viewBox="0 0 200 29">
+          {present &&
+            Array.from({ length: proteinSamples }, (_, i) => {
+              const cut = splitAt(share, i + 1),
+                chosen = selected === i + 1;
+              return (
+                <g key={i} transform={"translate(" + i * 20 + " 0)"} opacity={!selected || chosen ? 1 : 0.65}>
+                  {chosen && (
+                    <rect
+                      x="1"
+                      y="1"
+                      width="18"
+                      height="27"
+                      rx="5"
+                      fill="#1a3441"
+                      stroke="#edfaff"
+                      strokeWidth="1.8"
+                    />
+                  )}
+                  <g fill={cut ? "#ffd45e" : "#ffadc6"}>
+                    {cut ? (
+                      <>
+                        <circle cx="8" cy="7.3" r="4.4" />
+                        <circle cx="12" cy="21.7" r="4.4" />
+                      </>
+                    ) : (
+                      <>
+                        <rect x="6.8" y="7" width="6.5" height="15" rx="3" transform="rotate(-18 10 14)" />
+                        <circle cx="8" cy="8.6" r="4.7" />
+                        <circle cx="12" cy="20.4" r="4.7" />
+                      </>
+                    )}
+                  </g>
+                </g>
+              );
+            })}
+        </svg>
+        <strong>
+          {!present ? "Trace" : selected ? (split ? "Split" : "Joined") : Math.round(100 * share) + "% split"}
+        </strong>
+      </div>
+    );
+  }
+  return (
+    <div className="opening pepsinBar" role="group" aria-label="Protein remaining in the stomach">
+      <div className="mealPortions" aria-label="Meal samples">
+        <div className="proteinMinute">
+          {selected ? "Sample " + selected : "Stomach"} <span>{frame.time / 60} min</span>
+        </div>
+        {portions(reference ?? frame, 2)}
+        {reference ? portions(frame, 4) : <span className="compareProtein">Choose pH 4 to compare</span>}
+      </div>
+      <div className="proteinMass">
+        <span>
+          Intact <b>{display(frame, "intactProtein")} g</b>
+        </span>
+        <div aria-hidden="true">
+          <i style={{ flex: frame.intactProtein }} />
+          <i style={{ flex: frame.stomachPeptides }} />
+        </div>
+        <span>
+          Shorter <b>{display(frame, "stomachPeptides")} g</b>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function BodyView(props: Props) {
   const colonClock = props.depth?.fuelStep ? props.clip : undefined;
   const atColonocyte = useSyncExternalStore(
@@ -20494,18 +20574,11 @@ export function BodyView(props: Props) {
         </>
       )}
       {depth?.kind === "pepsin" && state === "ready" && (
-        <div className="opening pepsinBar" role="group" aria-label="Protein remaining in the stomach">
-          <span>
-            Intact <b>{display(props.frame, "intactProtein")} g</b>
-          </span>
-          <div aria-hidden="true">
-            <i style={{ flex: props.frame.intactProtein }} />
-            <i style={{ flex: props.frame.stomachPeptides }} />
-          </div>
-          <span>
-            Shorter <b>{display(props.frame, "stomachPeptides")} g</b>
-          </span>
-        </div>
+        <StomachProtein
+          frame={props.frame}
+          reference={props.series.trial === "acidity" ? props.reference : undefined}
+          parent={depth.parent}
+        />
       )}
       {state === "ready" && passagePanel && (
         <div

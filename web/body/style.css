@@ -11654,44 +11654,121 @@
   }
 }
 
+/* Keep the two meal rows clear of the molecular sites. Fitted phone
+   grids and the expanded desktop use their own relative positions. */
+@media (min-width: 711px) and (min-height: 521px), (min-width: 961px) {
+  .cavity:has(> .pepsinBar) .sites {
+    bottom: 140px;
+  }
+  .whole .study.cavity:has(> .pepsinBar) canvas {
+    height: calc(100% - 235px);
+  }
+}
 .opening.pepsinBar {
-  width: min(95%, 445px);
-  gap: 10px;
+  width: min(97%, 445px);
+  flex-direction: column;
+  gap: 6px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
-.pepsinBar b {
-  color: #ffb7ce;
-  font-weight: 600;
+.mealPortions {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  align-items: center;
+  grid-template-columns: 1fr;
 }
-.pepsinBar span:last-child b {
+.proteinMinute span {
+  white-space: nowrap;
+  color: #adcaca;
+  font-weight: 400;
+}
+.proteinMinute {
+  text-align: center;
+  color: #e3faf9;
+  font-size: 12px;
+}
+.compareProtein {
+  height: 19px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #acbfce;
+  font-weight: 400;
+}
+.proteinAt {
+  height: 19px;
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) 50px;
+  align-items: center;
+  column-gap: 5px;
+}
+.proteinAt > svg {
+  width: 100%;
+  height: 19px;
+  justify-self: center;
+}
+.proteinAt > strong {
+  white-space: nowrap;
+  justify-self: end;
+  font-weight: 500;
+  color: #ffb7ce;
+}
+.proteinAt[data-split="true"] > strong {
   color: #ffd45e;
 }
-.pepsinBar > div {
+.proteinMass {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.proteinMass b {
+  color: #ffb7ce;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.proteinMass span:last-child b {
+  color: #ffd45e;
+}
+.proteinMass > div {
   height: 8px;
+  min-width: 25px;
   display: flex;
   flex: 1;
   border-radius: 6px;
   overflow: hidden;
 }
-.pepsinBar i {
+.proteinMass i {
   background: #ffb7ce;
   transition: flex-grow 0.35s;
 }
-.pepsinBar i + i {
+.proteinMass i + i {
   background: #ffd45e;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pepsinBar i {
+  .proteinMass i {
     transition: none;
   }
 }
 @media (max-width: 480px) {
-  .pepsinBar span b {
+  .proteinMass span b {
+    display: block;
+  }
+  .mealPortions {
+    grid-template-columns: 72px 1fr;
+    max-width: 300px;
+  }
+  .proteinMinute {
+    grid-row: span 2;
+    line-height: 1.45;
+  }
+  .proteinMinute span {
     display: block;
   }
 }
+
 @media (max-width: 480px) {
   .whole .bodyScene .depthTop:has(.supplyLink) button {
     padding-inline: clamp(3px, calc(10vw - 30px), 6px);

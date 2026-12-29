@@ -37040,4 +37040,41 @@ async function inspectLocalReplays(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "56");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~coil-5&angle=food-level&phase=.12&still=1&pose=-.082,.131,.988,0,0,0&cut=100&full=1&compare=acidity",
+    );
+    await ready();
+    await p.locator("[data-loupe=coil2] .glass").click();
+    const cut = p.getByLabel("One pepsin cut");
+    const minute = p.getByLabel("Meal minute");
+    const meal = p.getByLabel("Protein remaining in the stomach");
+    const row = (ph: number) => meal.locator('[data-ph="' + ph + '"]');
+    await row(2).filter({ hasText: "Split" }).waitFor();
+    await row(4).filter({ hasText: "Joined" }).waitFor();
+    assert.match(await meal.innerText(), /Sample 5/);
+    assert.equal(await meal.locator("svg rect[stroke]").count(), 2);
+    const before = await meal.innerText();
+    await cut.fill("91");
+    await p.waitForTimeout(320);
+    assert.equal(await meal.innerText(), before);
+    assert.equal(await minute.inputValue(), "24");
+    const bounds = await meal.boundingBox();
+    const sites = await p.locator(".sites").boundingBox();
+    assert.ok(bounds && sites && bounds.y >= sites.y + sites.height - 1);
+    await click("See the link");
+    await minute.selectOption("0");
+    await ready();
+    await row(2).filter({ hasText: "Joined" }).waitFor();
+    await row(4).filter({ hasText: "Joined" }).waitFor();
+    assert.equal(await cut.inputValue(), "91");
+    await minute.selectOption("24");
+    await ready();
+    await row(2).filter({ hasText: "Split" }).waitFor();
+    await click("Back to gland");
+    await p.locator("[data-loupe=coil4]").filter({ hasText: "Joined" }).waitFor();
+    assert.equal(await p.getByLabel("Inspect a protein sample").inputValue(), "5");
+    assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "12");
+  }
 }
