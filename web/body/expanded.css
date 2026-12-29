@@ -5779,7 +5779,7 @@ dialog.circuitList {
   .whole.watchHome:has(.bodyScene.maximized),
   .whole:has(.bodyScene.maximized > .foodJourney),
   .lab.whole:has(.bodyScene.study.maximized.immersed),
-  .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)) {
+  .lab.whole:is([data-live-visit], :has(.heartStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
     --wing: 120px;
     min-height: 0;
@@ -6274,7 +6274,7 @@ dialog.circuitList {
 
   /* First views reached from the body share a fixed canvas on the left.
      The already fitted stomach interior keeps its own rows on the right. */
-  .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)) {
+  .lab.whole:is([data-live-visit], :has(.heartStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --rail: clamp(288px, 44vw, 415px);
     grid-template-rows: minmax(0, 1fr) 67px;
     & > header {
@@ -6312,7 +6312,78 @@ dialog.circuitList {
         align-self: center;
       }
     }
-    & .bodyScene.study.maximized:not(.immersed, .gastricPanel:has(> canvas[data-tissue="cutaway"])) {
+  }
+  /* Keep the same section and beat under the finger when a visitor
+     restores the panels. The experiment and notes follow the picture. */
+  .lab.whole:not(.journey):has(.bodyScene.study.heartStudy:not(.maximized)) {
+    --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --rail: clamp(288px, 44vw, 415px);
+    --nav-height: 66px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "nav" "picture" "clock" "actions" "inputs" "notes";
+    grid-template-rows: var(--nav-height) calc(100dvh - var(--nav-height)) auto auto auto auto;
+    gap: 0;
+    height: auto;
+    & > header {
+      grid-area: nav;
+      min-height: 0;
+      height: var(--nav-height);
+    }
+    & > main {
+      display: contents;
+    }
+    & > footer {
+      grid-area: clock;
+    }
+    & .quick {
+      grid-area: actions;
+    }
+    & .experiment {
+      grid-area: inputs;
+      margin-inline: var(--edge);
+    }
+    & .intro {
+      display: block;
+      grid-area: notes;
+      margin-inline: var(--edge);
+    }
+    & .intro.selectedNote > * {
+      margin-inline: 0;
+    }
+    & .bodyScene.study.heartStudy {
+      grid-area: picture;
+      position: relative;
+      inset: auto;
+      margin-inline: var(--edge);
+      align-self: stretch;
+      & .camera > span {
+        display: none;
+      }
+      & .chamberDial .flowRates {
+        position: static;
+        transform: none;
+        font-size: 11px;
+      }
+    }
+    @media (min-width: 711px) {
+      grid-template-columns: minmax(0, 1fr) calc(var(--panel, 270px) + var(--edge));
+      grid-template-areas: "nav nav" "picture picture" "clock clock" "notes inputs";
+      & .experiment {
+        margin-left: 0;
+      }
+    }
+    @media (max-width: 710px) {
+      --nav-height: 94px;
+    }
+  }
+  .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)),
+  .lab.whole:not(.journey):has(.bodyScene.study.heartStudy) {
+    &
+      .bodyScene.study:is(.maximized, .heartStudy):not(
+        .immersed,
+        .gastricPanel:has(> canvas[data-tissue="cutaway"])
+      ) {
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -6321,9 +6392,11 @@ dialog.circuitList {
       gap: 5px;
       box-sizing: border-box;
       height: auto;
-      inset: 40px var(--edge) 0;
-      margin: 0;
       min-height: 0;
+      &.maximized {
+        inset: 40px var(--edge) 0;
+        margin: 0;
+      }
       & > canvas {
         position: absolute;
         inset: 0 auto auto 0;
