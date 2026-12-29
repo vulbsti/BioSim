@@ -39907,4 +39907,39 @@ async function inspectLocalReplays(
     await go.waitFor();
     assert.equal(await camera(), body);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water&later=360&still=1&cut=100&full=1",
+    );
+    await ready();
+    const wall = p.locator('canvas[data-tissue="colon-wall"]');
+    await wall.waitFor();
+    await p.waitForTimeout(530);
+    const home = await wall.getAttribute("data-camera");
+    const box = (await wall.boundingBox())!;
+    const scale = Math.min(box.height / 124, box.width / 186);
+    for (const [x, y, target] of [
+      [12, -4, "goblet"],
+      [12, 4, "crypt"],
+      [25, 19, "cells"],
+    ] as const) {
+      const px = box.x + box.width / 2 + x * scale,
+        py = box.y + box.height / 2 - (y + 3) * scale;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(px, py);
+      else await p.mouse.click(px, py);
+      await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      assert.equal(await wall.getAttribute("data-camera"), home);
+    }
+    await click("Goblet cells");
+    const cut = p.getByLabel("Open colon glands");
+    await cut.fill("89");
+    await p.locator('canvas[data-target="goblet"]').waitFor();
+    await click("One crossing");
+    await p.locator('canvas[data-extent="one-crossing"]').waitFor();
+    await click("Glands");
+    await p.locator('canvas[data-target="goblet"]').waitFor();
+    assert.equal(await cut.inputValue(), "89");
+    assert.equal(await p.getByLabel("Time after meal").inputValue(), "360");
+  }
 }

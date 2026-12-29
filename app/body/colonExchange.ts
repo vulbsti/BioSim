@@ -266,14 +266,21 @@ export function colonExchangeScene(): InteriorScene {
   return {
     ...d,
     pick(ray) {
-      const front = d.firstHit(ray);
+      // Ignore the portions of cell instances removed by the gland
+      // slider. Their actual section faces are pickable meshes.
+      const hits = d
+        .hits(ray)
+        .filter(
+          (h) =>
+            !(h.object as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.clippingPlanes?.some(
+              (p) => p.distanceToPoint(h.point) < -1e-5,
+            ),
+        );
+      const front = hits[0];
       if (!front || !single || !walls.includes(front.object)) return front?.object.name;
       // The plasma can be seen through a translucent capillary wall.
       // Keep occlusion by the lip, blood cells and surrounding tissue.
-      const inner = ray.intersectObjects(
-        d.group.children.filter((m) => m.visible && m.name && !walls.includes(m)),
-        false,
-      )[0];
+      const inner = hits.find((h) => !walls.includes(h.object));
       return inner?.object.name === "water" && inner.distance - front.distance < 2 * loopRadius
         ? "water"
         : "blood";

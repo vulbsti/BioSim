@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [At the waterline](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=355&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 976](https://github.com/vulbsti/BioSim/pull/976). Pick **Fluid**. Watch the green pulse move over the wet part of a fold. At hour 14 change **20 hours → 8 hours**. Liquid remains but uptake has stopped. Go back to hour 6 and follow **Water uptake → One crossing**.
+**Current work.** [Through a gland](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water&later=360&still=1&cut=100&full=1) · [PR 977](https://github.com/vulbsti/BioSim/pull/977). Slide **Open** toward **Closed**, then open the glands again. Look for a pale mucus cup and the purple nucleus at the narrow end of its cell. Tap the cup, the surrounding lining and a surface cell. **One crossing** takes you to the gap between glands.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look inside Water uptake. In the open glands many of the lining cells appear to be isolated rounded blocks. Check references for crypts and goblet cells. Can the visitor see a continuous lining, a real opening and where mucus enters it?
+**Next visible work.** Select a particular mucus cup. Today that marks every goblet cell, while little specks over the surface give no clear link from a particular gland to the gel. Make it possible to follow the release and the protection it provides, then return to the same slice.
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The full 975 suite and the long browser walk are running separately. Cold changes of system can still take seconds. Compared the wet edge at hours 6, 10 and 14 with and without selection. Checked the fitted wall before arrival, with a full sample and after water loss, then rewound. Walked through gas, fibre, the cells and back at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk is running separately. Cold changes of system can still take seconds. Checked the gland from above and through multiple cut depths. Verified exposed faces at two depths and taps through removed tissue. At 1366 and 390 px tapped a goblet cell, crypt and surface cell, visited the water crossing and returned to the held cut. Rechecked the passage, crossing playback and time change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Slice through the same cells as the colon gland opens · [PR 977](https://github.com/vulbsti/BioSim/pull/977)
+
+Cut the columnar cells, mucus cups and nuclei at the chosen depth and close each section with an inspectable face. Let cells narrow toward the cavity and turn at its shoulder. Keep the recess wet and leave out the removed tissue when picking. The cell arrangement is illustrative.
 
 ### 30 December · Keep the pool and uptake on the same moving colon lining · [PR 976](https://github.com/vulbsti/BioSim/pull/976)
 
