@@ -423,6 +423,7 @@ import { beadAge, beadPresent, beadStage, evaporates, skinClock } from "./skinSu
 import { atEmission, chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
+import { PortalSample } from "./MealMarker";
 import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins, tracerReading } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
@@ -630,6 +631,7 @@ type Props = {
   inspect: (id: Region, site?: string) => void;
   nutrient: Portion;
   routeActive: boolean;
+  changeEmptying?: (scan: boolean | null) => void;
   uptakeJump?: { returning: boolean; open: () => void };
   territory?: Territory;
   inspectRoute: (site?: Territory) => void;
@@ -1091,6 +1093,7 @@ export function BodyView(props: Props) {
     selectedPlace === "glycogen" || selectedPlace === "proteinStore" || selectedPlace === "fatStore";
   const fuel = selectedPlace === "used" ? mealFuel(props.metric) : undefined;
   const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
+  const portalSample = props.routeActive && routePin.trace === "taggedPortal" && !props.territory;
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
     : props.series.trial === "filtration"
@@ -12752,7 +12755,9 @@ export function BodyView(props: Props) {
                       : (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
           // a phone rotation and the next projection of the anatomy.
-          button.style.left = (100 * left) / Math.max(1, w) + "%";
+          // A sideways route places the canvas beside its controls.
+          // The label percentage is relative to the whole stage.
+          button.style.left = (100 * (canvas.offsetLeft + left)) / Math.max(1, board.clientWidth) + "%";
           button.style.top = ty + canvas.offsetTop + "px";
           const line = button.firstElementChild as HTMLElement;
           line.style.width = Math.hypot(x - left, top - ty) + "px";
@@ -13055,7 +13060,7 @@ export function BodyView(props: Props) {
         </section>
       )}
       {maximized && (state === "ready" || openingRoute) && (
-        <div className="spot">
+        <div className="spot" data-drainage={props.routeActive || undefined}>
           {props.stage < 0 && (
             <select
               aria-label="Change anatomy"
@@ -13203,24 +13208,26 @@ export function BodyView(props: Props) {
                 <strong>{props.selectionInfo.title}</strong>
                 {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
-                  {wallVillus && !depth.tipFlow
-                    ? slowWave
-                      ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
-                      : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
-                    : props.selectionInfo.protein !== undefined
-                      ? props.frame.emptying > 0
-                        ? "Small flakes pass. Larger pieces turn back."
-                        : "The stomach mixes the meal first."
-                      : downTube && immersed && depth?.targetGroup === "sacs"
-                        ? (through
-                            ? "Use Duct to inspect the pockets at the end of this passage."
-                            : "Enter " +
-                              depth.target +
-                              " follows this opening to a duct lined with air pockets.") +
-                          " Both branches share this breath. The illustration skips several smaller forks."
-                        : props.selectionInfo.note}
+                  {portalSample
+                    ? "This vein carries blood from the gut to the liver."
+                    : wallVillus && !depth.tipFlow
+                      ? slowWave
+                        ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
+                        : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
+                      : props.selectionInfo.protein !== undefined
+                        ? props.frame.emptying > 0
+                          ? "Small flakes pass. Larger pieces turn back."
+                          : "The stomach mixes the meal first."
+                        : downTube && immersed && depth?.targetGroup === "sacs"
+                          ? (through
+                              ? "Use Duct to inspect the pockets at the end of this passage."
+                              : "Enter " +
+                                depth.target +
+                                " follows this opening to a duct lined with air pockets.") +
+                            " Both branches share this breath. The illustration skips several smaller forks."
+                          : props.selectionInfo.note}
                 </p>
-                {pressureAt ? (
+                {portalSample ? null : pressureAt ? (
                   <small>
                     Both bars use the same scale. The beat trace shows the first pressure minus the second.
                   </small>
@@ -13229,7 +13236,15 @@ export function BodyView(props: Props) {
                 ) : (
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
-                {pressureAt ? null : props.selectionInfo.protein !== undefined ? (
+                {portalSample ? (
+                  <PortalSample
+                    data={props.series}
+                    frame={props.frame}
+                    reference={props.reference}
+                    pending={props.digestion.pending}
+                    change={props.changeEmptying}
+                  />
+                ) : pressureAt ? null : props.selectionInfo.protein !== undefined ? (
                   <ChainShare long={props.selectionInfo.protein} />
                 ) : intake ? (
                   <div aria-label="Received before minute zero">
@@ -13351,7 +13366,10 @@ export function BodyView(props: Props) {
                 ? "Closer"
                 : (props.siteAction?.label ??
                   (props.routeActive ? (
-                    routePin.action
+                    <>
+                      <em className="longDestination">{routePin.action}</em>
+                      <em className="shortDestination">{routePin.shortAction}</em>
+                    </>
                   ) : (
                     <>
                       Enter<span> {organs[props.preview][0].toLowerCase()}</span>

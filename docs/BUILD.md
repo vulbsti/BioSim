@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [The landing in the body](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 970](https://github.com/vulbsti/BioSim/pull/970). Nudge the lower clock slightly to the right. The selected group turns as it clears the inlet. Its lower faces wet first, then gleam and darken as the crest passes. Choose another bite and return without moving the body.
+**Current work.** [Read the portal vein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0%2C0.0149983%2C0.9998875%2C0%2C0%2C0&angle=surface&full=1&still=1) · [PR 971](https://github.com/vulbsti/BioSim/pull/971). Open **Portal vein** beside the anatomy picker. The gold portion is the contribution of this meal to the total. Choose **Try slower emptying**, then switch between the two rows. The stomach scan is fictional.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On small phones the selected name on the gut vessels can be reduced to a single letter. Keep the name, details and route to the liver or thoracic duct readable. Make clear how much glucose in the portal sample came from the meal.
+**Next visible work.** Inside a liver lobule the sugar concentration changes substantially with the scan but the amber channels barely change. Check which moving surfaces can carry the incoming colour from the portal and arterial openings into the central vein. Keep red-cell speed distinct from sugar concentration.
 
-**Verification so far.** The 967 suite stopped on the old fixed-window check. The revised assembled-body check passed. A new full run on 970 and a full browser walk pinned to 968 are in progress. Cold switches can still take seconds. Checked the clump centres and magnified pieces for all twelve bites. Swept 661 samples for each of two inlet timings against the stomach volume and checked the vertex handoff. Reviewed twelve frames around the landing. Picked, scrubbed, entered, returned, restored and closed the wall at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The 968 browser walk stopped at the old input count. The next groups are running on 970. Cold switches can still take seconds. The complete inputs scenario passed at 1366 and 390 px. Tested the portal sample, chart proportions, rotation, return and removal from 320 through 1366 px with two landscape sizes. Reviewed labels for the gut, portal blood, lymph, amino acids and water. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect the glucose from this meal inside the total in portal blood · [PR 971](https://github.com/vulbsti/BioSim/pull/971)
+
+On the smallest phone the selected name had room for a single letter. Keep the name and inspection control, with a separate destination. At the portal vein compare a tagged portion of the blood glucose on one common scale and attach or remove the fictional stomach scan. Keep the vessel, clock and labels in view when a phone turns sideways. The body inputs walk now verifies each of eight names instead of a stale count of six.
 
 ### 30 December · Meet the surface with the same nineteen torn fragments · [PR 970](https://github.com/vulbsti/BioSim/pull/970)
 

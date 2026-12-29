@@ -16681,7 +16681,7 @@ body:has(.whereAtlas[open]) {
 
 .whole .timeline .ends.portalPair button {
   font-variant-numeric: tabular-nums;
-  min-height: 20px;
+  min-height: 23px;
   & span {
     color: inherit;
   }
@@ -18649,8 +18649,19 @@ body:has(.whereAtlas[open]) {
 /* On narrow phones make the scan a full row. Beside the clock the
    percentages lose their label, especially away from the stomach. */
 @media (max-width: 440px) {
-  .whole .timeline:has(.retentionTimes) {
+  .whole .timeline:has(.retentionTimes, .ends.portalPair) {
     display: contents;
+    & .ends.portalPair {
+      grid-column: 1 / -1;
+      min-height: 28px;
+      justify-content: space-around;
+      & button {
+        min-height: 28px;
+      }
+      & button span {
+        display: inline;
+      }
+    }
     & .plot {
       grid-column: 2;
       grid-row: 1;
@@ -18679,5 +18690,118 @@ body:has(.whereAtlas[open]) {
     color: var(--green);
     white-space: nowrap;
     font-size: 12px;
+  }
+}
+
+/* The destination is a separate action from inspecting the selected vessel. */
+.whole .spot[data-drainage] {
+  & .enterOrgan em {
+    font-style: normal;
+  }
+  & .shortDestination {
+    display: none;
+  }
+  & .spotInfo section {
+    padding: 12px 14px;
+  }
+  & .spotInfo p {
+    margin: 4px 0 7px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  & .spotInfo section:has(.portalSample) > strong {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .whole .spot[data-drainage] {
+    & .enterOrgan .longDestination {
+      display: none;
+    }
+    & .enterOrgan .shortDestination {
+      display: block;
+    }
+    & .enterOrgan {
+      padding-inline: 9px;
+    }
+    & .spotInfo {
+      flex-shrink: 0;
+    }
+    & .spotInfo section {
+      padding: 10px 12px;
+    }
+    & .spotInfo p {
+      font-size: 12px;
+    }
+  }
+  .whole .bodyScene:has(.spot[data-drainage]) .balance .sum:has(> .replayBite) .portionMass {
+    display: none;
+  }
+}
+.whole .spotInfo .portalSample {
+  display: grid;
+  gap: 4px;
+  color: #bfe7e5;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  & b {
+    color: #ffd190;
+  }
+  & button,
+  & .onlySample {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 29px;
+    white-space: nowrap;
+    color: inherit;
+    font: inherit;
+  }
+  & button:not(.tryMarker),
+  & .onlySample {
+    padding: 4px 7px;
+    border: 1px solid transparent;
+    & > span:first-child {
+      text-align: left;
+      min-width: 36px;
+    }
+    & > span:last-child {
+      text-align: right;
+      min-width: 7.4em;
+    }
+  }
+  & button:not(.tryMarker) {
+    border-radius: 9px;
+    border: 1px solid #395160;
+    background: #091621;
+    &[aria-pressed="true"] {
+      color: #a2f4e2;
+      border-color: #61ad9e;
+      background: #1b363c;
+    }
+  }
+  & .tryMarker {
+    border: none;
+    background: transparent;
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 26px;
+    padding: 2px 0;
+  }
+  & .portalGauge {
+    flex: 1;
+    height: 7px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #314552;
+    & i {
+      display: block;
+      height: 100%;
+      background: #73cbbe;
+    }
+    & i i {
+      background: #ffc270;
+    }
   }
 }

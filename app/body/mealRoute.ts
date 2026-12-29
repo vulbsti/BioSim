@@ -31,6 +31,7 @@ export function mealRoute(portion: Intake, site?: Territory) {
       pin: "Gut veins",
       title: site ? sectionName[site] : "Gut veins",
       action: "Enter one villus",
+      shortAction: "Villus",
       label: (f: Frame) => display(f, "waterUptake") + " mL/min",
       view: "",
       note(f: Frame) {
@@ -76,6 +77,7 @@ export function mealRoute(portion: Intake, site?: Territory) {
       return protein ? "Amino acids → liver" : "Sugar → liver";
     },
     action: site ? "Enter one villus" : fat ? "Follow the duct" : "Open liver branches",
+    shortAction: site ? "Villus" : fat ? "Duct" : "Liver",
     view: fat ? "lymph~fat-body" : protein ? "liver-cut~protein-body~portal" : "liver-cut~sugar-body~portal",
     note(f: Frame) {
       if (site) {
