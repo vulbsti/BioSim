@@ -178,6 +178,14 @@ export function legWall(direction?: LegTrace, id?: string) {
     : undefined;
 }
 
+// A single lung branch can contain more than one source mesh. The trace
+// follows the named branch, but Done returns to the exact original mesh.
+export function vesselRoute(id: string) {
+  for (const direction of ["supply", "return"] as const) {
+    const wall = legWall(direction, id);
+    if (wall) return { wall, direction };
+  }
+}
 // The trunk is shared. Its two cutaways show the left ventricle
 // feeding the aorta and the right atrium receiving systemic return.
 export const heartEnd = { supply: "FJ3413", return: "FJ3441" } as const;

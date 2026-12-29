@@ -38142,4 +38142,77 @@ async function inspectLocalReplays(
     );
     await click("Close explorer");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&phase=.4");
+    const canvas = p.locator(
+      ".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera][data-stride]",
+    );
+    await canvas.waitFor({ timeout: 60000 });
+    await p.waitForTimeout(660);
+    const origin = await canvas.getAttribute("data-camera"),
+      phase = await canvas.getAttribute("data-stride"),
+      rect = await canvas.boundingBox();
+    async function located(id: string) {
+      await p.locator("canvas[data-part=" + id + "]").waitFor();
+      await p.waitForTimeout(480);
+      assert.equal(await canvas.getAttribute("data-camera"), origin, "The camera stayed in place");
+      assert.deepEqual(await canvas.boundingBox(), rect, "The canvas kept its size");
+      assert.equal(await canvas.getAttribute("data-stride"), phase, "The foot stayed in this step");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(
+        await p.locator(".bodyScene .mealSwitch:visible").count(),
+        1,
+        "No other control on top of the chooser",
+      );
+      assert.equal(await p.locator(".bodyScene .tag:visible").count(), 0);
+    }
+    await click("Explore");
+    const search = p.getByLabel("Search activities");
+    await search.fill("Where is my right kneecap?");
+    await p.getByText("Find in bones", { exact: true }).click();
+    await p.locator('path[data-highlighted="FJ3381"]').click();
+    await located("FJ3381");
+    await click("Bend knee");
+    await p.locator("canvas[data-tissue=knee][data-target=patella]").waitFor();
+    await p.getByLabel("Knee flexion").fill("17");
+    await click("Joint view");
+    await p.locator("canvas[data-tissue=joint][data-target=patella]").waitFor();
+    assert.equal(await p.getByLabel("Knee flexion").inputValue(), "17");
+    await click("Back to body");
+    await located("FJ3381");
+    const choose = p.getByLabel("Choose a bone", { exact: true });
+    await choose.selectOption("FJ3365");
+    await located("FJ3365");
+    const pin = await p.locator(".glandPin:visible").boundingBox();
+    assert.ok(pin);
+    await click("Show all");
+    await p.locator("canvas[data-part='']").waitFor();
+    await p.waitForTimeout(400);
+    const x = pin.x + pin.width * 0.5,
+      y = pin.y + pin.height * 0.5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await located("FJ3365");
+    await click("Find a bone");
+    await p.locator('[data-highlighted="FJ3365"]').waitFor();
+    await search.fill("right femoral artery");
+    await p.locator("[data-structure-id=FJ2143]").click();
+    await located("FJ2143");
+    await click("Follow flow");
+    const branch = p.getByLabel("Inspect a leg vessel");
+    assert.equal(await branch.inputValue(), "FJ2143");
+    await p.getByRole("button", { name: "Open O₂ exchange", exact: true }).waitFor();
+    await click("To heart");
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    assert.equal(await branch.inputValue(), "FJ2144");
+    await p.getByRole("button", { name: "Open Calf pump", exact: true }).waitFor();
+    await click("Back to vessel");
+    await located("FJ2143");
+    await p.getByLabel("Choose a vessel").selectOption("FJ2144");
+    await located("FJ2144");
+    await click("Close-up of Right femoral vein");
+    await p.locator("canvas[data-extent=close][data-part=FJ2144]").waitFor();
+    await click("Back to body");
+    await located("FJ2144");
+  }
 }

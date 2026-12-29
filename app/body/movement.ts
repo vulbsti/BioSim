@@ -193,7 +193,7 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
     parent: parent || "inside",
     target: s?.id ?? "",
     sites,
-    back: fromBone ? "Back to bones" : bodyMuscle(parent) ? "Back to body" : "Back to muscles",
+    back: bodyMuscle(parent) ? "Back to body" : fromBone ? "Back to bones" : "Back to muscles",
     title: s?.name ?? (zoom ? "Inside the knee" : "Straighten the knee"),
     note:
       (zoom && (target === "tibia" || target === "femur")

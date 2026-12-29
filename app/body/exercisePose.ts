@@ -122,7 +122,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
     if (enabled.value) mesh.matrix.premultiply(joint[j]);
     mesh.matrixWorldNeedsUpdate = true;
   }
-  function fitMuscle(part: Detail, t: number, box: T.Box3) {
+  function fitPart(part: Detail, t: number, box: T.Box3) {
     const g = body.get(part.key)!.geometry;
     const points = g.getAttribute("position"),
       indices = g.index!,
@@ -158,7 +158,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
           selection.material.uniforms.walkSignal.value =
             channel && detail ? signalIntensity(channel, t, detail.id.endsWith("M")) : 0;
         }
-        if (active && detail && key === "muscle") {
+        if (active && detail) {
           // The GPU can move a hand or foot entirely beyond its rest sphere.
           // Only this one highlighted copy needs to bypass the static cull.
           selection.frustumCulled = false;
@@ -191,7 +191,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
   }
   return {
     show,
-    fitMuscle,
+    fitPart,
     project,
     get active() {
       return enabled.value;

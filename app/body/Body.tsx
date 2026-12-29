@@ -44,7 +44,7 @@ import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
-import { routeChamber, legWall } from "./legTrace";
+import { routeChamber, legWall, vesselRoute } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
@@ -617,7 +617,13 @@ export default function Body() {
   const [view, study] = useState(
     initialFocus && initialStage !== 5
       ? (params.get("view") ??
-          (initialFocus === "vessels" ? "activity" : isLayer(initialFocus) ? "inside" : ""))
+          (params.get("scope") === "body" && isLayer(initialFocus)
+            ? ""
+            : initialFocus === "vessels"
+              ? "activity"
+              : isLayer(initialFocus)
+                ? "inside"
+                : ""))
       : "",
   );
   const [stage, setStage] = useState(initialStage);
@@ -2489,7 +2495,7 @@ export default function Body() {
     const selectedMove =
       depth?.kind === "elbow" && next.endsWith("~body") && inArm(next.slice(0, -5))
         ? next.slice(0, -5)
-        : focus === "muscle" && (depth?.kind === "knee" || depth?.kind === "joint")
+        : (focus === "muscle" || focus === "bones") && (depth?.kind === "knee" || depth?.kind === "joint")
           ? bodyMuscle(next)
           : "";
     if (selectedMove) {
@@ -3750,7 +3756,8 @@ export default function Body() {
     (!step || breathing) &&
     focus &&
     (!preview ||
-      (focus === "muscle" && (id === "run" || !watch)) ||
+      (focus === "muscle" && id === "run") ||
+      (isLayer(focus) && !watch) ||
       ((focus === "lungs" || focus === "heart" || !!part?.site) && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
@@ -3860,7 +3867,7 @@ export default function Body() {
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
-    (currentPart && (focus === "muscle" || currentPart.site)) ||
+    (currentPart && (isLayer(focus) || currentPart.site)) ||
     ((focus === "lungs" || focus === "heart") && !watch && (currentPart || view.split("~")[0] === "activity"))
       ? view
       : "";
@@ -4047,7 +4054,9 @@ export default function Body() {
                       ? "Gold marks glycogen made from this meal. Open a muscle fibre to follow sugar into a growing branch. The reading combines all skeletal muscles."
                       : currentPart.key === "muscle" && preview && !watch && foodAt === "proteinStore"
                         ? "Gold tracks amino acids from this meal joining muscle protein. Open a fibre to follow them in from blood. The rate covers all skeletal muscles."
-                        : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
+                        : focus === "vessels"
+                          ? (vesselRoute(currentPart.id)?.wall.note ?? functionOf(currentPart))
+                          : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
                   : wallTarget !== undefined
                     ? ribWork("", wallTarget)
                     : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")

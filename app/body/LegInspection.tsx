@@ -92,11 +92,13 @@ export function LegChoice({
 }
 
 export function LegInspection({
+  returning,
   trace,
   site,
   pick,
   close,
 }: {
+  returning?: boolean;
   trace: LegTrace;
   site: string;
   pick: (id: string) => void;
@@ -140,7 +142,7 @@ export function LegInspection({
         ) : (
           <button onClick={() => pick(heartEnd[trace])}>At heart</button>
         )}
-        <button onClick={close}>Done</button>
+        <button onClick={close}>{returning ? "Back to vessel" : "Done"}</button>
       </div>
       {wall && (
         <div className="legExplanation" aria-live="polite">
