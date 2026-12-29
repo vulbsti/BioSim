@@ -33,7 +33,9 @@ export function lymphState(f: Frame) {
 // A greatly enlarged section of one representative villus. Its epithelium,
 // capillary loops and lacteal are separate targets. Distances are illustrative.
 export function villusScene(): InteriorScene {
-  const section = diorama();
+  // Many layers of neighbouring microvilli overlap when a single
+  // cell is selected. Keep their combined silhouette translucent.
+  const section = diorama(0.046);
   const { group, add, focus, pick, dispose } = section;
   const wall = epithelium(section);
   const sphere = new T.SphereGeometry(1, 20, 12);
@@ -241,7 +243,7 @@ export function villusScene(): InteriorScene {
     // between fatty acid chains to register as part of that example.
     if (
       showSample &&
-      (ray.ray.distanceSqToPoint(follow) < 1.25 ** 2 ||
+      (ray.ray.distanceSqToPoint(follow) < (group.userData.zone === "at-enterocyte" ? 0.53 : 1.25) ** 2 ||
         ray.intersectObjects(
           subjects.filter((m) => m.visible),
           false,
@@ -251,7 +253,12 @@ export function villusScene(): InteriorScene {
     if (showSample) {
       // The membrane is transparent at the cut. Let a hit on the visible
       // nucleus, either face or the brush win over that outer skin.
-      const hits = ray.intersectObjects(openCell, false);
+      const hits = ray
+        .intersectObjects(
+          openCell.filter((m) => m.visible),
+          false,
+        )
+        .filter((h) => !h.object.userData.transport || h.object.worldToLocal(h.point).x <= 0);
       if (hits.length) return (hits.find((h) => h.object.name !== "cell") ?? hits[0]).object.name;
     }
     return pick(ray);

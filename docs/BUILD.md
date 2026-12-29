@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [From lining to blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125) · [PR 893](https://github.com/vulbsti/BioSim/pull/893). Open **Enter villus** and step backward from the vessel into the cell. Check the same position on the [protein route](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125).
+**Current work.** [One absorbing cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=gut&view=villus~blood-trip!glucose~~glucose&pose=0.175495,0.1364961,0.974972,0,0,0&angle=at-enterocyte&phase=0.33&bloodAt=0.125&full=1&still=1) · [PR 894](https://github.com/vulbsti/BioSim/pull/894). Step back to the green carrier and forward to the blue one. Tap either. **Travel with it** follows the ring into blood. **Frame cell** returns to the lining at the same replay position.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In a villus, following a molecule down the blood vessel can put the cell off screen. Add an explicit way to hold the absorbing cell in view without changing the replay or moving the camera during selection. Check the entry and exit faces at this scale. Then step back and review discovery from the whole body.
+**Next visible work.** Review the first visit from the live whole body on desktop and phone. Try finding a swallow, the stomach contents, exit and absorption without any link or prior knowledge. Improve the most important gap between having a simulation and being able to discover and investigate it.
 
-**Verification so far.** The 891 suite passed 615 Body and 18 Pulse checks. The longer 888 browser walk is running with the corrected atrial check. Checked both routes at the lining, inside the vessel and into the next stop, the zero minute, a direct saved view and a nested saved view through the brush border. Returned to the original map and minute on desktop and portrait. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 891 suite passed 615 Body and 18 Pulse checks. The longer 888 browser walk is running with the corrected atrial check. Verified both contacts against the rendered carrier positions, restored the same camera after sharing, selected both faces in place and walked the previous tracking and sodium paths. Checked on desktop and in a phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep both faces of the cell in sight as a nutrient crosses · [PR 894](https://github.com/vulbsti/BioSim/pull/894)
+
+A fixed section in the villus replay keeps the same cell in view even when the nutrient travels downstream. The crossing uses the same SGLT1 and GLUT2 shapes as the selected intestinal fold, with distinct stops for entry and exit. Glucose uses a smaller marker in this view. The other materials have separate routes and do not show the glucose carriers. A saved visit through the brush can return to the fixed frame.
 
 ### 29 December · See where a nutrient joins the portal blood · [PR 893](https://github.com/vulbsti/BioSim/pull/893)
 

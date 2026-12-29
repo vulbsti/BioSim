@@ -2086,8 +2086,10 @@ export function BodyView(props: Props) {
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
   const heldCell = depth?.kind === "brush" ? heldBrush(depth.parent) : undefined;
-  const [ride, trackNutrient] = useState(
-    mark?.zone === "with-nutrient" || (!!heldCell?.close && heldCell.view.startsWith("villus~")),
+  const [ride, trackNutrient] = useState<boolean | "cell">(
+    mark?.zone === "at-enterocyte" || heldCell?.framed
+      ? "cell"
+      : mark?.zone === "with-nutrient" || (!!heldCell?.close && heldCell.view.startsWith("villus~")),
   );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
@@ -3076,7 +3078,9 @@ export function BodyView(props: Props) {
                                       : depth?.kind === "gastric-fluid" && inCurrent
                                         ? inCurrent
                                         : depth?.transfer && ride
-                                          ? "with-nutrient"
+                                          ? ride === "cell"
+                                            ? "at-enterocyte"
+                                            : "with-nutrient"
                                           : inColon
                                             ? "in-colon"
                                             : inStomach
@@ -5625,6 +5629,11 @@ export function BodyView(props: Props) {
             ? Math.max(0.83, 0.96 / camera.aspect)
             : Math.max(3.54, (atContact ? 4.11 : 3.03) / camera.aspect);
           center.set(0, 0, 0);
+        } else if (mode === "villus" && live.current.zone === "at-enterocyte") {
+          size = Math.max(10.9, 15.8 / camera.aspect);
+          const cell = details.get(mode)?.group.getObjectByName("cell");
+          if (cell) cell.getWorldPosition(center);
+          else center.set(20, 16, 0);
         } else if (mode === "villus" && live.current.zone === "with-nutrient") {
           size = Math.max(23.5, 27 / camera.aspect);
           center.set(0, 0, 0);
@@ -6228,6 +6237,8 @@ export function BodyView(props: Props) {
           .set(live.current.selection?.id.includes("right") ? -0.46 : 0.46, -0.06, 1)
           .setLength(distance)
           .add(center);
+      else if (live.current.zone === "at-enterocyte")
+        camera.position.set(0.18, 0.14, 1).setLength(distance).add(center);
       else if (live.current.zone === "with-nutrient")
         camera.position.fromArray(absorptionEye).setLength(distance).add(center);
       else if (contactLens) camera.position.set(-0.11, 0.123, 1).setLength(distance).add(center);
@@ -9647,6 +9658,7 @@ export function BodyView(props: Props) {
           mode === "axon" ||
           mode === "lymph-valve" ||
           mode === "remodel" ||
+          mode === "villus" ||
           mode === "nephron"
         )
           details.get(mode)!.group.userData.zone = zone.split("~")[0];
@@ -11454,6 +11466,7 @@ export function BodyView(props: Props) {
               details.set(kind, q);
               scene.add(q.group);
             }
+            if (kind === "villus") q.group.userData.zone = "";
             if (kind === "nephron") q.group.userData.zone = "tracking";
             q.update(
               f,
@@ -11533,6 +11546,7 @@ export function BodyView(props: Props) {
         board.querySelector('[data-loupe="food-gut"]')
       ) {
         const q = responseSection("villus");
+        q.group.userData.zone = "";
         const d = live.current.intakeStudy;
         q.update(f, 0, breath, "", 1, gutAt, false, d);
         q.group.visible = false;
@@ -16644,6 +16658,15 @@ export function BodyView(props: Props) {
                       ))}
                     </select>
                   )}
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      passed?.pause();
+                      trackNutrient(ride === "cell" ? true : "cell");
+                    }}
+                  >
+                    {ride === "cell" ? "Travel with it" : "Frame cell"}
+                  </button>
                   <button className="depthBack" onClick={() => trackNutrient(!ride)}>
                     {ride ? "Whole villus" : "Travel with it"}
                   </button>

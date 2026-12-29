@@ -20070,3 +20070,57 @@ test("A blood replay starts at the villus and a link from inside a cell keeps it
     }
   }
 });
+
+test("The villus section keeps both glucose passages registered to the same absorbing cell", async () => {
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const s = villusScene();
+  const { unpackStudy } = await import("../../app/body/studyAddress");
+  const { heldBrush, brushEntry } = await import("../../app/body/brushStudy");
+  const d = studyFor("gut", "villus~blood-trip!glucose~~glucose", "meal", true)!;
+  const cell = "villus~blood-trip!glucose~brush~glucose";
+  const brush = studyFor("gut", brushEntry(cell, 0.21, "cell"), "meal", true)!;
+  assert.ok(heldBrush(brush.parent)?.framed);
+  assert.ok(
+    !heldBrush(
+      unpackStudy(brushEntry("tunnel~tunnel!!villus-5680!wet-184~villus-5680~glucose-brush", 0.21, "cell"))
+        .parent,
+    ),
+  );
+  const entry = s.group.children.find((m) => m.userData.transport === "SGLT1") as T.Mesh;
+  const exit = s.group.children.find((m) => m.userData.transport === "GLUT2") as T.Mesh;
+  const fringe = s.group.children.find(
+    (m) => m.name === "brush" && m.userData.cellPart && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const step = (k: string, t: number, target = "") => {
+    const view = studyFor("gut", "villus~~~" + k, "meal", true)!;
+    s.update(f, 0, 0, target, 1, t, false, view);
+    s.group.updateMatrixWorld(true);
+    return s.follow!.clone();
+  };
+  try {
+    s.group.userData.zone = "at-enterocyte";
+    assert.equal(d.replay!.label(0.21), "Through the brush");
+    assert.equal(d.replay!.label(0.45), "Out of the cell");
+    for (const [mesh, t, name] of [
+      [entry, 0.21, "brush"],
+      [exit, 0.45, "base"],
+    ] as const) {
+      const sugar = step("glucose", t);
+      assert.ok(mesh.visible && mesh.name === name);
+      assert.ok(mesh.getWorldPosition(new T.Vector3()).distanceTo(sugar) < 1e-5);
+      step("glucose", 0.33, name);
+      assert.equal((mesh.material as T.Material).opacity, 1);
+      assert.ok(((mesh === entry ? exit : entry).material as T.Material).opacity < 0.1);
+    }
+    const count = fringe.count;
+    for (const material of ["amino", "fat"]) {
+      step(material, 0.33);
+      assert.ok(!entry.visible && !exit.visible);
+      assert.ok(fringe.count > count);
+    }
+    step("glucose", 0.33);
+    assert.ok(entry.visible && exit.visible && fringe.count === count);
+  } finally {
+    s.dispose();
+  }
+});

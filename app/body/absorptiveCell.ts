@@ -1,6 +1,6 @@
 import * as T from "three";
 import { absorptionCell } from "./villusWall";
-import { cellSectionPaint, sectionedColumn } from "./absorbingCell";
+import { cellSectionPaint, sectionedColumn, glucoseFaces } from "./absorbingCell";
 import { sin, cos, v3, tissue, noise, smooth } from "./tissue";
 import type { Section } from "./cells";
 
@@ -78,7 +78,11 @@ export function absorptiveCell(scene: Section) {
   );
   const m = new T.Object3D(),
     up = v3(0, 1, 0);
-  for (let i = 0; i < strands.count; i++) {
+  // The illustration enlarges a carrier to the width of several
+  // microvilli. Leave the front of this spot open in the glucose cut.
+  let clear = 0;
+  const total = strands.count;
+  for (let i = 0; i < total; i++) {
     const a = 2.4 * i,
       r = Math.sqrt((i + 0.5) / strands.count);
     const x = height + 0.38 - 0.63 * r ** 5 + 0.073 * sin(a * 3);
@@ -93,7 +97,8 @@ export function absorptiveCell(scene: Section) {
         .normalize(),
     );
     m.updateMatrix();
-    strands.setMatrixAt(i, m.matrix);
+    const behind = r * cos(a) < -0.25 || Math.abs(r * sin(a)) > 0.55;
+    strands.setMatrixAt(behind ? clear++ : total - 1 - (i - clear), m.matrix);
   }
   for (let i = 0; i < islands.count; i++) {
     const a = 3.4 * i;
@@ -113,8 +118,18 @@ export function absorptiveCell(scene: Section) {
     m.updateMatrix();
     grains.setMatrixAt(i, m.matrix);
   }
-  return (phase?: number) => {
+  // Align both carriers to the same contacts as the trajectory. The
+  // local +y axis points towards food and +x faces the viewer.
+  const cut = new T.Matrix4().compose(point(0.175, 0, 0), membrane.quaternion, v3(2.46, 5.025, 2.46));
+  const gates = glucoseFaces((mesh, part) => {
+    mesh.updateMatrix();
+    mesh.applyMatrix4(cut);
+    return detail(mesh, part);
+  });
+  return (phase?: number, glucose = false) => {
     parts.forEach((m) => (m.visible = phase !== undefined));
+    strands.count = glucose ? clear : total;
+    gates.update(phase !== undefined && glucose, phase ?? 0, null);
     if (phase !== undefined) {
       paint.emissiveIntensity = 0.06 + 0.13 * smooth(0.12, 0.22, phase) * smooth(0.54, 0.44, phase);
       tips.emissive.setHex(0xffaf68);
