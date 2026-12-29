@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [See the same breath in two sets of sacs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 899](https://github.com/vulbsti/BioSim/pull/899). From [the named branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.21&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2453), choose **See delay → Inspect tube → Compare sacs**. Return and try **Duct → Air sac → Compare air**.
+**Current work.** [Compare the outline of one air space](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453&angle=paired-filling&phase=.24&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 900](https://github.com/vulbsti/BioSim/pull/900). Touch a space next to the blood. The broken line follows the wall with an open airway. Drag the breath to 69%, then lower **Diameter loss** to zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Can someone see how far a wall has moved without comparing two almost identical shapes from memory? Show the open contour on the affected air space and keep the tissue selectable. Then follow the consequences through the whole body.
+**Next visible work.** Try following oxygen from an ordinary exercise session, including the return from the tissue sample to the whole body. Check whether the blood changes visibly in transit and whether changes to a supplied input can be understood at the same instant.
 
-**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Reproduced the reset on the route from the chest. Repeated it on 320, 390 and 1366 px layouts with the fix. Checked that the two sac motions differ at a held breath, that a link restores them and that reopening the airway reaches the correct branch on return. Tested nested addresses and switching branches. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Checked both positions of the reference across one breath and measured it against the shared channel. Verified selection, return and zero narrowing on 320, 360, 390 and 1366 px layouts. Rechecked the phone labels after finding a divider over the tissue. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Show where this same air space would be with the tube open · [PR 900](https://github.com/vulbsti/BioSim/pull/900)
+
+The narrowed comparison draws the open reference from the same section of the moving wall. It traces the outside of the group, then just the air space you select. It clears when both match or you inspect the blood. A small-screen fix keeps the dividing line between the two samples.
 
 ### 29 December · Hold the narrowing all the way to the air sac · [PR 899](https://github.com/vulbsti/BioSim/pull/899)
 

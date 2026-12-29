@@ -21970,6 +21970,10 @@ export function BodyView(props: Props) {
           <span>
             <AirwaySection narrow={depth.branch.narrow} />
             {depth.branch.narrow ? depth.branch.narrow + "% narrower" : "Open airway"} <b />
+            {!!depth.branch.narrow &&
+              (!depth.target || !!spaceId(depth.target) || depth.target === "tissue") && (
+                <small className="referenceEdge">If open</small>
+              )}
           </span>
         </div>
       )}

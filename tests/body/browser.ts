@@ -13381,9 +13381,16 @@ try {
     await p.waitForTimeout(370);
     assert.equal(await phase.inputValue(), "48");
     const box = (await cv.boundingBox())!;
+    const stacked = await p.locator(".fillingLabels.stack").count();
+    const panel = (await p.locator(".fillingLabels > span").last().boundingBox())!;
+    if (!stacked) assert.ok(Math.abs(panel.x - box.x - box.width / 2) < 1);
+    // Pick just above the vessel. On a narrow panel the open space
+    // occupies less of the available height.
+    const h = box.height / (stacked ? 2 : 1),
+      w = box.width / (stacked ? 1 : 2);
     for (const right of [true, false]) {
-      const x = box.x + box.width * (right ? 0.75 : 0.25);
-      const y = box.y + box.height * 0.482;
+      const x = box.x + box.width * (stacked ? 0.5 : right ? 0.75 : 0.25);
+      const y = box.y + (stacked && right ? h : 0) + 0.587 * h - 0.08 * Math.min(w, h);
       if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
       else await p.mouse.click(x, y);
       await p.locator(right ? "canvas[data-target=space-1]" : "canvas[data-target='']").waitFor();
@@ -13391,10 +13398,12 @@ try {
     }
     await loss.fill("0");
     await p.locator(".fillingLabels b[data-action=Emptying]").nth(1).waitFor();
+    assert.equal(await p.locator(".fillingLabels .referenceEdge").count(), 0);
     const walls = p.locator(".fillingLabels svg polygon:last-child");
     assert.equal(await walls.nth(0).getAttribute("points"), await walls.nth(1).getAttribute("points"));
     await click("Try 40%");
     await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    await p.locator(".fillingLabels .referenceEdge").waitFor();
     assert.notEqual(await walls.nth(0).getAttribute("points"), await walls.nth(1).getAttribute("points"));
     await click("One view");
     await cv.and(p.locator("[data-extent=surface]")).waitFor();

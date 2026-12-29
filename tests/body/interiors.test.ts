@@ -5469,7 +5469,21 @@ test("The open and narrowed airway can move air in opposite directions while the
       restricted = show(late.fill);
     assert.ok(open.top > restricted.top + 0.12);
     assert.deepEqual(open.cells, restricted.cells);
+    let outline: T.InstancedMesh | undefined;
+    d.group.traverse((m) => {
+      if (m instanceof T.InstancedMesh && m.userData.openEdge) outline = m;
+    });
+    assert.ok(outline && outline.visible && outline.count > 0);
+    const all = outline.count;
+    // The reference follows the open breath, independent of the amount
+    // of narrowing. It disappears when the two contours coincide.
+    const positions = outline.instanceMatrix.array.slice(0, 16 * all);
+    show(0.27);
+    assert.deepEqual(outline.instanceMatrix.array.slice(0, 16 * all), positions);
+    d.update(f, 0, late.fill, "space-1", 1, 0, false, { ...depth, pairedFilling: true }, sacBreath(f, p));
+    assert.ok(outline.visible && outline.count < all && outline.count > 0);
     assert.deepEqual(show(start.fill), open);
+    assert.ok(!outline.visible);
     d.update(f, 0, late.fill, "", 0.5, 0, false, depth, sacBreath(f, p));
     const pockets = d.group
       .getObjectsByProperty("name", "tissue")

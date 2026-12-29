@@ -289,8 +289,9 @@ function outline(polygon: Point[], steps: number, sharp = false) {
 function pocket(d: Scene, parent: T.Group, side: Half, poly: Point[], n: number) {
   const upper = side > 0,
     large = n === 0;
-  const outlinePoints = outline(poly, 20),
-    support = outline(poly, 20, true);
+  const step = 20;
+  const outlinePoints = outline(poly, step),
+    support = outline(poly, step, true);
   const cols = outlinePoints.length,
     rows = large ? 106 : 62;
   const inside = sheet(rows, cols),
@@ -361,7 +362,7 @@ function pocket(d: Scene, parent: T.Group, side: Half, poly: Point[], n: number)
       // At a junction the connective tissue reaches the same wall
       // from either side. Blend toward a rounded back beyond it.
       const [sx, sy] = support[j % cols];
-      const fit = (shared[Math.floor((j % cols) / 20)] ? 1 : 0.09) * (1 - smooth(0.46, 0.95, Math.abs(v)));
+      const fit = (shared[Math.floor((j % cols) / step)] ? 1 : 0.09) * (1 - smooth(0.46, 0.95, Math.abs(v)));
       const X = sx + 0.109 * sin(1.94 * sy + 0.94 * sx + 1.38 * z) + 0.065 * cos(2.57 * sy - 1.46 * z + sx);
       const H =
         sy * (1 + 0.045 * sin(2.02 * sx + 0.78 * sy + 0.9 * z) + 0.024 * cos(2.64 * sy + 2.13 * z - X));
@@ -409,11 +410,32 @@ function pocket(d: Scene, parent: T.Group, side: Half, poly: Point[], n: number)
     const row = Math.round(rows * (0.69 + 0.11 * noise(i + id)));
     return new T.Vector3().fromBufferAttribute(inside.points, row * (cols + 1) + Math.floor((i * cols) / 17));
   });
+  // At full opening the middle row is the section plane. Sample the
+  // casing itself before it moves. Skip the shared edges of a cluster.
+  function edge() {
+    const vertex = (i: number) =>
+      new T.Vector3().fromBufferAttribute(outside.points, (rows / 2) * (cols + 1) + (i % cols));
+    return poly.flatMap((p, i) => {
+      const q = poly[(i + 1) % poly.length];
+      const outer =
+        !(p[1] === 0 && q[1] === 0) &&
+        !(upper ? upperSpaces : lowerSpaces).some(
+          (other) => other !== poly && [p, q].every(([x, y]) => other.some(([u, v]) => x === u && y === v)),
+        );
+      return Array.from({ length: step / 2 }, (_, j) => {
+        const at = i * step + step / 2 + j * 2;
+        const a = vertex(at),
+          b = vertex(at + 2);
+        return { a, b, outer, baseA: surfaceHeight(a.x, side), baseB: surfaceHeight(b.x, side) };
+      });
+    });
+  }
   let previous = 0,
     prepared = false;
   return {
     materials,
     contacts,
+    edge,
     fill(height: number) {
       // The comparison always uses the same fully open plane.
       if (height !== 1 && !prepared) {
@@ -472,10 +494,70 @@ export function airSpaces(d: Scene, parent: T.Group) {
     ...upperSpaces.map((p, n) => pocket(d, parent, 1, p, n)),
     ...lowerSpaces.map((p, n) => pocket(d, parent, -1, p, n)),
   ];
+  let outline: ReturnType<typeof comparisonEdge> | undefined;
   return {
+    reference(height: number, selected: number) {
+      if (height && !outline)
+        outline = comparisonEdge(
+          d,
+          parent,
+          patch.map((p) => p.edge()),
+        );
+      outline?.(height, selected);
+    },
     cut(amount: number) {
       for (const { reveal } of patch) reveal(amount);
     },
     pockets: patch,
+  };
+}
+
+// A broken line at the same point in the open breath, registered to
+// the septum. It must never catch a pick intended for the wall behind it.
+type Dashes = ReturnType<ReturnType<typeof pocket>["edge"]>;
+function comparisonEdge(d: Scene, parent: T.Group, edges: Dashes[]) {
+  const m = new T.MeshBasicMaterial({
+    color: 0x9bffeb,
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+  });
+  const trace = d.add(
+    "",
+    new T.InstancedMesh(
+      new T.CylinderGeometry(0.029, 0.029, 1, 5),
+      m,
+      edges.reduce((n, e) => n + e.length, 0),
+    ),
+    parent,
+  );
+  trace.renderOrder = 20;
+  trace.userData.openEdge = true;
+  trace.raycast = () => {};
+  const dash = new T.Object3D(),
+    up = new T.Vector3(0, 1, 0),
+    p = new T.Vector3(),
+    v = new T.Vector3();
+  return (height: number, selected: number) => {
+    trace.visible = !!height;
+    if (!height) return;
+    m.opacity = 0.94;
+    let count = 0;
+    for (const [i, ring] of edges.entries()) {
+      if (selected && selected !== i + 1) continue;
+      for (const { a, b, outer, baseA, baseB } of ring) {
+        if (!selected && !outer) continue;
+        p.copy(a).y = baseA + height * (a.y - baseA);
+        v.copy(b).y = baseB + height * (b.y - baseB);
+        v.sub(p);
+        dash.position.copy(p).addScaledVector(v, 0.5);
+        dash.scale.y = v.length() * 0.63;
+        dash.quaternion.setFromUnitVectors(up, v.normalize());
+        dash.updateMatrix();
+        trace.setMatrixAt(count++, dash.matrix);
+      }
+    }
+    trace.count = count;
+    trace.instanceMatrix.needsUpdate = true;
   };
 }
