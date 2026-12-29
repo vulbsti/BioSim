@@ -158,6 +158,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Two faces of a lining cell](TOURS.md#intestines-and-digestion).** The arrows on the moving fold stop at the food-facing brush, in the cytoplasm and at the tissue-facing carrier. Select either carrier in place. The green and blue structures are specific to this example of glucose transport. Switch to fat and the same site instead shows assembly of a new particle bound for lymph.
+
 **Free glucose.** Follow the gold ring through the brush border and into the villus. It has the same atom positions when you inspect a sample in a liver channel or at muscle. These are examples at different scales. A liver releasing glucose can contribute from stores even while food is entering the gut.
 
 **[Follow a sample off the food](TOURS.md#how-to-explore)** From inside the first bend or beside a wet villus farther along the intestine, choose **Follow uptake**. The replay starts close enough to watch the material cross the selected cell. A direct tap on the exposed liquid in a section keeps the wider framing. On narrow phones, the route to the lining and the way back share two rows. Compare the same instant in both views and return through the portal branches. The crossing illustrates a sample of the meal at the chosen minute. The model does not identify an individual molecule in another organ.

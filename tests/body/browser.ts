@@ -7711,7 +7711,17 @@ try {
       assert.ok(await dial.locator("output").textContent());
       seen.add((await pose())!);
     }
-    assert.equal(seen.size, 8);
+    assert.deepEqual(viewpoints.filter((v) => /^in-[lr]a-(?:left|right|above|below)$/.test(v)).sort(), [
+      "in-la-left",
+      "in-la-right",
+      "in-ra-above",
+      "in-ra-below",
+    ]);
+    assert.equal(seen.size, 12);
+    // Exercise this valve link independently of menu order.
+    await view.selectOption("in-ra-tricuspid");
+    await cv.and(p.locator('[data-extent="in-ra-tricuspid"]')).waitFor();
+    await p.waitForTimeout(245);
     const last = await pose();
     await click("Link to this view");
     const link = await p.locator(".viewUrl input").inputValue();
@@ -36149,5 +36159,46 @@ async function inspectLocalReplays(
     await p.locator("canvas[data-target=cargo]").waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Scrub nutrient crossing").inputValue(), "84");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.33&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="gut-contact-track-bend"]');
+    const bar = p.getByLabel("Scrub contact");
+    const part = p.getByLabel("Inspect at the lining");
+    await cv.waitFor();
+    await p.waitForTimeout(530);
+    const pos = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const scale = Math.min(box.width / 390, box.height / 335);
+    for (const [dx, dy, key, carrier] of [
+      [-113, -71, "brush", "SGLT1"],
+      [106, 67, "base", "GLUT2"],
+    ] as const) {
+      const x = box.x + box.width / 2 + dx * scale,
+        y = box.y + box.height / 2 + dy * scale;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await cv.and(p.locator('[data-crossing-part="' + key + '"]')).waitFor({ timeout: 5200 });
+      await p.locator(".currentStep").filter({ hasText: carrier }).waitFor();
+      assert.equal(await bar.inputValue(), "33");
+      assert.equal(await cv.getAttribute("data-camera"), pos);
+    }
+    await part.selectOption("");
+    await cv.and(p.locator('[data-crossing-part=""]')).waitFor();
+    for (const [action, at, label] of [
+      ["Previous", "21", "Through the brush"],
+      ["Next", "33", "Across the lining"],
+      ["Next", "45", "Out of the cell"],
+      ["Next", "59", "Into tissue fluid"],
+    ] as const) {
+      await click(action + " replay step");
+      await p.locator(".currentStep").filter({ hasText: label }).waitFor();
+      assert.equal(await bar.inputValue(), at);
+      assert.equal(await bar.getAttribute("aria-valuetext"), label);
+    }
   }
 }

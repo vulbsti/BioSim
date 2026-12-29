@@ -197,7 +197,12 @@ export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
-        if(showColumn>.5 && inColumn.x>-.89 && abs(inColumn.y)<1.28 && abs(inColumn.z)<.93+.085*inColumn.y+.42*max(0.,inColumn.x))discard;
+        if(showColumn>.5) {
+          float edge = abs(inColumn.z)-(.86+.093*inColumn.y+.33*max(0.,inColumn.x)+.03*sin(11.*inColumn.y));
+          if(inColumn.x>-.82 && abs(inColumn.y)<1.28 && edge<0.)discard;
+          float lip=(1.-smoothstep(.02,.24,abs(edge)))*smoothstep(-1.,-.4,inColumn.x)*(1.-smoothstep(1.,1.28,abs(inColumn.y)));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.364,.187),.4*lip);
+        }
         #include <roughnessmap_fragment>`,
         );
     };
@@ -273,8 +278,8 @@ export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
         sample.position
           .copy(cap)
           .addScaledVector(out, -0.054)
-          .addScaledVector(around, (around.z > 0 ? 1 : -1) * 0.023);
-        sample.scale.set(0.013, 0.009, 0.014);
+          .addScaledVector(around, (around.z > 0 ? 1 : -1) * (exchange ? 0.021 : 0.023));
+        sample.scale.set(0.013, exchange ? 0.0105 : 0.009, 0.014);
         sample.updateMatrix();
         bulb.setMatrixAt(bases++, sample.matrix);
       }
