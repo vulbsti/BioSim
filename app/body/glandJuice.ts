@@ -125,6 +125,8 @@ export function pitWindow(group: T.Group, pit: number, source: T.Group) {
     {
       key: "pit",
       kind: "antrum",
+      // Keep the return window below the protein samples and the pit lip.
+      atPits: true,
       fov,
       center,
       axis,

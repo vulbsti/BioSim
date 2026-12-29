@@ -120,6 +120,7 @@
               .liveTissue[data-loupe="release"],
               .liveTissue[data-loupe="gland"],
               .liveTissue[data-loupe="gastric-fluid"],
+              .liveTissue.coilGlass,
               .lobularMarker,
               [data-lobule-sample],
               [data-tract],

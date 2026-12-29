@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Find the juice source](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.45&still=1&full=1&cut=57) · [PR 907](https://github.com/vulbsti/BioSim/pull/907). From the opening Meal view choose the stomach, Ride inside, then By folds. Tap Juice source. Gland shows what sits beneath this opening. Follow juice takes you to the meal. Choose In meal, Food edge and Follow edge.
+**Current work.** [Above the mucus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 908](https://github.com/vulbsti/BioSim/pull/908). From inside the stomach find **Juice source → Gland**. Tap the liquid between the coils and move the secretion slider. Choose **Food level**, **pH 4** and **Sample 5**. The two circles compare the same portion at the same meal minute. Pick either one for a successful pepsin cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At gland scale, secretions currently appear to spray into empty space. Show their meeting with the fluid above the lining, keep all ten food samples inspectable, and distinguish the assumed effect of pH from the speed and appearance of an illustrative release.
+**Next visible work.** Carry the numbered portion and both pH outcomes into One protein cut. The replay currently looks like evidence of a cut on a portion still shown as joined. Make the distinction between a successful encounter and the state of the meal visible while the visitor watches.
 
-**Verification so far.** The 904 run passed 624 Body and 18 Pulse checks. A full desktop browser run and a continuation at the villus are running on 906. A run on 902 predates the meal and villus test corrections. Six focused tests passed. In 330 projections at five fill levels and six viewport sizes, all 242 visible cues matched the actual opening by raycast. Checked the gland handoff and both directions of travel, the food edge, hidden controls and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser continuation after the villus passed on 906, including fallback, Pulse and both oxygen journeys. The full 908 unit run and the 906 desktop browser run are in progress. An older 902 walk predates the meal and villus corrections. Eight focused checks passed. Rays reached all ten portions through the liquid. The two pH settings changed the active enzyme cues and split share while keeping the same liquid geometry. Verified a direct liquid tap, pH changes, sample selection and the link back on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Follow secretion into liquid above the stomach lining · [PR 908](https://github.com/vulbsti/BioSim/pull/908)
+
+A moving layer now surrounds the food. It distinguishes a meal, water and the coating left without either. Tap Juice to follow both branches through the pit or select a protein through the layer. Teal pepsin silhouettes use the same human structure as One protein cut. The pit window clears the food and the pH comparison keeps the camera and controls still.
 
 ### 29 December · Show where gastric juice enters during the ride · [PR 907](https://github.com/vulbsti/BioSim/pull/907)
 
