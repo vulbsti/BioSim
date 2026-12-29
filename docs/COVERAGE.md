@@ -218,6 +218,8 @@ The meal and drink windows hold the brush border, one opened cell and its exit i
 
 **[Watch the wave arrive](TOURS.md#intestines-and-digestion)** Choose **Slow wave** beside the wall. Pause and scrub through the last part of the rise. Compare **Start** with **End**, reveal the vessels, then return to **Full trip**. The experiment clock, chosen tip and camera should hold. The full slider should agree with the instant you left. The replay cannot turn an untouched projection into one that is wet.
 
+**[What moves beneath a still wave?](TOURS.md#intestines-and-digestion)** Beside one wet villus, press **Flow**. Check the blood cells, then select **Lymph** to isolate the pale channel. With a mixed meal, watch the small gold packets move independently of the liquid outside. After water there are no meal fat packets to replay. Pause and scrub the wave. The opening, site and experiment time should stay fixed.
+
 **At the waterline** Check a meal and a drink. Scrub a little back from **Folds** and then forward. The highlighted rim should move along the exposed cells where the fluid reaches them. The label should change when the wave reaches the tip. Check that the rim stays in place while revealing vessels and recedes with the wave on the way back.
 
 **[From a bite to absorption](TOURS.md#mouth-and-stomach)** Choose Ride flake while following a bite with food leaving the stomach. The sample passes the outlet and ducts and stops beside the folds. Meet the lining and follow glucose into the villus. Return to the same bite and the same contraction. The origin is also saved in a link to the crossing.

@@ -2000,6 +2000,24 @@ export function BodyView(props: Props) {
         : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
   const [wallReplay, showWallReplay] = useState<WallWave>();
+  const wallFlow = useRef(mark?.wallFlow ?? 0);
+  const [flowSite, chooseFlowSite] = useState<number>();
+  const canPlayFlow = wallVillus && (depth.tipFlow !== "lymph" || props.frame.fatUptake > 0);
+  const flowOnly = canPlayFlow && flowSite !== undefined && flowSite === wallSeat(bendSeat) && opening > 0;
+  const flowPlaying = flowOnly && props.moving;
+  useEffect(() => {
+    if (flowSite !== undefined && !flowOnly) {
+      chooseFlowSite(undefined);
+      props.freeze();
+    }
+  }, [flowSite, flowOnly]);
+  function toggleWallFlow() {
+    if (flowPlaying) return props.freeze();
+    if (opening < 30) cut(88);
+    showWallReplay(undefined);
+    chooseFlowSite(wallSeat(bendSeat));
+    props.localMotion.start();
+  }
   const slowWave = wallVillus && wallReplay?.seat === wallSeat(bendSeat) ? wallReplay : undefined;
   useEffect(() => {
     if (wallReplay && !slowWave) showWallReplay(undefined);
@@ -2012,6 +2030,7 @@ export function BodyView(props: Props) {
       props.freeze();
       showWallReplay(undefined);
     } else {
+      chooseFlowSite(undefined);
       const local = waveAtWall(seat);
       gastricTime.current = local.start;
       showWallReplay(local);
@@ -4283,6 +4302,7 @@ export function BodyView(props: Props) {
       selection,
       zone,
       slowWave,
+      flowOnly,
       lowered,
       archAt,
       veinAt,
@@ -4358,6 +4378,7 @@ export function BodyView(props: Props) {
     selection,
     zone,
     slowWave,
+    flowOnly,
     lowered,
     archAt,
     veinAt,
@@ -9476,7 +9497,8 @@ export function BodyView(props: Props) {
         travel += dt;
         if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
           mixAt.current += dt;
-        if (onPortion(zone) && zone !== "bend-tip") {
+        if (live.current.flowOnly) wallFlow.current += dt;
+        else if (onPortion(zone) && zone !== "bend-tip") {
           const wave = live.current.slowWave;
           const end = wave?.end ?? portionSeconds;
           if (gastricTime.current >= end) gastricTime.current = wave?.start ?? 0;
@@ -10123,6 +10145,7 @@ export function BodyView(props: Props) {
                                               ...depth,
                                               atOpening: zone === "face-ducts",
                                               wallSeat: wallSeat(zone),
+                                              wallFlow: wallFlow.current,
                                               atPylorus: zone === "pylorus",
                                               tipPhase: tipPhase.current,
                                               followPortion:
@@ -12903,7 +12926,7 @@ export function BodyView(props: Props) {
                   {wallVillus && !depth.tipFlow
                     ? slowWave
                       ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
-                      : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip first. Tap a red blood vessel or the green lymph vessel beneath the cells."
+                      : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
                     : props.selectionInfo.protein !== undefined
                       ? props.frame.emptying > 0
                         ? "Small flakes pass. Larger pieces turn back."
@@ -20313,6 +20336,18 @@ export function BodyView(props: Props) {
                 >
                   {!slowWave && <Play size={12} />} {slowWave ? "Full trip" : "Slow wave"}
                 </button>
+                {canPlayFlow && (
+                  <button
+                    type="button"
+                    className="waveAtWall"
+                    aria-label={flowPlaying ? "Pause flow" : "Play flow"}
+                    title="Move the blood and any fat packets while the wave stays still"
+                    aria-pressed={flowPlaying}
+                    onClick={toggleWallFlow}
+                  >
+                    {flowPlaying ? <Pause size={12} /> : <Play size={12} />} Flow
+                  </button>
+                )}
                 {(
                   [
                     ["blood", "Blood", "#ff816a"],
@@ -21037,10 +21072,15 @@ export function BodyView(props: Props) {
           key="feed"
           initial={elapsedPart(gastricTime.current)}
           bar={gastricBar}
-          playing={props.moving}
-          toggle={props.toggleMotion}
+          playing={props.moving && !flowOnly}
+          toggle={() => {
+            if (!flowOnly) return props.toggleMotion();
+            chooseFlowSite(undefined);
+            props.localMotion.start();
+          }}
           water={props.id === "drink"}
           seek={(part) => {
+            chooseFlowSite(undefined);
             live.current.moving = false;
             props.freeze();
             if (depth?.targetGroup === "villi" && wallSeat(bendSeat) === undefined) leaveVillus();
@@ -24708,6 +24748,7 @@ export function BodyView(props: Props) {
                     depth?.kind === "tunnel" || depth?.kind === "passage" || !!depth?.colon
                       ? mixAt.current
                       : undefined,
+                  wallFlow: wallVillus && wallFlow.current > 0 ? wallFlow.current : undefined,
                   waveAt:
                     stomachOrigin === biteDeparture.current?.view
                       ? biteDeparture.current.at

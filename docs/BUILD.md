@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Compare the two routes from an hour-old meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120) · [PR 937](https://github.com/vulbsti/BioSim/pull/937). Pick **Protein**, then tap **Portal vein**. Switch to **Fat** and choose **Full body**. Trace **Lymph duct** from the gut to the vein above the lungs. **Follow the duct** opens the next view.
+**Current work.** [Watch circulation at a held wave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=86&full=1) · [PR 938](https://github.com/vulbsti/BioSim/pull/938). Press **Flow**, then pause. Select **Lymph** and play **Flow** again. The liquid edge and the folds stay still while gold packets move inside the green channel. **Slow wave** moves the liquid past the same villus.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Separate movement inside an exposed villus from the wave in the gut. At a held contact, play the circulation, inspect blood and lymph, and seek the portion again. Then see how easily someone can find this experience from the opening screen without a saved link.
+**Next visible work.** Make the bite and gut journey discoverable from the opening Meal view. The app has two different kinds of breakup. Watch food split shows one contraction. The numbered menu hides the minutes-long breakup and the option to inspect protein. On a phone the next action after the single contraction sits beyond the right edge.
 
-**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The 933 browser walk reached the mixed-meal route and caught the missing label. The last complete walk was on 906. Reproduced the hidden labels before the fix. The route, link, branch and return checks passed at 1366, 390 and 320 pixels in preview. The separate vessel picker passed at desktop and phone widths. Production checks covered the portal trunk tap, change to fat, Full body labels, saved route and return at both widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The complete browser run on 937 is in progress after fixing the missing route labels. 47 focused tests passed. Checked moving red cells and fat with the same contact, vessel identity, liquid mesh, rim and meal time, and no packets after water. The 320 px trial and production desktop and phone checks covered replay, pause, share, the cell crossing, return and the slow wave. The second clock illustrates circulation. Its speed is independent of the meal time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Watch the vessels while the liquid edge holds still · [PR 938](https://github.com/vulbsti/BioSim/pull/938)
+
+Separate circulation from the incoming portion and save its position on the link. Keep the surface and gut contents still. Reuse the wet fold while only blood and lymph are moving. Make the cells easier to distinguish through overlapping vessel walls. Hide the lymph replay when the selected channel has no fat to carry.
 
 ### 29 December · Keep nutrient paths visible on the whole body · [PR 937](https://github.com/vulbsti/BioSim/pull/937)
 

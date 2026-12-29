@@ -24153,16 +24153,40 @@ async function inspectTransfersAndMovement(
     assert.equal(await pose(), before);
     const info = p.locator(".bodyScene .spotInfo");
     assert.match((await info.textContent()) ?? "", /Carb uptake/);
+    const portion = p.getByLabel("Follow one portion", { exact: true });
+    const hold = async () => {
+      assert.equal(await pose(), before);
+      assert.equal(await slider.inputValue(), "95");
+      assert.equal(await portion.inputValue(), "1000");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await p.locator('[data-liquid-line="edge"]').first().waitFor();
+    };
+    await visibleAction("Play flow");
+    await click("Play flow");
+    await visibleAction("Pause flow");
+    const circulating = await cv.screenshot();
+    await p.waitForTimeout(290);
+    await click("Pause flow");
+    await hold();
     const blood = await cv.screenshot();
+    assert.ok(!circulating.equals(blood), "Blood moves under the held surface");
     await click("Lymph");
     const lymph = p.locator('canvas[data-target="leaf-27321-lymph"][data-extent=beside-leaf-27321]');
     await lymph.waitFor();
     assert.match((await info.textContent()) ?? "", /Fat uptake/);
     assert.equal(await pose(), before);
-    assert.ok(!blood.equals(await cv.screenshot()));
+    const packets = await cv.screenshot();
+    assert.ok(!blood.equals(packets));
+    await click("Play flow");
+    await p.waitForTimeout(580);
+    await click("Pause flow");
+    await hold();
+    assert.ok(!packets.equals(await cv.screenshot()), "Packets travel through lymph under the held surface");
     await click("Link to this view");
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
     assert.equal(new URL(link).searchParams.get("cut"), "95");
+    assert.ok(Number(new URL(link).searchParams.get("wallFlow")) > 0);
+    assert.equal(new URL(link).searchParams.get("phase"), "1");
     await p.keyboard.press("Escape");
     await click("Follow uptake");
     await p.locator("canvas[data-extent=gut-contact-track-bend]").waitFor();
@@ -24176,6 +24200,12 @@ async function inspectTransfersAndMovement(
     await ready();
     await lymph.waitFor();
     assert.equal(await slider.inputValue(), "95");
+    await hold();
+    await click("Play flow");
+    await click("Slow wave");
+    await p.getByLabel("Scrub wave at wall").fill("630");
+    await click("Full trip");
+    assert.ok(Number(await portion.inputValue()) < 1000);
     await slider.fill("0");
     await p.locator('canvas[data-target="leaf-27321"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
@@ -24188,6 +24218,11 @@ async function inspectTransfersAndMovement(
     await p.locator('[data-liquid-line="edge"]').waitFor();
     await click("Lymph");
     await p.locator('canvas[data-target$="-lymph"]').waitFor();
+    assert.equal(
+      await p.getByRole("button", { name: "Play flow", exact: true }).count(),
+      0,
+      "No fat playback after water",
+    );
     assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
     await click("Blood");
     await click("Follow uptake");
