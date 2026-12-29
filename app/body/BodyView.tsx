@@ -3708,7 +3708,7 @@ export function BodyView(props: Props) {
       !fitMeal &&
       (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat")));
   const experimentPair = useMemo(
-    () => liveSections(props.id, portion, followUptake, downstream, drinking),
+    () => liveSections(props.id, portion, followUptake, downstream, drinking, () => across.current),
     [props.id, portion, followUptake, downstream, drinking],
   );
   // The landmarks and live tissue windows share the same margins.
@@ -8362,7 +8362,7 @@ export function BodyView(props: Props) {
         details.set(kind, q);
         scene.add(q.group);
       }
-      if (kind === "villus") q.group.userData.zone = "";
+      if (kind === "villus") q.group.userData.zone = "window";
       if (kind === "nephron") q.group.userData.zone = "tracking";
       q.update(
         live.current.frame,
@@ -23321,7 +23321,8 @@ export function BodyView(props: Props) {
           crossingCue={
             material && intakeStudy?.replay ? (
               <>
-                {uptakeKinds[material].name} ·{" "}
+                <span className="movingNutrient">{uptakeKinds[material].name}</span>
+                <span className="nutrientBreak">{" · "}</span>
                 <span ref={crossingLabel}>{intakeStudy.replay.label(across.current)}</span>
               </>
             ) : undefined

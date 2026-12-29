@@ -198,6 +198,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[From brush to blood or lymph](TOURS.md#how-to-explore).** In Meal the live window moves in for the crossing. Trace the gold glucose ring from the green entrance to the blue exit, then find its passage into blood. With fat, the wider view holds the incoming cluster until the contents separate. Watch for the package inside the cell and the vessel that receives it. Tap the circle for the step on a tight screen. These are enlarged examples. The rate is for the whole intestine.
+
 **[Under a villus](TOURS.md#intestines-and-digestion).** Beside a selected villus move from Surface to Vessels. The cell tops recede from the tip, exposing the capillaries and central lymph channel. The rear tissue and the position of the liquid remain visible. Try the same spot with its lining closed and open.
 
 **[Entry to blood](TOURS.md#intestines-and-digestion).** Step through the red capillary wall with glucose, amino acid or water. Pick the opening before the sample arrives. Watch the sample enter the space between passing red cells. The pore stays in place through the replay.

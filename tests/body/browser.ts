@@ -35750,6 +35750,12 @@ async function inspectLocalReplays(
         assert.equal(await time.inputValue(), "48");
       }
     }
+    await bar.waitFor();
+    await bar.fill("34");
+    await label.filter({ hasText: "Glucose · Across the lining" }).waitFor({ state: "attached" });
+    assert.equal(await glass.locator(".glass").getAttribute("aria-pressed"), "false");
+    await bar.fill("64");
+    await label.filter({ hasText: "Glucose · Through a pore" }).waitFor({ state: "attached" });
     await through("Glucose");
     await click("Protein");
     await through("Amino acid");

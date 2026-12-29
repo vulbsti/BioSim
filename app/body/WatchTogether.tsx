@@ -8,7 +8,7 @@ import { gastricState, showsOutflow } from "./gastric";
 import { bendLength, crossSection, pylorusAt } from "./inletGeometry";
 import type { Portion } from "./balance";
 import { usePreviews } from "./gallery";
-import { oxygenWindows, placePreviews, widePhone } from "./mealWindows";
+import { crossingSpan, oxygenWindows, placePreviews, widePhone } from "./mealWindows";
 import { passageEye } from "./insideBend";
 import { absorptionEye } from "./absorptionStudy";
 
@@ -97,6 +97,7 @@ export function liveSections(
   follow = false,
   downstream = false,
   drinking = false,
+  phase?: () => number,
 ) {
   if (id === "drink" && !drinking) return water;
   if (id === "heat") return heat;
@@ -153,7 +154,9 @@ export function liveSections(
       action: id === "drink" ? "Into blood" : food + " absorbed",
       metric: uptake,
       point: [63, 1031, 78],
-      scale: follow ? 37 : 103,
+      get scale() {
+        return follow ? crossingSpan(phase?.() ?? 0, food === "Fat") : 103;
+      },
       direction: follow ? absorptionEye : undefined,
       follow,
       offset: [0, 8, 0],
@@ -499,6 +502,8 @@ export function LiveSections({
         const action =
           metric === "reclaimed" ? "Back to blood" : metric === "gfr" ? "Filtered" : section.action;
         const active = pinned ? pinned.key === key : selected === region;
+        const crossing = key === "absorb" && section.follow ? crossingCue : undefined;
+        const showStep = !selected && !pinned && !!crossing && i < shown;
         return (
           <div
             key={key}
@@ -534,11 +539,9 @@ export function LiveSections({
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
               {(!opening || i < shown) && motion?.(section)}
-              {active && (
-                <p className="sampleCue" role="status">
-                  {key === "absorb" && section.follow && crossingCue
-                    ? crossingCue
-                    : sectionCue(section, frame)}
+              {(active || showStep) && (
+                <p className="sampleCue" role={active ? "status" : undefined}>
+                  {crossing || sectionCue(section, frame)}
                 </p>
               )}
             </div>
