@@ -37295,4 +37295,51 @@ async function inspectLocalReplays(
     assert.equal(await sugar.innerText(), "No extra carriers");
     assert.equal(await rail.getAttribute("aria-valuetext"), "No extra carriers");
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=819&live=1");
+    await ready();
+    const bar = p.getByLabel("Follow insulin through blood");
+    const covers = () =>
+      p.evaluate(() => {
+        const buttons = document.querySelectorAll<HTMLElement>(
+          "[data-insulin-window] .glass,[data-insulin-window] .insideGlass,.signalDial button,.signalWall button,.signalDial input,.camera button",
+        );
+        return Array.from(buttons)
+          .filter((b) => {
+            const v = b.getBoundingClientRect();
+            if (!v.width || b.matches(":disabled") || getComputedStyle(b).visibility === "hidden")
+              return false;
+            return (
+              v.left < 0 ||
+              v.right > innerWidth + 1 ||
+              v.top < 0 ||
+              v.bottom > innerHeight + 1 ||
+              !b.contains(document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2))
+            );
+          })
+          .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+      });
+    for (const [width, height] of [
+      [844, 390],
+      [568, 320],
+    ]) {
+      await p.setViewportSize({ width, height });
+      for (const n of [39, 145, 231, 340, 462, 555, 720, 833, 950]) {
+        await bar.fill(String(n));
+        await p.locator('canvas[data-signal-at="' + n / 1000 + '"]').waitFor();
+        await p.waitForTimeout(340);
+        assert.equal(await p.locator("[data-insulin-window] .insideGlass:visible").count(), 2);
+        assert.deepEqual(await covers(), [], width + "px at signal position " + n);
+        if (n === 833) {
+          await click("Select receptor");
+          await p.locator("canvas[data-signal-site=receptor]").waitFor();
+          assert.deepEqual(await covers(), []);
+          await click("Clear membrane selection");
+        }
+      }
+    }
+    await p.setViewportSize(prior);
+  }
 }
