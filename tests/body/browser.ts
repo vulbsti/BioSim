@@ -37769,6 +37769,8 @@ async function inspectLocalReplays(
     await p.locator("canvas[data-tissue=islet]").waitFor();
     const group = await visible();
     await click("One channel");
+    assert.notEqual(await visible(), group);
+    await click("Whole islet");
     assert.equal(await visible(), group);
     await click("Back to section");
     await p.locator("canvas[data-target=hormone]").waitFor();
@@ -37843,5 +37845,69 @@ async function inspectLocalReplays(
     await click("Whole cell");
     await p.locator('canvas[data-extent="hepatocyte-4"][data-target=glycogen]').waitFor();
     assert.equal(await time.inputValue(), "48");
+  }
+  {
+    // A single sac can only join the illustrated route after its release.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=pancreas-cut~surface~cluster-12~wall&cut=79&still=1&full=1",
+    );
+    await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    const sac = p.getByLabel("One insulin release", { exact: true });
+    const rail = p.getByLabel("Follow insulin through blood");
+    const here = p.locator('canvas[data-tissue="islet"][data-extent="islet-network"]');
+    const toLiver = p.getByRole("button", { name: "Follow to liver", exact: true });
+    const minute = p.getByLabel("Experiment time");
+    const sample = p.getByLabel("Illustrative islet");
+    const cut = p.getByLabel("Dissect the pancreas");
+    await click("Islet");
+    await here.waitFor();
+    await p.getByLabel("Inspect a beta cell").selectOption("beta-3");
+    await click("One release");
+    await sac.fill("84");
+    await click("Hold this sac");
+    await p.getByRole("button", { name: "Allow fusion" }).waitFor();
+    assert.equal(await toLiver.count(), 0);
+    await click("Allow fusion");
+    await sac.fill("84");
+    const portal = async () => {
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), "76");
+      assert.match(await p.locator('[data-loupe="pancreas"]').innerText(), /Splenic vein/i);
+      assert.equal(await minute.inputValue(), "48");
+    };
+    const back = async () => {
+      await click("Back to release");
+      await sac.waitFor();
+      assert.equal(await sac.inputValue(), "84");
+      assert.match(await p.locator("h1").first().innerText(), /Cell 3 · one release/);
+      assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    };
+    await click("Follow to liver");
+    await portal();
+    await back();
+    await click("Back to islet");
+    await here.waitFor();
+    assert.equal(await p.getByLabel("Inspect a beta cell").inputValue(), "beta-3");
+    await click("Back to section");
+    await sample.waitFor();
+    assert.equal(await sample.inputValue(), "cluster-12");
+    assert.equal(await cut.inputValue(), "79");
+    await click("Islet");
+    await p.getByLabel("Inspect a beta cell").selectOption("beta-3");
+    await click("One release");
+    await sac.fill("84");
+    await click("Follow to liver");
+    await portal();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await portal();
+    await click("Enter liver inflow");
+    await p.getByLabel("Insulin in liver blood", { exact: true }).waitFor();
+    await click("Back to insulin route");
+    await portal();
+    await back();
   }
 }

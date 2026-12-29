@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Compare deposits in one liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4~glycogen~pair&still=1&full=1&compare=sensitivity&angle=hepatocyte-4-granules&pose=0,0,1,0,0,0) · [PR 922](https://github.com/vulbsti/BioSim/pull/922). These are two runs of the same illustrated cell. Move the clock from zero to 24 minutes. Tap the gold patch on one side, then a violet patch on the other. Both whole-liver amounts follow the selection. Choose **One branch** inside a cluster, then return and choose **Whole cell**.
+**Current work.** [Follow a release from the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=pancreas-cut~surface~cluster-12~wall&cut=79&still=1&full=1) · [PR 923](https://github.com/vulbsti/BioSim/pull/923). Choose **Islet** and pick a beta cell. Open **One release** and move to **To the liver**. Compare **Hold this sac** and **Allow fusion**. Choose **Follow to liver** and enter the right window. Come back through **Back to insulin route** and **Back to release**. Look for the same cell at the same point in its release.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the pancreatic signal at its source. Enter an islet from the open pancreas and from a saved view. The camera currently depends on where you entered. Keep the selected beta cell across the switch to one channel and make its release legible as insulin leaves the pancreas.
+**Next visible work.** Open the blood channel from the illustrated liver inflow. In the large view the uptake action skips over the lining and starts with a half-formed vesicle. Show how insulin reaches a receptor, distinguish captured insulin from what continues downstream and preserve the parent view on return.
 
-**Verification so far.** The 906 desktop browser walk passed all Body journeys and fallback, Pulse and the oxygen route at 1366 and 390. The 921 full run passed 634 Body and 18 Pulse checks. Checked all 14 cell windows for a meal site and a reserve. Picked deposits on opposite sides, confirmed the amounts and the fixed camera, compared minute zero with minute 24, returned from a branch and reopened a link on desktop, 390 and 320 px. Replayed four adjacent cell and transfer journeys on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. Exercised release, hold, restored fusion, the selected islet, cut depth, a fresh link, liver inflow and the return on desktop and 390 px. Replayed five earlier section and release journeys, including the single channel on a 568 × 320 stage. Origin and bookmark checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Follow an insulin release from the selected islet to the liver · [PR 923](https://github.com/vulbsti/BioSim/pull/923)
+
+One channel now frames the central vessel consistently from a pancreas section or a saved islet. A successful release offers Follow to liver once insulin has entered blood. The held sac has no handoff. The blood route retains the source cell and phase in the share link. For a named islet it shows that region’s vein. This joins illustrative scenes at one meal minute.
 
 ### 29 December · Keep the same patch of liver in view as the meal enters storage · [PR 922](https://github.com/vulbsti/BioSim/pull/922)
 

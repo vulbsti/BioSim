@@ -11249,7 +11249,20 @@ test("Meal and Water distinguish the filling replay and a visit to the current c
 });
 
 test("the insulin replay uses the independent blood pools and bounds its bookmark", async () => {
-  const { signalStops, signalBookmark, signalIndex } = await import("../../app/body/InsulinJourney");
+  const { signalStops, signalBookmark, signalIndex, signalOrigin } =
+    await import("../../app/body/InsulinJourney");
+  const cut = address("pancreas-cut", "surface", "cluster-12") + "~wall";
+  const source = address("islet", cut, "beta-3") + "~network";
+  const view = address("beta-release", source, "blood");
+  assert.equal(signalOrigin(cut)?.source?.vein, "Splenic vein");
+  const packet = signalOrigin(view, 0.83);
+  assert.deepEqual(packet?.release, { view, phase: 0.83 });
+  assert.equal(packet?.source?.view, cut);
+  const general = signalOrigin(address("beta-release", "islet~~beta-8"), 0.83);
+  assert.ok(general?.release && !general.source);
+  for (const bad of [undefined, 0, 0.48, 1.1, NaN]) assert.equal(signalOrigin(view, bad), undefined);
+  assert.equal(signalOrigin(view + "~held", 0.92), undefined);
+  assert.equal(signalOrigin(address("beta-release", "pancreas-cut"), 0.92), undefined);
   const position = (suffix: string) =>
     signalBookmark(new URLSearchParams("case=meal&watch=insulin&signalAt=" + suffix));
   assert.equal(position("0"), 0);

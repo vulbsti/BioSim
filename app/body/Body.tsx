@@ -12,7 +12,14 @@ import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { unpackStudy } from "./studyAddress";
 import { matchTissue, pairedRing } from "./pairedMeal";
-import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
+import {
+  useSignalReplay,
+  signalBookmark,
+  signalIndex,
+  signalStops,
+  signalPart,
+  signalOrigin,
+} from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
 import { followingAllowed } from "./outletPortion";
 import { entryAt } from "./inlet";
@@ -828,9 +835,7 @@ export default function Body() {
       animate(go);
     },
     pairMode,
-    params.get("islet"),
-    params.get("signalWall"),
-    params.get("signalSite"),
+    params,
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   // A glucose picked on the body and its match in the paired
@@ -1144,6 +1149,12 @@ export default function Body() {
       ? (focus ? "&signalFrom=" : "&signalAt=") +
         Math.floor(signalReplay.clock.current) +
         (signalReplay.source ? "&islet=" + signalReplay.source.number : "") +
+        (signalReplay.release
+          ? "&releaseView=" +
+            encodeURIComponent(signalReplay.release.view) +
+            "&releasePhase=" +
+            signalReplay.release.phase
+          : "") +
         (signalReplay.site ? "&signalSite=" + signalReplay.site : "") +
         (signalReplay.wall && !focus && !preview
           ? "&signalWall=" + encodeURIComponent(signalReplay.wall.id)
@@ -2657,7 +2668,8 @@ export default function Body() {
   // Follow the highlighted route even when the experiment's next organ
   // lies along a different nutrient path.
   function digestiveStep() {
-    if (depth?.kind === "beta-release" && id === "meal") return { label: "See route to liver", view: "body" };
+    if (depth?.kind === "beta-release" && !depth.blocked && id === "meal")
+      return { label: "See route to liver", view: "body" };
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
@@ -2813,6 +2825,7 @@ export default function Body() {
     }
     if (inGland) {
       if (depth?.kind === "beta-release") {
+        if (!position && !step && signalOrigin(view, clip?.current)) return followFromPancreas();
         pauseClocks();
         choose(null);
         setWatch(true);
@@ -4471,6 +4484,20 @@ export default function Body() {
     compare(trial === glucoseSample ? null : glucoseSample);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   };
+  function followFromPancreas() {
+    const origin = signalOrigin(view, depth?.kind === "beta-release" ? clip?.current : undefined);
+    if (!origin) return;
+    clip?.pause();
+    choose(null);
+    setPaired(false);
+    setWatch(true);
+    setShowHome(true);
+    signalReplay.follow(origin);
+    // A return from the same stop must also restore the blood reading.
+    pick("portalInsulin");
+    saveMetric("portalInsulin");
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  }
   function openSignalStudy() {
     const { organ, view, metric } = signalReplay.stage.inside;
     run(false);
@@ -5610,21 +5637,7 @@ export default function Body() {
                     saveMetric(next);
                     pick(next);
                   },
-                  fromIslet:
-                    id === "meal" && !position && !step
-                      ? (sample) => {
-                          choose(null);
-                          setPaired(false);
-                          setWatch(true);
-                          setShowHome(true);
-                          signalReplay.follow(sample, view);
-                          // Re-entering from the same stop still needs to restore
-                          // the route's reading after the gland close-up.
-                          pick("portalInsulin");
-                          saveMetric("portalInsulin");
-                          if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-                        }
-                      : undefined,
+                  fromIslet: id === "meal" && !position && !step ? followFromPancreas : undefined,
                   releasePacket() {
                     if (signalReplay.stage.metric !== "release") return;
                     openSignalStudy();
@@ -5668,11 +5681,15 @@ export default function Body() {
                     if (
                       organ === "pancreas" &&
                       signalReplay.active &&
-                      signalReplay.source &&
+                      (signalReplay.release || signalReplay.source) &&
                       signalReplay.stage.metric === "portalInsulin"
                     ) {
                       choose("pancreas");
-                      study(signalReplay.source.view);
+                      const packet = signalReplay.release;
+                      if (packet) {
+                        clockFor(replays, studyFor("pancreas", packet.view, id), false)?.seek(packet.phase);
+                        study(packet.view);
+                      } else if (signalReplay.source) study(signalReplay.source.view);
                       pick("release");
                       return;
                     }
@@ -6501,6 +6518,11 @@ export default function Body() {
         <ReplayPlayer
           d={depth}
           clock={clip}
+          followInsulin={
+            id === "meal" && !position && !step && depth.kind === "beta-release" && !depth.blocked
+              ? followFromPancreas
+              : undefined
+          }
           continueSugar={
             depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)
               ? () => {
