@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [First switch](http://localhost:3016/body/) · [PR 951](https://github.com/vulbsti/BioSim/pull/951). Let both windows in Exercise open. Pick **Meal** and then **Water**, including a change of mind while preparation is still visible. Look at the clock, the walls and which samples become live. Choose Meal again and select the stomach.
+**Current work.** [Watch from below](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=0&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1) · [PR 952](https://github.com/vulbsti/BioSim/pull/952). Select **Inlet**. Ease the filling slider forward. The ring opens before food comes through and gathers into folds again. Compare the [delayed opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=6&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&inlet=late) and look down at the rising pool.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch a swallow from inside the stomach. Look back up at the inlet while another bite and a sip pass. The opening looks like a fixed round hole, a pale patch shows above the rim, and the replay percentage says little about what is passing. Make the junction respond to the same swallow, let a visitor inspect its action and check what happens at rest and in delayed entry.
+**Next visible work.** Make one arrival slow enough to inspect. Let the visitor follow an individual bite or sip from the ring to the rising pool, compare a late release and resume the whole filling at that moment. Count the illustrated mouthfuls in place of playback percentage.
 
-**Verification so far.** The last full suite on 947 passed 646 Body and 18 Pulse checks. The full 951 suite and separate 946 browser walk are running. Three focused checks passed. Held a Meal request, chose Water, delivered the old result late and switched through Meal, Heat and Exercise at 1366 and 390 px. In a matched pair of fresh Chromium runs on integrated graphics, the first Meal linked 38 programs instead of 41. The longest frame gap fell from 4.1 to 2.3 seconds. Both previews gave way to live tissue after 7.4 seconds compared with 8.9. A first switch can still take several seconds and the timings vary. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 951 suite passed 650 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Three focused tests passed for wall depth, opening, food, liquid and continuity into digestion. Compared the closed and open views, a falling bite and a delayed stream. Picked the folds and inlet on the canvas, checked the delayed explanation through release and closure and retained the view at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the stomach inlet open for each arrival · [PR 952](https://github.com/vulbsti/BioSim/pull/952)
+
+Use the same swallow for the esophagus in the body and for the opening, bite or stream seen from the stomach. At rest the folds draw together. In the delayed example the mouthful waits above the ring. At the sharp turn over the inlet, give the inner layer enough clearance to keep the outer muscle from breaking through. Select Inlet to read what is happening at that instant. The fall rejoins the same impact and inventory before landing.
 
 ### 30 December · Prepare the digestive walls while the experiment is calculated · [PR 951](https://github.com/vulbsti/BioSim/pull/951)
 

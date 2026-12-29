@@ -5,7 +5,7 @@ import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
 import { pitNumber, cutPit, trackedPit } from "./gastricPits";
 import { foodLoad } from "./recipe";
-import { biteId } from "./receiving";
+import { biteId, receiving, fillingInlet } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
@@ -2023,9 +2023,19 @@ function gutStudy(
                       " crossed the intestinal wall.",
   };
 }
-export function receivingStudy(d: Study, id: Case, mixed: boolean, progress: number, target: string) {
+export function receivingStudy(
+  d: Study,
+  id: Case,
+  mixed: boolean,
+  progress: number,
+  target: string,
+  late = false,
+) {
   const g = gastricStudy(id, "", target, mixed),
     water = id === "drink";
+  const { through } = receiving(progress);
+  const { phase } = fillingInlet(through, late);
+  const portion = water ? "sip" : "bite";
   d.arrival = progress;
   d.sites = g.sites;
   d.target = g.target;
@@ -2036,8 +2046,15 @@ export function receivingStudy(d: Study, id: Case, mixed: boolean, progress: num
       ? "The rising waterline shows successive sips entering the same space."
       : "Each mouthful contains smaller pieces. Follow a group into the growing pool.",
     muscle: "The upper stomach relaxes to make room. Watch the wall expand while the inlet stays in place.",
-    entry:
-      "Successive mouthfuls enter here from the esophagus. Return to One swallow to follow the timing of the gate.",
+    entry: phase.waiting
+      ? `The ${portion} is waiting just above this ring. In this example the muscle relaxes late.`
+      : phase.open < 0.03
+        ? "The muscle at the foot of the esophagus holds the walls together between swallows."
+        : phase.arrived
+          ? "The mouthful has passed. Watch the folds draw together as the muscle tightens again."
+          : phase.place < 228
+            ? `The ring relaxes. A passage opens before the next ${portion} reaches the stomach.`
+            : `The ${portion} slips between the folds of the relaxed ring into the stomach.`,
     juice:
       "The glints show juice reaching the surface. Open the stomach at minute zero to investigate a gland.",
     gate: "This illustration isolates filling. Start the experiment at minute zero to follow emptying through the outlet.",

@@ -2,8 +2,8 @@ import * as T from "three";
 import { boluses, type TravellingBite } from "./bolus";
 import { contour, section } from "./incision";
 import { gastricState } from "./gastric";
-import { biteId, receiving, batches } from "./receiving";
-import { lastSwallowFrame, swallowAt } from "./swallow";
+import { biteId, receiving, batches, fillingInlet } from "./receiving";
+import { lastSwallowFrame } from "./swallow";
 import { atlasField } from "./atlasField";
 import { type diorama, type sheet, v3, smooth, sin, tissuePigment } from "./tissue";
 import type { Frame } from "./model";
@@ -14,15 +14,7 @@ import type { Frame } from "./model";
 export function fillingPass(frame: number, late: boolean) {
   const progress = frame / lastSwallowFrame;
   const batch = receiving(progress);
-  const t = batch.through;
-  const throat = late ? 0.17 : 0.225;
-  const seconds =
-    t < throat
-      ? 1.37 + (5.58 * t) / throat
-      : late && t < 0.255
-        ? 6.95 + (2 * (t - 0.17)) / 0.085
-        : (late ? 8.95 : 6.95) + (2 * (t - (late ? 0.255 : 0.225))) / 0.553;
-  return { ...batch, progress, seconds, phase: swallowAt(seconds, late) };
+  return { ...batch, progress, ...fillingInlet(batch.through, late) };
 }
 
 // A newly swallowed bite first resolves into individual fragments
