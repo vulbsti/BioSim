@@ -237,17 +237,23 @@ function perfusion(s: Section, paths: Flow[], signal: Signal, levels: T.Vector3,
           float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
           if(amount>0.){
             // More of the underlying red is visible near the walls.
-            float travel=span-7.25*seconds;
+            float travel=(hormone?span:mealAt)-7.25*seconds;
             float wake=tissueField(vec3(.22*travel,.43*posLocal.x,.52*posLocal.y));
             float phase=.306*travel+.65*sin(.14*posLocal.x+.08*posLocal.y)+.82*wake-.71*bank;
             float crest=.5+.5*cos(phase);
-            float stream=amount*(.093+.84*crest*crest*crest)*(.35+1.1*wake+.17*pores)*(1.-.61*bank);
+            float stream;
             if(hormone){
               // A moving front makes the direction legible without
               // treating dissolved insulin as a second set of cells.
               float dist=span-insulinPulse.w+1.8*bank-2.*(wake-.5);
               float front=1.-smoothstep(.85,6.,abs(dist));
+              stream=amount*(.093+.84*crest*crest*crest)*(.35+1.1*wake+.17*pores)*(1.-.61*bank);
               stream=stream*.62+amount*(.12+front*1.39)*(.67+.55*wake)*(1.-.77*bank);
+            }else{
+              // Meal tracer fills more plasma as its level rises.
+              // The crests move at the same rate for either sample.
+              float ribbon=smoothstep(.83-.81*amount,1.02-.31*amount,crest);
+              stream=amount*(.038+.27*amount+1.41*ribbon)*(.53+.86*wake+.14*pores)*(1.-.74*bank);
             }
             diffuseColor.rgb=mix(diffuseColor.rgb,nutrient*.38,min(.52,stream*.57));
             totalEmissiveRadiance+=nutrient*stream*.64;
@@ -258,13 +264,13 @@ function perfusion(s: Section, paths: Flow[], signal: Signal, levels: T.Vector3,
         `,
         );
       shader.vertexShader =
-        "attribute float arterialMix; varying float arteryAt; attribute float alongCell; varying float onRoute;\n" +
+        "attribute float mealProgress; varying float mealAt; attribute float arterialMix; varying float arteryAt; attribute float alongCell; varying float onRoute;\n" +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n onRoute=alongCell; arteryAt=arterialMix;",
+          "#include <begin_vertex>\n onRoute=alongCell; arteryAt=arterialMix; mealAt=mealProgress;",
         );
       shader.fragmentShader =
-        "uniform vec4 shadowAt; varying float arteryAt; varying float onRoute;\n" +
+        "uniform vec4 shadowAt; varying float mealAt; varying float arteryAt; varying float onRoute;\n" +
         shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
@@ -541,13 +547,13 @@ export function liverLobule(): InteriorScene {
         const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
         const scale = amino ? 20 : 80;
         const emphasis = !study || study.portalCargo ? 1 : 0.22;
-        const tint = (n: number) => emphasis * Math.sqrt(n / (n + scale));
+        const tint = (n: number) => emphasis * sat((1.38 * n) / (n + scale));
         levels.set(tint(sample.portal), tint(sample.arterial), tint(sample.liver));
         if (amino) dye.setRGB(1.5, 0.33, 0.31);
         else dye.setRGB(1.38, 0.66, 0.064);
       }
       flow.draw(time, track, _elapsed, riding);
-      walls(time, levels, dye, riding ? flow.follow : undefined);
+      walls(time, levels, dye, riding ? flow.follow : undefined, !!study?.portalCargo && !hormone);
       drainage.draw(
         time,
         study?.canal !== undefined && study.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,

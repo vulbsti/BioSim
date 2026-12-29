@@ -4529,6 +4529,11 @@ test("All sinusoid branches take red cells from a real portal or arterial inlet 
     uv = geom.getAttribute("uv");
   assert.equal(z.count, uv.count);
   assert.ok(z.array.every(Number.isFinite));
+  const progress = geom.getAttribute("mealProgress");
+  assert.equal(progress.count, z.count);
+  assert.ok(progress.array.every(Number.isFinite));
+  // The hormone front still uses radial depth. The meal follows curved tributaries.
+  assert.ok(progress.array.some((v, i) => Math.abs(v - uv.getX(i)) > 1));
   const ring = new Map<string, T.Vector2>();
   for (let j = 0; j < z.count; j++)
     ring.set(
@@ -4714,6 +4719,39 @@ test("A shared blood map only carries a liver return when it also carries a rout
   params.set("bloodAt", ".285");
   params.set("bloodFrom", "uptake~reserve");
   assert.equal(readView(params)!.bloodFrom, undefined);
+});
+
+test("A meal scan changes dissolved colour in the lobule but leaves red cells in place", () => {
+  const s = liverLobule();
+  const data = captureMeal({ id: "meal", dose: 75, recipe: "mixed", trial: "retention" });
+  const d = studyFor("liver", "sinusoids~liver-cut!sugar-body!portal~portal", "meal", true)!;
+  const cells = s.group.children.find(
+    (m) => m.name === "blood" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const pools = s.group.children.filter(
+    (m): m is T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial> =>
+      m.name === "portal" &&
+      m instanceof T.InstancedMesh &&
+      m.instanceMatrix.count === 6 &&
+      m.material instanceof T.MeshStandardMaterial,
+  );
+  assert.ok(pools.length);
+  const draw = (f: (typeof data.frames)[number]) => {
+    s.update(f, 0, 0, d.target, 1, 0, false, d);
+    return Math.max(...pools.map((m) => m.material.emissive.r));
+  };
+  try {
+    assert.equal(draw(data.frames[0]), 0);
+    const early = draw(data.frames[60]);
+    assert.ok(early > 0);
+    const before = cells.instanceMatrix.array.slice();
+    assert.ok(draw(data.reference[60]) > early * 2);
+    assert.deepEqual(cells.instanceMatrix.array, before);
+    assert.equal(draw(data.frames[60]), early);
+    assert.equal(draw(data.reference[0]), 0);
+  } finally {
+    s.dispose();
+  }
 });
 
 test("Lobule focus preserves blood between the two inlets and the drain without moving any disc", () => {

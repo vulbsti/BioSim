@@ -139,9 +139,9 @@ export function portalTracts(s: Section, paths: Flow[]) {
       120,
     ),
   }));
-  return (clock: number, levels: T.Vector3, dye: T.Color, tracked?: T.Vector3) => {
+  return (clock: number, levels: T.Vector3, dye: T.Color, tracked?: T.Vector3, meal = false) => {
     for (const { material, index } of pools) {
-      material.emissive.copy(dye).multiplyScalar(levels.getComponent(index) * 0.256);
+      material.emissive.copy(dye).multiplyScalar(levels.getComponent(index) * (meal ? 0.39 : 0.256));
     }
     for (const { role, batch } of reds) {
       const out = role === "central";
