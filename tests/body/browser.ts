@@ -39288,4 +39288,58 @@ async function inspectLocalReplays(
     assert.equal(await part.locator("option[value=sodium]").count(), 0);
     assert.equal(await part.inputValue(), "");
   }
+  {
+    // Choose either half of a moving chest. Hold the same breath while
+    // subtracting and restoring the only source of the two regional readings.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=activity&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.22&full=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene[data-state=ready] canvas");
+    await canvas.waitFor();
+    const range = p.getByLabel("Scrub one breath");
+    const traces = p.getByRole("group", { name: "Compare lung timing" });
+    const left = p.getByRole("button", { name: "Left lung signal" });
+    const right = p.getByRole("button", { name: "Right lung signal" });
+    await p.waitForTimeout(410);
+    const eye = await canvas.getAttribute("data-camera");
+    await click("Compare sides");
+    await traces.waitFor();
+    await click("Catch the lag");
+    await traces.getByText("↘ 80%", { exact: true }).waitFor();
+    assert.equal(await range.inputValue(), "42");
+    assert.match(await left.innerText(), /↗ 72%/);
+    const whole = await range.getAttribute("aria-valuetext");
+    const box = (await canvas.boundingBox())!;
+    const size = Math.min(box.width, box.height);
+    for (const dx of [-1, 1]) {
+      const pos = { position: { x: box.width / 2 + dx * size * 0.16, y: box.height / 2 - 0.04 * size } };
+      if (p.viewportSize()!.width < 711) await canvas.tap(pos);
+      else await canvas.click(pos);
+      await (dx < 0 ? right : left).and(p.locator('[aria-pressed="true"]')).waitFor({ timeout: 4600 });
+      assert.equal(await canvas.getAttribute("data-camera"), eye);
+    }
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await canvas.waitFor();
+    await left.and(p.locator('[aria-pressed="true"]')).waitFor();
+    assert.equal(await range.getAttribute("aria-valuetext"), whole);
+    await click("Whole only");
+    assert.equal(await traces.locator("svg").count(), 0);
+    assert.equal(await right.count(), 0);
+    assert.equal(await range.getAttribute("aria-valuetext"), whole);
+    await click("Add belt");
+    const graph = traces.locator("svg");
+    const rect = (await graph.boundingBox())!;
+    await graph.click({ position: { x: rect.width * 0.55, y: 10 } });
+    await traces.getByText("– 100%", { exact: true }).waitFor({ timeout: 4500 });
+    assert.equal(await range.inputValue(), "55");
+    await click("‹ Airways");
+    assert.equal(await traces.count(), 0);
+    assert.equal(await range.inputValue(), "55");
+    await p.getByLabel("Inspect breathing structure").waitFor();
+  }
 }

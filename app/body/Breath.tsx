@@ -1,3 +1,4 @@
+import { LungSignals, signalView } from "./LungSignals";
 import { ribView, layerNumber, intercostals } from "./chestWall";
 import { type RefObject } from "react";
 import type { Detail } from "./explore";
@@ -23,6 +24,7 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
 }
 export function BreathControls({
   wall,
+  compare,
   tips,
   panel,
   target,
@@ -31,6 +33,7 @@ export function BreathControls({
   onInput,
 }: {
   panel: RefObject<HTMLDivElement | null>;
+  compare?: { view: string; choose: (view: string) => void };
   wall?: "surface" | "section";
   tips?: (() => void) | true;
   target: string;
@@ -38,36 +41,51 @@ export function BreathControls({
   onChoose: (id: string) => void;
   onInput: (phase: number) => void;
 }) {
+  const reading = compare && signalView(compare.view);
   return (
     <div ref={panel} className="airControl">
-      {wall !== "surface" && tips !== true && (
-        <>
-          <select
-            aria-label="Inspect breathing structure"
-            value={target}
-            onChange={(e) => onChoose(e.target.value)}
-          >
-            <option value="">All airways</option>
-            {!wall && <option value="diaphragm">Diaphragm</option>}
-            {parts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          {tips ? (
-            <button
-              type="button"
-              className="openBranchEnds"
-              onClick={tips}
-              title="See tissue at the ends of the illustrated branches"
+      {reading && compare ? (
+        <LungSignals reading={reading} choose={compare.choose} hold={onInput} />
+      ) : (
+        wall !== "surface" &&
+        tips !== true && (
+          <>
+            <select
+              aria-label="Inspect breathing structure"
+              value={target}
+              onChange={(e) => onChoose(e.target.value)}
             >
-              Branch tips ›
-            </button>
-          ) : (
-            <small>Fine branches illustrated</small>
-          )}
-        </>
+              <option value="">All airways</option>
+              {!wall && <option value="diaphragm">Diaphragm</option>}
+              {parts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            {tips ? (
+              <button
+                type="button"
+                className="openBranchEnds"
+                onClick={tips}
+                title="See tissue at the ends of the illustrated branches"
+              >
+                Branch tips ›
+              </button>
+            ) : compare ? (
+              <button
+                type="button"
+                aria-label="Compare sides"
+                className="openBranchEnds"
+                onClick={() => compare.choose("activity~belt")}
+              >
+                Compare sides ›
+              </button>
+            ) : (
+              <small>Fine branches illustrated</small>
+            )}
+          </>
+        )
       )}
       <BreathRange onInput={onInput} />
     </div>

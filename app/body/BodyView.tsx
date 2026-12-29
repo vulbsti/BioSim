@@ -299,6 +299,8 @@ import {
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
+import { beltAt } from "../simulation/regionalBreath";
+import { signalView, sideView, showSignals } from "./LungSignals";
 import { muscleLayers, relaySites } from "./uptakeStudy";
 import {
   deliverySeconds,
@@ -7761,6 +7763,20 @@ export function BodyView(props: Props) {
           }
         }
       }
+      if (focus === "lungs" && !live.current.depth) {
+        const comparison = signalView(live.current.view);
+        if (comparison) {
+          const surface = meshes.get("lungs");
+          if (!surface || !comparison.sample) return;
+          const hit = respiratoryHits(ray, [surface])[0];
+          if (!hit) return;
+          const side = hit.point.x < 0 ? "right" : "left";
+          return path(
+            side === "right" ? "Right lung signal" : "Left lung signal",
+            sideView(side, comparison.side),
+          );
+        }
+      }
       if (live.current.preview === "lungs" && !live.current.watch?.active) {
         const bone = ribTarget(live.current.view);
         if (bone !== undefined) {
@@ -10640,6 +10656,22 @@ export function BodyView(props: Props) {
       const lungSurface = meshes.get("lungs");
       if (lungSurface) {
         const u = lungSurface.material.uniforms;
+        const comparison =
+          focus === "lungs" && !live.current.depth ? signalView(live.current.view) : undefined;
+        const signals = beltAt(comparison?.sample, cycle.phase);
+        u.belt.value.set(
+          signals?.right.height ?? 0,
+          signals?.left.height ?? 0,
+          comparison?.side === "left" ? 1 : comparison?.side === "right" ? -1 : 0,
+          signals ? 1 : 0,
+        );
+        const bronchi = meshes.get("bronchi");
+        if (bronchi) bronchi.material.uniforms.belt.value.copy(u.belt.value);
+        if (comparison) {
+          // Whole-breath flow markings don't describe regional filling.
+          if (bronchi) bronchi.material.uniforms.air.value.x = 0;
+          showSignals(respiratoryBar.current, signals, cycle.phase);
+        }
         u.servedLobe.value = served?.code ?? 0;
         u.lungCut.value = 200;
         if (live.current.lungWall) {
@@ -22601,6 +22633,11 @@ export function BodyView(props: Props) {
         <BreathControls
           wall={lungWall ? "section" : lungPanel ? "surface" : undefined}
           panel={respiratoryBar}
+          compare={
+            breathing && organ === "lungs" && !lungWall && !selection && airTarget !== "diaphragm"
+              ? { view, choose: study }
+              : undefined
+          }
           tips={atPatches ? true : patchCount ? () => study(patchView(view)) : undefined}
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
           parts={tree ? [tree, ...options] : options}

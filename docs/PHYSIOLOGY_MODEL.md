@@ -1189,6 +1189,12 @@ npm run test:anatomy   # includes the hormone view gates: rest quiet, meal loud
 npm run test:browser
 ```
 
+### Two signals at one chest level
+
+The [chest EIT consensus](https://thorax.bmj.com/content/early/2016/09/05/thoraxjnl-2016-208357) describes electrical impedance tomography and its regional time signals. A [review of acquisition and interpretation](https://pmc.ncbi.nlm.nih.gov/articles/PMC11577873/) explains the importance of belt position and the limited spatial resolution. Changes in air content contribute to changes in impedance. A transverse sensitivity region has depth, with no sharp boundary like a CT slice.
+
+**Compare sides** uses an invented pair of evenly sampled curves. Each is scaled from its own end-expiratory baseline to its own peak. The two percentages cannot be added or used to compare volumes. Brightness gives one signal per side in a soft band around the moving chest. It conveys timing, with no reconstruction of individual lobes, airways or tissue pixels. The two curves replay at the phase of the example breath. Changes in exertion change the underlying simulated breath, with no new local measurement. **Whole only** removes the pair. The remaining tidal volume and mechanics come from the model. The belt data neither set airway diameter nor identify the cause of the lag.
+
 ### Chest wall motion
 
 [OpenStax on lung coverings](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-2-the-lungs) and [the breathing cycle](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing) distinguish the lining of the chest from the covering of the lung. The [fluid between them](https://www.ncbi.nlm.nih.gov/sites/books/NBK513353/) allows sliding as the layers stay in close apposition. The air spaces are on the lung side. The pressure difference across the lung helps hold it open.
