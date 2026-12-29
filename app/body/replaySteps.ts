@@ -124,8 +124,7 @@ export function stepsOf(d: Study): Moment[] {
     ];
   if (d.iliac) return iliacSteps(d.iliac);
   if (d.kind === "gas-cell") return shiftSteps(d.gasToAir);
-  if (d.kind === "blood-ride") return course;
-  if (d.kind === "oxygen-loop") return d.carbonLoop ? carbonSteps : course;
+  if (d.kind === "blood-ride" || d.kind === "oxygen-loop") return d.carbonLoop ? carbonSteps : course;
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;
   if (d.kind === "bsep") return pumpSteps(d.blocked);

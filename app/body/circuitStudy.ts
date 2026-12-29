@@ -155,22 +155,43 @@ const bloodParts: Site[] = [
   },
 ];
 
-export function rideStudy(parent: string, target: string): Study {
-  const part = bloodParts.find((s) => s.id === target);
+const carbonParts: Site[] = bloodParts.map((s) => {
+  if (s.id === "oxygen")
+    return {
+      id: "carbon",
+      name: "Carbon",
+      color: "#ffb035",
+      note: "The amber centre is carbon. Watch CO₂ enter the red cell from muscle. It leaves as bicarbonate in the liquid between cells. In the lung, follow the reverse change and see CO₂ enter the air.",
+    };
+  if (s.id === "wall")
+    return {
+      ...s,
+      note: "At the thigh, carbon dioxide arrives from the striped muscle below. At the lung, it crosses into the air space above. The red cell stays in blood.",
+    };
+  return s;
+});
+
+export function rideStudy(parent: string, target: string, carbon?: Study): Study {
+  const sites = carbon ? carbonParts : bloodParts;
+  const part = sites.find((s) => s.id === target);
   const origin = parent.startsWith("oxygen-loop~") ? parent : "oxygen-loop~oxygen-map";
   return {
-    ...circuitStudy("oxygen-map", ""),
+    ...(carbon ?? circuitStudy("oxygen-map", "")),
     parent: origin,
     kind: "blood-ride",
-    sites: bloodParts,
-    title: part?.name ?? "With a red cell",
+    sites,
+    title: part?.name ?? (carbon ? "From muscle to breath" : "With a red cell"),
     note:
       part?.note ??
-      "Watch the disc fold against the narrow passage. Follow the oxygen pairs across the upper wall in the lung and the lower wall at the thigh. Tap the cell or the wall to inspect it.",
+      (carbon
+        ? "Follow the amber carbon up from muscle into blood. Watch its shape change as it enters and leaves the red cell. Open Inside red cell to see the proteins at work."
+        : "Watch the disc fold against the narrow passage. Follow the oxygen pairs across the upper wall in the lung and the lower wall at the thigh. Tap the cell or the wall to inspect it."),
     target: part?.id ?? "",
     back: "Back to trip",
-    reading: () =>
-      "The enlarged cell shows oxygen per litre at this step. At the right heart the sample includes the return from other organs. Shape and timing are illustrative.",
+    reading:
+      carbon?.reading ??
+      (() =>
+        "The enlarged cell shows oxygen per litre at this step. At the right heart the sample includes the return from other organs. Shape and timing are illustrative."),
   };
 }
 export function circuitStudy(parent: string, target: string): Study {

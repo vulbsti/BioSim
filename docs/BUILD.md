@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Ride with a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-map&phase=.542&still=1) · [PR 902](https://github.com/vulbsti/BioSim/pull/902). Tap the cell, then oxygen, then the wall as you move through the lung and thigh. Choose the named structure above the cell to see the tissue on the other side. **Back to trip** returns to the [whole route](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.548&still=1).
+**Current work.** [From muscle to breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-loop%2521exercise%2521%2521held-540000&phase=.05&still=1) · [PR 903](https://github.com/vulbsti/BioSim/pull/903). Tap the amber carbon and follow it from the thigh through the right heart to the lung. Choose **Inside red cell** at the [lung end](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-loop%2521exercise%2521%2521held-540000&phase=.918&still=1) and see how the carbon changes form. Tap the small body to return to this position on the larger route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep a person oriented while riding with a cell. Locate the current sample in the body using the same path as the larger circulation view. Check that the location travels in reverse when the visitor scrubs backwards, including a direct link.
+**Next visible work.** Show what happens to the meal sample as it passes through the lung. The whole-body route already reaches the lung, but the enlarged window stays on the pumping heart. Keep the time and nutrient when entering the tissue. Also verify the meal handoff with distinct selectors for heart and muscle windows.
 
-**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The 888 browser walk reached the blood inputs where an ambiguous button name targeted a control behind the open dialog. The remaining scenarios are running on 900 with that click scoped to the dialog. Nine focused checks passed. Tested a tap on the mesh, a trip into muscle with the lower hemoglobin example, a shared link, a return and a visit to the lung on desktop and phone layouts. Checked camera, clock, oxygen and selection. Reviewed the openings, the wider vessel and full-screen focus on the exchange. Checked the carbon departures and the return through muscle. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The desktop walk advanced past the blood inputs and stopped at the meal route. The test treated every tissue window as a heart window. A full run is also in progress on 902. Twelve focused checks passed. Reviewed the route position and framing at 320, 390, 820, 1160 and 1366 pixels wide. Reopened a link inside the cell, returned to the chosen carbon and retraced the same location on the body. The marker projects a location. The illustrative capillary sections bridge gaps in the atlas. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Stay oriented between a cell and the body · [PR 903](https://github.com/vulbsti/BioSim/pull/903)
+
+The magnified blood view follows carbon dioxide and bicarbonate as well as oxygen. A small map uses the same four atlas paths and clock as the body, including the return from thigh to lung. Choose a carbon group, enter the red cell at either side of the exchange and return to the same sample. Narrow screens keep the scene in place when the formula changes.
 
 ### 29 December · Travel with the cell from lung to working muscle · [PR 902](https://github.com/vulbsti/BioSim/pull/902)
 

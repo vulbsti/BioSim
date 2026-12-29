@@ -346,6 +346,8 @@ The chest joins 28 atlas vessel parts to the heart in place, including the arch 
 
 **What to check next**
 
+In the [carbon return](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-loop!exercise!!held-540000&phase=.071&still=1), choose **Ride cell**. Track the marker on the small body through the thigh, vein and lung. Tap the marker. Check the same position on the body route. The diagram projects the four traced vessels separately. Its ring locates the sample across the representative exchange bed.
+
 [Ride the red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-map&phase=.542&still=1). Select the cell or wall, open the current organ and return. Expect the same part and trip position. Compare with a lower hemoglobin example. These local sections illustrate the changing sample. The right heart receives mixed blood from many tissues.
 
 Compare the two equal-volume samples on the exercise overview before and after the tissues. Enter a selected protein and return to the same protein. Try the fictional ferritin-only input. Both samples should now have the same symbol count and readings. Keep checking continuous geometry between inlets and outlets, blood within a lumen, walls and capillary beds.

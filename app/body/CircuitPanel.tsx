@@ -334,14 +334,28 @@ export function CircuitReading({
   );
 }
 
-export function RideProgress({ clock, f, enter }: { clock: SceneClock; f: Frame; enter: () => void }) {
+export function RideProgress({
+  clock,
+  f,
+  enter,
+  carbon,
+}: {
+  clock: SceneClock;
+  f: Frame;
+  enter: () => void;
+  carbon?: boolean;
+}) {
   useSyncExternalStore(clock.watch, clock.tick);
-  const { id, part, content, mixed } = runSample(f, clock.current);
+  const { id, part, content, mixed } = runSample(f, carbon ? returnTime(clock.current) : clock.current);
   return (
-    <div className="rideOxygen">
-      <span aria-label="Oxygen in this sample">
-        {mixed && id !== "lung" ? "Mixed · " : ""}O₂ {Math.round(content)} mL/L
-      </span>
+    <div className="rideOxygen" data-gas={carbon ? "carbon" : "oxygen"}>
+      {carbon ? (
+        <span aria-label="Carbon in this sample">{carbonForm(clock.current)}</span>
+      ) : (
+        <span aria-label="Oxygen in this sample">
+          {mixed && id !== "lung" ? "Mixed · " : ""}O₂ {Math.round(content)} mL/L
+        </span>
+      )}
       <button type="button" className="depthBack primaryVisit" onClick={enter} aria-label="Enter at red cell">
         {stopName(id, part)} ↗
       </button>
@@ -373,11 +387,9 @@ export function CircuitGlass({
           <strong>{stopName(id, part)} ↗</strong>
         </span>
       </button>
-      {!carbon && (
-        <button type="button" className="rideCellStart" onClick={ride}>
-          Ride cell
-        </button>
-      )}
+      <button type="button" className="rideCellStart" onClick={ride}>
+        Ride cell
+      </button>
     </div>
   );
 }

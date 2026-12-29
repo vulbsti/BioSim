@@ -36783,4 +36783,74 @@ async function inspectLocalReplays(
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
     assert.equal(new URL(p.url()).searchParams.get("compare"), "hemoglobin");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-loop!exercise!!held-540000&phase=.071&still=1",
+    );
+    await ready();
+    const gas = p.getByLabel("Carbon dioxide return", { exact: true });
+    const route = p.getByRole("button", { name: "Show on blood route", exact: true });
+    const ride = p.locator('canvas[data-tissue="blood-ride"][data-camera]');
+    const selected = p.getByRole("button", { name: "Carbon", pressed: true, exact: true });
+    const point = () => route.locator("[data-current]").getAttribute("transform");
+    await click("Ride cell");
+    await ride.waitFor();
+    await route.waitFor();
+    assert.equal(await route.getAttribute("data-stop"), "muscle");
+    const before = await ride.getAttribute("data-camera");
+    const box = (await ride.boundingBox())!;
+    await gas.fill("12");
+    await p.locator(".rideOxygen span").filter({ hasText: "CO₂ → HCO₃⁻" }).waitFor();
+    await p.waitForTimeout(340);
+    const x = box.x + box.width * 0.5 + box.height * 0.087,
+      y = box.y + box.height * 0.365;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await selected.waitFor();
+    const thigh = await point();
+    assert.equal(await ride.getAttribute("data-camera"), before);
+    for (const [phase, stop] of [
+      [44, "vein"],
+      [53, "right"],
+      [72, "pulmonary"],
+      [87, "lung"],
+      [12, "muscle"],
+    ] as const) {
+      await gas.fill(String(phase));
+      await p.locator('.bloodLocator[data-stop="' + stop + '"]').waitFor();
+      assert.equal((await ride.boundingBox())!.height, box.height);
+      if (phase === 12) assert.equal(await point(), thigh);
+      else assert.notEqual(await point(), thigh);
+    }
+    await gas.fill("87");
+    const lung = await point();
+    await click("Inside red cell");
+    await p.locator('canvas[data-tissue="gas-cell"][data-camera]').waitFor();
+    await p.getByRole("button", { name: "At lung", pressed: true, exact: true }).waitFor();
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(shared);
+    await ready();
+    await click("Back to CO₂ trip");
+    await ride.waitFor();
+    await route.waitFor();
+    await selected.waitFor();
+    assert.equal(await point(), lung);
+    assert.equal(await gas.inputValue(), "87");
+    await route.click();
+    await p.locator('canvas[data-tissue="oxygen-loop"][data-camera]').waitFor();
+    assert.equal(await gas.inputValue(), "87");
+    await click("Back to oxygen trip");
+    const oxygen = p.getByLabel("One oxygen circuit");
+    await oxygen.waitFor();
+    assert.equal(await oxygen.inputValue(), "54");
+    await click("Ride cell");
+    await ride.waitFor();
+    await p.locator('.bloodLocator[data-stop="muscle"]').waitFor();
+    assert.equal(await p.getByRole("button", { name: "Carbon", exact: true }).count(), 0);
+    await oxygen.fill("6");
+    await p.locator('.bloodLocator[data-stop="lung"]').waitFor();
+    assert.equal(await ride.getAttribute("data-camera"), before);
+  }
 }

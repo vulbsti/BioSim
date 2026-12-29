@@ -173,7 +173,7 @@ export function circuitCell(): InteriorScene {
         // A section of the exchanging wall is present only at its stop.
         // Hidden groups must not intercept the cells on the open route.
         if (object.parent && !object.parent.visible) continue;
-        return ["cell", "oxygen", "stream"].includes(object.name) ? object.name : "wall";
+        return ["cell", "oxygen", "stream", "carbon"].includes(object.name) ? object.name : "wall";
       }
     },
     update(f, _, __, target, ___, t = 0, _late, study) {
