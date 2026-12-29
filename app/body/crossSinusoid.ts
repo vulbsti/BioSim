@@ -2,7 +2,7 @@ import * as T from "three";
 import { pi, noise, sin, cos, smooth, v3, diorama, tissue, type InteriorScene } from "./tissue";
 import { scatter, spot, disc, type Section } from "./cells";
 import { cargoScene, soluteAt } from "./hepaticCrossing";
-import { protein } from "./muscleProteins";
+import { protein, receptorChains, attachedInsulin } from "./muscleProteins";
 import { point, axis, thickness, endpoint, sinusoidWall } from "./sinusoidalWall";
 
 // One illustrated crossing, ending on insulin chain D of 6PXV. Use the
@@ -91,13 +91,15 @@ export function sinusoidScene(): InteriorScene {
   const hero = s.add("insulin", new T.Mesh(protein("D"), paint));
   const focus = v3(),
     shift = v3();
-  const tip = spot(0xfb7155, 0.38);
-  tip.side = T.DoubleSide;
-  const tips = [
-    s.add("tip", new T.Mesh(protein("A", true), tip)),
-    s.add("tip", new T.Mesh(protein("C", true), tip)),
-  ];
+  // In this illustration the moving molecule fills the remaining
+  // site of the same four-insulin pose shown inside the membrane.
+  const pair = receptorChains.map(([id, hue]) => s.add("tip", new T.Mesh(protein(id), spot(hue, 0.24))));
+  const neighboursAtSite = attachedInsulin
+    .filter((id) => id !== "D")
+    .map((id) => s.add("tip", new T.Mesh(protein(id), spot(0x28ffcf, 0.52))));
+  const tips = [...pair, ...neighboursAtSite];
   for (const m of tips) {
+    m.material.side = T.DoubleSide;
     m.scale.setScalar(magnification);
     m.position.copy(origin);
   }
@@ -145,7 +147,7 @@ export function sinusoidScene(): InteriorScene {
         !pass ? 0x34ffe1 : pass.kind === "amino" ? 0xff7054 : pass.direction < 0 ? 0xbc8aff : 0xffcc46,
       );
       lamp.intensity = pass ? (!pass.direction ? 0 : 1.85) : 4 - 2 * smooth(0.68, 0.98, t);
-      tip.emissiveIntensity = 0.22 + 0.51 * smooth(0.886, 0.985, t);
+      for (const chain of pair) chain.material.emissiveIntensity = 0.18 + 0.22 * smooth(0.886, 0.985, t);
       s.focus(target);
       if (target)
         for (const m of meshes)

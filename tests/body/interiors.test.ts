@@ -8634,6 +8634,31 @@ test("One insulin trace crosses an open sieve plate and binds the liver receptor
     assert.ok(m.material.opacity > 0.99);
     if (t === 1) assert.ok(pos.distanceTo(receptorAnchor()) < 3.2);
   }
+  // The receptor and its four occupied sites must coincide when
+  // magnification changes from the last crossing frame to binding.
+  const membrane = captureScene();
+  membrane.update(frame, 0, 0, "", 1, 0.18);
+  membrane.group.updateMatrixWorld();
+  const anchor = membrane.group.getObjectByName("receptor")!;
+  const close = anchor
+    .parent!.children.filter((x) => x.name === "receptor" || x.name === "insulin")
+    .slice(0, 6) as T.Mesh[];
+  const tip = (scene.group.getObjectsByProperty("name", "tip") as T.Mesh[]).filter(
+    (x) => x.geometry.type !== "CapsuleGeometry",
+  );
+  const far = [...tip.slice(0, 2), m, ...tip.slice(2)];
+  assert.equal(far.length, 6);
+  assert.equal(close.length, 6);
+  for (const [i, body] of far.entries()) {
+    const peer = close[i];
+    assert.equal(body.geometry.attributes.position.count, peer.geometry.attributes.position.count);
+    const point = (o: T.Mesh) =>
+      o.localToWorld(new T.Vector3().fromBufferAttribute(o.geometry.attributes.position, 0));
+    const expected = point(peer).sub(anchor.getWorldPosition(new T.Vector3()));
+    const observed = point(body).sub(far[0].getWorldPosition(new T.Vector3())).divideScalar(far[0].scale.x);
+    assert.ok(observed.distanceTo(expected) < 0.002, "Binding site " + i);
+  }
+  membrane.dispose();
   scene.dispose();
 });
 test("One illustrated swallow holds lung volume while the mouthful keeps moving", () => {

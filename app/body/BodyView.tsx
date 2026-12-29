@@ -5298,7 +5298,7 @@ export function BodyView(props: Props) {
           : follow
             ? live.current.zone === "with-solute"
               ? Math.max(6.4, 7.3 / camera.aspect)
-              : Math.max(8.5, 10.3 / camera.aspect)
+              : Math.max(7.1, 8.1 / camera.aspect)
             : Math.max(60, 98 / camera.aspect);
         center.set(0, near ? -11.65 : follow ? -10 : -0.6, near ? -1.19 : 0);
         camera.near = 0.039;
@@ -14524,7 +14524,19 @@ export function BodyView(props: Props) {
                     </button>
                   )
                 ) : (
-                  <button className="depthBack" onClick={() => study(address("insulin-capture", props.view))}>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      // Carry the contact with the receptor into the enlarged
+                      // membrane. Starting in the middle hides binding.
+                      const close = trackingCargo && !depth.liverPass;
+                      seeCapture(close ? "follow-receptor" : "whole-bud");
+                      study(
+                        address("insulin-capture", props.view),
+                        close && (props.clip?.current ?? 0) >= 0.83 ? 0.18 : 0.09,
+                      );
+                    }}
+                  >
                     Insulin uptake
                   </button>
                 )}
@@ -15572,22 +15584,26 @@ export function BodyView(props: Props) {
                   <ChevronRight size={13} />
                 </button>
               )}
-            {depth.kind === "sinusoids" &&
-              depth.canal === undefined &&
-              !depth.insulinInflow &&
-              props.id === "meal" && (
-                <button
-                  className="depthBack"
-                  data-tracer={depth.portalCargo}
-                  onClick={() => study(address("sinusoid-wall", props.view))}
-                >
-                  {depth.portalCargo === "glucose"
-                    ? "Track glucose"
-                    : depth.portalCargo === "amino"
-                      ? "Track amino acid"
+            {depth.kind === "sinusoids" && depth.canal === undefined && props.id === "meal" && (
+              <button
+                className="depthBack"
+                data-tracer={depth.portalCargo ?? (depth.insulinInflow ? "insulin" : undefined)}
+                onClick={() => {
+                  if (depth.insulinInflow) {
+                    seeWindow("with-insulin");
+                    study(address("sinusoid-wall", props.view), 0.08);
+                  } else study(address("sinusoid-wall", props.view));
+                }}
+              >
+                {depth.portalCargo === "glucose"
+                  ? "Track glucose"
+                  : depth.portalCargo === "amino"
+                    ? "Track amino acid"
+                    : depth.insulinInflow
+                      ? "Track insulin"
                       : "Blood channel"}
-                </button>
-              )}
+              </button>
+            )}
             {depth.canal !== undefined && depth.replay ? (
               <button className="depthBack" onClick={() => study(address("biliary", props.view, "hepatic"))}>
                 Secretions

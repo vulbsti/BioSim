@@ -263,6 +263,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**Through the liver lining.** Enter liver inflow from the insulin route. **Track insulin** follows the enlarged molecule through the opening to a receptor. Compare the two arms and occupied sites with the next view, **Insulin uptake**. This is a change of magnification at binding. After the vesicle closes, **Follow blood out** switches to the insulin still in circulation. The removal percentage refers to all liver inflow over the latest simulation interval. At the start there is no interval to report.
+
 **One beta cell into blood.** In an islet, choosing a cell keeps its neighbours in place. **One channel** brings the vessel closer. **One release** shows a sac opening. At the end, **Follow to liver** keeps the meal minute and opens the blood route with the draining vein for a named islet. The link carries the source cell and release time. The route illustrates the destination of a successful release. Holding one sac suppresses this handoff and leaves the whole-organ estimate unchanged.
 
 **[What crosses a liver channel?](TOURS.md#how-to-explore)** In the whole body, choose **Blood + tissue → Track glucose**. A magnified sample crosses one enlarged pore as the map passes the liver. The local view follows the sign of the model’s net glucose exchange. Change the meal minute while holding the small replay slider still. The gold inward path can reverse to a violet outward path. Choosing protein shows an amino acid ending in tissue fluid. When the transfer is inactive, the window disappears.

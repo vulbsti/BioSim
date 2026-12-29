@@ -21,6 +21,13 @@ export function protein(which: keyof typeof traces, distant = false) {
   mesh.scale(0.1, 0.1, 0.1);
   return mesh;
 }
+// Keep the two halves and occupied sites recognizable across the
+// open liver vessel, the membrane close-up and the muscle view.
+export const receptorChains = [
+  ["A", 0xff9b70],
+  ["C", 0xdb455f],
+] as const;
+export const attachedInsulin = ["D", "E", "F", "G"] as const;
 export function strands(scene: Section, parent = scene.group, anchor = -26, depth = -1.9) {
   const start = 1.78;
   const make = (id: keyof typeof traces, name: string, paint: T.MeshStandardMaterial) => {
@@ -29,8 +36,8 @@ export function strands(scene: Section, parent = scene.group, anchor = -26, dept
     object.position.set(anchor, start, depth);
     return object;
   };
-  const pair = [make("A", "receptor", spot(0xff9b70)), make("C", "receptor", spot(0xdb455f))];
-  const insulins = (["D", "E", "F", "G"] as const).map((id) => make(id, "insulin", spot(0x28ffcf, 0.56)));
+  const pair = receptorChains.map(([id, hue]) => make(id, "receptor", spot(hue)));
+  const insulins = attachedInsulin.map((id) => make(id, "insulin", spot(0x28ffcf, 0.56)));
   const pigment = spot(0xb74c66, 0.12);
   const kinase = protein("kinase");
   const anchorG = new T.CylinderGeometry(0.48, 0.54, 5.1, 14);

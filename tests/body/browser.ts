@@ -37910,4 +37910,71 @@ async function inspectLocalReplays(
     await portal();
     await back();
   }
+  {
+    // Track a molecule from the portal view. The continuation belongs to
+    // blood leaving the liver. The captured molecule stays in its cell.
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=118&full=1");
+    await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    const rail = p.getByLabel("Follow insulin through blood");
+    const inlet = p.getByLabel("Insulin in liver blood", { exact: true });
+    const wall = p.getByLabel("Scrub sinusoid crossing");
+    const capture = p.getByLabel("Scrub insulin capture");
+    const cv = p.locator(".bodyScene canvas");
+    const bound = p.locator("canvas[data-extent=follow-receptor]");
+    await click("Enter liver inflow");
+    await inlet.fill("61");
+    await p.waitForTimeout(470);
+    const before = await cv.getAttribute("data-camera");
+    await click("Track insulin");
+    await p.locator("canvas[data-extent=with-insulin]").waitFor();
+    assert.equal(await wall.inputValue(), "8");
+    await wall.fill("49");
+    await p.waitForTimeout(360);
+    const atPore = await cv.getAttribute("data-camera");
+    await click("One insulin");
+    await p.locator("canvas[data-target=insulin]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), atPore);
+    await click("One insulin");
+    await wall.fill("97");
+    await p.waitForTimeout(370);
+    const reached = await cv.getAttribute("data-camera");
+    assert.notEqual(reached, atPore);
+    await click("Insulin uptake");
+    await bound.waitFor();
+    assert.equal(await capture.inputValue(), "18");
+    await click("Back to channel");
+    await p.locator("canvas[data-extent=with-insulin]").waitFor();
+    assert.equal(await wall.inputValue(), "97");
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), reached);
+    await click("Back to lobule");
+    await inlet.waitFor();
+    assert.equal(await inlet.inputValue(), "61");
+    await p.waitForTimeout(400);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Track insulin");
+    await wall.fill("97");
+    await click("Insulin uptake");
+    await bound.waitFor();
+    await capture.fill("95");
+    const next = p.getByRole("button", { name: "Follow blood out", exact: true });
+    await next.waitFor();
+    const box = (await next.boundingBox())!,
+      size = p.viewportSize()!;
+    assert.ok(
+      box.x >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height,
+      JSON.stringify(box),
+    );
+    assert.match(await p.locator(".scenePlayer .currentStep").innerText(), /42\.5% of inflow/);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await bound.waitFor();
+    assert.equal(await capture.inputValue(), "95");
+    await click("Follow blood out");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "301");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
