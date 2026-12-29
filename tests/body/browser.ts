@@ -38006,4 +38006,58 @@ async function inspectLocalReplays(
     assert.equal(new Set(requested).size, requested.length);
     p.off("request", track);
   }
+  {
+    // Choosing a location is a detour within this experiment. Use the
+    // actual hit regions on the front projection, not a hidden control.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body");
+    await p
+      .locator(".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-preview=pancreas]")
+      .waitFor({ timeout: 60000 });
+    const cv = p.locator(".bodyScene canvas");
+    const camera = await cv.getAttribute("data-camera");
+    const drawing = p.locator(".wherePlate svg");
+    const point = async (x: number, y: number) => {
+      const at = await drawing.evaluate(
+        (node, [x, y]) => {
+          const p = new DOMPoint(x, y).matrixTransform((node as SVGSVGElement).getScreenCTM()!);
+          return { x: p.x, y: p.y };
+        },
+        [x, y],
+      );
+      await p.mouse.click(at.x, at.y);
+    };
+    await p.getByLabel("Change anatomy").selectOption("find-map");
+    await drawing.locator('[data-chosen="pancreas"]').waitFor();
+    const area = (name: string) => p.locator(".areaKeys").getByRole("button", { name, exact: true });
+    assert.equal(await area("Abdomen").getAttribute("aria-pressed"), "true");
+    await area("Whole body").click();
+    await point(460, 400);
+    await p.locator(".areaKeys button[aria-pressed=true]").filter({ hasText: "Chest" }).waitFor();
+    await point(466, 430);
+    await p.locator("canvas[data-preview=heart]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await p.keyboard.press("/");
+    await click("Locate");
+    await drawing.locator('[data-chosen="heart"]').waitFor();
+    const input = p.getByLabel("Search activities");
+    await input.fill("adrenal");
+    await drawing.locator('[data-chosen="adrenals"]').waitFor();
+    assert.equal(await area("Abdomen").getAttribute("aria-pressed"), "true");
+    await input.press("Enter");
+    await p.locator("canvas[data-preview=adrenals]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    const query = new URL(p.url()).searchParams;
+    for (const [k, v] of new URLSearchParams("case=meal&food=mixed&dose=75&t=48"))
+      assert.equal(query.get(k), v, k);
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=liver&watch=insulin&still=1&signalFrom=118&full=1&view=sinusoid-wall~sinusoids!body!portal!inflow",
+    );
+    await p.locator('canvas[data-tissue="sinusoid-wall"]').waitFor();
+    await click("Where in the body?");
+    await click("Find a part");
+    await drawing.locator('[data-chosen="liver"]').waitFor();
+    await click("Close explorer");
+    assert.equal(await cv.getAttribute("data-tissue"), "sinusoid-wall");
+  }
 }

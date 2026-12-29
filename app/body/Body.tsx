@@ -5515,6 +5515,7 @@ export default function Body() {
             focus && (signalReplay.active || (watch && visitingFromHome)) ? returnToBodyOnOverview : undefined
           }
           locate={locate}
+          openMap={() => localBrowser.current?.map()}
           related={
             focus && !preview && activityCount
               ? {

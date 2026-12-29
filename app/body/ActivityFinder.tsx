@@ -26,11 +26,11 @@ import type { Case, Frame } from "./model";
 import { experiments } from "./model";
 import { organs, type Region } from "./organs";
 import { sceneKey, areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from "./activityAreas";
-import { AnatomyMap, LocationRow, findLocations } from "./Locations";
-import { type MapKey } from "./landmarks";
+import { AnatomyMap, LocationRow, findLocations, mapArea, type Area } from "./Locations";
+import { locationsList, type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
 
-export type BrowseHere = { open: () => void };
+export type BrowseHere = { open: () => void; map: () => void };
 export function Explore({
   ref,
   selected,
@@ -72,13 +72,24 @@ export function Explore({
   const [place, chooseArea] = useState("");
   const [inside, showInside] = useState(false);
   const [local, stay] = useState(false);
+  const [zone, chooseZone] = useState<Area>("Whole body");
   const [mapping, map] = useState(false),
     [target, highlight] = useState<MapKey>();
   const body = experiments[id].name + " · " + clock;
   const opener = useRef(open);
   opener.current = open;
-  useImperativeHandle(ref, () => ({ open: () => open(false, true) }));
-  function open(key = false, near = false) {
+  const origin = locationsList.find((k) => k === selected);
+  function locateMode() {
+    map(true);
+    showInside(false);
+    filter(null);
+    chooseArea("");
+    const start = q.trim() ? undefined : origin;
+    chooseZone(start ? mapArea(start) : "Whole body");
+    highlight(start);
+  }
+  useImperativeHandle(ref, () => ({ open: () => open(false, true), map: () => open(false, false, true) }));
+  function open(key = false, near = false, onMap = false) {
     if (document.querySelector("dialog[open]")) return;
     setSpot(viewpoint());
     search("");
@@ -86,8 +97,9 @@ export function Explore({
     chooseArea(near ? "near" : "");
     stay(near);
     showInside(false);
-    map(false);
-    highlight(undefined);
+    map(onMap);
+    chooseZone(onMap && origin ? mapArea(origin) : "Whole body");
+    highlight(onMap ? origin : undefined);
     pause();
     modal.current?.showModal();
     setShown(true);
@@ -114,8 +126,20 @@ export function Explore({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   useEffect(() => {
-    if (results.current) results.current.scrollTop = 0;
-  }, [q, category, local, mapping, place, inside]);
+    const list = results.current;
+    if (!list) return;
+    list.scrollTop = 0;
+    // When opening from a selected part, reveal its row on short screens.
+    // Moving the pointer across rows must never move the list.
+    if (mapping && shown && !q && origin && zone === mapArea(origin)) {
+      const row = list.querySelector<HTMLElement>('[data-place="' + origin + '"][data-near]');
+      if (row)
+        list.scrollTop = Math.max(
+          0,
+          row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 5,
+        );
+    }
+  }, [q, category, local, mapping, place, inside, zone, origin, shown]);
   const scoped = place === "near" && !!selected;
   const found =
     !shown || mapping
@@ -177,7 +201,9 @@ export function Explore({
       primary && areaOf(d) === primary ? -1 : Number(!areaOf(d)?.organs.includes(selected));
     others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
-  const sites = mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : [];
+  const sites = (mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : []).filter(
+    (k) => !mapping || zone === "Whole body" || mapArea(k) === zone,
+  );
   // Offer the same search in Examples before clearing the question. Merely
   // switching the list must never change a meal or introduce new inputs.
   const otherCount =
@@ -196,7 +222,11 @@ export function Explore({
   const canSwitch = local && (!!example || otherCount > 0);
   const locationFirst = !mapping && query.locating && sites.length > 0;
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const here = target && sites.includes(target) ? target : sites[0];
+  const here = target && sites.includes(target) ? target : sites.length === 1 ? sites[0] : undefined;
+  const crop =
+    mapping && q.trim() && sites.length && sites.every((k) => mapArea(k) === mapArea(sites[0]))
+      ? mapArea(sites[0])
+      : zone;
   const selectSite = (key: MapKey) => {
     modal.current?.close();
     locate(key);
@@ -205,7 +235,13 @@ export function Explore({
     <>
       {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
       {sites.map((site) => (
-        <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
+        <LocationRow
+          key={site}
+          site={site}
+          active={mapping && site === here}
+          locate={selectSite}
+          highlight={highlight}
+        />
       ))}
     </>
   );
@@ -279,9 +315,16 @@ export function Explore({
                     type="search"
                     ref={input}
                     aria-label="Search activities"
-                    placeholder={inside ? "Search inside views" : "Organ or question, e.g. “Why do I sweat?”"}
+                    placeholder={
+                      mapping
+                        ? "Find an organ or area"
+                        : inside
+                          ? "Search inside views"
+                          : "Organ or question, e.g. “Why do I sweat?”"
+                    }
                     onChange={(e) => {
                       search(e.target.value);
+                      chooseZone("Whole body");
                       highlight(undefined);
                       filter(null);
                       chooseArea("");
@@ -321,15 +364,7 @@ export function Explore({
                   >
                     This experiment
                   </button>
-                  <button
-                    aria-pressed={mapping}
-                    onClick={() => {
-                      map(true);
-                      showInside(false);
-                      filter(null);
-                      chooseArea("");
-                    }}
-                  >
+                  <button aria-pressed={mapping} onClick={locateMode}>
                     Locate
                   </button>
                 </div>
@@ -354,7 +389,18 @@ export function Explore({
               </div>
               <div className={mapping ? "browse mapBrowse" : inside ? "browse insideShelf" : "browse"}>
                 {mapping ? (
-                  <AnatomyMap highlight={here} />
+                  <AnatomyMap
+                    highlight={here}
+                    area={crop}
+                    sites={sites}
+                    choose={selectSite}
+                    focus={highlight}
+                    setArea={(a) => {
+                      search("");
+                      chooseZone(a);
+                      highlight(undefined);
+                    }}
+                  />
                 ) : (
                   !scoped && (
                     <div className="systems" role="group" aria-label="Filter activities">

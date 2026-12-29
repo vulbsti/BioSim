@@ -9,6 +9,31 @@ const thoracicPlan = thoracicPoints.map(([x, y]) => [450 + x, 1735 - y]);
 export const [outletX, outletY] = thoracicPlan.at(-1)!;
 export const mapOutlines = { ...outlines, thoracic: "M" + thoracicPlan.map((p) => p.join(",")).join(" ") };
 type Shape = keyof typeof mapOutlines;
+
+// Round the simplified survey polygons only for the enlargement. Each
+// segment remains inside the triangle formed by its adjacent vertices.
+function rounded(key: keyof typeof outlines) {
+  return outlines[key]
+    .split("Z")
+    .filter(Boolean)
+    .map((loop) => {
+      const points = loop
+        .slice(1)
+        .split(" ")
+        .map((s) => s.split(",").map(Number));
+      const mid = points.map(([x, y], i) => {
+        const [a, b] = points[(i + 1) % points.length];
+        return (x + a) / 2 + "," + (y + b) / 2;
+      });
+      return "M" + mid.at(-1) + "Q" + points.map(([x, y], i) => x + "," + y + " " + mid[i]).join(" ") + "Z";
+    })
+    .join("");
+}
+export const locationPaths = Object.fromEntries([
+  ...(Object.keys(outlines) as Array<keyof typeof outlines>).map((key) => [key, rounded(key)]),
+  ["thoracic", mapOutlines.thoracic],
+]);
+
 const references = {
   nose: ["Nose", "Between the eyes and mouth", "face"],
   eyes: ["Eyes", "At the front of the skull", "face"],
