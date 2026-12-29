@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Glucose at the blue exit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1) · [PR 967](https://github.com/vulbsti/BioSim/pull/967). Step backwards to see the ring inside a lining cell. Step through **At GLUT2**, **Just outside**, **In tissue fluid** and **Into blood**. **Clear** returns the arrows to the whole journey.
+**Current work.** [The same bite at two acidities](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7~coil-5&phase=.45&still=1&full=1&angle=at-bite-7&compare=acidity) · [PR 968](https://github.com/vulbsti/BioSim/pull/968). Switch from **pH 4** to **pH 2** and back. Sample 5 is split in one view. Change the sample or step into the bond and back to check the framing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the food and its protein sample at two pH values. Check why the camera reports a small drift on the second selection during the longer browser run. Then check the path from the blue exit to the portal branches as a first-time visitor would.
+**Next visible work.** Follow glucose from uptake through the portal branches. Keep the fictional gastric scan available at the liver so a visitor can see how much of the original meal is arriving at the same minute.
 
-**Verification so far.** The 962 suite passed 659 Body and 18 Pulse checks. A full run on 967 is in progress. The browser walk next stopped on the camera check while comparing meal protein. Remaining groups are running on 966. A cold switch between experiments can take seconds. 54 focused tests passed. Selected the green and blue carriers at 1366, 390 and 320 px, stepped through both sides, restored a link and cleared to the normal stops. Reviewed the gold ring before, in and after the exit. The old green test point was in the gap by the brush and now falls on the carrier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 962 suite passed 659 Body and 18 Pulse checks. A full 967 run is in progress. The remainder of the Body browser walk including WebGL fallback and the Pulse walk passed on 966. A cold switch between experiments can take seconds. Checked the new round trip, clocks, two samples, bond and shared view at 1366, 390 and 320 px. Visually reviewed the two lenses at all three sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Check the same bite before, between and after pH trials · [PR 968](https://github.com/vulbsti/BioSim/pull/968)
+
+Following a bite follows the pool height. Changing the rate of protein digestion also changes the meal remaining. At 24 minutes only the target height shifted by one last printed decimal. Allow that rounding unit on height alone when changing the input. Require the exact initial camera on return to pH 2, the exact second camera when switching back to pH 4 and on every subsequent selection, re-entry and shared link.
 
 ### 30 December · See the gold glucose leave the lining cell before it reaches blood · [PR 967](https://github.com/vulbsti/BioSim/pull/967)
 
