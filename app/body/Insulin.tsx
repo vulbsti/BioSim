@@ -277,6 +277,12 @@ export function ResponseWindows({
                 kind !== "chambers" &&
                 kind !== "lung-loop" && (
                   <small>
+                    {onMembrane && (
+                      <>
+                        {display(frame, "action")}× response
+                        <br />
+                      </>
+                    )}
                     {oxygen
                       ? i
                         ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)

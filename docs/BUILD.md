@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Look across a drink](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~meal~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0) · [PR 930](https://github.com/vulbsti/BioSim/pull/930). Drag the small wave control. See how the wall interrupts the surface and watch the reflections change. Move the experiment clock to 4½ minutes, then past 100 minutes. Compare with [a meal at the same stage](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~meal~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0).
+**Current work.** [Hold the muscle response at 60 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=873&still=1&compare=sensitivity&full=1) · [PR 931](https://github.com/vulbsti/BioSim/pull/931). Watch the right window as you move the route slider. The membrane step changes while the reading and its difference from usual stay together below it. Check the same tissue with **Usual**, then return to the half sensitivity example.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The long 926 browser walk stopped on the insulin route. At the muscle membrane the moving label displaces the response being compared and leaves a percentage with no named quantity. Keep the local step and the quantity together. Check side by side, portrait and landscape. Then follow the selected bite from Over pool to its close-up and improve continuity.
+**Next visible work.** Keep a selected group of food recognisable from the stomach surface to the close-up. Align the torn pieces in both views, preserve the liquid contact and stop the moving meal from passing through a fixed hotspot. Check the same group at the start, when it splits and after it separates, and compare the still view before and after returning.
 
-**Verification so far.** The 925 run passed 635 Body and 18 Pulse checks. The 926 walk passed the repaired search and stopped at the muscle comparison on the insulin route. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. 30 stomach and related geometry checks passed. Every sampled cap base was on the final sheet in the meal and drink examples. Production browser checks at 1366 and 390 px confirmed that the contraction changes a held frame, an empty drink clears it and rewinding restores the same image. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 926 walk reached the glucose entry comparison and exposed the missing value. Replayed the failed comparison and the adjacent two-window route on desktop and phone. Verified that the event and the original response and difference all remain readable. Checked the enlarged layout at six sizes including phone landscape. The type check, production build and both production browser journeys passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Explain the percentage beside a moving membrane · [PR 931](https://github.com/vulbsti/BioSim/pull/931)
+
+The membrane step had replaced the value being compared. Visitors saw a percentage below “Membranes join” without knowing what it measured. Keep the live step and identify the muscle response alongside the percentage in the sensitivity comparison. Preserve selection, the local phase on entry and the change to grams at storage.
 
 ### 29 December · Keep food and water within the stomach folds and watch the surface respond · [PR 930](https://github.com/vulbsti/BioSim/pull/930)
 
