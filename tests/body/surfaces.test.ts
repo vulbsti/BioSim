@@ -80,6 +80,7 @@ import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { bolusEye, followSwallow, swallowScene, bodyEsophagus } from "../../app/body/swallowScene";
 import { swallowAt } from "../../app/body/swallow";
+import { releaseAtInlet } from "../../app/body/bodyIntake";
 import { aromaRoute, flavorScene } from "../../app/body/flavor";
 import { prepareNose } from "../../app/body/nasalPassage";
 import { chewingScene } from "../../app/body/chewing";
@@ -2707,7 +2708,7 @@ test("the assembled body retains every selectable range, group and connection", 
         right = late ? 302 : 242;
       for (let j = 0; j < 24; j++) {
         const t = 0.5 * (left + right);
-        if (swallowAt(t / 30, late).place < 268) left = t;
+        if (swallowAt(t / 30, late).place < releaseAtInlet) left = t;
         else right = t;
       }
       const before = fragments(left, late),
@@ -2728,8 +2729,6 @@ test("the assembled body retains every selectable range, group and connection", 
     arrived(330);
     const high = windowNow().center.clone();
     assert.ok(high.y > landed.y + 15, "The window rises with the filling pool");
-    passage.update(1, 330, false, false, first, true, "bite-9");
-    assert.equal(high.distanceTo(windowNow().center), 0, "Picking never moves the lens");
     assert.deepEqual(pose(arrived(0)), one, "the first bite does not change when filling starts");
     const matrix = new T.Matrix4(),
       p = new T.Vector3();
@@ -2742,7 +2741,9 @@ test("the assembled body retains every selectable range, group and connection", 
         Math.floor((pos.x - origin[0]) / pitch) +
           width * (Math.floor((pos.y - origin[1]) / pitch) + height * Math.floor((pos.z - origin[2]) / pitch))
       ];
-    for (const frame of [0, 16, 18, 30, 70, 135, 153, 240, 252, 310, 330]) {
+    // Check every frame. A spot check missed pieces crossing the
+    // inlet lip for just one frame before clearing the wall.
+    for (let frame = 0; frame <= 330; frame++) {
       const pieces = arrived(frame);
       if (frame % 30 === 0) assert.equal(pieces[0].count, 1 + frame / 30);
       for (const m of pieces) {
@@ -2788,6 +2789,30 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.deepEqual(optics(75), early);
     assert.deepEqual(optics(171), splash);
     assert.deepEqual(optics(330), finished);
+    // The magnifier and its leader follow the chosen patch in the liquid.
+    // The food stays at the original coordinates in the body.
+    const poolPieces = arrived(330);
+    const settled = pose(poolPieces);
+    assert.equal(finished.centres.length, 12);
+    for (const [i, clump] of finished.centres.entries()) {
+      passage.update(1, 330, false, false, first, true, "bite-" + (i + 1));
+      const { center, point } = windowNow();
+      assert.deepEqual(center.toArray(), clump.slice(0, 3));
+      assert.deepEqual(point, center.toArray());
+      assert.deepEqual(pose(poolPieces), settled);
+      const glass = fromLens();
+      let selected = 0;
+      passage.group.traverseVisible((m) => {
+        if (!(m instanceof T.InstancedMesh) || m.name !== "chosen-bite") return;
+        m.getMatrixAt(0, matrix);
+        const at = p.setFromMatrixPosition(matrix).project(glass);
+        assert.ok(Math.hypot(at.x, at.y) < 1, "The selected piece is in the magnifier");
+        selected++;
+      });
+      assert.equal(selected, 19);
+    }
+    arrived(330);
+    assert.deepEqual(windowNow().center, high);
     // Pick the group that is falling, then use the very same ray
     // with the wall closed. The identity follows arrival order even
     // though the renderer packs instances by their final seats.
@@ -2795,8 +2820,8 @@ test("the assembled body retains every selectable range, group and connection", 
     const fromFront = new T.Raycaster(new T.Vector3(bx, by, 320), new T.Vector3(0, 0, -1));
     passage.group.updateMatrixWorld(true);
     assert.equal(passage.pickIntake(fromFront), "bite-7");
-    const focused = (target: string) => {
-      passage.update(1, 165, false, false, first, true, target);
+    const focused = (target: string, at = 165) => {
+      passage.update(1, at, false, false, first, true, target);
       const seen: T.InstancedMesh[] = [];
       passage.group.traverseVisible((m) => {
         if (m instanceof T.InstancedMesh && m.name === "chosen-bite") seen.push(m);
@@ -2805,6 +2830,10 @@ test("the assembled body retains every selectable range, group and connection", 
     };
     const held = focused("bite-7");
     assert.equal(held.length, 19);
+    // Compare the direction of a fragment edge independently of the
+    // group's translation and size as the bite turns and settles.
+    const edge = (m: number[]) => new T.Vector3().fromArray(m).normalize();
+    assert.ok(edge(held[0]).angleTo(edge(focused("bite-7", 171)[0])) > 0.1);
     assert.equal(focused("").length, 0);
     assert.deepEqual(focused("bite-7"), held);
     passage.update(0, 165, false, false, first, true);

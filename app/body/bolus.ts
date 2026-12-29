@@ -120,10 +120,8 @@ export function boluses(
   const { paint, age, level } = gatheredFood();
   const loose = inside ? looseCrumb(scene, project) : undefined;
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
-  const { lit, reset, wet } = wetBite(
-    paint,
-    contactLayer?.spots ?? Array.from({ length: 19 }, () => new T.Vector4()),
-  );
+  const spots = contactLayer?.spots ?? Array.from({ length: 19 }, () => new T.Vector4());
+  const { lit, reset, wet } = wetBite(paint, spots);
   // Keep selected, soaked fragments readable against the darker folds.
   lit.emissive.setHex(0x663012);
   lit.emissiveIntensity = 0.46;
@@ -163,6 +161,7 @@ export function boluses(
   const motion = new T.Object3D(),
     site = v3(),
     axis = v3(),
+    pitch = new T.Quaternion(),
     drag = new T.Quaternion();
   // Crust and a pale interior. A few darker folded inclusions distinguish
   // the synthetic mixed meal. Their size does not report peptide length.
@@ -238,7 +237,7 @@ export function boluses(
     load: Load,
     phase: number,
     arrival?: number,
-    seat?: (index: number, rank: number, pos: T.Vector3, size: number) => number,
+    seat?: (index: number, rank: number, pos: T.Vector3, size: number, attitude: T.Quaternion) => number,
     travelling?: TravellingBite,
   ) {
     slots.length = 0;
@@ -263,7 +262,7 @@ export function boluses(
       const visible = mouthfulAt(i, load, 0).scale >= 0.39;
       if (!visible && !intake) continue;
       let size = project(b, i, site) * b.scale;
-      if (seat) size = seat(i, rank, site, size);
+      if (seat) size = seat(i, rank, site, size, pitch.identity());
       else if (intake) {
         const fresh = 1 - smooth(0.1, 0.82, intake.landed / (batches - 1));
         const y = -63 + 52 * load.fill;
@@ -319,6 +318,7 @@ export function boluses(
         // Both pools use y for height. Keep the same fracture layout in
         // their x,z planes. Only the seat and local liquid level differ.
         axis.set(axis.z, axis.x, axis.y);
+        if (seat) axis.applyQuaternion(pitch);
         if (falling < 1) {
           const contactAt = 0.665 + 0.077 * axis.y + 0.022 * noise(seed + 711);
           const flatten =
@@ -336,6 +336,7 @@ export function boluses(
           tilt * sin(seed * 9 - spin),
         );
         motion.quaternion.premultiply(drag);
+        if (seat) motion.quaternion.premultiply(pitch);
         motion.scale.set(shrink, shrink * (chip ? 0.5 : 0.88), shrink * (1.18 - 0.2 * contact));
         motion.updateMatrix();
         // As the cluster loses cohesion, settle each piece on the
@@ -385,7 +386,22 @@ export function boluses(
     loose?.finish();
     if (selected) isolate();
   }
-  return Object.assign(draw, { pick, focus });
+  // At body scale the atlas fixes the landing positions. Sample the
+  // pool *after* focus, including a new pick on an already paused frame.
+  // Shade the same faces without settling them a second time.
+  function wetSelected(height: (at: T.Vector3) => number) {
+    for (const { sample, j } of pieces) {
+      if (!sample.visible) continue;
+      const g = sample.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      sample.getMatrixAt(0, transform);
+      center.copy(g.boundingSphere!.center).applyMatrix4(transform);
+      const r = g.boundingSphere!.radius * transform.getMaxScaleOnAxis();
+      spots[j].set(center.x, center.y, center.z, r);
+      wet(j, center, height);
+    }
+  }
+  return Object.assign(draw, { pick, focus, wetSelected });
 }
 
 // Share the viewing direction between the moving magnifier and the

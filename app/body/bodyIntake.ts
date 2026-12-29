@@ -17,9 +17,10 @@ export function fillingPass(frame: number, late: boolean) {
   return { ...batch, progress, ...fillingInlet(batch.through, late) };
 }
 
-// A newly swallowed bite first resolves into individual fragments
-// below the ring. Use the same instant for the menu and the geometry.
-export const releaseAtInlet = 268;
+// The ring ends at 268. Keep the trailing pieces in the flexible
+// passage until the group clears the lip of the atlas stomach.
+// The menu and the geometry switch on the same frame.
+export const releaseAtInlet = 276;
 export function visibleBites(frame: number, late: boolean) {
   const path = fillingPass(frame, late);
   const present = path.batch + 1 + (path.phase.place >= releaseAtInlet ? 1 : 0);
@@ -259,8 +260,24 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
     root.add(sleeve, top);
     return { sleeve, top };
   });
+  // Sample the ripple and the spreading crest on the liquid above the
+  // clump. Match the SURFACE branch of suspension, in atlas coordinates.
+  function brothHeight({ x, z }: T.Vector3) {
+    const p = pulse.value,
+      t = time.value;
+    const r = Math.hypot(x - p.x, z - p.y);
+    const d = (r - p.z) * 0.23,
+      dip = d + 1.03;
+    const crest = p.w * (Math.exp(-d * d) - 0.83 * Math.exp(-dip * dip) - 0.64 * Math.exp(-r * r * 0.026));
+    const ripple = sin(x * 0.26 + 0.68 * sin(z * 0.21) + t * 2.37) * sin(0.143 * z - t * 2.93);
+    return level.value + crest + 0.62 * ripple;
+  }
   let last = 0;
   const place = v3();
+  const landingAngle = new T.Euler();
+  const slope = (p: T.Vector3, x: number, z: number) =>
+    (brothHeight(place.set(p.x + x, p.y, p.z + z)) - brothHeight(place.set(p.x - x, p.y, p.z - z))) /
+    (2 * (x + z));
   const throughTube = travellingBite(scene, root);
   const pieces = new T.Group();
   root.add(pieces);
@@ -323,7 +340,7 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
         load,
         0,
         progress,
-        (index, rank, pos, size) => {
+        (index, rank, pos, size, attitude) => {
           if (single !== undefined && rank !== 0) return 0;
           const travel = single ?? (rank === batch + 1 ? path.phase.place : undefined);
           const spread = smooth(0, 2.8, landed);
@@ -349,6 +366,19 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
             pos.x += Math.max(0, 47 - pos.x) * smooth(1203, 1181, pos.y) * smooth(1145, 1168, pos.y);
           }
           const scale = 9.1 + (width - 9.1) * spread;
+          // Unwind at the inlet. Then let the two sides of a floating
+          // mouthful follow the slope of the same crest as the liquid.
+          const unwind =
+            travel === undefined ? 0 : smooth(releaseAtInlet, 287, travel) * (1 - smooth(287, 318, travel));
+          const rock = 0.67 * (1 - smooth(0.25, 1.45, Math.abs(h - pos.y) / scale));
+          const half = 0.62 * scale;
+          attitude.setFromEuler(
+            landingAngle.set(
+              0.34 * unwind - rock * Math.atan(slope(pos, 0, half)),
+              0.29 * unwind * sin(2.5 * index + 0.7),
+              -0.23 * unwind + rock * Math.atan(slope(pos, half, 0)),
+            ),
+          );
           if (travel === undefined || !carrying) bites.value[rank].set(pos.x, pos.y, pos.z, scale);
           return scale;
         },
@@ -372,6 +402,7 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
       const spot = bites.value[id - 1];
       const see = root.visible && pieces.visible && spot?.w > 0.17;
       food?.focus(see ? target : "");
+      if (see) food?.wetSelected(brothHeight);
       for (const { sleeve, top } of pools)
         sleeve.material.uniforms.veil.value = top.material.uniforms.veil.value = see ? 0.15 : 1;
       // Reuse the location already used to shade the liquid around this
