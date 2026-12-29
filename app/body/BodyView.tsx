@@ -4853,6 +4853,7 @@ export function BodyView(props: Props) {
       dirty = true;
     };
     const anchor = new T.Vector3(),
+      arrivalAim = new T.Vector3(),
       kidneyAnchor = new T.Vector3();
     const organBounds = new T.Box3(),
       organProjection = new T.Matrix4();
@@ -10418,8 +10419,21 @@ export function BodyView(props: Props) {
             ? details.get(mode)?.follow
             : undefined;
         if (follow) {
-          anchor.copy(follow).sub(center);
-          center.copy(follow);
+          // Start with both the approaching nutrient and the receiving cell in view.
+          // Use the actual section centre, which moves with the selected villus.
+          // Meet the tracer before it reaches the middle of the column.
+          const cell =
+            mode === "bend" && zone === "gut-contact-track-bend" && replay && replay.current < 0.256
+              ? details.get(mode)?.group.getObjectByName("absorbing-cell")
+              : undefined;
+          const aim =
+            cell && replay
+              ? cell
+                  .getWorldPosition(arrivalAim)
+                  .lerp(follow, 0.492 + 0.508 * T.MathUtils.smoothstep(replay.current, 0.128, 0.256))
+              : follow;
+          anchor.copy(aim).sub(center);
+          center.copy(aim);
           camera.position.add(anchor);
           orbit.target.add(anchor);
           camera.updateMatrixWorld();
@@ -10464,6 +10478,7 @@ export function BodyView(props: Props) {
         const draining = T.MathUtils.smoothstep(t, 0.704, 0.94);
         const out = mode === "bend" ? 0.87 : 1;
         lensZoom = 1 + gain * entering - (gain - vessel) * leaving - (1 + vessel - out) * draining;
+        if (mode === "bend") lensZoom *= 0.7 + 0.3 * T.MathUtils.smoothstep(t, 0, 0.12);
       }
       if (camera.zoom !== lensZoom) {
         camera.zoom = lensZoom;

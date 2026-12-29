@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Between the villi](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=.58&still=1&cut=0&full=1) · [PR 955](https://github.com/vulbsti/BioSim/pull/955). Tap the smaller villus just above the bright one. Open it and return to the same spot. Compare [the same wall when the meal reaches it](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=0&full=1). Open the surface slider and press Flow to look underneath.
+**Current work.** [Meet the receiving cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=.075&full=1&still=1) · [PR 956](https://github.com/vulbsti/BioSim/pull/956). Tap the gold ring on the film and then the green carrier on the bristled surface. The same view holds both. Play to see the ring cross the column and pass the blue exit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow uptake from this wall. The switch from a wet villus to a molecular replay still hides the location of the receiving cell. Let a visitor spot and inspect that cell in context before travelling through the brush border. Preserve an honest separation between the passing wave and a representative nutrient crossing.
+**Next visible work.** Restore the selected muscle when opening a local activity. The longer browser check moved from right vastus medialis to rectus femoris. Check other entry points and the return path. Then make the separate roles of glucose and sodium visible at the absorbing cell.
 
-**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Fourteen tests covered villus position, moving wet edges, selection, vessels and rewind. At 1366 and 390 px tested the older meal and water routes, selected a new neighbour directly, opened and closed it, shared and reloaded with the same camera and replay time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 946 browser walk stopped at the muscle activity handoff. The first experiment switch can still take several seconds on integrated graphics. At 1366 and 390 px the first frame accepts both sugar and brush picks with the same camera, canvas and clock. Also tested the 320 px case on the preview and reviewed the full approach and the view halfway through the cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Frame both sides of the handoff at the first intestinal bend · [PR 956](https://github.com/vulbsti/BioSim/pull/956)
+
+The opening view used to lose the receiving brush off the edge of the phone. Start the travelling replay between the moving sample and the actual cell on this villus. Ease closer as the gap closes and follow the sample alone by the time it reaches the middle of the cell. Keep the fixed section, nutrient path and replay clock unchanged.
 
 ### 30 December · Inspect the smaller villi growing beside a passing meal · [PR 955](https://github.com/vulbsti/BioSim/pull/955)
 
