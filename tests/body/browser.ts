@@ -38376,4 +38376,57 @@ async function inspectLocalReplays(
     assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
     assert.equal(await p.getByLabel("Track a bite").inputValue(), "bite-7");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7",
+    );
+    const cv = p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]");
+    await cv.waitFor({ timeout: 45000 });
+    const clock = p.getByLabel("Experiment time"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    const start = p.getByRole("button", { name: "Watch breakup", exact: true });
+    const pause = p.getByRole("button", { name: "Pause breakup", exact: true });
+    const still = async () => {
+      await start.waitFor();
+      const held = await clock.inputValue();
+      await p.waitForTimeout(680);
+      assert.equal(await clock.inputValue(), held);
+      assert.equal(await wave.inputValue(), "45");
+      return +held;
+    };
+    await start.click();
+    await pause.waitFor();
+    await p.waitForTimeout(850);
+    await pause.click();
+    const held = await still();
+    assert.ok(held >= 10 && held < 24);
+    await start.click();
+    await pause.waitFor();
+    await start.waitFor({ timeout: 30000 });
+    assert.equal(await still(), 24);
+    assert.equal(await p.getByRole("button", { name: "Apart · 12:00" }).getAttribute("aria-current"), "time");
+    await start.click();
+    await pause.waitFor();
+    await clock.fill("48");
+    assert.equal(await still(), 48);
+    await start.click();
+    await pause.waitFor();
+    await p.getByLabel("Track a bite").selectOption("bite-1");
+    await p.locator("canvas[data-extent=at-bite-7][data-target=bite-1]").waitFor();
+    await pause.waitFor({ state: "hidden" });
+    const at = await clock.inputValue();
+    await p.waitForTimeout(680);
+    assert.equal(await clock.inputValue(), at);
+    assert.equal(await start.count(), 0);
+    await click("Follow this bite");
+    await start.waitFor();
+    await p.goto(
+      url +
+        "?case=meal&dose=15&t=8&organ=stomach&view=antrum~cutaway~bite-3&phase=.45&still=1&full=1&angle=at-bite-3",
+    );
+    await p.locator("canvas[data-extent=at-bite-3][data-target=bite-3]").waitFor({ timeout: 45000 });
+    await ready();
+    assert.equal(await start.count(), 0);
+  }
 }

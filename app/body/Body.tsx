@@ -99,7 +99,7 @@ import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight, muscleShare, showPump } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame, swallowLocation } from "./swallow";
-import { describeBite, biteMoments } from "./gastric";
+import { describeBite, biteMoments, breakupInterval } from "./gastric";
 import { FirstMouthful, SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
@@ -607,13 +607,15 @@ export default function Body() {
   const [matching, selectPair] = useState(() =>
     paired || (watch && start.id === "meal" && launchMetric === "action") ? (params.get("match") ?? "") : "",
   );
-  const [play, run] = useState(false),
-    [moving, animate] = useState(
-      !markedView?.frozen &&
-        initialSignal === undefined &&
-        resumeBeat === undefined &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
+  const [playback, run] = useState<boolean | { view: string; to: number; ms: number }>(false);
+  const play = !!playback,
+    breakup = typeof playback === "object" ? playback : undefined;
+  const [moving, animate] = useState(
+    !markedView?.frozen &&
+      initialSignal === undefined &&
+      resumeBeat === undefined &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const [view, study] = useState(
     initialFocus && initialStage !== 5
       ? (params.get("view") ??
@@ -910,14 +912,21 @@ export default function Body() {
     return () => clearTimeout(timer);
   }, [nextId, nextDose, workerTrial, nextRecipe, pending, switchTo]);
   useEffect(() => {
+    if (
+      breakup &&
+      (breakup.view !== view || pending || focus !== "stomach" || id !== "meal" || i >= breakup.to)
+    ) {
+      run(false);
+      return;
+    }
     if (!play || pending) return;
     if (i === steps || studyFor(focus, view, id)?.replay) {
       run(false);
       return;
     }
-    const t = setTimeout(() => move(i + 1), 100);
+    const t = setTimeout(() => move(i + 1), breakup?.ms ?? 100);
     return () => clearTimeout(t);
-  }, [play, pending, i, focus, view, id]);
+  }, [play, pending, i, focus, view, id, breakup]);
   function choose(r: Region | null) {
     pinSection("");
     setPathTag(null);
@@ -1464,7 +1473,14 @@ export default function Body() {
       ? "Look up from the windpipe. The pale edges meet during a swallow, then part for breathing. Try Slow replay."
       : "The windpipe is in front. Watch the voice box rise and the epiglottis bend over it while the mouthful passes behind. Try Slow replay.";
   }
-  if (depth?.targetGroup === "meal") describeBite(depth, data.frames[i]);
+  if (depth?.targetGroup === "meal") {
+    describeBite(depth, data.frames[i]);
+    if (breakup?.view === view && i < breakup.to)
+      depth.note =
+        "Watch the small flakes come free. The meal advances to " +
+        timeLabel(data.frames[breakup.to].time) +
+        " while the squeeze stays still.";
+  }
   if (depth && id === "meal") depth.mealSample = mealSample(depth, nutrient);
   if (depth?.kind === "brain-barrier" && !data.frames[i].brainUptake) {
     depth.sites = depth.sites.filter((s) => s.id !== "glucose");
@@ -3425,6 +3441,10 @@ export default function Body() {
     id === "meal" &&
     (depth?.kind === "cutaway" || depth?.kind === "antrum") &&
     depth.targetGroup === "meal";
+  const splitTime =
+    selectedBite && depth?.kind === "antrum" && !depth.submerged
+      ? breakupInterval(data.frames, depth.target)
+      : undefined;
   const moments = selectedBite
     ? biteMoments(data.frames, depth.target)
     : insideBeat && id !== "run" && data.trial !== "walk"
@@ -5890,6 +5910,25 @@ export default function Body() {
               animate(true);
             },
           }}
+          breakup={
+            splitTime
+              ? {
+                  next: breakup?.view === view && i < splitTime.to ? data.frames[i + 1] : undefined,
+                  ms: splitTime.ms,
+                  end: timeLabel(data.frames[splitTime.to].time),
+                  toggle: () => {
+                    animate(false);
+                    if (breakup) {
+                      run(false);
+                      return;
+                    }
+                    const from = i > splitTime.from && i < splitTime.to ? i : splitTime.from;
+                    move(from);
+                    run({ view, to: splitTime.to, ms: splitTime.ms });
+                  },
+                }
+              : undefined
+          }
           freeze={() => {
             run(false);
             animate(false);
@@ -5963,7 +6002,7 @@ export default function Body() {
           }
           rest={data.resting[i]}
           toggleMotion={() => {
-            if (insideBeat) run(false);
+            if (insideBeat || breakup) run(false);
             animate(!moving);
           }}
           moving={
@@ -6783,7 +6822,10 @@ export default function Body() {
                     ? "Stop the repeating motion without changing the experiment clock"
                     : "See the repeating motion at this time in the experiment"
                 }
-                onClick={() => animate(!moving)}
+                onClick={() => {
+                  if (breakup) run(false);
+                  animate(!moving);
+                }}
               >
                 {moving ? (
                   <Pause size={12} fill="currentColor" aria-hidden />
