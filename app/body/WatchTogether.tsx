@@ -1,6 +1,6 @@
 import { amount, used } from "./mealUse";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Region } from "./organs";
 import { rateLabel, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
 import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
@@ -504,6 +504,7 @@ export function livePicture(section: LiveSection, frame: Frame) {
 
 export function LiveSections({
   opening,
+  firstView,
   shown = 2,
   pair,
   frame,
@@ -519,6 +520,7 @@ export function LiveSections({
 }: {
   crossingCue?: React.ReactNode;
   opening?: React.RefObject<HTMLCanvasElement | null>;
+  firstView?: Case;
   shown?: number;
   motion?: (section: LiveSection) => React.ReactNode;
   reference: Frame;
@@ -532,17 +534,46 @@ export function LiveSections({
   selected: Region | null;
 }) {
   const pics = usePreviews(!!opening, false);
+  const pictureOfBody = firstView && pics["first-" + firstView];
+  const still = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const canvas = opening?.current;
     if (!canvas) return;
-    const layout = () => placePreviews(canvas);
+    const layout = () => {
+      placePreviews(canvas);
+      // The live view keeps different margins in a phone, landscape
+      // and a wide screen. Match its own box, even during rotation.
+      if (still.current) {
+        // Same height and minimum width as the two starting cameras.
+        const abdomen = firstView === "meal" || firstView === "drink";
+        const scale = abdomen ? 555 / 490 : 1890 / 1040;
+        const height = Math.min(canvas.clientHeight, canvas.clientWidth * scale);
+        Object.assign(still.current.style, {
+          top: canvas.offsetTop + (canvas.clientHeight - height) / 2 + "px",
+          left: canvas.offsetLeft + "px",
+          height: height + "px",
+          width: canvas.clientWidth + "px",
+        });
+      }
+    };
     layout();
     const observer = new ResizeObserver(layout);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [opening, pair]);
+  }, [opening, pair, firstView, pictureOfBody]);
   return (
     <>
+      {pictureOfBody && (
+        <div key={pictureOfBody} ref={still} className="firstAnatomy" data-example={firstView}>
+          <img
+            alt=""
+            src={pictureOfBody}
+            onLoad={(e) => {
+              e.currentTarget.parentElement!.dataset.visible = "true";
+            }}
+          />
+        </div>
+      )}
       {pair.map((section, i) => {
         const { key, region, name } = section;
         const picture = livePicture(section, frame);

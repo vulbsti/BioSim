@@ -5,6 +5,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { sep, resolve, relative } from "node:path";
 import { destinations, sampleFor, referenceView } from "../app/body/activities";
 import { previewId, stopPicture, localPicture } from "../app/body/gallery";
+import { ids, experiments } from "../app/body/model";
 import { pathsFor } from "../app/body/paths";
 
 function captures() {
@@ -91,6 +92,12 @@ function captures() {
     "junction",
     "absorb-fatUptake",
   );
+  for (const id of ids)
+    entries.push({
+      key: "first-" + id,
+      view: "#body",
+      href: "/body/?case=" + id + "&dose=" + experiments[id].start + "&t=48&live=1&still=1",
+    });
   return entries;
 }
 
@@ -135,17 +142,25 @@ try {
     }
     failures.length = 0;
     const url = new URL(d.href, base);
-    const live = d.view === "#live";
+    const live = d.view === "#live",
+      body = d.view === "#body";
     try {
-      if (live && page.viewportSize()?.width !== 1920)
+      if ((live || body) && page.viewportSize()?.width !== 1920)
         await page.setViewportSize({ width: 1920, height: 1120 });
       await page.goto(url.href, { waitUntil: "domcontentloaded" });
       const target =
-        !live && d.view.startsWith("#")
+        !live && !body && d.view.startsWith("#")
           ? 'canvas[data-view="' + (d.view === "#chambers" ? "Chambers" : "Artery") + '"]'
           : ".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera]";
       const canvas = page.locator(target);
       await canvas.waitFor({ timeout: 60000 });
+      if (body) {
+        await page.getByRole("button", { name: "Hide close-ups", exact: true }).click();
+        await page.locator(".fieldGlass").first().waitFor({ state: "detached" });
+        await page.waitForFunction(
+          () => !document.querySelector<HTMLCanvasElement>(".bodyScene canvas")?.dataset.together,
+        );
+      }
       if (live)
         await page
           .locator('.fieldGlass[data-rect][data-preview="' + key + '"]:not(:has(.sampleStill))')
@@ -158,6 +173,16 @@ try {
           const width = (read.width = c.width),
             height = (read.height = c.height);
           const r = read.getContext("2d")!;
+          if (section?.startsWith("first-")) {
+            // Keep the full canvas height and centre line. The viewer uses
+            // these to align a still with the arriving full-resolution pose.
+            if (width < height) throw Error("Expected a wide capture");
+            const abdomen = section === "first-meal" || section === "first-drink";
+            read.width = Math.round(height * (abdomen ? 1.42 : 0.55));
+            r.drawImage(c, (read.width - width) / 2, 0);
+            if (r.getImageData(read.width / 2, height * 0.34, 1, 1).data[3] < 50) throw Error("Missing body");
+            return read.toDataURL("image/webp", 0.91);
+          }
           if (section) {
             const box = c.getBoundingClientRect();
             const bounds = document
@@ -217,7 +242,7 @@ try {
           );
           return card.toDataURL("image/webp", 0.83);
         },
-        live ? key : null,
+        body || live ? key : null,
       );
       if (failures.length) throw Error(failures[0]);
       if (!picture.startsWith("data:image/webp;base64,") || picture.length < 950) throw Error("No WebP");

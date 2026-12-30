@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [First visit](http://localhost:3016/body/) · [PR 1005](https://github.com/vulbsti/BioSim/pull/1005). While the body loads, switch to Meal and open the stomach straight from its preview. The exercise and meal controls should work before the rest of the anatomy is in place. Change the carbohydrate amount or choose a mixed meal for a fresh calculation.
+**Current work.** [First visit](http://localhost:3016/body/) · [PR 1006](https://github.com/vulbsti/BioSim/pull/1006). In a build with the activity gallery, the body now appears between the two tissue previews while the full meshes load. Switch to Meal or Water, change the minute and enter a tissue window. In Explore choose Blood vessels to find **Where does absorbed water go?**
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give a first visitor an anatomical view while the full meshes load. Keep both tissue previews usable and avoid a stale pose or experiment while switching. Then review the visual continuity from the whole body through an organ and its working tissue.
+**Next visible work.** Review the insulin comparison from the opening meal and both matched muscle samples. Make the visible difference clear when a person opens one sample. Preserve the same sugar and response when they return to the pair. Check the baseline and a minute with no sugar in transit.
 
-**Verification so far.** The last full suite on 1002 passed 678 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with the WebGL fallback, Pulse and oxygen groups. The two earlier failing groups were checked separately after fixes. The opening unit test passed. Compared every serialized starting frame and timed resting frame of all four production examples with live calculations. At 320, 390 and 1366 px in production, held the body downloads, supplied a broken meal example and entered the stomach, then returned to the loaded body. Opening the controls still precedes the first full 3D render. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1004 run passed 679 of 680 Body checks. The anatomical grouping check failed on body water and passed after this fix. A complete rerun started on 1006. The split browser walk reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked all four poses against live views on a phone-sized Chromium page. Verified switching with downloads held back, moving time away and back, entry to the stomach, return and the water card at 320, 390 and 1366 px in production. A still is never pickable anatomy. Cold WebGL startup can take several more seconds. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Match the preview to the arriving body · [PR 1006](https://github.com/vulbsti/BioSim/pull/1006)
+
+Capture the four opening poses from their own 3D views at the starting time and fit them to the arriving camera. Show a still only while the unmodified example is opening, leave the two live entry buttons accessible and discard stale previews when the time or experiment changes. The full suite also caught a missing anatomical group for the body water study. Its card is now in Blood vessels with its matching 3D preview.
 
 ### 30 December · Open standard experiments from the current solver at build time · [PR 1005](https://github.com/vulbsti/BioSim/pull/1005)
 

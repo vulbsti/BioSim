@@ -3324,6 +3324,57 @@
   }
 }
 .whole.watchHome .bodyScene {
+  /* An assembled mesh can still be waiting for its first draw. Keep
+     the opening pose until the camera actually reaches the canvas. */
+  &:has(> canvas[data-camera]) > .firstAnatomy {
+    display: none;
+  }
+  & > .firstAnatomy {
+    position: absolute;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    & img {
+      position: absolute;
+      left: 50%;
+      height: 100%;
+      max-width: none;
+      transform: translateX(-50%);
+    }
+    &[data-visible] {
+      opacity: 1;
+    }
+  }
+  @media (min-width: 791px) and (min-height: 560px) {
+    &:has(> .firstAnatomy[data-visible]) .progressBody {
+      inset: 2px 8px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      & strong {
+        font-size: 15px;
+      }
+      & progress {
+        width: 110px;
+      }
+    }
+  }
+  @media (max-height: 559px) {
+    &:has(> .firstAnatomy[data-visible]) .progressBody {
+      inset: auto auto 5px 0;
+      width: 33%;
+      gap: 2px;
+      font-size: 11px;
+      & strong {
+        font-size: 12px;
+      }
+      & progress {
+        width: 72%;
+      }
+    }
+  }
   & .sampleStill {
     container-type: inline-size;
     display: grid;

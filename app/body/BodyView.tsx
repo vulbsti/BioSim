@@ -580,7 +580,7 @@ import { glandTarget, glandView, isolatedGland } from "./glandSurface";
 import { groupAt, isLandmark, landmarks, locations, role as landmarkRole } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { additions } from "./recipe";
-import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
+import { type Series, type Frame, type Case, type Metric, display, readings, experiments } from "./model";
 import { FlowMap, projectFlow } from "./FlowMap";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
 import { usesHeartbeat } from "./beatTrace";
@@ -24218,6 +24218,24 @@ export function BodyView(props: Props) {
         <LiveSections
           opening={openingHome || sectionsShown < 2 ? ref : undefined}
           shown={openingHome ? 0 : sectionsShown}
+          firstView={
+            props.watchingHome &&
+            (openingHome || !sectionsShown) &&
+            !props.focus &&
+            !props.preview &&
+            !props.routeActive &&
+            !mark?.pose &&
+            !mark?.zone &&
+            !mark?.wide &&
+            !wide &&
+            props.series.trial === null &&
+            props.series.recipe === "carbs" &&
+            props.series.dose === experiments[props.id].start &&
+            props.frame === props.series.frames[48] &&
+            (props.id !== "run" || stepping)
+              ? props.id
+              : undefined
+          }
           pair={together}
           crossingCue={
             material && intakeStudy?.replay ? (
