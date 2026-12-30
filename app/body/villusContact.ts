@@ -59,6 +59,7 @@ export function visibleWash(
   wall: T.Mesh,
   liquid: T.Mesh,
   camera: T.PerspectiveCamera,
+  projectedTip?: T.Vector2,
 ) {
   const m = new T.Matrix4(),
     p = v3(),
@@ -71,6 +72,7 @@ export function visibleWash(
   const eye = camera.position.clone().applyMatrix4(pile.matrixWorld.clone().invert());
   for (let i = 0; i < pile.count; i++) {
     pile.getMatrixAt(i, m);
+    if (m.elements[4] === 0 && m.elements[5] === 0 && m.elements[6] === 0) continue;
     p.copy(dest).applyMatrix4(m);
     if (!liquidPoint(surface, rows, p.x, p.z, undefined, touch)) continue;
     const gap = touch.y - p.y;
@@ -79,7 +81,11 @@ export function visibleWash(
     p.applyMatrix4(project);
     if (Math.abs(p.x) > 0.83 || p.y > 0.45 || p.y < -0.65 || p.z >= 1 || p.z < 0) continue;
     const score =
-      0.019 * distance + Math.abs(p.y + 0.4) * 1.3 + Math.abs(p.x) * 0.38 + 1.3 * Math.abs(gap) + gap * 0.75;
+      0.019 * distance +
+      Math.abs(p.y + (projectedTip ? 0 : 0.4)) * 1.3 +
+      Math.abs(p.x) * 0.38 +
+      1.3 * Math.abs(gap) +
+      gap * 0.75;
     candidates.push({ i, x: p.x, y: p.y, score, distance });
   }
   // Intervening crests and other villi can hide a wet site. Allow
@@ -92,6 +98,7 @@ export function visibleWash(
     if (hit && hit.distance < c.distance - 1.55) continue;
     const first = aim.intersectObjects([pile, wall], false)[0];
     if (first && first.instanceId !== c.i && first.distance < c.distance - 0.8) continue;
+    projectedTip?.copy(at);
     return c.i;
   }
 }

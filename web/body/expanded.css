@@ -130,6 +130,8 @@
               [data-lobule-sample],
               [data-tract],
               [data-villus-pin],
+              .wetVillus[data-passage],
+              .liveTissue[data-loupe="villus"],
               .supplyMarks
             )
           )
@@ -4304,8 +4306,11 @@
    less than a third of the screen for the organ. Swipe either row
    horizontally. Keep the two clocks and the wall slider separate. */
 @media (max-width: 710px) and (max-height: 700px) and (orientation: portrait) {
-  .lab.whole:has(.gastricPanel.stomachWall.maximized)
-    .bodyScene.study.gastricPanel.stomachWall.maximized:not(.immersed):has(> canvas[data-tissue="cutaway"]) {
+  .lab.whole:has(.gastricPanel.maximized)
+    .bodyScene.study.gastricPanel.maximized:not(.immersed):is(
+      .stomachWall:has(> canvas[data-tissue="cutaway"]),
+      .passageWall
+    ) {
     top: 45px;
     grid-template-rows: 33px minmax(0, 1fr) 34px 33px 41px;
     & > :is(.depthTop, .sites) {

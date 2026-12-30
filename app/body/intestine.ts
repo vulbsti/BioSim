@@ -1,6 +1,6 @@
 import { liquidPoint } from "./villusContact";
 import { intestinalCurrent } from "./intestinalCurrent";
-import { inTransit } from "./absorptionStudy";
+import { inTransit, opportunities } from "./absorptionStudy";
 import { wallIndex, villusPart } from "./villusSite";
 import { intestinalWall } from "./intestinalWall";
 import { intestinalContents } from "./intestinalContents";
@@ -507,6 +507,14 @@ export function intestineScene(tunnel = false): InteriorScene {
       if (shown !== surface) surface.g.dispose();
       current.dispose();
       dispose();
+    },
+    atLiquid(camera, tip = new T.Vector2()) {
+      if (tunnel || !prev?.time || oldOpen <= 0) return;
+      const state = intestinalState(prev);
+      if (!state.visible || !opportunities(prev).length) return;
+      const pool = waterMeshes[1].visible ? waterMeshes[1] : mealMeshes[1];
+      const i = lining.visibleWash(folds, pool, camera, tip);
+      if (i !== undefined) return "villus-" + i;
     },
     wetSite(camera) {
       if (!tunnel || close || !prev || !intestinalState(prev).visible) return;

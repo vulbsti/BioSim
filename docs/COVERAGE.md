@@ -236,6 +236,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Inspect where liquid reaches the lining](TOURS.md#intestines-and-digestion)**. The opened wall finds a visible villus at the current surface. Selecting the ring leaves the camera in place. The lens uses the same projection. **Open villus** and **Follow uptake** retain the site, phase and selected nutrient. Crossing is an enlarged illustration at that spot. The rate belongs to the whole intestine.
+
 **[Follow a section into its vessels](TOURS.md#intestines-and-digestion)**. On the body the selected section explains its role and offers the next connection. The graph distinguishes delivery from the stomach and uptake across the gut. These rates are totals. The simulation does not measure an individual loop.
 
 **[Where does this bend lead?](TOURS.md#intestines-and-digestion)** The stomach selection keeps the opening and the first part of the jejunum in view. Pick the receiving turn through the faded colon. Touch the preceding bend to go upstream again. Only the adjoining tissue is emphasized. The current and the changing pockets illustrate the same digestive state. They do not track individual molecules across the join.

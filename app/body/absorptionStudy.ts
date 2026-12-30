@@ -30,7 +30,7 @@ export function opportunities(f: Frame) {
 // A chosen vessel restricts the possible route. Glucose and amino
 // acids both use blood in the meal model.
 export function mealSample(d: Study, portion: Portion): Crossing | undefined {
-  if (d.kind !== "bend" && d.kind !== "tunnel" && d.kind !== "villus") return;
+  if (d.kind !== "bend" && d.kind !== "tunnel" && d.kind !== "passage" && d.kind !== "villus") return;
   if (d.transfer) return d.transfer;
   if (d.tipCell === "goblet" || d.target === "goblet") return;
   const flow = d.tipFlow ?? d.target;

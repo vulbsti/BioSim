@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow water from the first bend into the gut veins](http://localhost:3016/body/?case=drink&dose=600&t=24&trace=water&live=1&still=1&organ=gut&scope=body&view=surface~duodenum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024) · [PR 1026](https://github.com/vulbsti/BioSim/pull/1026). Choose **See jejunum**, **See gut veins** and **See jejunum** again.
+**Current work.** [Touch the liquid edge on an opened intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&trace=gut&organ=gut&view=passage~surface!jejunum!activity~uptake&full=1&still=1&phase=.41) · [PR 1027](https://github.com/vulbsti/BioSim/pull/1027). Select **Wet villus**, open the round lens and choose **Follow uptake**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At Uptake on the opened intestine, help someone find the place where the contents touch a villus, inspect that precise spot and follow the crossing. Check the view at normal scale and on a small phone.
+**Next visible work.** In the glucose crossing, check whether the visitor can identify which part of the villus they have entered, see the carrier and the brush from the surface, and follow the material into a vessel. Review the visual steps and the way back from blood.
 
-**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the section explanations and the start of the run in unit tests. Exercised both round trips, the highlighted drainage branches, rate units, camera and clock with the real controls at phone and desktop sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked projected cell, lens, absence of uptake and obstruction. Replayed both a moving drink and a held fat crossing at 1366, 390 and 320 pixels. Checked the current, lens, original camera, reading and selection through both returns. Replayed direct taps on the wall. Reviewed glucose, fat and water frames. On the short portrait layout the lens grew from 47 to 105 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Find one villus where the actual current meets the wall · [PR 1027](https://github.com/vulbsti/BioSim/pull/1027)
+
+The cutaway now tests individual entry sites against the rippling surface and checks for intervening folds. A paused current offers a ring, and a moving current can stop on a visible contact. Selection magnifies the same villus in place. Enter it to follow the material through the lining and return to the held current. Keep the active nutrient and whole-intestine rate across selection. Removed projections, a closed wall, a dry frame and a view facing away offer no false marker.
 
 ### 30 December · Let the selected bowel section explain what happens next · [PR 1026](https://github.com/vulbsti/BioSim/pull/1026)
 

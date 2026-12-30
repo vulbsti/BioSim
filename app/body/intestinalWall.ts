@@ -476,9 +476,9 @@ export function intestinalWall(
   fill.position.set(-1, 1.52, 2.15);
   let glow: number | undefined;
   if (inside) scene.group.add(fill);
-  const entry = inside ? portalPoint() : undefined;
+  const entry = portalPoint();
   function touchesPool(matrix: T.Matrix4) {
-    if (!hasLiquid || !entry) return false;
+    if (!hasLiquid) return false;
     terminal.copy(entry).applyMatrix4(matrix);
     const hit = liquidPoint(surface, contour, terminal.x, terminal.z, undefined, scratch);
     return !!hit && Math.abs(hit.y - terminal.y) < 0.5;
@@ -533,6 +533,7 @@ export function intestinalWall(
     part?: CrossingPart,
   ) {
     if (!core) {
+      scene.group.userData.visibleContact = false;
       scene.group.userData.siteVisible = selected.visible = false;
       if (index === undefined) return;
       pile.getMatrixAt(index, m);
@@ -540,7 +541,10 @@ export function intestinalWall(
       // comes back with the wall on the return stroke of the slider.
       if (m.elements[15] === 0 || Math.hypot(m.elements[4], m.elements[5], m.elements[6]) < 1e-7) return;
       scene.group.userData.siteVisible = selected.visible = true;
-      showSite(index, false, false);
+      const touching = touchesPool(m);
+      scene.group.userData.visibleContact = touching;
+      if (touching) body.localToWorld(scratch);
+      showSite(index, false, touching);
       mount(index);
       return;
     }
@@ -614,8 +618,8 @@ export function intestinalWall(
     follow,
     explain,
     nearestWash: () => closestWash(surface, contour, pile),
-    visibleWash: (wall: T.Mesh, liquid: T.Mesh, camera: T.PerspectiveCamera) =>
-      visibleWash(surface, contour, pile, wall, liquid, camera),
+    visibleWash: (wall: T.Mesh, liquid: T.Mesh, camera: T.PerspectiveCamera, tip?: T.Vector2) =>
+      visibleWash(surface, contour, pile, wall, liquid, camera, tip),
     pick: (ray: T.Raycaster) =>
       core
         ? (contact?.pick(ray) ??
