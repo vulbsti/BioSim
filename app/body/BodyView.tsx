@@ -606,7 +606,16 @@ import { glandTarget, glandView, isolatedGland } from "./glandSurface";
 import { groupAt, isLandmark, landmarks, locations, role as landmarkRole } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { additions } from "./recipe";
-import { type Series, type Frame, type Case, type Metric, display, readings, experiments } from "./model";
+import {
+  type Series,
+  type Frame,
+  type Case,
+  type Metric,
+  display,
+  mealStoreLabel,
+  readings,
+  experiments,
+} from "./model";
 import { FlowMap, projectFlow } from "./FlowMap";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
 import { usesHeartbeat } from "./beatTrace";
@@ -24761,7 +24770,10 @@ export function BodyView(props: Props) {
           {[props.reference, props.frame].map((f, i) => (
             <span key={i}>
               {i ? "Half sensitivity" : "Usual"}
-              <b>{display(f, depth?.target === "reserve" ? "otherLiver" : "mealLiver")} g · whole liver</b>
+              <b>
+                {depth?.target === "reserve" ? display(f, "otherLiver") + " g" : mealStoreLabel(f.mealLiver)}{" "}
+                · whole liver
+              </b>
               <small>Insulin effect {display(f, "action")}×</small>
             </span>
           ))}

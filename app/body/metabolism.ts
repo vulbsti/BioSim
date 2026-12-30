@@ -3,7 +3,7 @@ import { mg } from "./hepaticFuel";
 import { sampleAtSite, fibreOutcome } from "./recruitment";
 import { betaNumber } from "./isletSites";
 import type { Study, Site } from "./depth";
-import { type Case, display } from "./model";
+import { type Case, display, mealStoreLabel } from "./model";
 export function metabolicStudy(
   kind: "islet" | "lobule" | "reserve",
   id: Case,
@@ -257,8 +257,8 @@ export function metabolicStudy(
           return (
             display(f, "otherLiver") +
             " g from other sources, plus " +
-            display(f, "mealLiver") +
-            " g from this meal."
+            mealStoreLabel(f.mealLiver) +
+            " from this meal."
           );
         if (!fuel) return "Move time forward to compare storage with breakdown.";
         if (target === "breaking" && !fuel.split)
@@ -279,7 +279,7 @@ export function metabolicStudy(
             "It is breaking down glycogen faster, so total stores fall."
           );
         return (
-          (meal ? display(f, "mealLiver") + " g from this meal. " : "") +
+          (meal ? mealStoreLabel(f.mealLiver) + " from this meal. " : "") +
           display(f, "stored") +
           " g stored in total. " +
           (fuel.net > 0
@@ -292,8 +292,8 @@ export function metabolicStudy(
       const total = muscle ? f.muscleStore : f.stored;
       if (!meal) return total.toFixed(1) + " g of glycogen is stored here. This run adds no carbohydrate.";
       return (
-        display(f, stored) +
-        " g from the meal and " +
+        mealStoreLabel(f[stored]) +
+        " from the meal and " +
         (total - f[stored]).toFixed(1) +
         " g from other sources. Blood insulin is " +
         display(f, "insulin") +

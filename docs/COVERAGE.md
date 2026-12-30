@@ -78,6 +78,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[The first sugar stored in muscle](TOURS.md#muscle-and-movement)** · At minute 12 in the mixed meal, glucose 2 reaches the same patch under both sensitivity settings. Compare the small amounts already held by all muscles. The granule is a representative sample.
+
 **[What changes if I walk after eating?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=walk&live=1&pose=0.3911034,0.0138036,0.9202432,0,0,0&angle=surface&phase=0.671869&fibreAt=0.26&waveAt=0.72&wide=1&full=1&still=1)** Resume motion. The thigh and the line to its sample move together. Hold a phase at the stomach outlet and a different instant in the muscle capillary. Select the muscle sample to hold the stride. Enter it to inspect oxygen transfer. The amounts beside the fibre describe meal glucose used by all muscles, and **Used** locates that same quantity alongside the other tissues. Before the walking interval both amounts match.
 
 **[From bone or vessel to activity](TOURS.md#muscle-and-movement).** Locate also covers the current 320 skeletal entries (including cartilage) and 1,065 blood vessel entries (643 arterial, 422 venous). Each map outline and list entry selects the corresponding mesh in place. These are atlas entries, not counts of distinct anatomical structures. Both arms and the right leg link to supported movements. In Exercise, mapped vessels on the leg circuit link to the corresponding blood route, including a lung or heart view, pelvic junction, representative fibre or calf pump where available. The magnifier shows the selected mesh. Tissue examples are illustrative. The total flow reading cannot resolve the flow in an individual branch.

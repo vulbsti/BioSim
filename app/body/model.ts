@@ -348,9 +348,10 @@ export function snapshot(
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Whole muscle can store unlabelled fuel before the current meal arrives.
-// Show one addition only while synthesis is active and this meal registers
-// in the displayed total (hundredths of a gram).
-export const addingMealSugar = (f: Frame) => !!f.muscleFuel?.made && f.mealMuscle >= 0.005;
+// A branch-tip close-up needs both synthesis and a measurable gain of
+// meal glucose. Use the same small influx threshold as the cell crossing.
+export const addingMealSugar = (f: Frame) =>
+  !!f.muscleFuel?.made && f.muscleChange > 0.0001 && f.mealMuscle >= 0.00005;
 // The side panel and live anatomy compare against the same starting dose.
 export function alternateDose(id: Case, dose: number) {
   const p = experiments[id];
@@ -731,6 +732,17 @@ export function emptyBladder(source: Series, i: number, mode: OutletMode = "open
 export const timeLabel = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 export const display = (f: Frame, k: Metric) => f[k].toFixed(readings[k][2]);
 
+// The first small deposits arrive long before gram rounding can show them.
+// Keep the mass unit attached, including when two totals straddle 100 mg.
+export function mealStoreLabel(grams: number) {
+  if (grams <= 0 || grams >= 0.1) return grams.toFixed(2) + " g";
+  return grams < 0.00005 ? "<0.1 mg" : (grams * 1000).toFixed(1) + " mg";
+}
+export function quantityLabel(f: Frame, k: Metric) {
+  return k === "mealMuscle" || k === "mealLiver"
+    ? mealStoreLabel(f[k])
+    : rateLabel(f, k) + " " + readings[k][1];
+}
 // Keep display() numeric for comparisons. A visible crossing should
 // distinguish a positive rate below the display precision from zero.
 export function rateLabel(f: Frame, k: Metric) {

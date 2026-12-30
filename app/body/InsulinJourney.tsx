@@ -3,7 +3,7 @@ import { recruitment } from "./recruitment";
 import { insulinSplit } from "./iliacStudy";
 import type { SignalWall } from "./insulinRoute";
 import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
-import { display, type Frame, type Metric } from "./model";
+import { display, addingMealSugar, mealStoreLabel, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
 import { isletAt } from "./pancreasSites";
@@ -417,8 +417,10 @@ export function RoutePlayer({
   const fork = stage.metric === "insulin" && insulinSplit(replay.wall?.id);
   const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
   const title =
-    stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
-      ? "Waiting for meal sugar"
+    stage.metric === "mealMuscle" && !addingMealSugar(frame)
+      ? frame.mealMuscle
+        ? "No visible addition now"
+        : "Waiting for meal sugar"
       : state && !state.active
         ? "No extra carriers"
         : state && !state.sugar
@@ -495,8 +497,9 @@ export function RoutePlayer({
           <strong>{title}</strong>
         </button>
         <b>
-          {display(frame, stage.metric)}
-          {stage.metric === "mealMuscle" ? " g" : "×"}
+          {stage.metric === "mealMuscle"
+            ? mealStoreLabel(frame.mealMuscle)
+            : display(frame, stage.metric) + "×"}
         </b>
         {index > 0 && index < 7 && !replay.wall && (
           <button

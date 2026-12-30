@@ -1,5 +1,5 @@
 import type { Camera, Group } from "three";
-import { display, type Frame } from "./model";
+import { mealStoreLabel, type Frame } from "./model";
 import { type Study, targetAddress } from "./depth";
 import { fibreOutcome, glucoseSamples, type GlucoseSample } from "./recruitment";
 import { carrierSite } from "./muscleFuel";
@@ -55,7 +55,7 @@ export function FibreArrival({
         aria-pressed={depth.target === "glycogen"}
         onClick={() => study(targetAddress(depth, "glycogen"))}
       >
-        All muscles <b>{display(frame, "mealMuscle")} g stored</b>
+        All muscles <b>{mealStoreLabel(frame.mealMuscle)} stored</b>
       </button>
     </div>
   );

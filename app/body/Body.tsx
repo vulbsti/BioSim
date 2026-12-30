@@ -171,7 +171,9 @@ import {
   steps,
   timeLabel,
   display,
-  rateLabel,
+  mealStoreLabel,
+  addingMealSugar,
+  quantityLabel,
   readings,
   ids,
   defaults,
@@ -482,10 +484,7 @@ function Plot({
                       "% of starting store per minute"
                     : (waterRates
                         ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
-                        : "") +
-                      (i < offset
-                        ? "no preceding interval"
-                        : display(data.frames[i], k) + " " + readings[k][1]))
+                        : "") + (i < offset ? "no preceding interval" : quantityLabel(data.frames[i], k)))
           }
           min={0}
           max={steps}
@@ -572,9 +571,9 @@ function Plot({
             <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
               {i <= 40 ? "Walking · 30 min" : i <= 80 ? "After walk · 50 min" : "Before walk · 20 min"}
             </button>
-          ) : display(data.frames[extreme], k) !== display(data.frames[0], k) ? (
+          ) : quantityLabel(data.frames[extreme], k) !== quantityLabel(data.frames[0], k) ? (
             <button onClick={() => seek(extreme)}>
-              Jump to {rising ? "high" : "low"} · {display(data.frames[extreme], k)} {readings[k][1]}
+              Jump to {rising ? "high" : "low"} · {quantityLabel(data.frames[extreme], k)}
             </button>
           ) : (
             <span>Drag to inspect</span>
@@ -1703,8 +1702,8 @@ export default function Body() {
         "Illustrated site " +
         (s.index + 1) +
         ". Across all muscles, " +
-        display(f, "mealMuscle") +
-        " g of meal glucose is stored as glycogen.";
+        mealStoreLabel(f.mealMuscle) +
+        " of meal glucose is stored as glycogen.";
     }
   }
   if (depth?.kind === "capacity" || depth?.kind === "hemoglobin") setBloodExample(depth, data, i);
@@ -3825,6 +3824,7 @@ export default function Body() {
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
+  const massGap = k === "mealMuscle" || k === "mealLiver" ? frame[k] - ref[k] : undefined;
   const pauseClocks = () => {
     run(false);
     enterInside.current?.pauseRoute();
@@ -4441,8 +4441,8 @@ export default function Body() {
                   (ringHere ? " " + muscleRing!.name + " · " + fibreOutcome(frame, muscleRing!).note : "")
                 : hormoneOverview
                   ? signalReplay.active
-                    ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
-                      ? "The model shows less than 0.01 g stored from this meal. Move the meal clock forward to see how a muscle stores sugar. The route slider only moves through the illustrated steps."
+                    ? signalReplay.stage.metric === "mealMuscle" && !addingMealSugar(frame)
+                      ? "No new addition is visible at this minute. Move the meal clock to see muscle store sugar. The route slider only moves through the illustrated steps."
                       : signalReplay.stage.metric === "action" && !recruitment(frame, 1).active
                         ? "The purple carriers already at the surface can work at rest. Move the meal clock forward to check when an additional response begins."
                         : signalReplay.stage.metric === "action" && !recruitment(frame, 1).sugar
@@ -5800,8 +5800,17 @@ export default function Body() {
                 "Updating…"
               ) : (
                 <>
-                  {phase(id, trial, frame)} · {readingName(k)} <b>{display(frame, k)}</b> vs {display(ref, k)}{" "}
-                  {desc[1]} ({labels[1]})
+                  {phase(id, trial, frame)} · {readingName(k)}{" "}
+                  {k === "mealMuscle" || k === "mealLiver" ? (
+                    <>
+                      <b>{quantityLabel(frame, k)}</b> vs {quantityLabel(ref, k)}
+                    </>
+                  ) : (
+                    <>
+                      <b>{display(frame, k)}</b> vs {display(ref, k)} {desc[1]}
+                    </>
+                  )}{" "}
+                  ({labels[1]})
                 </>
               )}
             </div>
@@ -6914,7 +6923,9 @@ export default function Body() {
                         ? "Updating…"
                         : noInterval
                           ? "—"
-                          : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
+                          : massGap !== undefined
+                            ? (massGap > 0 ? "+" : massGap < 0 ? "−" : "") + mealStoreLabel(Math.abs(massGap))
+                            : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
                     </strong>
                   </div>
                   {data.trial === "adrenaline" && k === "heartRate" && !step ? (
@@ -6931,9 +6942,7 @@ export default function Body() {
                                 <b>{Math.round(muscleShare(f))}%</b>
                               </>
                             ) : (
-                              <>
-                                {noInterval ? "—" : rateLabel(f, k)} {desc[1]}
-                              </>
+                              <>{noInterval ? "—" : quantityLabel(f, k)}</>
                             )}
                           </span>
                         </div>
@@ -7338,7 +7347,7 @@ export default function Body() {
                   {depth?.cellPair && "Half · "}
                   {depth?.branch && k === "uptake" ? "O₂ · both lungs" : readingName(k)}
                 </b>
-                <strong>{noInterval ? "—" : rateLabel(frame, k) + " " + desc[1]}</strong>
+                <strong>{noInterval ? "—" : quantityLabel(frame, k)}</strong>
               </>
             )}
             {samplesShown && (

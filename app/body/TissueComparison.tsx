@@ -3,7 +3,7 @@ import { pairedRing, pairedStudy, type TissueMatch } from "./pairedMeal";
 import { glucoseSamples, sampleAtSite, recruitment } from "./recruitment";
 import { muscleLayers } from "./uptakeStudy";
 import { betaNames, extraPackets } from "./isletSites";
-import { display, type Frame, type Metric } from "./model";
+import { display, mealStoreLabel, type Frame, type Metric } from "./model";
 import type { WatchResponse, SensitivityChoice } from "./Insulin";
 import { extraReleaseNote, matchNote, responseNote } from "./InsulinResponse";
 
@@ -26,7 +26,7 @@ export function PairCaption({
   const finding =
     moreInsulin && action && recruitment(frame, 1).recruited < recruitment(reference, 1).recruited
       ? "More insulin, fewer carriers"
-      : moreInsulin && stores && frame.mealMuscle < reference.mealMuscle - 0.005
+      : moreInsulin && stores && frame.mealMuscle < reference.mealMuscle - 0.00005
         ? "More insulin, less stored"
         : "Same meal, same minute";
   const label = match?.title ?? (stores ? "Glycogen" : action ? "Muscle carriers" : "Insulin response");
@@ -87,7 +87,7 @@ export function TissueComparison({
   clear: () => void;
 }) {
   const extraOnly = metric === "release" && site === "extra";
-  const extra = Math.abs(Number(display(reference, "mealMuscle")) - Number(display(frame, "mealMuscle")));
+  const extra = Math.abs(reference.mealMuscle - frame.mealMuscle);
   const probe =
     metric === "action" && !site && (!match || (match.kind === "uptake" && sampleAtSite(match.id)))
       ? pairedRing(reference, frame, match)
@@ -216,7 +216,7 @@ export function TissueComparison({
                                   ? response.recruited +
                                     (response.recruited === 1 ? " extra carrier" : " extra carriers")
                                   : "At rest"
-                            : display(f, "mealMuscle") + " g stored"}
+                            : mealStoreLabel(f.mealMuscle) + " stored"}
                       </strong>
                     </div>
                   );
@@ -232,12 +232,17 @@ export function TissueComparison({
             {site ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             {site ? "All granules" : "One granule"}
           </button>
-          {display(frame, "mealMuscle") === "0.00" && display(reference, "mealMuscle") === "0.00" ? (
+          {!frame.mealMuscle && !reference.mealMuscle ? (
             <small>No new stores yet</small>
           ) : (
             <>
               <small className="storeShared">In both</small>
-              {extra >= 0.005 && <small className="storeExtra">{extra.toFixed(2)} g more</small>}
+              {extra >= 0.00005 && (
+                <small className="storeExtra">
+                  {extra < 0.1 && "≈"}
+                  {mealStoreLabel(extra)} more
+                </small>
+              )}
             </>
           )}
         </div>

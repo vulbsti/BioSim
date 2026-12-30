@@ -14123,6 +14123,22 @@ test("Every insulin stop opens its own functional tissue, including both venous 
   );
   assert.equal(studies[7].parent, "reserve~inside");
 });
+test("The first meal deposits read in milligrams without changing the blood or tissue data", async () => {
+  const { mealStoreLabel, quantityLabel, addingMealSugar, display } = await import("../../app/body/model");
+  const usual = timeline("meal", 75, false, null, "mixed");
+  const half = timeline("meal", 75, false, "sensitivity", "mixed");
+  assert.equal(mealStoreLabel(0), "0.00 g");
+  assert.equal(mealStoreLabel(0.00001), "<0.1 mg");
+  assert.equal(mealStoreLabel(0.1), "0.10 g");
+  assert.equal(display(usual[24], "mealMuscle"), "0.00");
+  assert.equal(quantityLabel(usual[24], "mealMuscle"), "3.9 mg");
+  assert.equal(quantityLabel(half[24], "mealMuscle"), "2.1 mg");
+  assert.equal(quantityLabel(usual[24], "mealLiver"), "31.1 mg");
+  assert.equal(quantityLabel(usual[120], "mealMuscle"), "4.15 g");
+  assert.equal(quantityLabel(half[120], "mealMuscle"), "2.87 g");
+  assert.ok(addingMealSugar(usual[24]) && addingMealSugar(half[24]));
+  assert.ok(!addingMealSugar(usual[1]) && !addingMealSugar({ ...usual[24], muscleChange: 0 }));
+});
 test("The uptake windows follow local event time and storage has a separate scene", async () => {
   const { insulinWindows } = await import("../../app/body/mealWindows");
   const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");

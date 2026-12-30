@@ -1,5 +1,13 @@
 import { samples, sampleId, bloodInput, coronaryFinding } from "../simulation/prepared";
-import { display, type Metric, type Frame, type Series, type Case, type Trial } from "./model";
+import {
+  display,
+  mealStoreLabel,
+  type Metric,
+  type Frame,
+  type Series,
+  type Case,
+  type Trial,
+} from "./model";
 import { amount, mealFuel, used } from "./mealUse";
 import type { Region } from "./organs";
 
@@ -354,10 +362,10 @@ export function insight(data: Series, i: number, k: Metric) {
     if (k === "mealStored")
       return (
         "The liver holds " +
-        display(f, "mealLiver") +
-        " g and skeletal muscle holds " +
-        display(f, "mealMuscle") +
-        " g of this meal’s sugar as glycogen. Each sample shows tissue from a much larger store."
+        mealStoreLabel(f.mealLiver) +
+        " and skeletal muscle holds " +
+        mealStoreLabel(f.mealMuscle) +
+        " of this meal’s sugar as glycogen. Each sample shows tissue from a much larger store."
       );
     if (data.trial === "protease")
       return data.recipe === "mixed"

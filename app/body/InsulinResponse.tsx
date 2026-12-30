@@ -1,7 +1,7 @@
 import { betaNumber, extraPackets } from "./isletSites";
 import { recruitment, sampleAtSite } from "./recruitment";
 import type { TissueMatch } from "./pairedMeal";
-import { display, type Frame, type Metric, type Series } from "./model";
+import { display, mealStoreLabel, type Frame, type Metric, type Series } from "./model";
 
 // Both directions use the same two timelines. A normal mixed-meal run
 // would compare with carbs alone and a carb-only run would compare with rest.
@@ -55,18 +55,16 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame, compare
       : "Neither cell delivers a transporter to this spot. Both rings stay outside in this example. Try a different ring.";
   }
   if (match.key === "reserve.glycogen") {
-    const a = display(usual, "mealMuscle"),
-      b = display(half, "mealMuscle");
-    if (a === "0.00" && b === "0.00")
+    if (!usual.mealMuscle && !half.mealMuscle)
       return "The muted cores were here before the meal. Move the clock forward to see muscle store sugar as branches of glycogen.";
     return (
       "Muscle links sugar into glycogen. " +
       (compareGrowth ? "Gold shows the amount in both examples. Blue marks any extra growth. " : "") +
       "All skeletal muscles together store " +
-      a +
-      " g at usual sensitivity and " +
-      b +
-      " g at half sensitivity."
+      mealStoreLabel(usual.mealMuscle) +
+      " at usual sensitivity and " +
+      mealStoreLabel(half.mealMuscle) +
+      " at half sensitivity."
     );
   }
   if (match.key === "reserve.action" || match.key === "uptake.carrier") {
@@ -84,7 +82,7 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame, compare
 export function muscleResponseNote(frame: Frame, stored: boolean) {
   if (stored)
     return (
-      (frame.mealMuscle < 0.005
+      (!frame.mealMuscle
         ? "There is no visible store from this meal yet."
         : "Gold marks glucose from this meal now held as glycogen across all skeletal muscles.") +
       " Choose Response to see how the muscle is responding to insulin right now."
@@ -124,7 +122,7 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
     if (
       half.insulin > usual.insulin + 0.005 &&
       half.action < usual.action - 0.005 &&
-      half.mealMuscle < usual.mealMuscle - 0.005
+      half.mealMuscle < usual.mealMuscle - 0.00005
     )
       return "With half sensitivity there is more insulin in blood, yet muscle responds less. Tap a purple carrier or a gold branch to find it in both samples.";
     return "Same meal, same minute. Touch either sample to compare a structure. Choose its arrow to step inside.";
@@ -133,9 +131,8 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
 }
 
 export function responseDifference(usual: Frame, half: Frame, metric: Metric) {
-  const gap = (key: "mealMuscle" | "glucose") => Number(display(half, key)) - Number(display(usual, key));
-  const grams = gap("mealMuscle"),
-    glucose = gap("glucose");
+  const grams = half.mealMuscle - usual.mealMuscle,
+    glucose = Number(display(half, "glucose")) - Number(display(usual, "glucose"));
   if (metric === "liverInsulin") {
     if (!half.insulinBalance || !usual.insulinBalance)
       return "At the start there is no preceding interval. Scrub ahead to measure how much insulin the liver removes.";
@@ -188,11 +185,11 @@ export function responseDifference(usual: Frame, half: Frame, metric: Metric) {
       (glucose > 0 ? "higher" : "lower") +
       " at this minute. The liver also handles sugar."
     );
-  if (Math.abs(grams) >= 0.005)
+  if (Math.abs(grams) >= 0.00005)
     return (
       "At half sensitivity, muscle holds " +
-      Math.abs(grams).toFixed(2) +
-      " g " +
+      mealStoreLabel(Math.abs(grams)) +
+      " " +
       (grams < 0 ? "less" : "more") +
       " sugar from this meal at this minute."
     );

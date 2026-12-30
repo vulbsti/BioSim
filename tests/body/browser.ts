@@ -43577,4 +43577,43 @@ async function inspectMovingTissue(
     assert.equal(await time.inputValue(), "24");
     assert.equal(await wave.inputValue(), phase);
   }
+  {
+    // At 12 minutes both runs round to 0.00 g. Enter from circulating
+    // blood and compare the same illustrative site on the same fibre.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&angle=meal-route&bloodAt=.99&still=1&full=1",
+    );
+    await ready();
+    await click("Enter muscle");
+    const bar = p.getByRole("group", { name: "Meal glucose at the muscle" });
+    const site = p.getByLabel("Inspect glucose at the fibre"),
+      time = p.getByLabel("Experiment time");
+    await bar.filter({ hasText: "3.9 mg stored" }).waitFor();
+    assert.equal(await site.inputValue(), "ring-2");
+    assert.match(await bar.innerText(), /GLUT4 here/);
+    await click("Half sensitivity");
+    await ready();
+    await bar.filter({ hasText: "2.1 mg stored" }).waitFor();
+    assert.equal(await time.inputValue(), "24");
+    assert.equal(await site.inputValue(), "ring-2");
+    assert.match(await bar.innerText(), /Stays outside/);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&watch=insulin&still=1&compare=sensitivity&pair=1&trace=mealMuscle&site=granule&full=1",
+    );
+    await ready();
+    await p.getByRole("button", { name: "All granules", exact: true }).waitFor();
+    const values = p.locator('[data-site="granule"] strong');
+    await values.first().waitFor();
+    assert.deepEqual(await values.allTextContents(), ["3.9 mg stored", "2.1 mg stored"]);
+    assert.match(await p.locator(".storeExtra").innerText(), /1\.9 mg more/);
+    assert.match((await time.getAttribute("aria-valuetext")) ?? "", /2\.1 mg/);
+    await time.fill("120");
+    await values.first().filter({ hasText: "4.15 g stored" }).waitFor();
+    assert.deepEqual(await values.allTextContents(), ["4.15 g stored", "2.87 g stored"]);
+    await time.fill("0");
+    await p.getByText("No new stores yet", { exact: true }).waitFor();
+    assert.deepEqual(await values.allTextContents(), ["0.00 g stored", "0.00 g stored"]);
+  }
 }
