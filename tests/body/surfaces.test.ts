@@ -5063,6 +5063,30 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(circulation.w, 0);
     net.draw(f, 0, 0, 3, "all", "action", 0.829);
     assert.equal(net.pickSignal(), undefined);
+
+    // A tap on the overview uses its coloured channel. An active
+    // replay still needs the moving signal to be near that same point.
+    const visiblePool = { overview: true };
+    net.draw(f, 0, 0, 3, "all", "portalInsulin");
+    const inlet = net.pickSignal(portalRay, 0.002, visiblePool);
+    assert.equal(inlet?.id, "FJ1853");
+    assert.ok(inlet!.station! >= 78 && inlet!.station! < 224);
+    assert.equal(net.pickSignal(undefined, 0, { ...visiblePool, id: "FJ1932" }), undefined);
+    net.draw(f, 0, 0, 3, "all", "insulin");
+    assert.equal(net.pickSignal(undefined, 0, { ...visiblePool, id: "FJ1853" }), undefined);
+    const arterialWall = net.pickSignal(undefined, 0, visiblePool);
+    assert.equal(arterialWall?.id, "FJ1932");
+    assert.ok(arterialWall!.station! >= 594 && arterialWall!.station! <= 815);
+    const restore = { ...visiblePool, id: "FJ1932", station: 683 };
+    assert.equal(net.pickSignal(undefined, 0, restore)?.station, 683);
+    assert.equal(net.pickSignal(undefined, 0, { ...restore, station: 108 }), undefined);
+    net.draw(f, 0, 0, 3, "all", "insulin", -1, undefined, arterialWall!.id);
+    assert.equal(emphasis("vessels", "FJ1932"), 2);
+    assert.equal(emphasis("vessels", "FJ1931"), 1);
+    assert.equal(emphasis("veins", "FJ1853"), 0);
+    assert.equal(vessels.material.uniforms.signalTime.value, -1);
+    net.draw(f, 0, 0, 3, "all", "action");
+    assert.equal(net.pickSignal(undefined, 0, visiblePool), undefined);
     net.draw(f, 0, 0, 3, "all", "liverInsulin");
     assert.equal(vessels.material.uniforms.liverOut.value, f.liverInsulin);
     assert.equal(signals.w, 2);

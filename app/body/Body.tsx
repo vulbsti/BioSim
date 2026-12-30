@@ -1280,7 +1280,12 @@ export default function Body() {
         (signalReplay.wallId && !preview && (!focus || insideSignalSplit)
           ? "&signalWall=" + encodeURIComponent(signalReplay.wallId)
           : "")
-      : "") +
+      : signalReplay.wall?.station !== undefined && !focus && !pairMode && watch && id === "meal"
+        ? "&signalWall=" +
+          encodeURIComponent(signalReplay.wall.id) +
+          "&signalPickAt=" +
+          signalReplay.wall.station
+        : "") +
     (pairMode ? "&pair=1" : "") +
     (pairSite ? "&site=" + pairSite : "") +
     (tissueMatch

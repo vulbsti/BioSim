@@ -3799,6 +3799,35 @@
   width: 14px;
   height: 14px;
 }
+.whole .heldInsulin {
+  padding: 6px;
+  background: #10242ffa;
+  border-radius: 16px;
+  border: 1px solid #75cfbd42;
+  & .signalWall {
+    width: 100%;
+    align-items: center;
+    margin: 0;
+    border: none;
+    padding-block: 2px;
+  }
+  & .signalWall div {
+    flex: 1;
+  }
+  @media (max-width: 390px), (max-height: 559px) {
+    & .signalWall {
+      font-size: 11px;
+      line-height: 1.25;
+    }
+    & .signalWall strong {
+      font-size: 12px;
+    }
+    & .signalWall .openFork {
+      font-size: 11px;
+      padding-left: 6px;
+    }
+  }
+}
 .whole .signalReplay {
   gap: 0;
   width: min(394px, 100%);
@@ -3824,7 +3853,7 @@
 /* On a narrow screen the held vessel uses the camera row. The
    close control, slider and replay actions stay reachable. */
 @media (max-width: 1060px) {
-  .whole .compareInsulin:has(.signalWall) > .camera {
+  .whole .compareInsulin:has(.signalReplay .signalWall) > .camera {
     visibility: hidden;
   }
   .signalWall {

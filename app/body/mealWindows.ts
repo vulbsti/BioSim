@@ -1141,7 +1141,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const flatResponse =
         matchMedia(widePhone).matches &&
         container.classList.contains("maximized") &&
-        !!container.querySelector('.comparisonChain[aria-label="Follow insulin"]');
+        !!container.querySelector('.comparisonChain[aria-label="Follow insulin"], .heldInsulin');
       const flatTrace = matchMedia(widePhone).matches && !!container.querySelector(".signalReplay");
       const side = Math.round(
         leaf

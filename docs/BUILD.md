@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the last small bowel loops into the cecum](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&trace=gut&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024) · [PR 1031](https://github.com/vulbsti/BioSim/pull/1031). Choose **Step inside → Contents → Colon +4h**. Try the hour marks, then **Whole colon → Back to ileum**.
+**Current work.** [Hold the abdominal aorta at the meal minute](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalWall=FJ1932&signalPickAt=683&full=1&pose=0,.0963377,.3494934,0,.0910953,0&angle=insulin) · [PR 1032](https://github.com/vulbsti/BioSim/pull/1032). Clear it and select a bright wall directly. **Follow here** enters the illustrated route at that wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at insulin response from outside. Can a visitor tell where the hormone travels, which tissue responds and why the signal and the response can differ? Compare the same meal minute and preserve a way into that tissue.
+**Next visible work.** Inspect the heart section in motion, especially the pale valve cords where the cut crosses the supporting muscles. Check ordinary filling and ejection before choosing what to change. Keep the clinical and illustrative limits visible.
 
-**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the filled share against gastric loss at four times, including no arrival. Tested the selected contents, clock, rewind, later jump and return at 1366, 390 and 320 pixels. Confirmed the drink lacks this shortcut. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1030 rerun passed 695 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Picked and cleared the abdominal aorta, shared it, checked the held pose and station and went inside the fork. Checked portal and hepatic selections and held tissue windows in landscape. Replayed the round trip on wide and narrow screens, including 320 pixels. Checked selection against the assembled flow geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Select insulin-carrying vessels from the whole body · [PR 1032](https://github.com/vulbsti/BioSim/pull/1032)
+
+Let visitors inspect the highlighted blood pool from the insulin overview. Keep the camera and tissue windows in place and isolate a named wall and its connected neighbours. Share the selected segment or start the held replay at its station. Validate the wall and position against the current circulation. The final arterial stop precedes the illustrated handoff to muscle.
 
 ### 30 December · Carry the emptying pattern through to the colon · [PR 1031](https://github.com/vulbsti/BioSim/pull/1031)
 

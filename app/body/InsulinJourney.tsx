@@ -218,8 +218,22 @@ export function useSignalReplay(
       : undefined,
   );
   const [wall, setWall] = useState<SignalWall>();
+  const wallAt = params.get("signalPickAt");
+  const restoreAt =
+    initial === undefined &&
+    enabled &&
+    visible &&
+    initialWall &&
+    wallAt &&
+    /^\d{2,3}$/.test(wallAt) &&
+    +wallAt >= 78 &&
+    +wallAt < 816
+      ? Number(wallAt)
+      : undefined;
   const restore = useRef(
-    initial !== undefined && initialWall && (visible || (insideSplit && insulinSplit(initialWall)))
+    (initial !== undefined || restoreAt !== undefined) &&
+      initialWall &&
+      (visible || (insideSplit && insulinSplit(initialWall)))
       ? initialWall
       : "",
   );
@@ -285,6 +299,12 @@ export function useSignalReplay(
     wallId: wall?.id || (insideSplit ? restore.current : ""),
     nearest,
     restore,
+    restoreAt,
+    followWall() {
+      if (wall?.station === undefined) return;
+      seek(wall.station);
+      setWall(wall);
+    },
     chooseWall(next?: SignalWall) {
       motion(false);
       play(false);
@@ -354,16 +374,31 @@ export function useSignalReplay(
 }
 export type SignalReplay = ReturnType<typeof useSignalReplay>;
 
-export function RouteToggle({ replay }: { replay: SignalReplay }) {
+export function RouteToggle({ replay, metric }: { replay: SignalReplay; metric: Metric }) {
+  if (!replay.active && replay.wall) return null;
+  const pool = metric === "insulin" || metric === "portalInsulin" || metric === "liverInsulin";
   return (
-    <button
-      className="openSignal"
-      aria-label={replay.active ? "Close insulin route" : "Play insulin route"}
-      onClick={replay.active ? replay.end : replay.toggle}
-    >
-      {replay.active ? <X size={15} /> : <Play size={14} fill="currentColor" />}
-      {replay.active ? "End route" : "Play route"}
-    </button>
+    <>
+      {!replay.active && pool && !replay.wall && (
+        <button
+          type="button"
+          className="pickSignal"
+          title="Inspect a highlighted vessel"
+          aria-label="Inspect lit vessel"
+          onClick={() => replay.chooseWall(replay.nearest.current?.())}
+        >
+          <Crosshair size={17} />
+        </button>
+      )}
+      <button
+        className="openSignal"
+        aria-label={replay.active ? "Close insulin route" : "Play insulin route"}
+        onClick={replay.active ? replay.end : replay.toggle}
+      >
+        {replay.active ? <X size={15} /> : <Play size={14} fill="currentColor" />}
+        {replay.active ? "End route" : "Play route"}
+      </button>
+    </>
   );
 }
 

@@ -63,30 +63,38 @@ export function signalStation(s: VesselGraph["segments"][number], mm: number) {
   }
 }
 
-export type SignalWall = { id: string; name: string; note: string };
+export type SignalWall = { id: string; name: string; note: string; station?: number };
+
+// Same channel groups as insulinVessel below. A faint neighbour supplies
+// context, but cannot steal a tap intended for the highlighted circulation.
+export function signalChannel(channel: number) {
+  return channel === 6 ? 2 : channel === 4 ? 3 : channel;
+}
 export function signalWall(s: VesselGraph["segments"][number], name: string): SignalWall {
   let note: string;
   switch (s.circuit) {
     case "portal":
       note = s.away
-        ? "Portal blood spreads through the liver. Some insulin enters liver cells."
-        : "Blood carries insulin from the pancreas to the liver before it reaches the heart.";
+        ? "Some insulin in portal blood enters liver cells."
+        : "Blood carries insulin from the pancreas to the liver.";
       break;
     case "venous":
       note =
         s.part === "FJ3441"
-          ? "Blood from the liver mixes with other returning blood here, just below the right heart."
-          : "Blood leaving the liver drains into the inferior vena cava on its way to the right heart.";
+          ? "Blood from the liver mixes here with other returning blood."
+          : "Blood leaves the liver for the inferior vena cava.";
       break;
     case "pulmonary-arterial":
-      note = "The right ventricle pumps this blood toward the lungs. The insulin travels with it.";
+      note = "Blood carries insulin from the heart toward the lungs.";
       break;
     case "pulmonary-venous":
-      note = "Oxygenated blood carries insulin back from the lungs to the left atrium.";
+      note = "Blood carries insulin back from the lungs to the left atrium.";
       break;
     case "arterial":
       note =
-        "The left ventricle sends insulin out in arterial blood. Each tissue responds to the signal it receives.";
+        s.part === "FJ1932"
+          ? "This artery splits to send blood toward both legs."
+          : "The left ventricle sends insulin out in arterial blood.";
       break;
   }
   return { id: s.part, name, note };
@@ -129,6 +137,20 @@ float bloodRoute(float hepatic){
   }
   return floor(onPath+.5);
 }
+vec4 inspectWall(vec3 lit,vec3 wall,vec3 signal,float edge,float major,float show){
+   if(transit.w<0.){
+     if(circulation.w<1.15)show*=.21;
+     else if(circulation.w<2.15){
+       lit=mix(wall,lit,.68)+vec3(.08,.055,.038)*edge;
+       show=max(show*.61,.22+.37*major);
+     }else{
+       vec3 sheen=vec3(.96,.79,.55)*(.18+.62*edge);
+       lit=mix(lit,signal,.24)+sheen;
+       show=max(show,.96);
+     }
+   }
+   return vec4(lit,min(1.,show));
+}
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=bloodRoute(6.);
  float cue=hormoneLevels.w;
@@ -165,18 +187,7 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
    float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
    // Hold the selected wall in place, with the original moving band.
    // One named vessel either side supplies context at the branch.
-   if(transit.w<0.){
-     if(circulation.w<1.15)show*=.21;
-     else if(circulation.w<2.15){
-       lit=mix(wall,lit,.68)+vec3(.08,.055,.038)*edge;
-       show=max(show*.61,.22+.37*major);
-     }else{
-       vec3 sheen=vec3(.96,.79,.55)*(.18+.62*edge);
-       lit=mix(lit,signal,.24)+sheen;
-       show=max(show,.96);
-     }
-   }
-   return vec4(lit,min(1.,show));
+   return inspectWall(lit,wall,signal,edge,major,show);
  }
  // Signed distance follows the wall into the portal trunk, out into
  // the liver and back through the hepatic veins. A negative station
@@ -197,7 +208,7 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  if(cue>0.&&focus)show+=.14;
  if(cue>3.5) show*=.5;
  if(!focus) {show*=.18; color=mix(wall,color,.28);}
- return vec4(color,clamp(show,0.,1.));
+ return inspectWall(color,wall,tint,edge,major,show);
 }
 #endif
 `;
