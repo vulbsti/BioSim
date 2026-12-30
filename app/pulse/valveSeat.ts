@@ -298,14 +298,11 @@ function support(
   }
   const muscles = roots[k].muscles;
   const pieces: T.BufferGeometry[] = [];
-  function cord(a: T.Vector3, b: T.Vector3, radius: number, bow: number, terminal: boolean, side: number) {
-    const across = a.clone().add(b).setZ(0).normalize();
-    const mid = a.clone().lerp(b, 0.48).addScaledVector(across, bow);
-    // Approach the insertion from the ventricular face. An open
-    // circular end on a sloping sheet would pierce its atrial side.
-    if (terminal && !open) mid.z += k === "mitral" ? 3.64 : 2.45;
-    const path = new T.QuadraticBezierCurve3(a, mid, b);
-    const steps = 16,
+  // Use the very same sample for a junction and the ring around it.
+  const sample = (t: number) => t + 0.79 * t ** 3 * (1 - t);
+  const trunkSteps = 32;
+  function cord(path: T.CubicBezierCurve3, radius: number, side: number, from = 0) {
+    const steps = from ? 16 : trunkSteps,
       sides = 12;
     const pts = [],
       cordUV = [],
@@ -314,8 +311,7 @@ function support(
     for (let n = 0; n <= steps; n++) {
       // Put the final ring close to its anchor, still wide enough to
       // meet the raised insertion. A long taper leaves a needle point.
-      const step = n / steps;
-      const t = terminal ? step + 0.79 * step ** 3 * (1 - step) : step,
+      const t = sample(n / steps),
         p = path.getPoint(t),
         z = path.getTangent(t);
       const x = axis.clone().cross(z).normalize(),
@@ -323,12 +319,15 @@ function support(
       // Branching fibres thicken into the origin and flare slightly at
       // insertion. Match the same ring vertices through the full beat.
       const width =
-        radius *
-        (1.02 - 0.22 * t + (terminal ? 0.15 : 0.71) * (1 - t) ** 4 + (terminal ? 1.29 : 0.06) * t ** 9) *
-        (terminal && n === steps ? 0 : 1);
+        n === steps
+          ? 0
+          : radius *
+            (from
+              ? 0.93 - 0.15 * t + 1.25 * t ** 9
+              : 1.19 + 1.31 * (1 - t) ** 10 - 0.51 * T.MathUtils.smoothstep(t, 0.27, 0.68) + 1.13 * t ** 12);
       for (let j = 0; j < sides; j++) {
         const q = (j * 2 * pi) / sides;
-        const flare = terminal ? T.MathUtils.smoothstep(t, 0.61, 1) : 0;
+        const flare = T.MathUtils.smoothstep(t, from ? 0.61 : 0.8, 1);
         const fibre = 1 + 0.036 * Math.cos(3 * q + 1.7 * t) + 0.024 * Math.sin(5 * q - 2 * t);
         const v = p
           .clone()
@@ -336,7 +335,7 @@ function support(
           .addScaledVector(y, width * (0.94 - 0.38 * flare) * fibre * Math.sin(q));
         pts.push(v.x, v.y, v.z);
         // Intrinsic coordinates survive the opening and closing poses.
-        cordUV.push(terminal ? 0.52 + 0.48 * t : 0.52 * t, Math.cos(q), Math.sin(q));
+        cordUV.push(from + (1 - from) * t, Math.cos(q), Math.sin(q));
         if (n) {
           const l = n * sides + j,
             h = n * sides + ((j + 1) % sides);
@@ -361,26 +360,49 @@ function support(
     const s = (j + 0.5 + 0.12 * Math.cos(seed)) / 6;
     const side = +(j >= 3);
     const start = new V().fromArray(muscles[(i + side) % muscles.length][j]);
-    const mid = start.clone().lerp(point(s, 0.89), 0.53 + 0.119 * Math.sin(seed));
-    mid.x += 0.64 * Math.sin(2 * j + i);
-    // Slightly different bows separate the fans during filling.
-    const curve = open ? 2.86 + 1.35 * Math.sin(seed) : 0.22 + 0.1 * Math.cos(seed);
-    const width = 0.272 + 0.063 * Math.cos(3 * seed + 0.27);
-    // Seat each fork within the parent so that the open ends of
-    // the three rings stay inside the fibre in both poses.
-    const fork = mid.clone().lerp(start, 0.022);
-    cord(start, mid, width * 1.29, curve, false, side);
-    for (let m = 0; m < 3; m++) {
-      const x = Math.round((s + 0.054 * (m - 1)) * segments),
-        y = m === 1 ? 17 + (j % 3) : 23;
+    const destination = (m: number) => {
+      const x = Math.round((s + 0.054 * m) * segments),
+        y = m === 0 ? 17 + (j % 3) : 23;
       insert(x, y, side);
+      return point(x / segments, y / rows);
+    };
+    // One uninterrupted stem runs right into the body of the leaflet.
+    // Let it bow during filling. On closure approach the sloping sheet
+    // from its ventricular face so the final rings stay beneath it.
+    const tip = destination(0);
+    const bend = start
+      .clone()
+      .add(tip)
+      .setZ(0)
+      .normalize()
+      .multiplyScalar(open ? 3.32 + 1.45 * Math.sin(seed) : 0.32);
+    const skew = new V(-bend.y, bend.x, 0).multiplyScalar(0.51 * Math.cos(2 * seed));
+    const approach = (a: T.Vector3, b: T.Vector3, w: number) => {
+      const c = a.clone().lerp(b, 0.67).addScaledVector(bend, w);
+      if (!open) c.z += k === "mitral" ? 2.44 : 1.64;
+      return c;
+    };
+    const stem = new T.CubicBezierCurve3(
+      start,
+      start.clone().lerp(tip, 0.31).add(bend).add(skew),
+      approach(start, tip, 0.87).sub(skew),
+      tip,
+    );
+    const width = 0.247 + 0.067 * Math.cos(3 * seed + 0.27);
+    cord(stem, width, side);
+    // The finer marginal strands peel away at different heights. Bury
+    // their roots within the stem and leave along its local tangent.
+    for (const direction of [-1, 1]) {
+      const ring = 13 + (j % 4) + direction * (j % 2 ? -2 : 2);
+      const t = sample(ring / trunkSteps);
+      const a = stem.getPoint(t),
+        b = destination(direction);
+      const guide = a.clone().addScaledVector(stem.getTangent(t), 0.32 * a.distanceTo(b));
       cord(
-        fork,
-        point(x / segments, y / rows),
-        width * (m === 1 ? 0.84 : 0.52),
-        curve * (0.18 + 0.16 * m),
-        true,
+        new T.CubicBezierCurve3(a, guide, approach(a, b, 0.23), b),
+        width * (0.52 + 0.051 * direction * Math.sin(seed)),
         side,
+        t,
       );
     }
   }

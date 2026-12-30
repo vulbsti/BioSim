@@ -220,7 +220,7 @@ try {
   const phoneTime = await rail.inputValue();
   // The moving cords are visible through the current. The same tap
   // reaches a different surface after closure.
-  const cord = { x: model.width * 0.525, y: model.height * 0.34 };
+  const cord = { x: model.width * 0.498, y: model.height * 0.299 };
   await scene.click({ position: cord });
   await page.getByRole("button", { name: "Cords", pressed: true }).waitFor();
   await matches(".valveIntro p", "link the leaflets");

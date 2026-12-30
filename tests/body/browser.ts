@@ -11491,11 +11491,11 @@ try {
     };
     // Tap the trunk crossing the left of the inlet, then the bowed
     // support at the opposite end of the open mitral valve.
-    await tap(-0.337, 0.023);
+    await tap(-0.398, 0.058);
     await p.locator('canvas[data-target="mitral-outer"]').waitFor();
     await heading("Mitral cords · head B");
     assert.equal(await pose(), start);
-    await tap(0.266, -0.294);
+    await tap(0.236, -0.305);
     await p.locator('canvas[data-target="mitral-inner"]').waitFor();
     assert.equal(await menu.inputValue(), "mitral-inner");
     assert.equal(await pose(), start);
