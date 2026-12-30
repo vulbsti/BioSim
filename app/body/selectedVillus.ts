@@ -32,7 +32,12 @@ const contour = new T.CatmullRomCurve3(
 );
 export function villusSurface(u: number, a: number) {
   const { x: r, y } = contour.getPointAt(sat(u));
-  const w = r + 0.008 * smooth(-0.11, 0.125, y) * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
+  // Let the fluting vanish before the cap closes. A fixed amplitude
+  // can exceed the last ring's radius and turn the very tip inside out.
+  const w =
+    u >= 1
+      ? 0
+      : r + 0.008 * smooth(-0.11, 0.125, y) * smooth(0, 0.14, r) * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
   return inVillus(w * sin(a), y, w * cos(a));
 }
 
