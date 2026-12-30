@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Enter the artery during a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalAt=687&signalWall=FJ1932) · [PR 1017](https://github.com/vulbsti/BioSim/pull/1017). Choose **Go inside**. Tap the teal **Plasma**, then the **Right artery**. Try **Right** and play to travel through the opening. Return to **Insulin** to find the selected wall at minute 60.
+**Current work.** [Stay with the insulin signal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=vessels&view=iliac~arterial-insulin~plasma~to-right&phase=.72) · [PR 1018](https://github.com/vulbsti/BioSim/pull/1018). Open **Muscle capillary**, advance to **By the receptor** and choose **See binding**. Return via **Capillary** and **Back to artery**. The scene skips the smaller vessels before this example capillary.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the signal from this artery to a muscle capillary and then to the receptor. Give the visitor a way to see the next part of the response while keeping direct selection in place. Check the return labels, the held view and a low-response example.
+**Next visible work.** Keep the acting structures visible from insulin binding through carrier delivery. At present the camera can stay on the receptor when the label has advanced to an event outside the frame. Preserve stationary inspection, comparisons and the case without an extra response.
 
-**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Retested the assembled body and the iliac junctions. Verified the two routes back, including a saved view at 320, 390 and 1366 px. Compared the teal signal at the start of the meal and minute 60. Checked the controls in short landscape. The 1016 browser walkthrough found a stale stomach count. The corrected block passed and the remainder is running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the artery and capillary return positions, the original capillary route and the receptor in a resting example. Reopened the shared membrane and returned through each scale at 320, 390 and 1366 px. The 1016 browser walkthrough found one stale stomach count, corrected in 1017 and retested separately. The remaining walkthrough is running. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Go from the artery to a muscle capillary and receptor · [PR 1018](https://github.com/vulbsti/BioSim/pull/1018)
+
+Both iliac branches open the same representative muscle capillary. This change of scale is explicit. It skips smaller vessels without inferring a measured delivery path. Binding now names the capillary on the way back. The held artery, chosen side, local phases, receptor and parent route survive a shared link.
 
 ### 30 December · See insulin carried through the aortic split · [PR 1017](https://github.com/vulbsti/BioSim/pull/1017)
 

@@ -197,7 +197,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
-import { arrivalStep } from "./insulinArrivalStudy";
+import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { RhythmControl, showRhythm } from "./RhythmControl";
@@ -4402,6 +4402,7 @@ export function BodyView(props: Props) {
           : Math.max(trackedGlucose(sampleZoom) ? 0.76 : 0, resumePhase("uptake", entryStart)),
   );
   const delivery = depth?.kind === "uptake";
+  const deliveryOrigin = depth?.parent.startsWith("insulin-arrival~") ? "Capillary" : "Storage";
   const sugarRide = delivery ? trackedGlucose(sampleZoom) : undefined;
   const sugarLens = delivery ? (sugarRide ?? sampleAtSite(sampleZoom)) : undefined;
   const passStep = (forward: boolean) => {
@@ -14642,7 +14643,7 @@ export function BodyView(props: Props) {
                                                                                                 "",
                                                                                               )
                                                                                             : delivery
-                                                                                              ? "Storage"
+                                                                                              ? deliveryOrigin
                                                                                               : depth.kind ===
                                                                                                   "glomerulus"
                                                                                                 ? "Nephron"
@@ -17550,7 +17551,7 @@ export function BodyView(props: Props) {
                   props.freeze();
                   deliveryAt.current = 0.05;
                   setSampleZoom("binding");
-                  study(address("uptake", props.view));
+                  study(atBinding(props.view, props.clip?.current ?? 0.41));
                 }}
               >
                 {recruitment(props.frame, 0).active ? "See binding" : "See receptor"}
@@ -19871,7 +19872,15 @@ export function BodyView(props: Props) {
                     </button>
                   ))}
                 </div>
-                {!depth.iliac.insulin && (
+                {depth.iliac.insulin ? (
+                  <button
+                    className="depthBack"
+                    aria-label="Enter muscle capillary"
+                    onClick={() => study(afterArtery(props.view, props.clip?.current ?? 0.39))}
+                  >
+                    Muscle capillary ↗
+                  </button>
+                ) : (
                   <button
                     className="depthBack"
                     onClick={() =>

@@ -41904,4 +41904,49 @@ async function inspectTissueConnections(
     await p.locator('canvas[data-signal-wall="FJ1853"]').waitFor();
     assert.equal(await p.locator(".signalWall .openFork").count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=vessels&view=iliac~arterial-insulin~plasma~to-right&phase=.72",
+    );
+    await ready();
+    const wall = p.locator('canvas[data-tissue="iliac"][data-extent="iliac-to-right"][data-target="plasma"]');
+    const artery = p.getByLabel("Travel through the pelvis");
+    const local = p.getByLabel("Insulin arriving at muscle");
+    const receptor = p.locator('canvas[data-tissue="insulin-arrival"][data-target="receptor"]');
+    const binding = p.getByLabel("Scrub transporter delivery");
+    const back = p.getByRole("button", { name: "Back to capillary", exact: true });
+    await wall.waitFor();
+    assert.equal(await artery.inputValue(), "72");
+    await click("Enter muscle capillary");
+    await local.waitFor();
+    assert.equal(await local.inputValue(), "14");
+    await local.fill("96");
+    await click("Receptor");
+    await receptor.waitFor();
+    await click("See binding");
+    await binding.waitFor();
+    assert.match(await back.innerText(), /Capillary/);
+    assert.equal(await binding.inputValue(), "5");
+    await click("Next delivery step");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const address = new URL(link).searchParams;
+    assert.equal(address.get("signalWall"), "FJ1932");
+    assert.equal(address.get("signalFrom"), "687");
+    await p.goto(link);
+    await ready();
+    await binding.waitFor();
+    assert.equal(await binding.inputValue(), "12");
+    await back.click();
+    await receptor.waitFor();
+    assert.equal(await local.inputValue(), "96");
+    await click("Back to artery");
+    await wall.waitFor();
+    assert.equal(await artery.inputValue(), "72");
+    await click("Back to insulin route");
+    await p.locator('canvas[data-signal-wall="FJ1932"]').waitFor();
+    assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "687");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

@@ -1,12 +1,41 @@
 import type { Site, Study } from "./depth";
 import type { Moment } from "./replaySteps";
 import { display } from "./model";
+import { address, unpackStudy } from "./studyAddress";
+
+// A downstream link contains the held view on the previous scale.
+// Keep both local clocks separate from the route position and meal time.
+export function afterArtery(view: string, phase: number) {
+  return address("insulin-arrival", hold(view, phase));
+}
+function hold(view: string, phase: number) {
+  return view + "~at-" + Math.round(1000 * Math.max(0, Math.min(1, phase)));
+}
+export function previousScale(saved: string) {
+  const match = /^(.*)~at-(\d{1,4})$/.exec(saved);
+  if (!match || Number(match[2]) > 1000) return;
+  const view = match[1];
+  const fork = /^iliac~arterial-insulin~(stem|left|right|ridge|blood|plasma|)~to-(left|right)$/.test(view);
+  if (!fork && !view.startsWith("insulin-arrival~")) return;
+  return { view, phase: Number(match[2]) / 1000, fork };
+}
+export function fromArtery(view: string) {
+  // At most the capillary and the binding view sit below the fork.
+  if (!view.startsWith("insulin-arrival~") && !view.startsWith("uptake~")) return false;
+  const outer = previousScale(unpackStudy(view).parent);
+  if (!outer) return false;
+  return outer.fork || previousScale(unpackStudy(outer.view).parent)?.fork === true;
+}
+export function atBinding(view: string, phase: number) {
+  return address("uptake", fromArtery(view) ? hold(view, phase) : view);
+}
+
 export const arrivalSteps: Moment[] = [
   {
     start: 0,
     at: 0.135,
     name: "In blood",
-    what: "Find the bright teal fold travelling with red blood cells. It represents one enlarged insulin molecule.",
+    what: "Farther downstream in a muscle capillary, look for the bright teal fold. It represents one enlarged insulin molecule.",
   },
   {
     start: 0.31,
@@ -70,23 +99,28 @@ export function arrivalStudy(parent: string, target: string): Study {
       note: "The lower edge of the fluid space is the muscle cell membrane. A signal here can bring more glucose carriers to the surface.",
     },
   ];
+  const fork = previousScale(parent)?.fork;
   const part = sites.find((s) => s.id === target);
   return {
     kind: "insulin-arrival",
     sites,
     parent: parent || "reserve~inside",
-    back: "Back to storage",
+    back: fork ? "Back to artery" : "Back to storage",
     target: part?.id ?? "",
     title: part?.name ?? "Insulin at muscle",
-    scope: "Arterial insulin · whole body",
+    scope: fork ? "Example muscle capillary" : "Arterial insulin · whole body",
     metrics: ["insulin", "action"],
     note:
       part?.note ??
-      "Watch one enlarged insulin molecule leave a capillary and reach the outside of a muscle fibre. Both surfaces are visible.",
+      (fork
+        ? "Farther down the leg, blood flows through tiny capillaries. Watch one enlarged insulin molecule leave the blood above and reach the muscle below."
+        : "Watch one enlarged insulin molecule leave a capillary and reach the outside of a muscle fibre. Both surfaces are visible."),
     reading: (f) =>
       "Arterial blood contains " +
       display(f, "insulin") +
-      "× resting insulin. The replay illustrates a route. It does not measure local tissue levels or travel time.",
+      (fork
+        ? "× resting insulin. We skip the smaller arteries. This example illustrates delivery, without tracing a particular vessel to this muscle."
+        : "× resting insulin. The replay illustrates a route. It does not measure local tissue levels or travel time."),
     replay: { name: "Insulin arriving at muscle", span: 11, start: 0.41, label: (t) => arrivalStep(t).name },
   };
 }
