@@ -68,18 +68,20 @@ export function pepsinStudy(parent: string, target: string): Study {
   ];
   const chosen = sites.find((s) => s.id === target);
   const from = parent.split("~")[0];
-  const valid = ["gland", "antrum", "cutaway", "gastric-fluid"].includes(from);
+  const valid = ["gland", "antrum", "cutaway", "gastric-fluid", "chief-cell"].includes(from);
   return {
     kind: "pepsin",
     parent: valid ? parent : "gland~cutaway~protein",
     back:
-      from === "gastric-fluid"
-        ? "Back to juice"
-        : from === "antrum"
-          ? "Back inside"
-          : from === "cutaway"
-            ? "Back to cutaway"
-            : "Back to gland",
+      from === "chief-cell"
+        ? "Back to chief cell"
+        : from === "gastric-fluid"
+          ? "Back to juice"
+          : from === "antrum"
+            ? "Back inside"
+            : from === "cutaway"
+              ? "Back to cutaway"
+              : "Back to gland",
     target: chosen?.id ?? "",
     sites,
     title: chosen?.name ?? "One cut · replay",

@@ -1815,7 +1815,7 @@ export default function Body() {
       : depth.transfer === "amino"
         ? "Protein"
         : "Carbs"
-    : mixed && (depth?.kind === "gland" || depth?.kind === "pepsin")
+    : mixed && (depth?.kind === "gland" || depth?.kind === "chief-cell" || depth?.kind === "pepsin")
       ? "Protein"
       : mixed
         ? nutrient
@@ -2585,6 +2585,7 @@ export default function Body() {
         "lymph-valve",
         "barrier",
         "parietal",
+        "chief-cell",
         "collector",
         "duplex",
         "ureter",
@@ -3049,9 +3050,9 @@ export default function Body() {
       expand(false);
       return;
     }
-    if (depth?.kind === "gland" && depth.target === "parietal") {
+    if (depth?.kind === "gland" && ["chief", "parietal"].includes(depth.targetGroup ?? depth.target)) {
       run(false);
-      study(address("parietal", view));
+      study(address((depth.targetGroup ?? depth.target) === "chief" ? "chief-cell" : "parietal", view));
       return;
     }
     if (depth?.kind === "collector") {
@@ -4356,7 +4357,7 @@ export default function Body() {
         ? depth.blocked
           ? "Turn pumps on"
           : "Turn pumps off"
-        : depth?.kind === "gland" && depth.target === "parietal"
+        : depth?.kind === "gland" && ["chief", "parietal"].includes(depth.targetGroup ?? depth.target)
           ? "Inside this cell"
           : depth?.kind === "collector"
             ? depth.leak

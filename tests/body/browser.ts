@@ -4187,6 +4187,7 @@ try {
           "stomach-barrier",
           "stomach-cavity",
           "stomach-chew",
+          "stomach-chief-cell",
           "stomach-filling",
           "stomach-flavor",
           "stomach-gastric-fluid",
@@ -41488,5 +41489,57 @@ async function inspectTissueConnections(
     assert.equal(await phase.inputValue(), "83");
     await p.getByLabel("Inspect parietal cell").selectOption("");
     await p.getByRole("button", { name: "See Pit 8" }).waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway!cutaway!pit-8!inside~chief-193&angle=surface&phase=.42&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    const gland = p.locator("canvas[data-tissue=gland][data-target=chief-193]");
+    await gland.waitFor();
+    const local = p.getByLabel("Scrub gastric secretion");
+    await local.fill("74");
+    const before = await gland.getAttribute("data-camera");
+    await click("Chief cell");
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-tissue="chief-cell"]'),
+      replay = p.getByLabel("Chief cell release");
+    await cv.waitFor();
+    await replay.fill("66");
+    await click("At opening");
+    await p.locator("canvas[data-extent=chief-pore]").waitFor();
+    await p.waitForTimeout(450);
+    const camera = () => cv.getAttribute("data-camera"),
+      pose = await camera(),
+      box = (await cv.boundingBox())!;
+    const open = await cv.screenshot();
+    await click("Hold closed");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    assert.equal(await replay.inputValue(), "66");
+    assert.notDeepEqual(await cv.screenshot(), open);
+    assert.equal(await camera(), pose);
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2 + (8 * Math.min(box.width, box.height)) / 60;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForTimeout(300);
+    assert.equal(await cv.getAttribute("data-target"), "cargo");
+    assert.equal(await cv.getAttribute("data-secretion"), "closed");
+    assert.equal(await camera(), pose);
+    await click("Allow fusion");
+    await p.locator("canvas[data-target=cargo][data-secretion=ready]").waitFor();
+    await click("One protein cut");
+    await p.locator("canvas[data-tissue=pepsin]").waitFor();
+    await click("Back to chief cell");
+    await p.locator("canvas[data-extent=chief-pore][data-target=cargo]").waitFor();
+    await p.waitForTimeout(405);
+    assert.equal(await camera(), pose);
+    assert.equal(await replay.inputValue(), "66");
+    await click("Back to gland");
+    await gland.waitFor();
+    await p.waitForTimeout(405);
+    assert.equal(await local.inputValue(), "74");
+    assert.equal(await gland.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

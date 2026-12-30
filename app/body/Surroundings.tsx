@@ -12,6 +12,7 @@ const landmarks: Partial<Record<StudyKind, [string, string]>> = {
   cutaway: ["Stomach", "cutaway"],
   antrum: ["Lining", "stomach-antrum"],
   gland: ["Gland", "stomach-gland"],
+  "chief-cell": ["Chief cell", "stomach-chief-cell"],
   parietal: ["Acid cell", "stomach-parietal"],
   chew: ["Chewing", "stomach-chew"],
   flavor: ["Taste & smell", "stomach-flavor"],

@@ -129,6 +129,7 @@ import { gastricPumpScene } from "./gastricPump";
 import { brainBarrierScene } from "./brainBarrier";
 import { juiceScene } from "./juiceLife";
 import { barrierScene } from "./mucusBarrier";
+import { chiefScene } from "./chief";
 import { parietalScene } from "./parietal";
 import { glandScene } from "./gland";
 import { gastricVista } from "./antrum";
@@ -284,6 +285,7 @@ export const specimens: Record<
   "brain-barrier": brainBarrierScene,
   "gastric-fluid": juiceScene,
   barrier: barrierScene,
+  "chief-cell": chiefScene,
   parietal: parietalScene,
   gland: glandScene,
   passage: () => intestineScene(false),

@@ -221,6 +221,10 @@ const examples = {
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
   barrier: ["Mucus · acid pulse", meal + "&t=48"],
   section: ["Meal · 60 min", meal + "&t=120"],
+  chief: [
+    "Pepsinogen · one cell",
+    meal + "&t=48&angle=chief-section&pose=0,.08,.997,0,0,0&phase=.63&still=1",
+  ],
   parietal: ["Secretion · one cell", meal + "&t=48"],
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
@@ -1139,6 +1143,14 @@ export const destinations: Destination[] = [
     preset: "section",
     words:
       "inferior superior vena cava hepatic vein return right atrium ventricle tricuspid heart blood flow",
+  },
+  {
+    subject: "Digestion",
+    title: "How a chief cell releases pepsinogen",
+    region: "stomach",
+    view: "chief-cell~gland!cutaway!chief-193",
+    preset: "chief",
+    words: "protein gastric gland enzyme pepsin granule fusion secretion pore digestive juice",
   },
   {
     subject: "Digestion",
