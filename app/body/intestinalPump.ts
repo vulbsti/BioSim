@@ -56,14 +56,16 @@ export function intestinalIons(t: number) {
 
 export function intestinalPump(add: <M extends T.Mesh>(mesh: M) => M) {
   const paint = new T.MeshStandardMaterial({
-    color: 0x8d52d5,
+    color: 0x9057da,
     emissive: 0xbf7aff,
     roughness: 0.36,
     side: T.DoubleSide,
     transparent: true,
     forceSinglePass: true,
   });
-  const pump = add(new T.Mesh(carrierTrace(shapes.pump), paint));
+  // The whole-cell view is far smaller than a protein close-up.
+  // Broaden the trace without moving any binding sites or ions.
+  const pump = add(new T.Mesh(carrierTrace(shapes.pump, 2.58), paint));
   pump.matrixAutoUpdate = false;
   pump.matrix.copy(pose);
   pump.renderOrder = 4;
@@ -90,13 +92,14 @@ export function intestinalPump(add: <M extends T.Mesh>(mesh: M) => M) {
       return;
     }
     const selected = part === "sodium";
+    // Keep docked ions visible in the transparent protein.
     const dim = part && !selected && part !== "cell";
     const { na, k, open, turn } = intestinalIons(t);
     pump.morphTargetInfluences![0] = open;
     pump.morphTargetInfluences![1] = turn;
     paint.opacity = dim ? 0.13 : selected ? 1 : 0.94;
     paint.depthWrite = false;
-    paint.emissiveIntensity = selected ? 0.6 : 0.12 + 0.25 * turn;
+    paint.emissiveIntensity = selected ? 0.38 : 0.08 + 0.25 * turn;
     ions.forEach((ion, i) => {
       const potassium = i >= 3;
       const enter = i === 2 ? smooth(0.215, 0.272, t) : potassium ? smooth(0.377, 0.422, t) : 1;

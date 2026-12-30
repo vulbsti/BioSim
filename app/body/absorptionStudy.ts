@@ -157,7 +157,7 @@ const exitSteps: Moment[] = [
 ];
 export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): Moment[] {
   if (k === "glucose" && edge && part === "base") return exitSteps;
-  if (k === "glucose" && edge && part === "sodium") return sodiumSteps;
+  if (k === "glucose" && part === "sodium") return sodiumSteps;
   const fat = k === "fat",
     water = k === "water";
   const approach: Moment[] = fat
@@ -213,7 +213,7 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
         : water
           ? "This example follows water through a lining cell. Water also moves between cells."
           : twoFaces
-            ? "Follow the ring past the dark nucleus toward the blue carrier on the opposite face."
+            ? "Glucose heads for the blue exit. Select the purple pump to see where the sodium goes."
             : "The " +
               uptakeKinds[k].cue +
               " passes through the lining cell. Surface transport is condensed here.",
@@ -368,7 +368,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     return d;
   const { name, metric, cue } = uptakeKinds[k],
     fat = k === "fat",
-    steps = crossingSteps(k, edge, part);
+    steps = crossingSteps(k, edge, d.kind === "villus" && picked === "sodium" ? "sodium" : part);
   // Only the active replay opens a cell. Validate the transfer before
   // accepting a link to its contents or its tissue-facing edge.
   if (d.kind === "villus") {
@@ -386,6 +386,13 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       note: info[id],
     }));
     const sites: Study["sites"] = [...d.sites, ...extra];
+    if (k === "glucose")
+      sites.push({
+        id: "sodium",
+        name: crossingParts.sodium,
+        color: "#d1a1ff",
+        note: "Find the purple pump on the side of the cell. It uses ATP to keep sodium low inside. Follow the two blue ions from the brush and see where they part from glucose. The carrier and pump run independently.",
+      });
     if (fat)
       sites.push({
         id: "junction",

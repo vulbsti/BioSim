@@ -316,21 +316,24 @@ export function ReplayPlayer({
         {d.kind === "villus" &&
           d.transfer &&
           d.transfer !== "water" &&
-          villusCaptions.map(({ kind, labels }) => kind !== d.transfer && labels)}
+          villusCaptions.map(({ kind, labels }) => (kind !== d.transfer || selected === "sodium") && labels)}
         {atLining &&
           d.transfer === "glucose" &&
-          d.kind !== "villus" &&
-          uptakeCaptions.filter((_, i) => i !== (selected === "sodium" ? 1 : selected === "base" ? 2 : 0))}
+          (d.kind === "villus"
+            ? selected !== "sodium" && uptakeCaptions[1]
+            : uptakeCaptions.filter(
+                (_, i) => i !== (selected === "sodium" ? 1 : selected === "base" ? 2 : 0),
+              ))}
         {atLining &&
           (Object.keys(crossingParts) as CrossingPart[])
-            .filter((part) => part !== "sodium" || (d.transfer === "glucose" && d.kind !== "villus"))
+            .filter((part) => part !== "sodium" || d.transfer === "glucose")
             .map((part) => (
               <div
                 key={part}
                 className={part === selected ? "currentStep" : undefined}
                 aria-hidden={part !== selected}
               >
-                <strong>{crossingParts[part]}</strong>
+                <strong>{part === "sodium" && d.kind === "villus" ? label : crossingParts[part]}</strong>
                 <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
               </div>
             ))}

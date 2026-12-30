@@ -9,7 +9,7 @@ const nano = (p: number[]) => v3().fromArray(p).multiplyScalar(0.01);
 export const carrierX = 3.32;
 // Move each cross section of a reference ribbon to the same residue
 // on the other two traces. Keeping the frame avoids twisting the strip.
-export function carrierTrace(traces = coords.transporter) {
+export function carrierTrace(traces = coords.transporter, weight = 1.43) {
   const segments = traces.map((run) => {
     const [open, held, inner] = run.trace.map((pts) => pts.map(nano));
     const g = ribbon(
@@ -17,7 +17,7 @@ export function carrierTrace(traces = coords.transporter) {
       run.helices,
       4,
       8,
-      1.43,
+      weight,
     );
     g.scale(0.1, 0.1, 0.1);
     const poses = [open, held, inner].map((pts) => new T.CatmullRomCurve3(pts));

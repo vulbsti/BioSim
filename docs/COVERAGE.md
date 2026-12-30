@@ -282,6 +282,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Where does the sodium go?](TOURS.md#intestines-and-digestion)** · In the glucose cutaway, tap the purple pump or a blue ion to inspect the pump. Keep the cell and the clock still while the step arrows switch to ion transport. Look for two sodium ions entering with the sugar, a third already inside, then potassium returning. The other material replays omit this illustration.
+
 **[How does glucose enter blood?](TOURS.md#intestines-and-digestion)** · The open window in the capillary lining sits between smaller windows crossed by protein strands. Pick the rim or a space in the screen without moving the view. The glucose example reaches the red cells. A fat packet follows the separate lymph path.
 
 **[Approach the ducts from the food](TOURS.md#intestines-and-digestion)** · The two streams spread over the passing wave. **Face the ducts** holds the viewpoint at the shared opening as you rewind. **Follow food** resumes the portion at that same instant.

@@ -80,9 +80,9 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     release = position("fat", 0.165).p;
   const amino = [particle(drop, 0xff7048), particle(drop, 0xffad8f)];
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
-  return (k: Crossing | undefined, t: number) => {
+  return (k: Crossing | undefined, t: number, target = "") => {
     for (const object of pieces) object.visible = false;
-    lining(k ? t : undefined, k === "glucose");
+    lining(k ? t : undefined, k === "glucose", target);
     if (k !== "fat") packet(undefined, release, release, 0, 0);
     if (!k) return;
     const { p, u } = position(k, t);

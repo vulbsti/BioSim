@@ -1269,7 +1269,18 @@ export function BodyView(props: Props) {
       study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
-    else study(variant(depth, key, depth.kind === "villus" && depth.crossingPart ? depth.target : ""));
+    else
+      study(
+        variant(
+          depth,
+          key,
+          depth.kind === "villus" &&
+            depth.crossingPart &&
+            (depth.crossingPart !== "sodium" || key === "glucose")
+            ? depth.target
+            : "",
+        ),
+      );
   };
   const tissueRoom =
     depth &&

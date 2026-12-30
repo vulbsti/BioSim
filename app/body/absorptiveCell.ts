@@ -1,4 +1,6 @@
 import * as T from "three";
+import { intestinalPump } from "./intestinalPump";
+import { crossingPart } from "./absorptionStudy";
 import { absorptionCell } from "./villusWall";
 import { cellSectionPaint, sectionedColumn, glucoseFaces } from "./absorbingCell";
 import { sin, cos, v3, tissue, noise, smooth } from "./tissue";
@@ -13,12 +15,12 @@ export function absorptiveCell(scene: Section) {
   const basis = new T.Matrix4().makeBasis(n, across, tangent.clone().negate());
   const point = (x: number, y: number, z: number) => v3(x, y, z).applyMatrix4(basis).add(p);
   const parts: T.Mesh[] = [];
-  function detail<M extends T.Mesh>(m: M, kind = "cell") {
+  function detail<M extends T.Mesh>(m: M, kind = "cell", parent?: T.Group) {
     parts.push(m);
     m.userData.enterocyte = true;
     m.userData.cellPart = kind;
     m.visible = false;
-    scene.add(kind, m);
+    scene.add(kind, m, parent);
     return m;
   }
   const height = 4.27 + 0.45 * noise(3 * key);
@@ -126,11 +128,28 @@ export function absorptiveCell(scene: Section) {
     mesh.applyMatrix4(cut);
     return detail(mesh, part);
   });
-  return (phase?: number, glucose = false) => {
+  // Turn about the long axis to place the pump on the wall
+  // opposite the nucleus. Keep the intake centred on SGLT1.
+  const lateral = new T.Group();
+  lateral.matrixAutoUpdate = false;
+  lateral.matrix.copy(cut).multiply(new T.Matrix4().makeRotationY(Math.PI));
+  scene.group.add(lateral);
+  const pump = intestinalPump((mesh) => detail(mesh, "sodium", lateral));
+  return (phase?: number, glucose = false, target = "") => {
     parts.forEach((m) => (m.visible = phase !== undefined));
     strands.count = glucose ? clear : total;
     gates.update(phase !== undefined && glucose, phase ?? 0, null);
+    pump.draw(
+      phase ?? 0,
+      phase !== undefined && glucose,
+      target ? (crossingPart(target) ?? "cargo") : undefined,
+    );
     if (phase !== undefined) {
+      if (target === "sodium") {
+        // Keep the co-transporter that admits sodium recognisable.
+        gates.entry.material.opacity = 0.6;
+        gates.exit.material.opacity = 0.32;
+      }
       // Many layers of neighbouring villi need a much lower opacity
       // than this single cut surface. Leave its rim around the sample.
       paint.opacity = Math.max(paint.opacity, 0.34);
