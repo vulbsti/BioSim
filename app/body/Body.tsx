@@ -2126,6 +2126,7 @@ export default function Body() {
       animate(false);
       clockFor(replays, story, false)?.seek(story.replay!.start);
     }
+    if (depth?.kind === "uptake" && next.startsWith("uptake~")) animate(false);
     if (depth?.kind === "uptake" && next.startsWith("store-glucose~")) {
       const story = studyFor("muscle", next, id);
       if (!data || !story?.storeRing || !reachesStorage(data.frames[i], story.storeRing)) return;

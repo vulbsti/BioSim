@@ -1276,6 +1276,7 @@ test("Bending uses the selected wave. Blocking release empties the cleft while t
 import {
   recruitment,
   membraneProfile,
+  advanceResponse,
   deliverySeconds,
   vesicleRadius,
   sampleStage,
@@ -1288,6 +1289,50 @@ import {
 import { uptakeScene } from "../../app/body/uptake";
 import traces from "../../app/body/muscleProteins.json" with { type: "json" };
 
+test("Following the muscle response keeps each moving structure in frame", () => {
+  const scene = uptakeScene(),
+    f = timeline("meal", 75, false, null, "mixed");
+  try {
+    const aim = (at: number, minute = 120, target = "") => {
+      scene.update(f[minute], 0, 0, target, 1, at * deliverySeconds);
+      return scene.follow!.clone();
+    };
+    const start = aim(0.05);
+    assert.ok(start.x < -20 && start.y > 0);
+    for (const [at, id] of [
+      [0.16, "akt"],
+      [0.2, "tbc"],
+      [0.24, "rab"],
+    ] as const) {
+      const point = aim(at);
+      const center = scene.group.getObjectByName(id)!.position;
+      assert.ok(point.distanceTo(center) < 10, id);
+      assert.ok(point.equals(aim(at, 120, id)));
+    }
+    const dock = aim(0.41);
+    assert.ok(dock.x > 6 && dock.y < -10);
+    assert.ok(Math.abs(aim(0.9).y) < 2);
+    assert.ok(start.equals(aim(0.9, 0)));
+    assert.ok(start.equals(aim(0.05)));
+    let phase = 0,
+      elapsed = 0,
+      prev = start;
+    while (phase < 1 && elapsed < 30) {
+      const next = advanceResponse(phase, 0.08);
+      assert.ok(next > phase && next <= 1);
+      const point = aim(next);
+      assert.ok(prev.distanceTo(point) < 2, "no jumps along the route");
+      if (phase >= 0.116 && phase <= 0.244) assert.ok(next - phase < 0.002);
+      elapsed += 0.08;
+      prev = point;
+      phase = next;
+    }
+    assert.equal(phase, 1);
+    assert.equal(advanceResponse(1, 0.08), 0);
+  } finally {
+    scene.dispose();
+  }
+});
 test("A surface patch expands through a smooth neck without changing the vesicle wall area", () => {
   const meal = timeline("meal", 75)[120];
   for (const phase of [0, 0.28, 0.47, 0.54, 0.62, 0.77, 0.82, 1]) {

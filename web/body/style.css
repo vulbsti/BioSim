@@ -4183,6 +4183,22 @@
   flex: none;
   margin: 0;
 }
+.whole .deliveryBar .inspectResponse {
+  width: 108px;
+  max-width: 38%;
+  height: 32px;
+  border: 1px solid #6c929f6e;
+  border-radius: 12px;
+  background: #142532;
+}
+.whole .deliveryBar .inspectResponse span:last-child {
+  width: auto;
+  line-height: 1.12;
+  padding: 0 3px;
+  font-size: 11px;
+  color: var(--response-color);
+  white-space: normal;
+}
 .whole .deliveryBar span:last-child {
   width: 8.2em;
   text-align: center;
@@ -4198,6 +4214,11 @@
   }
   .whole .bodyScene.maximized.study > .opening.deliveryBar input[type="range"] {
     width: 100%;
+  }
+  .whole .bodyScene.maximized.study > .opening.deliveryBar .inspectResponse {
+    width: 100%;
+    max-width: none;
+    grid-area: 1/1/2/-1;
   }
   .whole .bodyScene.maximized.study > .opening.deliveryBar span:last-child {
     width: 100%;

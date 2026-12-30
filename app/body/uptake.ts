@@ -88,7 +88,11 @@ export function uptakeScene(): InteriorScene {
       mesh instanceof T.InstancedMesh && (mesh.name === "vesicle" || mesh.name === "membrane"),
   );
   let previous = -1;
-  const follow = v3();
+  const follow = v3(),
+    aim = v3(),
+    receptor = v3(-26, -5, -1.4),
+    vesicle = v3(12, -23, 0),
+    surface = v3(12, -1.3, -0.4);
   return {
     group,
     follow,
@@ -150,6 +154,27 @@ export function uptakeScene(): InteriorScene {
         if (!ready && state.sugar)
           molecule.position.y -= 3.85 * smooth(0.005, 0.34, time) * (1 - smooth(0.69, 1, time));
         molecule.rotation.set(0.5 * sin(i + phase * 5), 0.58 * cos(i * 3 + phase * 4), i + phase * 4.8);
+      }
+      // Only the explicit Follow signal lens uses this moving centre.
+      // Travel from the receptor past the three inner proteins to the
+      // delivering vesicle. Keep the open patch and sugar in view.
+      if (!study?.ridingGlucose) {
+        follow.set(-26, 4.7, -1.4);
+        if (state.active) {
+          const [akt, tbc, rab] = relay.proteins;
+          // Follow their locations without copying their quick turns
+          // or carrying the camera all the way up against a protein.
+          aim.copy(akt.position).lerp(receptor, 0.27);
+          follow.lerp(aim, smooth(0.077, 0.166, phase));
+          aim.copy(tbc.position).lerp(rab.position, 0.24);
+          follow.lerp(aim, smooth(0.146, 0.224, phase));
+          aim.copy(rab.position).lerp(vesicle, 0.41);
+          follow.lerp(aim, smooth(0.2, 0.285, phase));
+          const centre = m.cap(0.65);
+          aim.set(12, centre.y * 0.84 - 1, 0);
+          follow.lerp(aim, smooth(0.26, 0.444, phase));
+          follow.lerp(surface, smooth(0.485, 0.774, phase));
+        }
       }
       const site = study?.ridingGlucose ? cargo.find((c) => c.id === study.ridingGlucose) : undefined;
       if (study?.ridingGlucose) {

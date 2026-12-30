@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Stay with the insulin signal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=vessels&view=iliac~arterial-insulin~plasma~to-right&phase=.72) · [PR 1018](https://github.com/vulbsti/BioSim/pull/1018). Open **Muscle capillary**, advance to **By the receptor** and choose **See binding**. Return via **Capillary** and **Back to artery**. The scene skips the smaller vessels before this example capillary.
+**Current work.** [Follow the response after insulin binds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=muscle&view=uptake~insulin-arrival!iliac%2521arterial-insulin%2521plasma%2521to-right%2521at-720!receptor!at-960&phase=.05&angle=follow-uptake) · [PR 1019](https://github.com/vulbsti/BioSim/pull/1019). Play the small slider. Tap **TBC1D4 changes**, then clear the selection and watch the sac join the surface. **Binding** keeps the camera still. Switch to **Follow signal** and replay at minute zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the acting structures visible from insulin binding through carrier delivery. At present the camera can stay on the receptor when the label has advanced to an event outside the frame. Preserve stationary inspection, comparisons and the case without an extra response.
+**Next visible work.** Check the direct alveolar duct link with 40% narrowing. Selecting a pocket currently attaches the unassigned sample to an unrelated named branch. Keep local airflow and settings together from the duct through the air sac, including on reload.
 
-**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the artery and capillary return positions, the original capillary route and the receptor in a resting example. Reopened the shared membrane and returned through each scale at 320, 390 and 1366 px. The 1016 browser walkthrough found one stale stomach count, corrected in 1017 and retested separately. The remaining walkthrough is running. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked camera motion against the working geometry, pause and in-place selection across seven steps, a fixed lens and both entries from a capillary. Checked 320, 390 and 1366 px. The longer browser run found the duct setting issue after the corrected stomach count. Its later cases are running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Stay with the response inside a muscle cell · [PR 1019](https://github.com/vulbsti/BioSim/pull/1019)
+
+The new Follow signal lens moves from the receptor to the actual blue, pink and green proteins, the sac and the opening in the muscle membrane. The short sequence of events inside the cell plays more slowly here. Tap the caption to pause and isolate the part responsible. Binding, whole cycle, carrier and ring lenses retain their own framing. The camera stays at the receptor without an extra response.
 
 ### 30 December · Go from the artery to a muscle capillary and receptor · [PR 1018](https://github.com/vulbsti/BioSim/pull/1018)
 
