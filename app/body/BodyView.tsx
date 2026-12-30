@@ -4557,7 +4557,7 @@ export function BodyView(props: Props) {
   const referenceEntry = outside ? props.siteAction : props.landmarkEntry;
   const [nearTorso, showTorso] = useState(false);
   const frameTorso = useRef(() => {});
-  const patchLens = useRef<HTMLButtonElement>(null);
+  const patchLens = useRef<HTMLDivElement>(null);
   const branchLens = useRef<HTMLElement>(null);
   const mountLens = (el: HTMLElement | null) => {
     branchLens.current = el;
@@ -10034,6 +10034,7 @@ export function BodyView(props: Props) {
         (depth?.calcium ?? "") === (canvas.dataset.calcium ?? "") &&
         (depth?.thyroid ?? "") === (canvas.dataset.thyroid ?? "") &&
         canvas.dataset.airSpot === String(live.current.airwaySpot ?? "") &&
+        (canvas.dataset.tipWall ?? "") === String(live.current.airwayTip?.wall ?? "") &&
         (depth?.branch ?? live.current.airwayTip?.unit) === oldBranch &&
         depth?.colon === oldColon &&
         depth?.ear === oldSound &&
@@ -10120,6 +10121,7 @@ export function BodyView(props: Props) {
       heldMouthful = swallow?.held ?? "";
       oldDelay = swallow?.late ?? false;
       canvas.dataset.airSpot = String(live.current.airwaySpot ?? "");
+      canvas.dataset.tipWall = String(live.current.airwayTip?.wall ?? "");
       oldBranch = depth?.branch ?? live.current.airwayTip?.unit;
       oldColon = depth?.colon;
       oldSound = depth?.ear;
@@ -13224,7 +13226,7 @@ export function BodyView(props: Props) {
         !mode
       ) {
         const small = lobar.windowAtTip;
-        small.update(lungPatch, live.current.airwayTip?.unit?.narrow ?? 0);
+        small.update(lungPatch, live.current.airwayTip?.unit?.narrow ?? 0, live.current.airwayTip?.wall);
         centreOfPatch(lobar.patches, lungPatch, p, patchPose);
         loupes ??= mealWindows(renderer, canvas);
         loupes.part(camera, patchLens.current, lobar.group, lobar.bounds, 1, true, p, small);
@@ -13239,7 +13241,7 @@ export function BodyView(props: Props) {
         let small;
         if (tip >= 0 && lobar?.windowAtTip) {
           small = lobar.windowAtTip;
-          small.update(tip, example?.narrow ?? 0);
+          small.update(tip, example?.narrow ?? 0, live.current.airwayTip?.wall);
         } else if (example) {
           small = responseSection("bronchiole");
           exampleAirway.branch = example;
@@ -23963,21 +23965,47 @@ export function BodyView(props: Props) {
         />
       )}
       {atPatches && airwayPatchId >= 0 && state === "ready" && (
-        <button
+        <div
           className="branchLens patchLens"
           ref={patchLens}
-          type="button"
-          aria-label="Inspect the airway feeding this patch"
-          onClick={() => {
-            setTube("section");
-            study(address("bronchiole", view));
-          }}
+          role="group"
+          aria-label={"Air spaces at patch " + (airwayPatchId + 1)}
         >
           <i aria-hidden="true" />
-          <span>
-            Inspect tube <ChevronRight size={13} aria-hidden />
-          </span>
-        </button>
+          <button
+            type="button"
+            className="enterBranch"
+            aria-label="Inspect the airway feeding this patch"
+            onClick={() => {
+              setTube("section");
+              study(address("bronchiole", view));
+            }}
+          >
+            <span>
+              Inspect tube <ChevronRight size={13} aria-hidden />
+            </span>
+          </button>
+          {props.airwayTip && (
+            <label className="patchWall" title="Slide left to see the surface or right to open it">
+              Wall
+              <input
+                aria-label="Open the air spaces at this tip"
+                type="range"
+                min="0"
+                max="100"
+                value={props.airwayTip.wall}
+                aria-valuetext={
+                  props.airwayTip.wall === 0
+                    ? "Surface"
+                    : props.airwayTip.wall === 100
+                      ? "Open"
+                      : props.airwayTip.wall + "% open"
+                }
+                onChange={(event) => props.airwayTip?.reveal(+event.currentTarget.value)}
+              />
+            </label>
+          )}
+        </div>
       )}
       {atPatches && state === "ready" && (
         <BranchEnds

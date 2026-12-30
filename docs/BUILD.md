@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Check the outlet on a small phone](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 1047](https://github.com/vulbsti/BioSim/pull/1047). Tap a piece, choose **Watch sorting**, return and inspect **Gastric juice**. A change in the number of actions keeps the stomach and contraction slider in place.
+**Current work.** [Open a single lung patch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tipWall=26&tip=1&narrow=40&view=activity~FJ2454~spot-109~tips-109&pose=0.3047446,0.0142849,0.952327,0,0,0&angle=close&phase=.475&full=1&still=1) · [PR 1048](https://github.com/vulbsti/BioSim/pull/1048). Slide **Wall** to expose the small passage and pockets. While holding the breath, press **Reopen** to compare the direction of air at this instant. Move the breath slider to see the tissue expand and empty.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the airway tip cutaway. Show the openings, recesses and air movement clearly at normal size. Keep local example and whole-lung readings separate and compare identical phases from a held body view. Then check the experience of getting from a fresh meal to a working tissue without a saved link.
+**Next visible work.** Start from the home screen and try to follow a bite from the first swallow to the lining and then out into the intestine on a small phone. Find what breaks continuity and fix it before adding more destinations.
 
-**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Tested all visible controls on the outlet and sorting route at 320 × 560, 375 × 667, 390 × 844 and three landscape sizes. Verified camera and slider positions through selecting a flake. Also checked the empty selection, gastric juice, a pit, fold selector, meal contents, a bite and water at both short portrait sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Compared held surface, partial and open sections on 320, 390 and 1366 px screens. Checked matching pixels when restoring the cut, unchanged breath, camera and local filling, isolated settings, link reload, tube entry and return. Rechecked air motion, selection from the body and air sac comparison on 390 and 1366 px screens. Kept the connected mesh after a finer grid produced gaps. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Open one breathing patch without losing the branch · [PR 1048](https://github.com/vulbsti/BioSim/pull/1048)
+
+Cut the feeding duct together with the connected air spaces in the selected patch. Let light pick out the openings, moist edges and sheltered folds. Anchor the fine pattern to resting tissue so it travels with the surface. Keep a separate cut for each patch. A saved view restores that patch, its local example and its cut. The wall pattern is illustrative and does not measure blood flow or oxygen.
 
 ### 30 December · Use the outlet and secretion controls on a short portrait screen · [PR 1047](https://github.com/vulbsti/BioSim/pull/1047)
 

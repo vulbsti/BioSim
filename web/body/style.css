@@ -16952,6 +16952,32 @@ body:has(.whereAtlas[open]) {
   position: static;
   transform: none;
 }
+.whole .bodyScene .patchLens .patchWall {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  transform: translateX(-50%);
+  min-width: 94px;
+  width: min(100%, 165px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-height: 29px;
+  border-radius: 18px;
+  font-size: clamp(11px, 1vw, 14px);
+  color: #e8eef1;
+  border: 1px solid #85e2cd65;
+  background: #10232d;
+}
+.whole .bodyScene .patchLens .patchWall input {
+  min-width: 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient(90deg, #ae7166, #87ceb8) center / 100% 4px no-repeat;
+}
 .whole .bodyScene .branchLens .enterBranch:focus-visible span {
   color: #0b272f;
   background: #92eedb;
