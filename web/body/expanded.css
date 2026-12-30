@@ -3381,6 +3381,12 @@
       width: min(140px, 48%);
     }
   }
+  @media (max-width: 380px) {
+    & .progressBody {
+      top: 0;
+      gap: 2px;
+    }
+  }
 }
 
 /* A chamber fills the frame. The valve reading stays with the beat

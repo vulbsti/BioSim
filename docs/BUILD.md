@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [At release](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=glut2~villus!activity!base!glucose!exit-cell-4500000&phase=.91&cut=96&still=1&full=1) · [PR 1004](https://github.com/vulbsti/BioSim/pull/1004). With **More in cell**, try **At vessel wall**. Look through the pore, move the replay ahead into blood, then choose **To portal vein**. Switch to **More in tissue** at the carrier. Release now ends inside the cell. **Back to cell** returns to the original place and time in either case.
+**Current work.** [First visit](http://localhost:3016/body/) · [PR 1005](https://github.com/vulbsti/BioSim/pull/1005). While the body loads, switch to Meal and open the stomach straight from its preview. The exercise and meal controls should work before the rest of the anatomy is in place. Change the carbohydrate amount or choose a mixed meal for a fresh calculation.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the first body view available sooner and keep the opening interactive while the full meshes load. Check fresh desktop and narrow visits, first selection and an immediate jump away. Preserve detailed picking and the controls on direct study links. Then compare the paired experiment view with the view after entering an organ.
+**Next visible work.** Give a first visitor an anatomical view while the full meshes load. Keep both tissue previews usable and avoid a stale pose or experiment while switching. Then review the visual continuity from the whole body through an organ and its working tissue.
 
-**Verification so far.** The last full unit run on 1002 passed 678 Body and 18 Pulse checks. The long browser walk spans multiple builds. This fixes its previous assumption of a direct portal-vein button on the exit face. Six targeted unit tests passed. Checked the outward and inward release on the fold and lining in production at 320, 390 and 1366 px, including Back, a shared pose and the path from a villus to the portal vein and back. The aperture is illustrative. Short landscape windows may require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last full suite on 1002 passed 678 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with the WebGL fallback, Pulse and oxygen groups. The two earlier failing groups were checked separately after fixes. The opening unit test passed. Compared every serialized starting frame and timed resting frame of all four production examples with live calculations. At 320, 390 and 1366 px in production, held the body downloads, supplied a broken meal example and entered the stomach, then returned to the loaded body. Opening the controls still precedes the first full 3D render. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Open standard experiments from the current solver at build time · [PR 1005](https://github.com/vulbsti/BioSim/pull/1005)
+
+Production builds prepare four independent compressed starting runs. The worker requests only the selected example, checks it and keeps the paired resting series. Changed inputs and unavailable files fall back to live calculation. The assembly message now leaves the preview edge clear on a narrow phone.
 
 ### 30 December · From the tissue side of GLUT2 to a pore in the capillary · [PR 1004](https://github.com/vulbsti/BioSim/pull/1004)
 
