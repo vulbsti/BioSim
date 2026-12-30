@@ -6076,6 +6076,39 @@
   gap: 14px;
   justify-items: center;
 }
+.responseLoading {
+  display: none;
+}
+.bodyScene[data-preparing="insulin"] > canvas {
+  opacity: 0.22;
+  transition: none;
+  pointer-events: none;
+}
+.bodyScene[data-preparing="insulin"] > .liveReadings {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.bodyScene[data-preparing="insulin"] > .responseLoading {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 95%;
+  background: #07141dea;
+  color: #ebfbff;
+  padding: 16px 20px;
+  border-radius: 16px;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.responseLoading progress,
 .progressBody progress {
   width: min(210px, 78%);
   height: 5px;

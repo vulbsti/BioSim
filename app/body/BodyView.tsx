@@ -371,6 +371,7 @@ import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
   compileVisible,
+  programsReady,
   widePhone,
   mealSamples,
   mealHeartWindow,
@@ -9229,6 +9230,7 @@ export function BodyView(props: Props) {
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     let boardState = board.dataset.state;
+    let readyForInsulin: (() => boolean) | undefined;
     renderer.setAnimationLoop((now) => {
       const {
         frame: f,
@@ -9307,6 +9309,14 @@ export function BodyView(props: Props) {
       }
       const { branch, selectedLayer, cellClock, lumenAt } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
+      if (readyForInsulin) {
+        // Leaving the route (including Compare both) cancels the wait.
+        // Draw the most recent camera and experiment time on arrival.
+        if (zone === "insulin" && !showPair && !live.current.preview && !readyForInsulin()) return;
+        readyForInsulin = undefined;
+        delete board.dataset.preparing;
+        dirty = true;
+      }
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
       const insulinLayer = routeInsulin ? live.current.signalReplay : undefined;
@@ -9609,6 +9619,8 @@ export function BodyView(props: Props) {
                     : (depth?.target ?? "");
       const restart = experiment !== live.current.experiment;
       const switchingCases = oldCase !== undefined && oldCase !== id;
+      const enteringResponse =
+        uptakeWindowActive && oldZone !== zone && oldCase === "meal" && !live.current.preview;
       const changed =
         restart ||
         was !== focus ||
@@ -12171,6 +12183,31 @@ export function BodyView(props: Props) {
           oldDrop,
         );
       } else if (!showPair) {
+        // Going from the abdominal cut to the full body introduces the
+        // limb muscles and vessels as well as two new live windows.
+        // Submit their actual materials together. Let navigation keep
+        // working between frames while the graphics driver links them.
+        if (enteringResponse && renderer.extensions.has("KHR_parallel_shader_compile")) {
+          const body = compileVisible(renderer, camera, scene);
+          if (body.length) {
+            loupes ??= mealWindows(renderer, canvas);
+            const source = responseSection("islet"),
+              receiver = responseSection("uptake");
+            source.update(f, 0, breath, "", 1, undefined, false, inletCell);
+            receiver.update(f, 0, breath, "", 1, deliveryAt.current * deliverySeconds);
+            const parts = [
+              programsReady(renderer, body),
+              loupes.prepare(source.group),
+              loupes.prepare(receiver.group),
+            ];
+            const done = () => parts.every((check) => check());
+            if (!done()) {
+              readyForInsulin = done;
+              board.dataset.preparing = "insulin";
+              return;
+            }
+          }
+        }
         // A first digestive cut introduces two new walls and a stream.
         // Ask for all their programs before any draw can queue a large
         // body mesh ahead of the next uniforms query.
@@ -13866,6 +13903,7 @@ export function BodyView(props: Props) {
       props.bookmark.current = null;
       ctl.abort();
       renderer.setAnimationLoop(null);
+      delete board.dataset.preparing;
       warmSection.current = null;
       warmDigestive.current = null;
       releaseCut?.();
@@ -27000,6 +27038,12 @@ export function BodyView(props: Props) {
             </div>
           </div>
         )}
+      {zone === "insulin" && (
+        <div className="responseLoading" role="status">
+          Opening pancreas and muscle…
+          <progress aria-label="Preparing insulin response" />
+        </div>
+      )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
           {openingHome && together && !branchExample && !bloodTrial && !sugarSite && (
