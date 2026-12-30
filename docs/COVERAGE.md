@@ -209,7 +209,7 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **[Can I see the water move without emptying the stomach?](TOURS.md#mouth-and-stomach)** In Water, choose Contents and Over pool. One wave changes the surface under the bubbles at a held minute. Moving the experiment clock changes the amount. When the drink is gone the sheet disappears. On the same route after a mixed meal, clear curved bubbles sit alongside amber oil and rough fragments.
 
-**[Where does the liquid on the fold come from?](TOURS.md#mouth-and-stomach)** The descent looks across a bank of folds. At **By folds**, the **Juice source** label follows the opening of Pit 8 on the moving lining. Compare a meal with water. Tap to see the gland beneath that spot, then follow the pale film. The opening is an enlarged example. Its pace and size do not measure acid output.
+**[Where does the liquid on the fold come from?](TOURS.md#mouth-and-stomach)** The descent looks across a bank of folds. At **By folds**, the **Juice source** label follows the opening of Pit 8 on the moving lining. Follow the stream down to the surface without leaving this view. Compare a meal with water. Tap to see the gland beneath that spot, then follow the pale film. The opening is an enlarged example. Its pace and size do not measure acid output.
 
 Inside the gland, tap one coral parietal cell or a violet chief cell. Each has a position in one branch and a route through the same pit. The corresponding cell menu reaches cells behind the cut as well. Try a near cell with the gland closed. Open the section, go into the acid pump example and return. Check the cell, cut, camera and local time together. The illustrated cell numbers carry no physiological meaning.
 

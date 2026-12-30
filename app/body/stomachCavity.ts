@@ -20,15 +20,16 @@ export function stomachEye(u: number, fill: number, atFold?: T.Vector3) {
       "catmullrom",
       0.46,
     ).getPoint(u);
+  const low = smooth(0.82, 0.35, fill);
   const eye = curve([
     [-35.8, 76, -4.8],
     [-29.8, 59, -4],
     [-23, 41, -3],
     [-10, 32, 0],
     [12, 26, 4],
-    [25, 18, 5],
-    [26, 9, 1],
-    [27, Math.max(7, level + 25), -4],
+    [30, 28, 14],
+    [36, 27 + 6 * low, 16],
+    [31, Math.max(11, level + 25), 9],
     [26, level + 25, 7],
     [24, level + 25, 17],
     [17, level + 17, 15],
@@ -38,12 +39,12 @@ export function stomachEye(u: number, fill: number, atFold?: T.Vector3) {
     [-20, 32, -3],
     [0, 22, -3],
     [26, 16, -8],
-    // Aim across the near bank of folds on the way down. At By folds
-    // keep the source of the stream in view, even in portrait.
+    // Look down the face of the folds. Keep the opening above the
+    // stream and its meeting with the pool within the same picture.
     [32, 12, -24],
-    [16, 10, -26],
-    [5.5, 6, -26],
-    [13, level + 6, -21],
+    [6, 1, -27],
+    [-3, -6.1 - 2.6 * low, -28],
+    [4, level + 5, -21],
     [12, level + 1, -9],
     [12, level, -4],
     [4, level - 1, -3],
@@ -134,6 +135,9 @@ export function cavity(s: Section) {
     dark.position.copy(eye);
     dark.material.opacity = 1;
     lamp.position.copy(eye);
+    const overlook = !arriving && !ride ? smooth(0.35, 0.55, progress) * smooth(0.76, 0.62, progress) : 0;
+    // Let the light reach the deeper pool without blowing out the near wall.
+    lamp.position.lerp(v3(19, poolLevel(load.fill) + 31, 5), 0.62 * overlook);
     lamp.intensity = ride
       ? 53 + 29 * smooth(0.06, 0.37, ride.cycle)
       : arriving

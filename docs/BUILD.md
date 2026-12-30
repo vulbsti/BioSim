@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Enter a thigh vessel](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&phase=.55&still=1&full=1) · [PR 1086](https://github.com/vulbsti/BioSim/pull/1086). Choose **Ride cell**. The whole sample and the close view agree on 122 mL/L at this point. Slide **Cell passage** through the gold pairs separating from the cell. Step back to see the outlet.
+**Current work.** [Where the juice reaches food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.45&still=1&full=1&cut=57) · [PR 1087](https://github.com/vulbsti/BioSim/pull/1087). Move **One wave** towards **Close**. The opening and the pool are both in view. Select the opening and **Follow juice** to inspect a piece at the edge. Compare a later minute, then plain water.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look along the stomach folds in the mixed meal. The falling juice has a visible source but the visitor can miss where it meets food. Check the first view, the connection to the pool and a late meal before changing the route.
+**Next visible work.** Enter from the body with no saved tissue link. Inspect what a visitor sees first at the two ends of digestion. Make it easier to follow the active material into a working surface and retain the minute on return.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The longer 1082 walkthrough has resumed in sections. Six focused checks passed. Replayed the circuit, saved muscle view, ride, release, outlet and return at 1366 × 768 and 320 × 640. Checked 193 → 175 → 116 → 78 mL/L with corresponding increases in oxygen released. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The longer walkthrough continued on 1086 after wide layout fixes. Replayed all four two-window returns on desktop. Eight focused checks passed. Inspected a full, partially digested and later meal, water and intermediate travel positions. Replayed the source, contact, follow and return at 1366 × 768 and 320 × 640. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the source and destination of a secretion from the folds · [PR 1087](https://github.com/vulbsti/BioSim/pull/1087)
+
+Look down along the wet lining while the pool drops. Move the light partway towards the remaining contents during the descent. The folds, outlet, contact with food and camera rides use their existing tissue and clocks. Test the opening and an actual face of its spreading film, including a late meal and a drink.
 
 ### 30 December · Keep the oxygen sample consistent on entering muscle · [PR 1086](https://github.com/vulbsti/BioSim/pull/1086)
 
