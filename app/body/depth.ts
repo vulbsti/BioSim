@@ -497,6 +497,7 @@ export type Study = {
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
+  wetOrigin?: string;
   // Molecular travel and travel of the portion through the bend use different clocks.
   tipPhase?: number;
   gastricPit?: number;
@@ -938,8 +939,13 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return returning ? path + (!target ? (d.parent ? "~" : "~~") : "") + "~return" : path;
 }
-export function bendCrossing(d: Study, k: Crossing, phase = d.portionPhase ?? 1) {
-  const parent = d.portionPhase === undefined ? variant(d, "open", d.target) : d.parent;
+export function bendCrossing(
+  d: Study,
+  k: Crossing,
+  phase = d.portionPhase ?? 1,
+  from: "open" | "edge" = "open",
+) {
+  const parent = d.portionPhase === undefined ? variant(d, from, d.target) : d.parent;
   const at = Math.round(Math.max(0, Math.min(1, phase)) * 1000000);
   return variant({ ...d, parent }, k + "-" + at, villusPart(d.target).key);
 }
@@ -1419,13 +1425,20 @@ export function studyFor(
       pick &&
       Number(pick[2]) <= 1000000 &&
       home.name === "bend" &&
-      home.sample === "open" &&
+      (home.sample === "open" || home.sample === "edge") &&
       villusPart(home.target).key === target
     ) {
       const d = bendStudy(id, mixed, parent, target, true);
       if (d.atTip) {
         const scene = withCrossing(d, id, mixed, pick[1] + (pick[3] ?? ""));
-        if (scene.transfer) return { ...scene, portionPhase: Number(pick[2]) / 1000000 };
+        if (scene.transfer)
+          return {
+            ...scene,
+            portionPhase: Number(pick[2]) / 1000000,
+            ...(home.sample === "edge"
+              ? { back: "Back to wet edge", wetOrigin: address("bend", home.parent, target) }
+              : {}),
+          };
         return bendStudy(id, mixed, home.parent, home.target, true);
       }
     }

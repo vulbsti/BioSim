@@ -40801,4 +40801,93 @@ async function inspectTissueConnections(
     await pair.waitFor({ state: "hidden" });
     assert.equal(await time.inputValue(), "24");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    await click("Meet the lining");
+    const panel = p.locator("details.wetEdge");
+    const edge = panel.locator("summary");
+    const here = p.locator('canvas[data-extent="beside-leaf-27321"]');
+    const time = p.getByLabel("Experiment time");
+    const reveal = p.getByLabel("Reveal villus vessels in place");
+    const portion = p.getByLabel("Follow one portion", { exact: true });
+    await edge.waitFor();
+    const camera = await here.getAttribute("data-camera");
+    const named = async (label: string) => {
+      const btn = panel.getByRole("button", { name: label, exact: true });
+      assert.ok(
+        await btn.evaluate((button) => {
+          const r = button.getBoundingClientRect();
+          return (
+            r.x >= 0 &&
+            r.right <= innerWidth &&
+            button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        label + " is reachable",
+      );
+    };
+    await edge.click();
+    assert.equal(await here.getAttribute("data-camera"), camera);
+    assert.match(await panel.innerText(), /Whole intestine/);
+    for (const label of [
+      "Follow glucose into blood",
+      "Follow amino acids into blood",
+      "Follow packaged fat into lymph",
+    ])
+      await named(label);
+    await p.keyboard.press("Escape");
+    await panel.locator("section").waitFor({ state: "hidden" });
+    await reveal.fill("75");
+    await edge.waitFor({ state: "hidden" });
+    await reveal.fill("0");
+    await click("Slow wave");
+    const wave = p.getByLabel("Scrub wave at wall");
+    await wave.fill("220");
+    await p.locator('[data-liquid-line="above"]').first().waitFor();
+    assert.ok(!(await edge.isVisible()));
+    await wave.fill("820");
+    await edge.waitFor();
+    const at = (await portion.count()) ? await portion.inputValue() : null;
+    if (p.viewportSize()!.width < 711) await edge.tap();
+    else await edge.click();
+    await click("Follow packaged fat into lymph");
+    const following = p.locator('canvas[data-extent="gut-contact-track-bend"]');
+    await following.waitFor();
+    assert.equal(await p.getByLabel("Follow at the lining").inputValue(), "fat");
+    await p.getByRole("button", { name: "To lymph", exact: true }).waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await ready();
+    await following.waitFor();
+    await click("Back to wet edge");
+    await here.waitFor();
+    await edge.waitFor();
+    assert.equal(await here.getAttribute("data-camera"), camera);
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await reveal.inputValue(), "0");
+    if (at !== null) assert.equal(await portion.inputValue(), at);
+    assert.ok(Number(await portion.inputValue()) < 1000, "the visit preserved the held wave");
+    await edge.click();
+    await click("Follow amino acids into blood");
+    await following.waitFor();
+    assert.equal(await p.getByLabel("Follow at the lining").inputValue(), "amino");
+    await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    await click("Meet the lining");
+    await edge.click();
+    await named("Follow water into blood");
+    assert.equal(await panel.getByRole("button").count(), 1);
+    await click("Follow water into blood");
+    await following.waitFor();
+    assert.match(p.url(), /water-1000000/);
+  }
 }
