@@ -41686,4 +41686,66 @@ async function inspectTissueConnections(
     await click("Back to tree");
     assert.equal(await lens.getAttribute("data-tip"), null);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-tissue=air-sac]"),
+      pick = p.getByRole("button", { name: "Inspect the cell receiving oxygen" }),
+      time = p.getByLabel("Gas crossing", { exact: true }),
+      direction = p.locator(".fillingLabels .gasDirection");
+    await p.locator(".fillingLabels").waitFor();
+    await click("O₂");
+    await direction.nth(1).waitFor();
+    assert.deepEqual(await direction.allTextContents(), ["O₂ → blood", "O₂ → blood"]);
+    assert.deepEqual(await p.locator(".fillingLabels b").allTextContents(), ["Emptying", "Filling"]);
+    await click("One crossing");
+    await time.fill("79");
+    await p.locator(".gasLoad[data-at=wall]").waitFor();
+    assert.equal(await pick.isVisible(), false);
+    await time.fill("100");
+    await pick.waitFor();
+    const id = (await pick.getAttribute("data-target"))!;
+    assert.match(id, /^red-\d+$/);
+    const camera = await cv.getAttribute("data-camera");
+    await pick.click();
+    const cell = cv.and(p.locator('canvas[data-target="' + id + '"]'));
+    await cell.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    const content = p.getByLabel("Oxygen in this moving sample");
+    const load = await content.textContent();
+    assert.match(load!, /mL\/L/);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "cross-pair");
+    await p.goto(link);
+    await ready();
+    await cell.waitFor();
+    assert.equal(await content.textContent(), load);
+    await click("Follow");
+    await p.getByLabel("Red cell passage").waitFor();
+    await click("Step back");
+    await click("Hemoglobin");
+    await p.locator('canvas[data-tissue="hemoglobin"]').waitFor();
+    await click("Back to air sac");
+    await cell.waitFor();
+    await click("Step back");
+    await pick.waitFor();
+    assert.equal(await pick.getAttribute("data-target"), id);
+    await click("Step back");
+    await direction.nth(1).waitFor();
+    await click("CO₂");
+    assert.deepEqual(await direction.allTextContents(), ["CO₂ → air", "CO₂ → air"]);
+    await click("One crossing");
+    await time.fill("0");
+    await p.locator(".gasLoad[data-at=blood]").waitFor();
+    assert.equal(await pick.count(), 0);
+    await time.fill("100");
+    await p.locator(".gasLoad[data-at=air]").waitFor();
+    await click("Step back");
+    await p.locator(".fillingLabels").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

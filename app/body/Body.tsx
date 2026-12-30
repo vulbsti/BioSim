@@ -6053,12 +6053,14 @@ export default function Body() {
                   ? {
                       title,
                       tubeOrigin,
-                      note: branch.tip?.unit
-                        ? "A smaller opening slows air moving through this passage. Early in exhalation, the sacs it supplies can still be filling. Switch between narrow and open at the same instant to see which way the air moves."
-                        : (atOrgan?.note ?? note),
-                      scope: branch.tip?.unit
-                        ? "One illustrated airway. The volume reading covers both lungs."
-                        : readingScope,
+                      note:
+                        !depth && branch.tip?.unit
+                          ? "A smaller opening slows air moving through this passage. Early in exhalation, the sacs it supplies can still be filling. Switch between narrow and open at the same instant to see which way the air moves."
+                          : (atOrgan?.note ?? note),
+                      scope:
+                        !depth && branch.tip?.unit
+                          ? "One illustrated airway. The volume reading covers both lungs."
+                          : readingScope,
                       protein: !pending ? (splitProtein ?? undefined) : undefined,
                     }
                   : undefined

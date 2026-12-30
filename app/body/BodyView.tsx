@@ -958,6 +958,10 @@ function StomachProtein({ frame, reference, parent }: { frame: Frame; reference?
   );
 }
 
+function atGasCrossing(zone?: string) {
+  return zone === "cross-sac" || zone === "cross-wall" || zone === "cross-pair";
+}
+
 export function BodyView(props: Props) {
   const colonClock = props.depth?.fuelStep ? props.clip : undefined;
   const atColonocyte = useSyncExternalStore(
@@ -3084,7 +3088,9 @@ export function BodyView(props: Props) {
   const airPocket = airDuct ? pocketId(depth.target) : 0;
   const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
   const wallCell = inPocket ? pocketCell(depth.target) : 0;
-  const [compareFilling, showFilling] = useState(mark?.zone === "paired-filling");
+  const [compareFilling, showFilling] = useState(
+    mark?.zone === "paired-filling" || mark?.zone === "cross-pair",
+  );
   const sacView = lungSource ? mark?.sacView : mark?.zone;
   const [wallClose, seeWall] = useState(
     sacView === "gas-wall" || sacView === "cross-wall" || sacView?.startsWith("aboard-wall-") === true,
@@ -3105,7 +3111,8 @@ export function BodyView(props: Props) {
       row.scrollLeft = x + (selected.offsetWidth - row.clientWidth) / 2;
   }, [depth?.kind, depth?.target]);
   const gasBar = useRef<HTMLDivElement>(null);
-  const [gasLens, seeGas] = useState(mark?.zone === "cross-wall" || mark?.zone === "cross-sac");
+  const [gasLens, seeGas] = useState(atGasCrossing(mark?.zone));
+  const arrivalPin = useRef<HTMLButtonElement>(null);
   const localSac = atSac && !!depth.branch && !wallClose && !seat && !gasLens;
   const fillingPair = localSac && compareFilling;
   function enterSac(pair: boolean, cell = 0) {
@@ -3121,6 +3128,23 @@ export function BodyView(props: Props) {
     gasChoice === "oxygen" ? props.frame.uptake : gasChoice === "carbon" ? props.frame.clearance : 0;
   const toBlood = gasChoice === "oxygen" ? gasValue > 0 : gasValue < 0;
   const gasTrace = gasLens && gasChoice && !seat && gasValue ? gasChoice : undefined;
+  const gasDirection = fillingPair && gasChoice && (
+    <small className="gasDirection" data-gas={gasChoice}>
+      {gasChoice === "oxygen" ? "O₂" : "CO₂"} {gasValue ? (toBlood ? "→ blood" : "→ air") : "· no transfer"}
+    </small>
+  );
+  function traceGas() {
+    if (!gasChoice || !gasValue) return;
+    if (props.moving) airPhase.current = gasMoment(gasChoice, airPhase.current, 0);
+    seeGas(true);
+  }
+  function leaveGas() {
+    if (seat) boardCell(0);
+    else if (gasLens && redCell && props.view.endsWith("~received") && depth)
+      study(address("air-sac", depth.parent, "oxygen"));
+    else if (gasLens) seeGas(false);
+    else seeWall(!wallClose);
+  }
   const [cycleAngle, setCycleAngle] = useState(
     mark?.zone === "ovary" || mark?.zone === "endometrium" ? mark.zone : "cycle-pair",
   );
@@ -3798,7 +3822,9 @@ export function BodyView(props: Props) {
                                                                     : atSac && gasLens && !seat
                                                                       ? wallClose
                                                                         ? "cross-wall"
-                                                                        : "cross-sac"
+                                                                        : compareFilling
+                                                                          ? "cross-pair"
+                                                                          : "cross-sac"
                                                                       : atSac && seat
                                                                         ? "aboard-" +
                                                                           (wallClose ? "wall-" : "sac-") +
@@ -6663,7 +6689,7 @@ export function BodyView(props: Props) {
           center.set(0, 0, 0);
           camera.near = 0.035;
         }
-        if (sac && (live.current.zone === "cross-wall" || live.current.zone === "cross-sac")) {
+        if (sac && atGasCrossing(live.current.zone)) {
           size = Math.max(2.98, 3.05 / camera.aspect);
           center.set(-0.06, 0.095, 0);
           camera.near = 0.04;
@@ -9967,7 +9993,7 @@ export function BodyView(props: Props) {
       }
       const rider = mode === "air-sac" ? rideId(zone) : 0;
       const onProtein = depth?.lungCell && !depth.sample ? depth.lungCell : 0;
-      const crossingLens = mode === "air-sac" && (zone === "cross-wall" || zone === "cross-sac");
+      const crossingLens = mode === "air-sac" && atGasCrossing(zone);
       const gas: Gas | undefined =
         crossingLens && ((target === "oxygen" && f.uptake) || (target === "carbon" && f.clearance))
           ? (target as Gas)
@@ -11980,6 +12006,27 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      if (arrivalPin.current) {
+        const pin = arrivalPin.current;
+        const cell: T.Mesh | undefined = details.get("air-sac")?.group.userData.receiving;
+        const point = cell?.getWorldPosition(new T.Vector3()).project(camera);
+        pin.hidden =
+          !point ||
+          camera.matrixWorld.elements[10] < 0.52 ||
+          Math.abs(point.x) > 0.88 ||
+          Math.abs(point.y) > 0.83 ||
+          Math.abs(point.z) > 1;
+        if (point && cell && !pin.hidden) {
+          const id = cell.userData.ride;
+          pin.style.left = canvas.offsetLeft + (1 + point.x) * canvas.clientWidth * 0.5 + "px";
+          pin.style.top = canvas.offsetTop + (1 - point.y) * canvas.clientHeight * 0.5 + "px";
+          pin.dataset.side = point.x > 0 ? "left" : "right";
+          if (pin.dataset.target !== id) {
+            pin.dataset.target = id;
+            pin.querySelector("span")!.textContent = "Cell " + cellId(id) + " ›";
+          }
+        }
+      }
       if (sourcePin.current) {
         const pin = sourcePin.current;
         const cut = zone === "gastric-cavity" ? details.get("cutaway") : undefined;
@@ -13774,7 +13821,11 @@ export function BodyView(props: Props) {
                                   depth.target +
                                   " follows this opening to a duct lined with air pockets.") +
                               " Both branches share this breath. The illustration skips several smaller forks."
-                            : props.selectionInfo.note}
+                            : fillingPair && gasChoice
+                              ? "Filling describes air moving through the airway. Both walls show the same gas exchange for the lungs as a whole."
+                              : gasTrace === "oxygen" && toBlood
+                                ? "The blue pair moves from air through the wall into blood. At the end, select the cell it reaches to follow its oxygen load."
+                                : props.selectionInfo.note}
                 </p>
                 {portalSample || ridgeSide ? null : pressureAt ? (
                   <small>
@@ -18708,7 +18759,11 @@ export function BodyView(props: Props) {
                     {fillingPair ? "One view" : "Compare air"}
                   </button>
                 )}
-                {fillingPair && depth.branch ? (
+                {fillingPair && gasChoice && !!gasValue ? (
+                  <button type="button" className="depthBack" onClick={traceGas}>
+                    One crossing
+                  </button>
+                ) : fillingPair && depth.branch ? (
                   <button
                     type="button"
                     className="depthBack"
@@ -18746,10 +18801,7 @@ export function BodyView(props: Props) {
                   </button>
                 )}
                 {atSac && !fillingPair && (
-                  <button
-                    className="depthBack"
-                    onClick={() => (seat ? boardCell(0) : gasLens ? seeGas(false) : seeWall(!wallClose))}
-                  >
+                  <button className="depthBack" onClick={leaveGas}>
                     {seat || gasLens ? "Step back" : wallClose ? "Air spaces" : "At wall"}
                   </button>
                 )}
@@ -20136,6 +20188,23 @@ export function BodyView(props: Props) {
               toggle={props.moving ? props.freeze : props.toggleMotion}
             />
           )}
+          {atSac && gasTrace === "oxygen" && toBlood && (
+            <button
+              ref={arrivalPin}
+              className="oxygenArrival"
+              type="button"
+              hidden
+              aria-label="Inspect the cell receiving oxygen"
+              onClick={(event) => {
+                const target = event.currentTarget.dataset.target;
+                if (!target || !cellId(target)) return;
+                scrubBreath(airPhase.current);
+                study(variant(depth, "received", target));
+              }}
+            >
+              <span />
+            </button>
+          )}
           {atSac && !fillingPair && gasChoice && !seat && (
             <div
               key={gasLens ? "at-wall" : "all"}
@@ -20159,14 +20228,7 @@ export function BodyView(props: Props) {
                       {props.moving ? "Hold" : "Play"}
                     </button>
                   ) : (
-                    <button
-                      onClick={() => {
-                        if (props.moving) airPhase.current = gasMoment(gasChoice, airPhase.current, 0);
-                        seeGas(true);
-                      }}
-                    >
-                      One crossing
-                    </button>
+                    <button onClick={traceGas}>One crossing</button>
                   )}
                 </>
               ) : (
@@ -23862,10 +23924,12 @@ export function BodyView(props: Props) {
           <span>
             <AirwaySection narrow={0} />
             Open airway <b />
+            {gasDirection}
           </span>
           <span>
             <AirwaySection narrow={depth.branch.narrow} />
             {depth.branch.narrow ? depth.branch.narrow + "% narrower" : "Open airway"} <b />
+            {gasDirection}
             {!!depth.branch.narrow &&
               (!depth.target || !!spaceId(depth.target) || depth.target === "tissue") && (
                 <small className="referenceEdge">If open</small>
