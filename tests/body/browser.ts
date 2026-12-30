@@ -42062,4 +42062,59 @@ async function inspectTissueConnections(
     assert.equal(await pick.inputValue(), "fold-4");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const windowBar = p.getByLabel("Contraction in the stomach window");
+    const hold = p.getByLabel("Stomach contraction in the body");
+    const clock = p.getByLabel("Experiment time");
+    const body = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    for (const water of [false, true]) {
+      await p.goto(
+        url +
+          (water
+            ? "?case=drink&dose=600&t=24&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024"
+            : "?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024"),
+      );
+      await body.waitFor({ timeout: 45000 });
+      await hold.waitFor();
+      await p.waitForTimeout(500);
+      assert.equal(await hold.inputValue(), "68");
+      assert.equal(await hold.getAttribute("aria-valuetext"), "Into intestine");
+      const pose = await body.getAttribute("data-camera");
+      const bar = (await hold.boundingBox())!,
+        link = p.locator(".camera button.followBody").first(),
+        next = (await link.isVisible()) ? await link.boundingBox() : null;
+      assert.ok(bar.width >= 56 && bar.height >= 28);
+      if (next)
+        assert.ok(
+          next.y + next.height <= bar.y ||
+            next.y >= bar.y + bar.height ||
+            next.x >= bar.x + bar.width ||
+            next.x + next.width <= bar.x,
+        );
+      await hold.fill("94");
+      await p
+        .locator('[aria-label="Stomach contraction in the body"][aria-valuetext="Outlet shut"]')
+        .waitFor();
+      await click("Show close-ups");
+      await windowBar.waitFor();
+      assert.equal(await windowBar.inputValue(), "94");
+      await windowBar.fill("68");
+      await click("Hide close-ups");
+      await hold.waitFor();
+      assert.equal(await hold.inputValue(), "68");
+      assert.equal(await body.getAttribute("data-camera"), pose);
+      const action = p.getByRole("button", { name: water ? "Follow water" : "Follow food", exact: true });
+      await action.click();
+      await p.locator('canvas[data-extent="one-portion"]').waitFor();
+      assert.equal(await p.getByLabel("Follow one portion").inputValue(), "263");
+      await click("Back to body");
+      await hold.waitFor();
+      assert.equal(await hold.inputValue(), "68");
+      assert.equal(await clock.inputValue(), water ? "24" : "48");
+      await clock.fill("0");
+      await ready();
+      await action.waitFor({ state: "hidden" });
+      assert.doesNotMatch((await hold.getAttribute("aria-valuetext")) ?? "", /Into intestine/);
+    }
+  }
 }

@@ -10170,7 +10170,7 @@ export function BodyView(props: Props) {
         replay
       )
         atJunction.current = replay.current;
-      if (pairMeal || pair?.[0].kind === "cutaway") {
+      if (pairWave.current || pairedUptake) {
         const u = (lastWave / squeezeSeconds) % 1;
         if (pairWave.current) {
           const action = outletAction(entryAt(f, lastWave));
@@ -14228,6 +14228,25 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </div>
+            )}
+            {maximized && openInPlace && !props.swallow && !together && (
+              <label className="outletCycle">
+                <span>{outletAction(entryAt(props.frame, gastricTime.current))}</span>
+                <input
+                  ref={pairWave}
+                  type="range"
+                  min={0}
+                  max={99}
+                  aria-label="Stomach contraction in the body"
+                  aria-valuetext={outletAction(entryAt(props.frame, gastricTime.current))}
+                  defaultValue={Math.round(((gastricTime.current / squeezeSeconds) % 1) * 100)}
+                  onInput={(e) => {
+                    live.current.moving = false;
+                    props.freeze();
+                    gastricTime.current = (+e.currentTarget.value / 100) * squeezeSeconds;
+                  }}
+                />
+              </label>
             )}
             {openInPlace && props.swallow && !props.swallow.sequence && (
               <BodySwallow s={props.swallow} water={props.id === "drink"} />

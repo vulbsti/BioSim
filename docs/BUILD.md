@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow one fold into the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway~~fold-4&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface) · [PR 1022](https://github.com/vulbsti/BioSim/pull/1022). Choose **Visit fold 4** then **Watch release**. Pause the film or follow it into the meal. Go back inside and select another ridge in place.
+**Current work.** [Look at the stomach outlet on the body](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024) · [PR 1023](https://github.com/vulbsti/BioSim/pull/1023). With the windows hidden watch the opening between the two organs. Drag the contraction through the light band and beyond it. Compare [a drink](http://localhost:3016/body/?case=drink&dose=600&t=24&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On the live body, keep a portion in sight as the stomach sends it to the intestine. Check whether its destination can be identified with the windows hidden, and whether a tap explains the receiving tissue. Compare the same view before transfer and after a drink.
+**Next visible work.** Follow the bend into the small bowel while the stomach stays selected. Remove the appearance of a cut end at the junction without obscuring the neighbouring tissue. Verify the receiver, the outlet and the selection after rotating the body.
 
-**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 39 related checks passed, including a ray cast from inside toward each exposed fold and a check of the film sources. Used the rendered wall at 320, 390 and 1366 px to select a fold, enter, reopen a saved visit, follow a release and return to that fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six checks around the outlet passed, including matching piece positions and sizes at the two scales and continuity across squeezes. Compared rendered meals and drinks at eight points in a cycle. Replayed both at 320, 390 and 1366 px with the close-ups off, on, off again and after returning from the passage. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the stomach outlet working when the close-ups are hidden · [PR 1023](https://github.com/vulbsti/BioSim/pull/1023)
+
+The bend on the body now shows the large returning piece, the smaller flake and the textured current used in the closer study. Flakes from the preceding squeezes continue around the bend. The stomach selection keeps the contraction control when close-ups are hidden. Restoring them or following the portion uses the same phase. The meal clock is independent.
 
 ### 30 December · Inspect one fold and follow juice from its own openings · [PR 1022](https://github.com/vulbsti/BioSim/pull/1022)
 

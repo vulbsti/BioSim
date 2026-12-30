@@ -1,5 +1,5 @@
 import * as T from "three";
-import { pylorusPieces, streamRidge, streamRadius, meniscus, surfaceAt } from "./pylorus";
+import { bodyFragments, pylorusPieces, streamRidge, streamRadius, meniscus, surfaceAt } from "./pylorus";
 import { washAtWall } from "./washAtWall";
 import { wallCurrent } from "./wallCurrent";
 import { bendVillus, wallVessels } from "./bendVillus";
@@ -239,7 +239,7 @@ export function bodyBend(): InteriorScene {
   return makeBend(undefined, true);
 }
 function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): InteriorScene {
-  const innerRows = atBodyScale ? 112 : bendGrid.along,
+  const innerRows = atBodyScale ? 157 : bendGrid.along,
     pad = atBodyScale ? 0 : bendGrid.extension,
     count = innerRows + pad * 2;
   const scene = diorama(),
@@ -265,21 +265,21 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   }
   const last = innerRows + pad;
   const end = rows[last].s;
-  const around = atBodyScale ? 24 : bendGrid.across,
+  const around = atBodyScale ? 36 : bendGrid.across,
     thickness = atBodyScale ? 5 : 13;
   const wall = sheet(count, atBodyScale ? 18 : 40),
     lining = sheet(count, around),
     cuts = [sheet(count, thickness), sheet(count, thickness)],
     caps = [sheet(7, around), sheet(7, around)],
-    liquid = sheet(count, atBodyScale ? 14 : 64);
+    liquid = sheet(count, atBodyScale ? 24 : 64);
   // The cut angle sets the folds and ridges. Reuse those directions and
   // local offsets while only the radius of the wall changes with the wave.
   let lastCut = -1;
   const outsideForm = new Float32Array(5 * wall.points.count),
     insideForm = new Float32Array(5 * lining.points.count);
-  const outside = tissue(0xbe5540, "muscle", 0.39, 1.9, 0.15),
+  const outside = tissue(atBodyScale ? 0xa04a41 : 0xbe5540, "muscle", 0.39, 1.9, 0.15),
     mucosa = tissue(0xe78e75, "mucosa", 0.27, 1.62, 0.109);
-  const edge = tissue(0xffffff, "edge", 0.47, 1.6, 0.11);
+  const edge = tissue(atBodyScale ? 0xc1a199 : 0xffffff, "edge", 0.47, 1.6, 0.11);
   // Share the moving vertex buffers. The sphincter has its own picking
   // range, so the surrounding lining can fade without losing the ring.
   const external: T.Mesh[] = [];
@@ -320,7 +320,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const stream = add("portion", new T.Mesh(liquid.g, currentPaint));
   const waterPaint = tissue(0xffffff, "fluid", 0.17, 1.7, 0.15);
   waterPaint.vertexColors = true;
-  const fragments = new T.IcosahedronGeometry(1, atBodyScale ? 0 : 2);
+  const fragments = new T.IcosahedronGeometry(1, atBodyScale ? 1 : 2);
   const grains = fragments.getAttribute("position");
   for (let i = 0; i < grains.count; i++) {
     const x = grains.getX(i),
@@ -361,8 +361,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const travel = { value: 0 },
     supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
   const inverseTip = new T.Matrix4();
+  tintSurface(currentPaint, travel, supply);
   if (!atBodyScale) {
-    tintSurface(currentPaint, travel, supply);
     wetReflection(currentPaint, inverseTip, travel, false);
     wetReflection(waterPaint, inverseTip, travel, true);
   }
@@ -406,14 +406,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     return { light, jet, tube };
   });
   const temp = new T.Color(),
-    pale = new T.Color(0xf6dd88),
-    rich = new T.Color(0xd78a37),
-    aqua = new T.Color(0x328dac),
-    sky = new T.Color(0xb4f8ff);
+    pale = new T.Color(atBodyScale ? 0xd7a65b : 0xf6dd88),
+    rich = new T.Color(atBodyScale ? 0x854922 : 0xd78a37),
+    aqua = new T.Color(atBodyScale ? 0x216890 : 0x328dac),
+    sky = new T.Color(atBodyScale ? 0x84e0f2 : 0xb4f8ff);
   const crumb = new T.Color(0xb4501e);
   const bileColor = new T.Color(0xc0bf38),
     fluidColor = new T.Color(0x95d8aa);
   const pieces = atBodyScale ? undefined : pylorusPieces(scene, currentPaint);
+  const arrivals = atBodyScale ? bodyFragments(scene) : undefined;
   const turn = atBodyScale ? undefined : movingBend(scene.group);
   let patch: ReturnType<typeof bendVillus> | undefined;
   let held: { site: number; time: number; frame: import("./model").Frame; atWall?: boolean } | undefined;
@@ -441,7 +442,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const arrival = atBodyScale && state.fed && s > pylorusAt - 4 ? h.pulse * Math.sqrt(state.load.out) : 0;
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
-      if (arrival > 0) temp.lerp(state.water ? sky : pale, 0.76 * arrival);
+      if (arrival > 0) temp.lerp(state.water ? sky : pale, 0.56 * arrival);
       if (!atBodyScale && trail > 0 && cos(a) > 0) {
         // The streams spread into the passing surface. Leave the colors
         // only long enough to show where the secretions entered.
@@ -604,7 +605,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (through)
         for (let beat = 0; beat <= 2; beat++) {
           const p = beat + a.motion.phase;
-          const groupSize = Math.ceil((atBodyScale ? 9 : 56) * a.load.carried);
+          const groupSize = Math.ceil((atBodyScale ? 28 : 56) * a.load.carried);
           for (let k = 0; k < groupSize; k++) {
             // Small fragments arrive ahead of the example flake. The
             // space behind it carries pieces coming off its rim.
@@ -736,8 +737,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       // adjacent turns of bowel through the wall.
       const lookingThrough = aboard && !!target;
       const quiet = atLeaf || atDuct || lookingThrough;
-      mucosa.color.setHex(quiet && target !== "folds" ? 0x96554d : 0xe78e75);
-      innerRing.color.setHex(quiet && target !== "gate" ? 0x96554d : 0xe78e75);
+      mucosa.color.setHex(quiet && target !== "folds" ? 0x96554d : atBodyScale ? 0xc06c5e : 0xe78e75);
+      innerRing.color.setHex(quiet && target !== "gate" ? 0x96554d : atBodyScale ? 0xc26c59 : 0xe78e75);
       if (site !== undefined) {
         // Only the neighbouring projections compete with this one.
         // Keep the far lining opaque and the character of the passing meal.
@@ -851,6 +852,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (stream.visible) liquid.finish();
       particles(a);
       pieces?.(a, aboard, upstream);
+      arrivals?.(a);
       const row =
         observer === undefined ? undefined : rows[Math.floor(bendRoot(observer) / (lining.columns + 1))];
       const lead = portionRing(time / squeezeSeconds).s;
