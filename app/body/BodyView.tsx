@@ -206,7 +206,7 @@ import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
 import { BloodLocator } from "./BloodLocator";
 import { releasingAt } from "./glycogenStudy";
-import { liverCellNumber, liverCells } from "./liverSites";
+import { liverCellNumber, liverCells, sectionCell, sectionInlet } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
@@ -2573,6 +2573,7 @@ export function BodyView(props: Props) {
   const [missedEdge, offerExample] = useState(false);
   useEffect(() => offerExample(false), [props.view, props.frame]);
   const nearestStrand = useRef<() => string | undefined>(() => undefined);
+  const nearestLiverCell = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
   const sourceAtWall =
@@ -3282,8 +3283,11 @@ export function BodyView(props: Props) {
   const atReceptor = captureAngle === "follow-receptor";
   const atCoat = captureAngle === "outer-coat";
   const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride");
-  const [sector, setSector] = useState(() => tractNumber(mark?.zone ?? ""));
-  const [atTract, seeTract] = useState(mark?.zone?.startsWith("portal-tract") ?? false);
+  const [returnInlet] = useState(() => sectionInlet(props.view));
+  const [sector, setSector] = useState(() =>
+    mark?.zone.startsWith("portal-tract") ? tractNumber(mark.zone) : (returnInlet ?? 0),
+  );
+  const [atTract, seeTract] = useState(returnInlet !== undefined || !!mark?.zone.startsWith("portal-tract"));
   const [byCarbon, rideExchange] = useState(mark?.zone === "with-carbon");
   const [nearBsep, seeBsep] = useState(mark?.zone === "salt-pocket");
   const [grooveView, seeGroove] = useState(
@@ -7677,6 +7681,7 @@ export function BodyView(props: Props) {
       };
     };
     nearestStrand.current = () => details.get("colon-path")?.visibleStrand?.(camera);
+    nearestLiverCell.current = () => details.get("sinusoids")?.visibleCell?.(camera);
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
       const scene = details.get(
@@ -17179,6 +17184,33 @@ export function BodyView(props: Props) {
                   >
                     {atTract ? "Full lobule" : "At the edge"}
                   </button>
+                  {depth.target === "tissue" ? (
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        const key = nearestLiverCell.current();
+                        if (key) study(targetAddress(depth, key));
+                      }}
+                    >
+                      One liver cell
+                    </button>
+                  ) : sectionCell(depth.target) > 0 && depth.portalCargo !== "amino" ? (
+                    <button
+                      className="depthBack primaryVisit"
+                      onClick={() => {
+                        const origin = atTract
+                          ? variant(
+                              depth,
+                              (depth.insulinInflow ? "inflow-" : "") + "edge-" + sector,
+                              depth.target,
+                            )
+                          : props.view;
+                        study(address("lobule", origin));
+                      }}
+                    >
+                      Inside cell
+                    </button>
+                  ) : null}
                   {depth.insulinInflow ? (
                     <button
                       className="depthBack"
@@ -17582,11 +17614,12 @@ export function BodyView(props: Props) {
             ) : (
               (depth.kind === "liver-cut" || depth.kind === "sinusoids") && (
                 <>
-                  {depth.portalCargo !== "amino" && (
-                    <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
-                      Storage
-                    </button>
-                  )}
+                  {depth.portalCargo !== "amino" &&
+                    !(depth.kind === "sinusoids" && sectionCell(depth.target)) && (
+                      <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
+                        Storage
+                      </button>
+                    )}
                   <button
                     className="depthBack"
                     onClick={() => study(address("biliary", props.view, "hepatic"))}

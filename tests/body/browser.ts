@@ -43830,4 +43830,51 @@ async function inspectMovingTissue(
     await rail.waitFor();
     assert.equal(await rail.inputValue(), "990");
   }
+  {
+    // The cut, the in-cell example and the return link share the same
+    // selection. Touch the actual hepatocyte beside the portal inlet.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=portal-tract&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=portal-tract]");
+    await cv.waitFor();
+    await p.waitForTimeout(480);
+    const before = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const x = b.x + b.width * 0.5 + b.height * 0.054,
+      y = b.y + b.height * 0.497;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const cell = p.locator("canvas[data-target=plate-248][data-extent=portal-tract]");
+    const check = async () => {
+      await cell.waitFor();
+      assert.equal(await cell.getAttribute("data-camera"), before);
+      assert.deepEqual(await cell.boundingBox(), b);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+      assert.equal(
+        await p.getByRole("button", { name: "Liver cells", exact: true }).getAttribute("aria-pressed"),
+        "true",
+      );
+    };
+    await check();
+    await click("Inside cell");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    const choose = p.getByLabel("Inspect inside the liver cell");
+    if (await choose.isVisible()) await choose.selectOption("nucleus");
+    else await click("Nucleus");
+    await p.locator("canvas[data-target=nucleus]").waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(href).searchParams.get("view")?.includes("plate-248"));
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-target=nucleus]").waitFor();
+    await click("Back to lobule");
+    await check();
+    await click("Liver cells");
+    await click("One liver cell");
+    await check();
+  }
 }

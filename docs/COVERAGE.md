@@ -387,6 +387,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[Select a single hepatocyte](TOURS.md#pancreas-and-liver)** · A touch on the nucleus and a touch on the cell around it have the same owner. The other cells fade. **Inside cell** opens a representative cut from the storage study. The slot and amount of glycogen in one drawn cell are illustrative. The readings are for the liver as a whole.
+
 **[What is beside the liver’s blood channels?](TOURS.md#pancreas-and-liver)** · The edges of the cells now meet each other and trace the bends of the vessels. Compare **Liver cells** with **One red cell** at the edge of a lobule. Travel with the red cell to see how the plates flank its route. The six-sided section is a teaching example.
 
 **[Compare release at the capillary](TOURS.md#insulin-and-storage)** · Release enlarges the two islet sections together. Scrub the local replay or play it at one meal minute. Hide shared events, pick a moving packet and inspect the beta cell that released it in both examples. Enter either islet for one fusion event. The packet count and locations illustrate whole-pancreas rates.

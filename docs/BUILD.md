@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow the space between liver cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=portal-tract&full=1&still=1) · [PR 1059](https://github.com/vulbsti/BioSim/pull/1059). Inspect the packed plates with **Liver cells**, then follow a red cell from either inlet toward the central vein.
+**Current work.** [Pick a cell beside the portal inlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal~plate-248&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=portal-tract&full=1&still=1) · [PR 1060](https://github.com/vulbsti/BioSim/pull/1060). Touch the nucleus or cell surface. **Inside cell** opens a representative cut. Choose **Nucleus** and return to the same highlighted cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make it possible to select one of the actual cells or its nucleus without reframing the lobule. From that cell, reach a view of storage and get back to the same location. Keep local examples distinct from whole-liver readings.
+**Next visible work.** Hold a red cell as it crosses the lobule. Select a liver cell beside it and return to that same instant in the passage without losing the close view. Recheck which route carries stored sugar back to blood.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Thirteen focused checks covered the new borders, open channels, red-cell paths and response to meal input. Checked the edge of the lobule, rode a red cell through a junction from both supplies and returned from glucose inspection at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Fifteen focused tests covered cell ownership, selection and passage. Tapped the cut, entered a liver cell, selected its nucleus, reopened a link, verified the return camera and used One liver cell at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Pick a liver cell and come back to it from a shared close-up · [PR 1060](https://github.com/vulbsti/BioSim/pull/1060)
+
+Each of the 476 cell surfaces now shares an address with its own nuclei. Keep the rest of the plate faint and the camera fixed until entry. A larger illustrative sample uses the matching number of nuclei. Liver cells → One liver cell finds a site near the centre. A link opened inside remembers the inlet sector on return.
 
 ### 30 December · Fit the liver cell plates to the blood channels · [PR 1059](https://github.com/vulbsti/BioSim/pull/1059)
 

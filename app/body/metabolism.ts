@@ -114,6 +114,7 @@ export function metabolicStudy(
         },
       ];
   const inside = kind === "lobule" ? storedCell(parent) : undefined;
+  const fromSection = !!inside && parent.startsWith("sinusoids~");
   if (inside) {
     const body = sites.find((s) => s.id === "tissue")!;
     body.name = "Cell body";
@@ -186,37 +187,46 @@ export function metabolicStudy(
         ? "Sarcomere " + (stripe.column + 1)
         : ring
           ? ring.name
-          : inside
-            ? site || turnover
-              ? "Cell " +
-                liverCellNumber(inside) +
-                " · " +
-                (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
-              : "Inside cell " + liverCellNumber(inside)
-            : hepatocyte
-              ? "Liver cell " + hepatocyte
-              : turnover
+          : fromSection
+            ? (site?.name ??
+              (turnover
                 ? target === "making"
                   ? "Building glycogen"
                   : "Using glycogen"
-                : cell
-                  ? "Beta cell " + cell
-                  : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
-    back: inside
-      ? "Back to storage"
-      : parent === "blood-trip"
-        ? "Back to blood map"
-        : parent === "body" && !islet && meal
-          ? "Back to stores"
-          : parent.startsWith("store-glucose~")
-            ? "Back to sugar"
-            : parent.startsWith("sinusoid-wall")
-              ? "Back to channel"
-              : parent.startsWith("sinusoids")
-                ? "Back to lobule"
-                : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
-                  ? "Back to section"
-                  : "Back to " + organ.toLowerCase(),
+                : "Inside a liver cell"))
+            : inside
+              ? site || turnover
+                ? "Cell " +
+                  liverCellNumber(inside) +
+                  " · " +
+                  (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
+                : "Inside cell " + liverCellNumber(inside)
+              : hepatocyte
+                ? "Liver cell " + hepatocyte
+                : turnover
+                  ? target === "making"
+                    ? "Building glycogen"
+                    : "Using glycogen"
+                  : cell
+                    ? "Beta cell " + cell
+                    : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
+    back: fromSection
+      ? "Back to lobule"
+      : inside
+        ? "Back to storage"
+        : parent === "blood-trip"
+          ? "Back to blood map"
+          : parent === "body" && !islet && meal
+            ? "Back to stores"
+            : parent.startsWith("store-glucose~")
+              ? "Back to sugar"
+              : parent.startsWith("sinusoid-wall")
+                ? "Back to channel"
+                : parent.startsWith("sinusoids")
+                  ? "Back to lobule"
+                  : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
+                    ? "Back to section"
+                    : "Back to " + organ.toLowerCase(),
     note: power
       ? "Look for the folds inside this orange structure. Their membranes carry tiny motors that make ATP, which muscle can use to pull. Open it and follow one fold to a motor."
       : stripe
@@ -226,7 +236,9 @@ export function metabolicStudy(
         : ring
           ? "This sample lines up with a single site on the muscle surface. Switch sensitivity while keeping the same site in view."
           : inside && !target
-            ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
+            ? fromSection
+              ? "This enlarged example shows how a liver cell handles fuel. Select its nucleus or the clusters of stored sugar. The amounts describe the whole liver."
+              : "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
             : hepatocyte
               ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
               : turnover

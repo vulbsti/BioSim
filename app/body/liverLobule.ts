@@ -5,6 +5,7 @@ import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScen
 import { bed, openings, lobularPaths, centralRadius, bloodTrails, bloodAt, type Flow } from "./lobularPaths";
 import { cutChannels, type Bank } from "./sinusoidalBed";
 import { fittedCells } from "./hepatocyteBed";
+import { sectionCell, plateExample, twoNuclei } from "./liverSites";
 import { insideSinusoid } from "./insideSinusoid";
 import { portalTracts } from "./portalTract";
 
@@ -51,7 +52,11 @@ function plates(s: Section, banks: Bank[], signal: Signal) {
   const base = tissue(0xd27c6a, "vessel", 0.424, 2.04, 0.028);
   base.vertexColors = true;
   const { geometry, sites } = fittedCells(banks);
-  s.add("tissue", new T.Mesh(geometry, base));
+  const bodies = s.add("tissue", new T.Mesh(geometry, base));
+  const vertices = geometry.attributes.position.count / sites.length;
+  const owners = new Uint16Array(geometry.attributes.position.count);
+  const cores: number[] = [];
+  const chosen = { value: 0 };
   const finish = base.onBeforeCompile;
   base.customProgramCacheKey = () => "hepatocyte-insulin";
   base.onBeforeCompile = (shader, gl) => {
@@ -121,14 +126,18 @@ roughnessFactor-=.15*membrane+.069*flecks;
     );
   };
   const nuclei = scatter(s, "tissue", new T.SphereGeometry(1, 18, 11), purple, sites.length * 2);
-  for (const { point, seed, turn, lengths } of sites) {
+  for (const { point, seed, turn, lengths, index } of sites) {
+    const number = index + 1;
+    owners.fill(number, vertices * index, vertices * (index + 1));
     const clearance = Math.min(...lengths);
-    const two = clearance > 1.03 && noise(13 * seed) > 0.75;
-    const level = 0.041 - 0.118 * noise(0.74 * seed + 11);
+    const two = twoNuclei(plateExample(number));
+    const level = two ? 0.044 : 0.041 - 0.118 * noise(0.74 * seed + 11);
     const bearing = turn + noise(1.16 * seed) * pi;
-    const radius = Math.min(clearance * 0.63, (two ? 0.32 : 0.39) + 0.14 * noise(seed - 0.27));
-    for (const d of two ? [-0.5, 0.5] : [0]) {
-      const dx = d + 0.16 * (noise(seed + 4.173) - 0.5);
+    const radius = Math.min(clearance * (two ? 0.38 : 0.63), (two ? 0.32 : 0.39) + 0.14 * noise(seed - 0.27));
+    const spread = Math.min(clearance * 0.48, 0.51);
+    for (const d of two ? [-spread, spread] : [0]) {
+      cores.push(number);
+      const dx = d + Math.min(0.16, 0.17 * clearance) * (noise(seed + 4.173) - 0.5);
       const x = point.x + dx * cos(bearing),
         y = point.y + dx * sin(bearing);
       nuclei.put(
@@ -143,9 +152,57 @@ roughnessFactor-=.15*membrane+.069*flecks;
     }
   }
   nuclei.end();
-  return (g: number) => {
-    stored.value = g;
-    base.color.setRGB(0.522 + 0.11 * g, 0.163 + 0.056 * g, 0.123);
+  geometry.setAttribute("cellSite", new T.BufferAttribute(owners, 1));
+  nuclei.mesh.geometry.setAttribute("cellSite", new T.InstancedBufferAttribute(Uint16Array.from(cores), 1));
+  // Keep the same cut and nuclei on selection. Lift just their opacity
+  // and light their membrane while the rest of the section recedes.
+  for (const paint of [base, purple]) {
+    const before = paint.onBeforeCompile;
+    paint.onBeforeCompile = (shader, gl) => {
+      before.call(paint, shader, gl);
+      shader.uniforms.chosenCell = chosen;
+      shader.vertexShader =
+        "attribute float cellSite;varying float cellId;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n cellId=cellSite;");
+      shader.fragmentShader =
+        "uniform float chosenCell; varying float cellId;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        if(chosenCell>0. && abs(chosenCell-cellId)<.25){
+          diffuseColor.a=1.;
+          ${paint === base ? "outgoingLight+=vec3(.42,.164,.035)*smoothstep(.84,.98,length(surfaceUV));" : ""}
+        }
+        #include <opaque_fragment>
+      `,
+        );
+    };
+  }
+  return {
+    update(g: number, n: number) {
+      chosen.value = n;
+      stored.value = g;
+      base.color.setRGB(0.522 + 0.11 * g, 0.163 + 0.056 * g, 0.123);
+    },
+    contact(hit: T.Intersection) {
+      if (hit.object === bodies && hit.face) return "plate-" + owners[hit.face.a];
+      if (hit.object === nuclei.mesh && hit.instanceId !== undefined) return "plate-" + cores[hit.instanceId];
+    },
+    visibleCell(camera: T.PerspectiveCamera) {
+      const p = v3();
+      let d = Infinity,
+        id: string | undefined;
+      for (const { point, index } of sites) {
+        p.copy(point).applyMatrix4(bodies.matrixWorld).project(camera);
+        if (p.z > 1 || p.z < -1 || Math.abs(p.x) > 0.88 || Math.abs(p.y) > 0.88) continue;
+        const score = p.x * p.x + p.y * p.y;
+        if (score < d) {
+          id = "plate-" + (index + 1);
+          d = score;
+        }
+      }
+      return id;
+    },
   };
 }
 
@@ -423,7 +480,7 @@ export function liverLobule(): InteriorScene {
   const signal = { value: new T.Vector4() };
   const banks: Bank[] = [];
   const cut = cutChannels(paths, banks);
-  const colour = plates(s, banks, signal);
+  const cells = plates(s, banks, signal);
   const drainage = bileNetwork(s, paths);
   const levels = new T.Vector3(),
     dye = new T.Color();
@@ -441,6 +498,7 @@ export function liverLobule(): InteriorScene {
   return {
     ...s,
     follow: flow.follow,
+    visibleCell: cells.visibleCell,
     dispose() {
       stream?.dispose();
       s.dispose();
@@ -462,7 +520,9 @@ export function liverLobule(): InteriorScene {
         }
       }
       const hit = riding ? undefined : s.firstHit(ray);
-      return hit ? (drainage.contact(hit) ?? flow.contact(hit) ?? hit.object.name) : undefined;
+      return hit
+        ? (drainage.contact(hit) ?? flow.contact(hit) ?? cells.contact(hit) ?? hit.object.name)
+        : undefined;
     },
     update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       const track = study?.lobularCell?.index;
@@ -492,7 +552,7 @@ export function liverLobule(): InteriorScene {
         time = epoch + offset;
       }
       riding = !!study?.ridingLobule && track !== undefined;
-      colour(sat(f.mealLiver / 15));
+      cells.update(sat(f.mealLiver / 15), sectionCell(target));
       const hormone = target === "hormone" || study?.parent === "body";
       if (hormone) {
         const tint = (x: number) => sat(x / 11);

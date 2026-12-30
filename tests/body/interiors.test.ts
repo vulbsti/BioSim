@@ -4786,6 +4786,56 @@ test("Food above the mucus, mucus release and bicarbonate replenishment can chan
 import { liverLobule } from "../../app/body/liverLobule";
 import { lobularPaths, openings } from "../../app/body/lobularPaths";
 
+test("A nucleus and its surrounding hepatocyte select one site in the lobule", async () => {
+  const { sectionCell, sectionCells, plateExample, twoNuclei } = await import("../../app/body/liverSites");
+  const scene = liverLobule();
+  try {
+    const bodies = scene.group.children.find(
+      (m) => m instanceof T.Mesh && m.geometry.hasAttribute("contactAt"),
+    ) as T.Mesh;
+    const cores = scene.group.children.find(
+      (m) => m instanceof T.InstancedMesh && m.geometry.hasAttribute("cellSite"),
+    ) as T.InstancedMesh;
+    const sites = bodies.geometry.getAttribute("cellSite");
+    const ids = cores.geometry.getAttribute("cellSite");
+    const count = new Map<number, number>();
+    for (let i = 0; i < cores.count; i++) count.set(ids.getX(i), (count.get(ids.getX(i)) ?? 0) + 1);
+    assert.equal(count.size, sectionCells);
+    assert.equal(sites.getX(sites.count - 1), sectionCells);
+    for (const [i, n] of count) assert.equal(n, twoNuclei(plateExample(i)) ? 2 : 1);
+    assert.equal(sectionCell("plate-" + (sectionCells + 1)), 0);
+    const target = "plate-248";
+    const path = address("sinusoids", "liver-cut~sugar-body~portal", target);
+    const d = studyFor("liver", path, "meal", true)!;
+    assert.equal(d.targetGroup, "tissue");
+    assert.equal(d.target, target);
+    const sample = studyFor("liver", address("lobule", path, "nucleus"), "meal", true)!;
+    assert.equal(sample.hepatocyte, plateExample(248));
+    assert.equal(sample.parent, path);
+    assert.equal(sample.back, "Back to lobule");
+    const frame = timeline("meal", 75, false, null, "mixed")[24];
+    scene.update(frame, 0, 0, d.target, 1, 0, false, d);
+    scene.group.updateMatrixWorld(true);
+    const origin = new T.Vector3(51.291, -13.127, 82.041);
+    const cast = (p: T.Vector3) => scene.pick(new T.Raycaster(origin, p.sub(origin).normalize()));
+    const x = new T.Matrix4();
+    for (const id of [247, 248, 268]) {
+      const key = "plate-" + id;
+      for (let i = 0; i < cores.count; i++) {
+        if (ids.getX(i) !== id) continue;
+        cores.getMatrixAt(i, x);
+        assert.equal(cast(new T.Vector3().setFromMatrixPosition(x)), key);
+      }
+      const centre = new T.Vector3().fromBufferAttribute(
+        bodies.geometry.getAttribute("position"),
+        ((id - 1) * sites.count) / sectionCells,
+      );
+      assert.equal(cast(centre), key);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 test("Cut liver cells share borders and leave the branches of both inlets open", async () => {
   const { fittedCells } = await import("../../app/body/hepatocyteBed");
   const { cutChannels } = await import("../../app/body/sinusoidalBed");
