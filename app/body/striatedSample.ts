@@ -50,6 +50,14 @@ function bandMaterial() {
   };
   return m;
 }
+// The adjacent membranes follow the same irregular Z discs as the threads.
+export function fibreAxis(surface: (x: number) => number, column: number, j: number) {
+  const u = column / columns;
+  const warp = 2.7 * sin(7 * u + j * 0.19) + sin(17 * u + 0.36 * j);
+  const x = (u - 0.5) * 220 + sin(pi * u) * (0.69 * warp + 0.39 * sin(24 * u + 0.63 * j));
+  const y = surface(x) - 5.65 - 6.53 * j + warp * 0.196 * j;
+  return { x, y, warp, z: 0.75 + 1.06 * cos(21 * u + j * 0.55) };
+}
 export function stripedTissue(scene: Section, surface: (x: number) => number, inspect: boolean) {
   const paint = bandMaterial();
   const point = v3(0, 0, 0);
@@ -57,9 +65,7 @@ export function stripedTissue(scene: Section, surface: (x: number) => number, in
     const strip = sheet(columns * steps, arc);
     for (let i = 0; i <= strip.rows; i++) {
       const u = i / strip.rows;
-      const warp = 2.7 * sin(7 * u + j * 0.19) + sin(17 * u + 0.36 * j);
-      const x = (u - 0.5) * 220 + sin(pi * u) * (0.69 * warp + 0.39 * sin(24 * u + 0.63 * j));
-      const y = surface(x) - 5.65 - 6.53 * j + warp * 0.196 * j;
+      const { x, y, warp, z: base } = fibreAxis(surface, u * columns, j);
       for (let k = 0; k <= arc; k++) {
         const a = pi * ((1.41 * k) / arc - 0.205),
           idx = i * (arc + 1) + k;
@@ -68,7 +74,7 @@ export function stripedTissue(scene: Section, surface: (x: number) => number, in
           0.11 * cos(26 * u + 22 * j) +
           0.1 * sin(105 * u + 3 * j) +
           0.063 * cos(8 * a + warp + 24 * j);
-        const z = 0.75 + 1.06 * cos(21 * u + j * 0.55) + r * sin(a);
+        const z = base + r * sin(a);
         strip.points.setXYZ(idx, x + 0.26 * cos(a + warp) * sin(pi * u), y + r * cos(a), z);
         const lum =
           (0.85 + 0.06 * noise(i * 51 + j) + 0.07 * cos(38 * u + 0.37 * j)) *

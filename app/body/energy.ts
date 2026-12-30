@@ -102,7 +102,13 @@ export function energyStudy(rotor: boolean, parent: string, target: string, flat
         : "Open the membranes. Blue oxygen ends up in water at the purple pumps. Amber protons return through the green motors, which release gold ATP."),
     opening: rotor ? undefined : "Open mitochondrion",
     noGradient: flat,
-    back: rotor ? (parent.startsWith("crista") ? "Back to fold" : "Back to mitochondrion") : "Back to fibres",
+    back: rotor
+      ? parent.startsWith("crista")
+        ? "Back to fold"
+        : "Back to mitochondrion"
+      : parent.startsWith("reserve~")
+        ? "Back to muscle fibre"
+        : "Back to fibres",
     scope: "All skeletal muscles",
     metrics: ["muscleUse", "delivery", "extraction"],
     reading: (f) =>

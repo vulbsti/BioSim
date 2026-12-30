@@ -16,6 +16,7 @@ import {
 import { channel, scatter, smallBall, spot, type Section } from "./cells";
 import { protein } from "./muscleProteins";
 import { stripeId, stripedTissue } from "./striatedSample";
+import { muscleNetwork } from "./muscleNetwork";
 import { recruitment, glucoseSamples, sampleAtSite, fibreTurn, fibrePhase } from "./recruitment";
 import { sites, granules } from "./glycogen";
 import type { Frame } from "./model";
@@ -70,43 +71,7 @@ export function fibre(scene: Section, arrival = false) {
   matrix(scene, arrival);
 
   const selectStripe = stripedTissue(scene, surface, !arrival);
-  const organelles = scatter(
-    scene,
-    "tissue",
-    new T.SphereGeometry(1, 14, 8),
-    tissue(0xc77751, "vessel", 0.43, 8),
-    36,
-  );
-  const folds = scatter(
-    scene,
-    "tissue",
-    new T.TorusGeometry(1, 0.16, 5, 9),
-    tissue(0x9d4e39, "vessel"),
-    36 * 5,
-  );
-  for (let i = 0; i < 36; i++) {
-    const x = 202 * (noise(i * 13 + 41) - 0.5),
-      y = surface(x) - 10.3 - 6.63 * (i % 8);
-    const z = 4 + cos(i + 5),
-      a = 0.12 * sin(i * 43);
-    organelles.put(x, y, z, 5.38, 1.58, 1.52, a);
-    for (let j = -2; j <= 2; j++) {
-      const d = (j + 0.1 * sin(i + j)) * 1.37;
-      folds.put(
-        x + d,
-        y + d * sin(a),
-        z,
-        0.94,
-        1.53 - 0.082 * j * j,
-        1.6,
-        a,
-        0.06,
-        0.5 * pi + 0.15 * sin(i * 3.1 + j),
-      );
-    }
-  }
-  organelles.end();
-  folds.end();
+  muscleNetwork(scene, surface, !arrival);
   const film = sheet(160, 29);
   for (let i = 0; i <= film.rows; i++) {
     const x = 220 * (i / film.rows - 0.5);

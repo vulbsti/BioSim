@@ -43734,4 +43734,56 @@ async function inspectMovingTissue(
     assert.equal(await rail.inputValue(), "990");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
   }
+  {
+    // Tap an actual exposed part of the muscle network. Follow the
+    // motor and return through the same fold, fibre and meal.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator('[data-loupe="fibre-entry"][data-rect]').waitFor();
+    await p.waitForTimeout(500);
+    const pose = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!,
+      scale = Math.min(b.height / 143, b.width / 238);
+    const x = b.x + b.width / 2 - 40 * scale,
+      y = b.y + b.height / 2 + 17.5 * scale;
+    if (p.viewportSize()!.width < 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const island = p.locator('[data-loupe="fibre-energy"][data-rect][data-unit="mito-1"]');
+    await island.waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "mito-1");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), b);
+    await click("Open mitochondrion 1");
+    const opening = p.getByLabel("Open mitochondrion", { exact: true });
+    await opening.waitFor();
+    assert.equal(await opening.inputValue(), "90");
+    await opening.fill("68");
+    await click("One fold");
+    await click("Open motor");
+    await click("Remove gradient");
+    await p.getByLabel("About What drives the rotor?", { exact: true }).waitFor();
+    await click("Restore gradient");
+    await click("ATP use");
+    await click("Pull");
+    await click("Back to motor");
+    await click("Back to fold");
+    await click("Back to mitochondrion");
+    await opening.waitFor();
+    assert.equal(await opening.inputValue(), "68");
+    await click("Back to muscle fibre");
+    await island.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await click("Fibre");
+    await click("Find energy");
+    await island.waitFor();
+    await click("Back to blood map");
+    const rail = p.getByLabel("Scrub nutrient route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "990");
+  }
 }
