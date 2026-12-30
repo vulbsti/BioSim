@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See a patch of lung fill late](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 988](https://github.com/vulbsti/BioSim/pull/988). Choose **Branch tips → See delay**. The tree turns gold as air leaves. Blue in the section marks air still entering the smaller opening. **Reopen** widens it and changes the direction at this same instant. Scrub one breath and watch the pockets expand. **Inspect tube** goes to the airway feeding them.
+**Current work.** [Watch adrenaline after the effort](http://localhost:3016/body/?case=run&dose=60&t=124&organ=adrenals&scope=body&live=1&still=1) · [PR 989](https://github.com/vulbsti/BioSim/pull/989). Compare **Effort** and **Recovery**. Gland release drops faster than the blood level. **Gland layers** shows where the hormone comes from. Try [ADH after drinking water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=pituitary&scope=body&live=1&still=1&wide=1&angle=surface&pose=0,0,1,0,0,0). The round window follows the organ in the body, including during a step.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a visitor from the whole body to a selected part on a phone and a laptop. Make it easier to understand what that structure is doing before choosing a closer view. Keep the organ and adjacent targets visible, preserve the original zoom and test the way back.
+**Next visible work.** Use the enlarged organ itself for inspection. Select one of the four parathyroids or an adrenal without losing the other side, moving the body or starting a new experiment. Keep the action for going inside separate. Check the magnified exterior against the section and improve the overly even tissue finish.
 
-**Verification so far.** The full 987 run passed 669 Body and 18 Pulse checks. The full 988 unit suite is running. The long browser walk passed in sections across builds through 986. Cold loads and experiment changes can still take seconds. Verified a single connected surface with no open edges at both scales. On 1366, 390 and 320 px screens checked the blue and gold regions inside the cut, a tap at the leader, the same breath phase and camera across reopening, entry, return and a saved link. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 988 run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986. A cold body or case switch can still take seconds. Checked all eight selected surfaces against the moving atlas at 1366, 390 and 320 px. Verified chart values at recovery, rest and after water. Entered the pituitary and adrenal sections and returned at the same minute. Tested deliberate neck framing and restoration. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Find eight small organs in place and compare gland release with arterial levels · [PR 989](https://github.com/vulbsti/BioSim/pull/989)
+
+Keep the selected body surface in place and look at it again at a useful scale beside its surrounding anatomy. Explain the role and open an existing working example without changing the experiment. Read the circulating and release signals already present for the pituitary and adrenals. Show the paired normalized traces with the same time and scale.
 
 ### 30 December · Look into the tissue at the ends of the airway tree · [PR 988](https://github.com/vulbsti/BioSim/pull/988)
 

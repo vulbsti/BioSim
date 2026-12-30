@@ -87,7 +87,7 @@ import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
 import { activeAt, destinations, available, referenceView, type Destination } from "./activities";
 import { LiverTurnover } from "./LiverTurnover";
-import { EntryViews } from "./EntryViews";
+import { EntryViews, organEntries } from "./EntryViews";
 import { nearOrgan, viewedAt, sceneKey } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { bodyMuscle, muscleSource, muscleAddress, muscleDestination } from "./movement";
@@ -165,7 +165,7 @@ import {
   defaults,
 } from "./model";
 import { glandTarget } from "./glandSurface";
-import { isLandmark, locations, nearby } from "./landmarks";
+import { glandSignal, isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
 import {
@@ -285,6 +285,7 @@ function Plot({
   waterRates = false,
   urineCharts = false,
   portalPair = false,
+  gland,
   data,
   k,
   i,
@@ -302,6 +303,7 @@ function Plot({
   waterRates?: boolean;
   urineCharts?: boolean;
   portalPair?: boolean;
+  gland?: ReturnType<typeof glandSignal>;
   mouthful?: boolean;
 }) {
   const offset = intervalMetric(k) ? 1 : 0;
@@ -309,18 +311,20 @@ function Plot({
     b = data.reference.slice(offset).map((f) => f[k]);
   // Both samples share an axis and a scale. The dashed line and the
   // jump to the high point belong to the selected measurement.
-  const other = waterRates
-    ? "waterUptake"
-    : portalPair
-      ? k === "portal"
-        ? "taggedPortal"
-        : "portal"
-      : undefined;
+  const other = gland
+    ? gland.blood
+    : waterRates
+      ? "waterUptake"
+      : portalPair
+        ? k === "portal"
+          ? "taggedPortal"
+          : "portal"
+        : undefined;
   const extra = other ? data.frames.map((f) => f[other]) : [];
   // Keep the portal scale fixed when switching emptying inputs. The other
   // condition can have a higher total even when tracing only meal glucose.
   const otherTotal = portalPair && marker && other ? data.reference.map((f) => f[other]) : [];
-  const extraClass = waterRates ? "intoBlood" : other;
+  const extraClass = waterRates || gland ? "intoBlood" : other;
   const activeClass = portalPair ? k : undefined;
   const peaks = portalPair
     ? (["portal", "taggedPortal"] as const).map((m) => {
@@ -330,7 +334,7 @@ function Plot({
     : [];
   const observed = samples && k === "glucose" ? sampledTimes(data) : [];
   const measured = observed.flatMap((o) => (o.glucose === null ? [] : [o.glucose]));
-  const lo = Math.min(...a, ...b, ...measured, ...extra, ...otherTotal),
+  const lo = Math.min(gland ? 0 : Infinity, ...a, ...b, ...measured, ...extra, ...otherTotal),
     hi = Math.max(...a, ...b, ...measured, ...extra, ...otherTotal),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
@@ -343,17 +347,19 @@ function Plot({
     v.map((x, j) => (j ? "L" : "M") + ((j + offset) * 1000) / steps + " " + y(x).toFixed(2)).join("");
   return (
     <div className="timeline">
-      <div className={waterRates ? "plot waterRates" : portalPair ? "plot portalPair " + k : "plot"}>
+      <div className={waterRates || gland ? "plot waterRates" : portalPair ? "plot portalPair " + k : "plot"}>
         <svg
           className="wave"
           viewBox="0 0 1000 58"
           preserveAspectRatio="none"
           aria-label={
-            waterRates
-              ? "Water uptake and urine production in mL/min over time"
-              : portalPair
-                ? "Portal glucose and the part from this meal in mg/dL over time"
-                : readings[k][0] + (urineCharts ? " at 70% and usual capacity" : "") + " over time"
+            gland
+              ? gland.label + " release and arterial concentration relative to rest"
+              : waterRates
+                ? "Water uptake and urine production in mL/min over time"
+                : portalPair
+                  ? "Portal glucose and the part from this meal in mg/dL over time"
+                  : readings[k][0] + (urineCharts ? " at 70% and usual capacity" : "") + " over time"
           }
         >
           <defs>
@@ -430,34 +436,41 @@ function Plot({
           aria-valuetext={
             timeLabel(data.frames[i].time) +
             " · " +
-            (urineCharts
-              ? (k === "urine" ? "Urine per minute" : "In the bladder") +
-                " · At 70% capacity " +
-                display(data.frames[i], k) +
-                " " +
-                readings[k][1] +
-                " · Usual " +
-                display(data.reference[i], k) +
-                " " +
-                readings[k][1]
-              : portalPair
-                ? "Portal glucose " +
-                  display(data.frames[i], "portal") +
-                  " mg/dL including " +
-                  display(data.frames[i], "taggedPortal") +
-                  " mg/dL from this meal"
-                : k === "bileRelease" || k === "bileStore"
-                  ? "Stored bile " +
-                    display(data.frames[i], "bileStore") +
-                    "% · Release " +
-                    display(data.frames[i], "bileRelease") +
-                    "% of starting store per minute"
-                  : (waterRates
-                      ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
-                      : "") +
-                    (i < offset
-                      ? "no preceding interval"
-                      : display(data.frames[i], k) + " " + readings[k][1]))
+            (gland
+              ? gland.label +
+                " release " +
+                display(data.frames[i], gland.release) +
+                " times rest, blood level " +
+                display(data.frames[i], gland.blood) +
+                " times rest"
+              : urineCharts
+                ? (k === "urine" ? "Urine per minute" : "In the bladder") +
+                  " · At 70% capacity " +
+                  display(data.frames[i], k) +
+                  " " +
+                  readings[k][1] +
+                  " · Usual " +
+                  display(data.reference[i], k) +
+                  " " +
+                  readings[k][1]
+                : portalPair
+                  ? "Portal glucose " +
+                    display(data.frames[i], "portal") +
+                    " mg/dL including " +
+                    display(data.frames[i], "taggedPortal") +
+                    " mg/dL from this meal"
+                  : k === "bileRelease" || k === "bileStore"
+                    ? "Stored bile " +
+                      display(data.frames[i], "bileStore") +
+                      "% · Release " +
+                      display(data.frames[i], "bileRelease") +
+                      "% of starting store per minute"
+                    : (waterRates
+                        ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
+                        : "") +
+                      (i < offset
+                        ? "no preceding interval"
+                        : display(data.frames[i], k) + " " + readings[k][1]))
           }
           min={0}
           max={steps}
@@ -1691,6 +1704,8 @@ export default function Body() {
     delivery && heldBlood !== undefined
       ? { at: heldBlood, brief: delivery.brief, sample: delivery.sample }
       : undefined;
+  const releaseChart =
+    preview && focus && !view && !watch && !step && !position && !depth ? glandSignal(focus, id) : undefined;
   const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
   // A tap on the live kidney or bladder window is still the same investigation.
   const renalWindow = selectedSection?.key === "filter" || selectedSection?.key === "filling";
@@ -1709,6 +1724,7 @@ export default function Body() {
         : "drink"
       : null;
   const keys: Metric[] =
+    (releaseChart ? [releaseChart.release, releaseChart.blood] : undefined) ??
     (pouchSurface ? ["bileRelease", "bileStore"] : undefined) ??
     delivery?.readings ??
     transfer?.readings ??
@@ -3492,22 +3508,24 @@ export default function Body() {
     (foldMetric && depth?.metrics.includes(foldMetric) ? foldMetric : undefined) ??
     (selectedSection?.key === "filter" && waterRate(wholeMetric) ? wholeMetric : selectedSection?.metric) ??
     (sample?.study.target ? siteTrace(sample.study) : undefined);
-  const k = sampleReading
-      ? sampleReading
-      : (delivery || pouchSurface) && metric === wholeMetric
-        ? keys[0]
-        : metric &&
-            ((recordShown && metric === "glucose") ||
-              keys.includes(metric) ||
-              (!waterOverview && shares.some(([key]) => metric === key)))
-          ? metric
-          : oxygenOverview
-            ? "content"
-            : linked
-              ? keys.includes(p.focus)
-                ? p.focus
-                : keys[0]
-              : keys[0],
+  const k = releaseChart
+      ? releaseChart.release
+      : sampleReading
+        ? sampleReading
+        : (delivery || pouchSurface) && metric === wholeMetric
+          ? keys[0]
+          : metric &&
+              ((recordShown && metric === "glucose") ||
+                keys.includes(metric) ||
+                (!waterOverview && shares.some(([key]) => metric === key)))
+            ? metric
+            : oxygenOverview
+              ? "content"
+              : linked
+                ? keys.includes(p.focus)
+                  ? p.focus
+                  : keys[0]
+                : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
     normal = usual ? frame : ref,
@@ -4274,7 +4292,13 @@ export default function Body() {
     inPlace?.scope ??
     currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
-    (pouchSurface ? "Gallbladder" : landmarkView ? "Entire experiment" : undefined) ??
+    (releaseChart
+      ? "Both readings use their own resting value. Blood is sampled in the arteries."
+      : pouchSurface
+        ? "Gallbladder"
+        : landmarkView
+          ? "Entire experiment"
+          : undefined) ??
     (focus === "muscle"
       ? "All skeletal muscles"
       : focus === "lungs"
@@ -4860,6 +4884,10 @@ export default function Body() {
     />
   );
   const onStage = !!(maximized || watchHome || visitingFromHome);
+  const nearbyEntry =
+    onStage && preview && isLandmark(focus) && !position && !watch && !step && !view
+      ? organEntries(focus, id, mixed, frame, nutrient)[0]
+      : undefined;
   const organDoors = preview &&
     focus &&
     wallTarget === undefined &&
@@ -5607,6 +5635,17 @@ export default function Body() {
               : undefined
           }
           maximized={onStage}
+          landmarkEntry={
+            nearbyEntry
+              ? {
+                  label: nearbyEntry.label,
+                  open: () => {
+                    pauseClocks();
+                    visitScene(nearbyEntry.place, true);
+                  },
+                }
+              : undefined
+          }
           selectionViews={
             onStage && !watch && !selectedSection && !sample?.study.target && !view ? organDoors : null
           }
@@ -6899,6 +6938,7 @@ export default function Body() {
                 : undefined
             }
             waterRates={waterRates}
+            gland={releaseChart}
             urineCharts={urineCharts}
             portalPair={portalPair}
             samples={samplesShown}
@@ -6928,11 +6968,33 @@ export default function Body() {
           <div
             className={
               "readout" +
-              (samplesShown ? " withSamples" : waterRates || portalPair || bilePair ? " rateKey" : "")
+              (samplesShown
+                ? " withSamples"
+                : waterRates || portalPair || bilePair || releaseChart
+                  ? " rateKey"
+                  : "")
             }
           >
             {urineCharts ? (
               <UrineCharts frame={frame} reference={ref} metric={k} choose={trace} />
+            ) : releaseChart ? (
+              <div
+                className="rateLegend glandRates"
+                role="group"
+                aria-label={releaseChart.label + " relative to rest"}
+              >
+                <b>
+                  Release <strong>{display(frame, releaseChart.release)}×</strong>
+                </b>
+                <b className="intoBlood">
+                  Blood <strong>{display(frame, releaseChart.blood)}×</strong>
+                </b>
+                <small>
+                  {releaseChart.label}
+                  <br />
+                  vs rest
+                </small>
+              </div>
             ) : bilePair ? (
               <div
                 className="rateLegend bilePair"
@@ -6997,7 +7059,16 @@ export default function Body() {
               </span>
             )}
             <span>
-              – – {waterRates ? "Urine · " : portalPair ? (k === "portal" ? "Total · " : "Meal · ") : ""}
+              – –{" "}
+              {releaseChart
+                ? "Release · "
+                : waterRates
+                  ? "Urine · "
+                  : portalPair
+                    ? k === "portal"
+                      ? "Total · "
+                      : "Meal · "
+                    : ""}
               {labels[1]}
             </span>
             {insideBeat ? (
