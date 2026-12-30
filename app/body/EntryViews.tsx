@@ -174,7 +174,7 @@ const local = {
 } as const satisfies Record<Region, Doors>;
 
 const scenes = new Map(destinations.map((d) => [sceneKey(d), d]));
-function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame): Doors {
+function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame, nutrient: Portion): Doors {
   if (region === "face") {
     if (id === "meal")
       return [
@@ -233,7 +233,7 @@ function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame): D
     ];
   if (region === "liver" && id === "meal")
     return [
-      ["sinusoids", "Blood channels"],
+      nutrient === "Fat" ? ["sinusoids", "Blood channels"] : ["sinusoid-current", "Ride with blood"],
       ["insulin-capture", "Insulin capture"],
     ];
   if (region === "gallbladder" && !mixed) return [["biliary", "Bile ducts"]];
@@ -248,7 +248,7 @@ export function organEntries(
 ): Choice[] {
   if (region === "muscle" && id === "meal" && mixed && nutrient === "Protein")
     return [inside("muscle-ribosome", "Build protein"), inside("muscle-muscle-amino", "Into muscle")];
-  return localChoices(region, id, mixed, frame).flatMap(([name, label]) => {
+  return localChoices(region, id, mixed, frame, nutrient).flatMap(([name, label]) => {
     const place = scenes.get(name);
     if (!place || !available(place, id, mixed)) return [];
     if (name === "villus" && id === "meal") return [entryViews(id, false, null, frame, nutrient)[1]];

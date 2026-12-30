@@ -11236,7 +11236,16 @@ test("An organ offers relevant entrances on this clock without importing another
       if (id === "run") assert.deepEqual(at("muscle"), ["fibres", "calf-section"]);
       if (id === "meal") assert.deepEqual(at("muscle"), ["uptake", "reserve"]);
       if (id === "drink") assert.deepEqual(at("kidneys"), ["glomerulus", "collecting"]);
-      if (id === "meal") assert.deepEqual(at("kidneys"), ["glomerulus", "proximal"]);
+      if (id === "meal") {
+        assert.deepEqual(at("kidneys"), ["glomerulus", "proximal"]);
+        assert.deepEqual(at("liver"), ["sinusoid-current", "insulin-capture"]);
+        if (mixed) {
+          const first = (nutrient: "Protein" | "Fat") =>
+            sceneKey(organEntries("liver", id, mixed, frames[48], nutrient)[0].place);
+          assert.equal(first("Protein"), "sinusoid-current");
+          assert.equal(first("Fat"), "sinusoids");
+        }
+      }
       if (id === "heat") assert.deepEqual(at("skin"), ["sweat", "sweat-duct"]);
     }
 });

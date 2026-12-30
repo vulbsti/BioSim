@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+**[Ride with blood from the body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1)** · Tap the liver above the stomach. Choose **Ride with blood** to follow a red cell. Touch the wall or choose **Channel lining**, then **Through a pore**. The dissolved sugar can cross while the red cell stays in the channel. Choose **Back to lobule → Body**. Try **Protein** for an amino acid, then **Fat** to find the lymph duct. On small screens, **Views** also shows the neighbouring organ.
+
 **[Choose a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1)** · Press **Villi** as the view opens. Look for the selected projection among its neighbours. Choose **One villus** to see an enlarged example, then **Follow uptake → Travel with it**. Switch from glucose to fat near the end of the crossing. **Whole villus** pulls back to the example and **Back inside** returns to your selection on the intestinal wall.
 
 **[Open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1)** on a fresh visit. If you see a **Preview**, it represents the study and can show a different phase. Use **Back to heart** before the section appears. Reopen the wall, then switch between **Filling** and **Ejection**. On a warm visit this may be ready too quickly to see an opening state.
