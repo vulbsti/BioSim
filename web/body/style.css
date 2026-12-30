@@ -19337,3 +19337,172 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+/* Keep volume changes beside one another. The rates straddle the
+   boundaries, so two different directions are legible at once. */
+.whole .bodyScene .depthTop .waterTotal {
+  gap: 7px;
+  color: #9eeddc;
+  border-color: #9dd8ec59;
+  font-variant-numeric: tabular-nums;
+  & > span {
+    color: #d7e1e8;
+    font-weight: 500;
+  }
+}
+.whole .depthTop .waterMinute {
+  background: #162636;
+  color: #bee3f5;
+  border: 1px solid #a6cede55;
+  padding: 6px 5px;
+  font: inherit;
+  border-radius: 14px;
+  min-height: 31px;
+}
+.whole .bodyScene .sites .waterSpaces {
+  width: min(100%, 425px);
+  flex: 1 0 min(100%, 425px);
+  display: grid;
+  grid-template-columns: 1fr 0.37fr 1.27fr 0.37fr 1.12fr;
+  gap: 3px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: #f2f8ff;
+  & > button {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    border-radius: 13px;
+    font-size: 12px;
+    padding: 5px 2px;
+    height: 44px;
+    white-space: nowrap;
+  }
+  & > button:not([aria-pressed="true"]) b {
+    color: #ffe1b0;
+  }
+  & small {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #c8d8e2;
+    font-size: 11px;
+    line-height: 14px;
+    padding: 0 4px;
+    & span {
+      color: #90defb;
+    }
+  }
+  & .waterShift {
+    color: #86e0ff;
+    text-align: center;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 650;
+    & b {
+      font-size: 16px;
+    }
+  }
+}
+.whole .waterLedger {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  max-width: min(444px, calc(100vw - 20px));
+  width: 100%;
+  max-height: calc(100svh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #ecf8f9;
+  background: #10212f;
+  border: 1px solid #819aac66;
+  border-radius: 19px;
+  padding: clamp(12px, 4vw, 22px);
+  margin: auto;
+  text-align: left;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.4;
+  &::backdrop {
+    background: #03101bd4;
+  }
+  & .waterLinks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  & .waterHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  & .waterHeader {
+    color: #88dcca;
+    font-size: 12px;
+    padding: 0;
+    border: 0;
+  }
+  & h2 {
+    font-size: 21px;
+    line-height: 1.2;
+    margin: 8px 0;
+  }
+  & p {
+    color: #c9d9e1;
+    font-size: 14px;
+    line-height: 1.43;
+    margin: 9px 0 14px;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 0;
+    margin: 9px 0 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  & dd {
+    text-align: right;
+    margin: 0;
+    color: #ffe3b5;
+  }
+  & dl > :nth-last-child(-n + 2) {
+    color: #97eeda;
+    border-top: 1px solid #aedfe751;
+    padding-top: 7px;
+    font-weight: 700;
+  }
+  & button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 33px;
+    border-radius: 12px;
+    padding: 6px 8px;
+    color: #9ce5e1;
+    border: 1px solid #9ae0db66;
+    background: #15303a;
+    font-size: 12px;
+  }
+  & button:hover {
+    border-color: #aef8dd;
+  }
+}
+@media (max-width: 399px) {
+  .whole .bodyScene .sites .waterSpaces > button {
+    font-size: 11px;
+  }
+  .whole .bodyScene .depthTop .waterTotal {
+    gap: 5px;
+  }
+  .whole .waterLedger p {
+    font-size: 13px;
+  }
+}

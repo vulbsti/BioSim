@@ -22458,3 +22458,91 @@ test("skin tint reflects modelled blood flow even at the same air temperature", 
   assert.ok(skinTint(b[48].skinFlow, baseline) > skinTint(a[48].skinFlow, baseline));
   assert.ok(b[48].temp > a[48].temp && b[48].cooling < a[48].cooling);
 });
+
+test("Mixed water balances all three spaces, including discharge, at either dose and with lower filtration", async () => {
+  const { emptyBladder } = await import("../../app/body/model");
+  for (const [dose, trial] of [
+    [600, null],
+    [300, null],
+    [600, "filtration"],
+  ] as const) {
+    const frames = timeline("drink", dose, false, trial);
+    const run = emptyBladder({ id: "drink", dose, trial, frames, reference: frames, resting: frames }, 120);
+    assert.ok(run.frames[120].voided > 0);
+    assert.equal(frames[0].cellShift, 0);
+    assert.equal(frames[0].tissueShift, 0);
+    const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, a + " versus " + b);
+    for (const [i, f] of run.frames.entries()) {
+      near(dose, f.water + f.intestinalWater + f.absorbed);
+      near(f.waterGain, f.absorbed + f.metabolicWater - f.evaporated - f.bladder - f.voided);
+      near(f.waterGain, f.cellGain + f.betweenGain + f.plasmaGain);
+      near(f.cellGain, f.intracellular - frames[0].intracellular);
+      near(f.betweenGain, f.interstitial - frames[0].interstitial);
+      near(f.plasmaGain, f.plasma - frames[0].plasma);
+      const before = run.frames[i - 1];
+      if (!before) continue;
+      const dt = (f.time - before.time) / 60;
+      near(f.cellShift * dt, f.cellGain - before.cellGain);
+      near((f.tissueShift - f.cellShift) * dt, f.betweenGain - before.betweenGain);
+      near(
+        f.tissueShift * dt,
+        f.absorbed -
+          before.absorbed +
+          f.metabolicWater -
+          before.metabolicWater -
+          (f.evaporated - before.evaporated) -
+          (f.urineTotal - before.urineTotal) -
+          (f.plasma - before.plasma),
+      );
+    }
+    if (dose === 600 && trial === null) {
+      assert.ok(frames[48].tissueShift > 0 && frames[48].cellShift > 0);
+      assert.ok(frames[100].tissueShift < 0 && frames[100].cellShift > 0);
+      assert.ok(frames[200].tissueShift < 0 && frames[200].cellShift < 0);
+    }
+  }
+});
+
+test("Mixed water opens the capillary and cell together and keeps red cells in place on selection", async () => {
+  const { bodyWaterScene } = await import("../../app/body/bodyWaterScene");
+  const scene = bodyWaterScene();
+  const frames = timeline("drink", 600);
+  const d = studyFor("vessels", "body-water~body", "drink")!;
+  assert.equal(studyFor("vessels", "body-water~body", "meal"), null);
+  assert.equal(studyFor("vessels", targetAddress(d, "tissue"), "drink")?.target, "tissue");
+  const hit = (x: number, y = 0) =>
+    scene.pick(new T.Raycaster(new T.Vector3(x, y, 80), new T.Vector3(0, 0, -1)));
+  const cells = scene.group.children.find((c) => c.name === "cells") as T.InstancedMesh;
+  const draw = (t: number, open: number, part = "", phase = 0.21) => {
+    scene.update(frames[t], 0, 0, part, open, phase);
+    scene.group.updateMatrixWorld(true);
+    return Array.from({ length: cells.count }, (_, i) => {
+      const m = new T.Matrix4();
+      cells.getMatrixAt(i, m);
+      return new T.Vector3().setFromMatrixPosition(m);
+    }).filter((p) => Math.abs(p.y) < 30);
+  };
+  const start = draw(48, 1);
+  assert.equal(hit(-1), "tissue");
+  const camera = new T.PerspectiveCamera(27, 849.65 / 490, 0.15, 450);
+  camera.position.set(0.8, 0, 93.719);
+  camera.lookAt(0.8, 0, 0);
+  camera.updateMatrixWorld(true);
+  const tap = new T.Raycaster();
+  for (let x = -37; x <= -14; x++) {
+    tap.setFromCamera(new T.Vector2((2 * x) / 849.65, 0), camera);
+    assert.equal(scene.pick(tap), "tissue", "Centre scan line, offset " + x);
+  }
+  assert.equal(hit(14), "interior");
+  assert.ok(start.length >= 4);
+  for (const p of start) assert.equal(hit(p.x, p.y), "cells");
+  assert.deepEqual(draw(48, 1, "vessel"), start);
+  assert.equal((cells.material as T.Material).transparent, true);
+  assert.deepEqual(draw(100, 1, "cells"), start);
+  assert.equal((cells.material as T.Material).transparent, false);
+  assert.notDeepEqual(draw(100, 1, "cells", 0.34), start);
+  draw(0, 0);
+  for (const p of start) assert.equal(hit(p.x, p.y), "vessel");
+  assert.deepEqual(draw(48, 1), start);
+  scene.dispose();
+});

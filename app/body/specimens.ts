@@ -148,6 +148,7 @@ import { aquaporinScene } from "./aquaporin";
 import { collectingScene } from "./collecting";
 import { glomerulusScene } from "./glomerulus";
 import { proximalScene } from "./proximalTubule";
+import { bodyWaterScene } from "./bodyWaterScene";
 import { loopReturnScene } from "./loopReturn";
 import { nephronScene } from "./nephron";
 import { bladderScene } from "./bladder";
@@ -322,6 +323,7 @@ export const specimens: Record<
   remodel: remodelScene,
   glomerulus: glomerulusScene,
   proximal: proximalScene,
+  "body-water": bodyWaterScene,
   "loop-return": loopReturnScene,
   nephron: nephronScene,
   voiding: voidingScene,

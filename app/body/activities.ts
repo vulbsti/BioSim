@@ -62,6 +62,7 @@ const examples = {
     "At the rim · exercise",
     "case=run&dose=60&t=48&angle=at-rim-side-17&cut=100&phase=.32&pose=0,0,1,0,0,0&still=1",
   ],
+  "body-water": ["Water · 24 min", "case=drink&dose=600&t=48&trace=waterGain&cut=100&live=1&back=body"],
   "loop-return": ["Water · 24 min", "case=drink&dose=600&t=48&trace=reclaimed&cut=100&phase=.335&still=1"],
   "kidney-loop": [
     "Water · 24 min",
@@ -1735,6 +1736,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Where does absorbed water go?",
+    region: "vessels",
+    view: "body-water~body",
+    preset: "body-water",
+    words:
+      "after a drink water plasma capillary blood interstitial fluid tissue between inside cells intracellular body water exchange",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow water back into blood",
     region: "kidneys",
     view: "loop-return~nephron!kidney",
@@ -1987,6 +1997,7 @@ export function available(
   comparingLipase = false,
   fermenting = false,
 ) {
+  if (d.preset === "body-water") return id === "drink";
   if (d.preset === "fibre-fuel") return id === "meal" && fermenting;
   if (["acid-release", "juice-ride", "villus-glucose", "muscle-sugar"].includes(d.preset))
     return id === "meal";

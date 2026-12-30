@@ -593,3 +593,57 @@ export function loopReturnStudy(parent: string, target: string): Study {
     reading: (f) => display(f, "reclaimed") + " mL/min returned to blood across both kidneys.",
   };
 }
+
+const waterSpaces: Site[] = [
+  {
+    id: "vessel",
+    name: "Plasma",
+    trace: "plasmaGain",
+    color: "#ffb093",
+    note: "Plasma is the liquid around red blood cells. Water from the gut mixes here. The kidneys also take water out of circulation.",
+  },
+  {
+    id: "tissue",
+    name: "Between cells",
+    trace: "betweenGain",
+    color: "#6fdbdd",
+    note: "This fluid bathes the cells. It can supply the blood and the cells at the same time. Return to blood includes the lymph route.",
+  },
+  {
+    id: "interior",
+    name: "Inside cells",
+    trace: "cellGain",
+    color: "#efbd86",
+    note: "Water crosses the cell membrane both ways. Compare the net shift at 24 and 100 minutes as the drink is absorbed and urine forms.",
+  },
+  {
+    id: "cells",
+    name: "Red cells",
+    trace: "plasmaGain",
+    color: "#f8737b",
+    note: "These red cells travel with the blood. The plasma reading describes the liquid around them. The model pools water inside all cells together.",
+  },
+];
+
+export function bodyWaterStudy(target: string): Study {
+  const site = waterSpaces.find((s) => s.id === target);
+  return {
+    kind: "body-water",
+    parent: "body",
+    title: site?.name ?? "Where water goes",
+    target: site?.id ?? "",
+    sites: waterSpaces,
+    metrics: ["waterGain", "plasmaGain", "betweenGain", "cellGain"],
+    back: "Back to body",
+    opening: "Open vessel and cell",
+    scope: "Whole-body changes · example tissue",
+    note:
+      site?.note ??
+      "Blue shows the net movement of water. Watch the fluid between the vessel and the cell. At 50 minutes, is it feeding one side or both?",
+    reading: (f) =>
+      display(f, "absorbed") +
+      " mL absorbed. Body water has changed by " +
+      display(f, "waterGain") +
+      " mL since the start.",
+  };
+}

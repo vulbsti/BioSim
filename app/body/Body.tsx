@@ -992,6 +992,16 @@ export default function Body() {
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
   function trace(m: Metric) {
+    if (depth?.kind === "body-water" && (m === "gfr" || m === "absorbed" || m === "adh")) {
+      choose(null);
+      setShowHome(true);
+      maximize(false);
+      setWatch(m === "adh");
+      showWindows(true);
+      saveMetric(m);
+      pick(m);
+      return;
+    }
     if (renalWindow && (waterRate(m) || m === "bladder")) {
       // Selecting a rate beside the bladder returns to the nephron.
       // A chart change keeps both organs at their current body positions.
@@ -2471,6 +2481,14 @@ export default function Body() {
       inspectRoute();
       return;
     }
+    if (id === "drink" && !focus && next === "body-water~body") {
+      choose("vessels");
+      if (watchHome) rememberEntry("body");
+      study(next);
+      run(false);
+      pick("waterGain");
+      return;
+    }
     if (id === "heat" && !focus && next === "sweat~~vessel") {
       choose("skin");
       if (watchHome) rememberEntry("body");
@@ -2499,6 +2517,7 @@ export default function Body() {
         depth?.kind === "stride" ||
         depth?.kind === "capacity" ||
         depth?.kind === "heat-path" ||
+        depth?.kind === "body-water" ||
         depth?.kind === "sinusoids" ||
         depth?.kind === "nerves") &&
       next === "body"
