@@ -873,6 +873,8 @@ The [horizontal measurement](../app/body/CuffMeasure.tsx) follows the cuff in th
 
 ## Walking and muscle activity
 
+**Walking after a meal.** The comparison uses the same meal in both runs. In the walking run, the existing [experiment schedule](../app/body/model.ts) applies 25% effort after the 20-minute sample through the 40-minute sample. The stage poses the body when the effort input is active. Its 4 km/h stride illustrates walking independently of that effort setting. The two amounts use the muscle entry in each frame's cumulative meal glucose use. They cover all muscles. The live capillary illustrates oxygen exchange and the separate reading is muscle oxygen use per minute. The stride, local stomach contraction and microscopic oxygen replay can be held independently of experiment time.
+
 The Exercise overview repeats one 4 km/h example from the recordings below. At rest and during recovery the figure stands. Footprints switch off the stride without changing the experiment. Selection holds the stride and leaves circulation and breathing free to run. Freeze motion holds them all. A saved view includes the stride phase or the standing choice.
 
 The [skin over the face](../app/body/portraitShade.ts) uses the same whole-skin signals as the heat view. Warm colour follows the relative change in skin blood flow from the resting frame. Sheen and drop coverage follow sweat production, scaled to full coverage at 7.5 mL/min. The pattern stays attached to the head as it turns. The motion clock controls local growth, movement and fading. Individual drops, colour, placement, hair and highlights are illustrative. The model has no local facial sensors and these highlights do not add any water loss to the calculation.

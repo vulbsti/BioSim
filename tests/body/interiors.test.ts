@@ -15863,6 +15863,22 @@ test("The stomach sample looks at the actual outlet and holds both pieces throug
   cut.dispose();
 });
 
+test("A post-meal walk pairs the stomach with working muscle without changing the selected nutrient or portal study", () => {
+  for (const part of ["Carbs", "Protein", "Fat"] as const) {
+    const ordinary = liveSections("meal", part);
+    const pair = liveSections("meal", part, false, false, false, undefined, true);
+    assert.deepEqual(pair[0], ordinary[0]);
+    assert.equal(pair[1].key, "use");
+    assert.equal(pair[1].metric, "muscleUse");
+    assert.equal(studyFor(pair[1].region, pair[1].kind, "meal", true)?.kind, "fibres");
+    assert.deepEqual(
+      liveSections("meal", part, false, true, false, undefined, true).map((s) => s.kind),
+      liveSections("meal", part, false, true).map((s) => s.kind),
+    );
+    assert.equal(ordinary[1].kind, "villus");
+  }
+});
+
 test("Every close-up opens its own tissue and meals keep the nutrient on both sides of a meal", () => {
   for (const scenario of ["run", "meal", "drink", "heat"] as const) {
     const windows = liveSections(scenario, "Carbs");

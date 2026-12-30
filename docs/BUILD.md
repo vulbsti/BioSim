@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [A meal reaches the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=liver-cut~sugar-body~portal&pose=-0.1657925,0.1462875,0.9752501,0,0,0&angle=surface&cut=100&full=1&still=1) · [PR 999](https://github.com/vulbsti/BioSim/pull/999). Tap **Meal glucose** on the live circle. Compare the two inlets and follow **Track glucose → Follow glucose**. At the last step choose **Store this sugar**.
+**Current work.** [Walk while digesting](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=walk&live=1&pose=0.3911034,0.0138036,0.9202432,0,0,0&angle=surface&phase=0.671869&fibreAt=0.26&waveAt=0.72&wide=1&full=1&still=1) · [PR 1000](https://github.com/vulbsti/BioSim/pull/1000). Resume motion. Scrub the timeline before, during and after the walk. Tap a muscle or freeze a contraction, then enter the vessel beside the fibre. Compare **Digestion** and **Full body**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the post-meal walking comparison visible in the person. At 30 minutes the app talks about walking and muscle use but still shows a stationary gut. Show where fuel goes, keep the meal-only comparison and make the interval and recovery clear. Check the same minute with no walk, and preserve deliberate visits back into digestion.
+**Next visible work.** Look at Heat and Water with the same standard. Identify what can be inferred from the body alone before entering a gland or tubule. Distinguish the water lost, the cooling effect and the internal response without assigning invented local rates.
 
-**Verification so far.** The 997 unit run passed 674 Body and 18 Pulse checks. The long browser walk passed in sections through 986. Its repeat covered the first part on 990 and continues on 998 after the liver layout fix. First visits can take several seconds. Ran 39 assembled-body checks and 32 liver and portal checks. Verified the leader attachment against the connected graph. Checked zero and 24 minutes, two branches and both nutrients, opening and returning at 320, 390 and 1366 px. Inspected the phone landscape and tablet layouts, and stepped from the inlet through the wall to glycogen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 674 Body and 18 Pulse checks passed on 997. The browser walk passed in sections through 986. Its repeat reached meal preview selection on 990 and continues on 998 after the layout fix. First visits can still take several seconds. Ran five targeted unit checks, exercised the walk from the experiment controls and checked seven window sizes. Verified samples on either side of both walking boundaries, the held stride, the two local sliders, a shared link, entry and return at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow a meal in a walking body · [PR 1000](https://github.com/vulbsti/BioSim/pull/1000)
+
+The walking trial now opens on the person. Use the existing 4 km/h gait as an illustration only when the exercise input is active. Keep the same framing before and after. The live windows pair stomach emptying with muscle oxygen use. The nearby figures compare cumulative glucose use by all muscles with and without the walk. Preserve the three local clocks on a link, keep organ inspection separate from travel and retain the ordinary digestion view.
 
 ### 30 December · Look through a connected portal tip into a working lobule · [PR 999](https://github.com/vulbsti/BioSim/pull/999)
 

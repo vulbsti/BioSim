@@ -41034,4 +41034,66 @@ async function inspectTissueConnections(
       assert.equal(await tree.getAttribute("data-camera"), camera);
     }
   }
+  {
+    // The two samples and the stride have separate local clocks.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=60&compare=walk&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const foot = p.locator("canvas[data-stride]");
+    const at = p.getByLabel("Experiment time");
+    const wave = p.getByLabel("Contraction in the stomach window");
+    const muscle = p.getByLabel("Oxygen in the muscle window");
+    const panel = p.locator("[data-loupe=use] .walkFuel");
+    const amounts = () => panel.locator("b").allTextContents();
+    await foot.waitFor({ timeout: 60000 });
+    await muscle.waitFor({ timeout: 60000 });
+    assert.deepEqual(await amounts(), ["565 mg", "84 mg"]);
+    assert.ok(await panel.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    const pose = await cv.getAttribute("data-camera");
+    await at.fill("40");
+    await foot.waitFor({ state: "detached" });
+    const before = await amounts();
+    assert.equal(before[0], before[1]);
+    await at.fill("41");
+    await foot.waitFor();
+    await at.fill("80");
+    await ready();
+    await foot.waitFor();
+    await at.fill("81");
+    await foot.waitFor({ state: "detached" });
+    const after = await amounts();
+    assert.notEqual(after[0], after[1]);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await at.fill("60");
+    await foot.waitFor();
+    await wave.fill("72");
+    await muscle.fill("26");
+    await p
+      .locator('input[aria-label="Contraction in the stomach window"][aria-valuetext="Into intestine"]')
+      .waitFor();
+    const stance = Number(await foot.getAttribute("data-stride"));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await foot.waitFor({ timeout: 60000 });
+    await muscle.waitFor({ timeout: 60000 });
+    assert.equal(await wave.inputValue(), "72");
+    assert.equal(await muscle.inputValue(), "26");
+    assert.ok(Math.abs(Number(await foot.getAttribute("data-stride")) - stance) < 1e-5);
+    await click("Digestion");
+    await p.getByLabel("Absorption in the villus window").waitFor({ timeout: 60000 });
+    await foot.waitFor({ state: "detached" });
+    assert.equal(await wave.inputValue(), "72");
+    await click("Full body");
+    await muscle.waitFor({ timeout: 60000 });
+    await click("Select in place · Muscle fibres");
+    await p.locator("canvas[data-preview=muscle]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Enter · Muscle fibres");
+    await p.locator("canvas[data-tissue=fibres]").waitFor();
+    await click("Back to body");
+    await muscle.waitFor({ timeout: 60000 });
+    assert.equal(await at.inputValue(), "60");
+  }
 }

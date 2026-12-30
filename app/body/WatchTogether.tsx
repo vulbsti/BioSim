@@ -1,3 +1,4 @@
+import { amount, used } from "./mealUse";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { Region } from "./organs";
@@ -98,6 +99,7 @@ export function liveSections(
   downstream = false,
   drinking = false,
   phase?: () => number,
+  walkingMeal = false,
 ) {
   if (id === "drink" && !drinking) return water;
   if (id === "heat") return heat;
@@ -119,6 +121,7 @@ export function liveSections(
     offset: [-35, -38, 0],
     direction: [0, 0.035, 1],
   } as const;
+  if (walkingMeal && id === "meal" && !downstream) return [gastric, exercise[1]] as const;
   const protein = portion === "Protein";
   const inlet = {
     key: "lobule",
@@ -352,6 +355,32 @@ export function CompareSections({
 }
 // Both values refer to the very same experiment instant. Name the
 // conditions beside the readings so they cannot be read as a time series.
+// The visible thigh is a landmark for all muscle, not a local reading.
+// The amounts are cumulative. Share a scale across the two rows at this instant.
+export function WalkFuel({ frame, reference }: { frame: Frame; reference: Frame }) {
+  const now = used(frame, "muscle", "glucose");
+  const rest = used(reference, "muscle", "glucose");
+  const scale = Math.max(now, rest, 1e-6);
+  const row = (label: string, grams: number) => (
+    <span>
+      <span>{label}</span>
+      <span className="walkBar" aria-hidden="true">
+        <span style={{ width: (100 * grams) / scale + "%" }} />
+      </span>
+      <b>{amount(grams)}</b>
+    </span>
+  );
+  return (
+    <span className="walkFuel" role="group" aria-label="Meal sugar used by all muscles">
+      <strong>
+        <span className="mealLabel">Meal </span>sugar used
+      </strong>
+      {row("Walk", now)}
+      {row("No walk", rest)}
+    </span>
+  );
+}
+
 function MuscleFlow({ frame, reference, choice }: { frame: Frame; reference?: Frame; choice?: Condition }) {
   const other = choice?.changed ? reference : undefined;
   const scale = Math.max(14, frame.muscleFlow, other?.muscleFlow ?? 0);
@@ -553,7 +582,12 @@ export function LiveSections({
                   Open <ChevronRight size={15} />
                 </span>
               </button>
-              {key === "use" && <MuscleFlow frame={frame} reference={reference} choice={choice} />}
+              {key === "use" &&
+                (pair[0].key === "mix" ? (
+                  <WalkFuel frame={frame} reference={reference} />
+                ) : (
+                  <MuscleFlow frame={frame} reference={reference} choice={choice} />
+                ))}
               <div>
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>

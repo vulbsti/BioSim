@@ -1209,6 +1209,8 @@ export default function Body() {
           false,
           !!fatWindows || ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
           id === "drink" && drinkIntake(wholeMetric),
+          undefined,
+          data.trial === "walk" && pin === "use",
         ).find((s) => (fatWindows || s.region === focus) && s.key === pin)
       : undefined;
   const foodAt = id === "meal" ? mealLocation(wholeMetric ?? undefined) : undefined;
