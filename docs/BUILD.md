@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Glucose 6 at the muscle membrane](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=action&pair=1&compare=sensitivity&phase=.96&match=uptake.ring-6) · [PR 1007](https://github.com/vulbsti/BioSim/pull/1007). Choose **Membrane** in the lower sample. Switch between **Usual** and **Half sensitivity**. The purple carrier and gold ring change while the rest of the membrane stays still. Choose glucose 2, then **Go to site 2** to see a spot that admits the sugar in both cases.
+**Current work.** [One cell under Pit 8](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway!cutaway!pit-8!inside~chief-193&angle=surface&phase=.42&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 1008](https://github.com/vulbsti/BioSim/pull/1008). Watch the violet stream from the lower right branch. Tap a coral cell on the left. Open and close the gland around it, then enter **Acid cell**. Back at the gland, clear the selection to return to the pit on the stomach fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the stomach from the first meal. Check the cut and the route across the pool, to a gland and through the outlet. Look for breaks between what happens in a tissue window and what you see on arriving inside. Preserve one recognisable event while changing scale.
+**Next visible work.** A chief cell now has a visible route. Show the actual release of its precursor through the cell surface and help visitors distinguish it from protein cutting in the meal. Then follow a piece through the gastric outlet into the next tissue.
 
-**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. At 320, 390 and 1366 px tested a fixed view, the previous moving view, ordinary selection, a shared camera, comparison, storage and return. Checked a site with no difference and a time with no sample. The carrier positions and timing are illustrative. A short landscape window can require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. On 320, 390 and 1366 px screens picked two individual cells by their projected locations. Tested menu selection, changing the cut, entering the pump example, returning and reloading. Checked both branches and both sides of the cut in the model and 13 related checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · One source inside a gastric gland · [PR 1008](https://github.com/vulbsti/BioSim/pull/1008)
+
+Tapping a parietal or chief cell picks its own body, nucleus and surface granules. The rest of the gland fades. A moving fold of liquid follows its branch into the pit. The cell survives the cut, a pump visit and a saved link. The pit window no longer changes the desktop framing. The sources are illustrative and the colour identifies a route, without quantifying secretion.
 
 ### 30 December · Enter and compare a single glucose site · [PR 1007](https://github.com/vulbsti/BioSim/pull/1007)
 

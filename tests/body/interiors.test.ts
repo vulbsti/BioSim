@@ -12985,6 +12985,61 @@ test("Above the lining, gastric juice reaches food. pH changes pepsin, not liqui
     scene.dispose();
   }
 });
+import { glandCell, glandSeats } from "../../app/body/glandCells";
+test("One secreting cell stays in the gland section and its liquid emerges on the selected side", () => {
+  const scene = glandScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const from = address("antrum", "cutaway", "pit-8");
+  const d = (id: string) => studyFor("stomach", address("gland", from, id), "meal", true)!;
+  try {
+    const seats = glandSeats.filter((s) => s.id);
+    const all = new Set(seats.map((s) => s.id));
+    assert.equal(all.size, seats.length);
+    assert.equal(d("chief-025").target, "");
+    assert.equal(d("parietal-999").target, "");
+    const inScene = new Set<string>();
+    for (const m of scene.group.children)
+      if (m instanceof T.InstancedMesh && m.userData.seats) {
+        assert.equal(m.userData.seats.length, m.count);
+        for (const id of m.userData.seats) inScene.add(id);
+      }
+    assert.deepEqual(inScene, all);
+    const sample = (id: string, phase: number, cut: number) => {
+      const cell = glandCell(id)!,
+        state = d(id);
+      assert.equal(state.targetGroup, cell.kind);
+      assert.equal(state.gastricPit, 8);
+      assert.equal(state.parent, from);
+      const t = contractionAt(8, phase) * squeezeSeconds;
+      scene.update(f, 0, 0, id, cut, t, false, state);
+      const visible = scene.group.children.filter((m) => m.visible && m.name === "one-cell");
+      const body = visible.find((m) => m instanceof T.InstancedMesh) as T.InstancedMesh;
+      assert.equal(body.userData.seats[0], id);
+      const pinned = new T.Matrix4();
+      body.getMatrixAt(0, pinned);
+      const original = scene.group.children.find(
+        (m) => m instanceof T.InstancedMesh && m.name === cell.kind && m.userData.seats?.includes(id),
+      ) as T.InstancedMesh;
+      const placed = new T.Matrix4();
+      original.getMatrixAt(original.userData.seats.indexOf(id), placed);
+      assert.deepEqual(pinned.elements, placed.elements);
+      const trail = visible.find((m) => m instanceof T.Mesh && !(m instanceof T.InstancedMesh)) as T.Mesh;
+      const path = trail.geometry.getAttribute("position");
+      assert.ok(Math.abs(path.getX(0) - cell.x) < 2.9 && Math.abs(path.getY(0) - cell.y) < 0.01);
+      assert.ok(path.getX(path.count - 1) * cell.side > 23 && path.getY(path.count - 1) > 44);
+      return Array.from(path.array);
+    };
+    for (const id of ["parietal-70", "chief-170", "chief-193", "parietal-18"]) {
+      const path = sample(id, 0.12, 0);
+      assert.notDeepEqual(path, sample(id, 0.64, 0.5));
+      assert.deepEqual(path, sample(id, 0.12, 1));
+    }
+    scene.update(f, 0, 0, "chief", 1, 0);
+    assert.ok(!scene.group.children.some((m) => m.visible && m.name === "one-cell"));
+  } finally {
+    scene.dispose();
+  }
+});
 test("A gland section uncovers the upper channel, fork and chief cells in order and closes again", () => {
   const s = glandScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];
@@ -13005,7 +13060,7 @@ test("A gland section uncovers the upper channel, fork and chief cells in order 
           new T.Vector3(0, 0, -1).transformDirection(s.group.matrixWorld),
         );
         const hit = ray.intersectObjects(active, false)[0];
-        assert.equal(s.pick(ray), hit.object.name);
+        assert.equal(s.pick(ray), hit.object.userData.seats?.[hit.instanceId ?? 0] ?? hit.object.name);
         return !!hit.object.userData.nearGland;
       });
     };

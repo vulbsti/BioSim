@@ -1,7 +1,8 @@
 import * as T from "three";
 import { foodProtein } from "./foodProtein";
 import { portionNumber, cutShare } from "./glandStudy";
-import { glandJuice } from "./glandJuice";
+import { glandJuice, traceSecretion } from "./glandJuice";
+import { glandSeats, glandCell, glandCenter as center, type GlandCell } from "./glandCells";
 import { glandContents, pepsinOutline } from "./glandContents";
 import { squeezeSeconds } from "./gastricTiming";
 import { releaseAt } from "./gastricPits";
@@ -29,8 +30,7 @@ import { instancedEnd } from "./intestine";
 // experiment changes. Position and number of cells are illustrative.
 type Kind = "pit" | "parietal" | "chief" | "mucus";
 const tau = 2 * pi;
-const center = (y: number, side: number) =>
-  side * (5.5 + 16.7 * smooth(14, -15, y) + 2.1 * sin(0.142 * y)) + 2 * sin(0.07 * y + 1.1);
+
 const crown = (x: number) => 37.4 + 1.82 * sin(0.112 * x) + 1.7 * sin(0.224 * x + 0.1) + 0.0043 * x;
 
 export function glandSignal(f: Frame) {
@@ -46,7 +46,7 @@ export function glandSignal(f: Frame) {
 export function glandScene(): InteriorScene {
   const scene = diorama();
   const { group, add, focus, dispose } = scene;
-  const film = glandJuice(scene, center);
+  const film = glandJuice(scene);
   const contents = glandContents(scene, crown);
   const obj = new T.Object3D(),
     yAxis = v3(0, 1, 0);
@@ -66,17 +66,17 @@ export function glandScene(): InteriorScene {
   shape.computeVertexNormals();
   const kinds: Kind[] = ["pit", "parietal", "chief", "mucus"];
   const colors = { pit: 0xd38b78, parietal: 0xf57865, chief: 0x9389d3, mucus: 0x9bc7ad };
-  function batch(k: Kind, capacity: number) {
+  function batch(k: Kind, capacity: number, name: string = k) {
     const body = add(
-      k,
+      name,
       new T.InstancedMesh(k === "parietal" ? sphere : shape, tissue(colors[k], "fluid", 0.36, 3), capacity),
     );
     const core = add(
-      k,
+      name,
       new T.InstancedMesh(nucleus, tissue(k === "chief" ? 0x4d396e : 0x823650, "fluid", 0.47), capacity),
     );
     const granules = add(
-      k,
+      name,
       new T.InstancedMesh(
         nucleus,
         tissue(k === "chief" ? 0xd8c4ff : k === "parietal" ? 0xffba86 : 0xcdf4c1, "fluid", 0.42),
@@ -128,10 +128,14 @@ export function glandScene(): InteriorScene {
     depth: number,
     seed: number,
     shade = 1,
-    closing = false,
+    b: ReturnType<typeof batch> = cells[k],
+    id = "",
   ) {
-    const b = (closing ? closeCells : cells)[k],
-      idx = b.n++;
+    const idx = b.n++;
+    if (id) {
+      (b.body.userData.seats ??= [])[idx] = id;
+      b.core.userData.seats = b.body.userData.seats;
+    }
     const n = axis.set(nx + 0.12 * cos(8 * seed), ny + 0.18 * sin(seed), nz).normalize();
     obj.position.set(x, y, z);
     obj.quaternion.setFromUnitVectors(yAxis, n);
@@ -159,55 +163,37 @@ export function glandScene(): InteriorScene {
       obj.position.y -= dx * n.x;
       obj.scale.setScalar(0.16 + 0.2 * noise(13 * j + seed + 21));
       obj.updateMatrix();
+      if (id) (b.granules.userData.seats ??= [])[b.count] = id;
       b.granules.setMatrixAt(b.count++, obj.matrix);
     }
   }
   // The back half of each tube remains visible through its open face.
   // Oxyntic cells cluster higher in the branches. Chief cells fill the base.
   const sources: { side: number; x: number; y: number; z: number; kind: Kind }[] = [];
+  function place(seat: GlandCell, solo?: ReturnType<typeof batch>) {
+    const { kind, i, j, seed, x, y, z, front, closing, a, side } = seat;
+    const h = kind === "parietal" ? 4.6 : kind === "chief" ? 4.04 : 3.65;
+    cell(
+      kind,
+      x,
+      y + 0.48 * sin(j * 5 + i),
+      z,
+      -cos(a),
+      0.07 * sin(i),
+      sin(a),
+      closing ? 2.86 : front ? 2.85 : 2.35,
+      h,
+      closing ? 3.1 : 2.82,
+      seed,
+      solo ? 1.16 : closing ? 0.83 + 0.21 * cos(a) : 0.19 + 0.83 * (1 - sin(a)),
+      solo ?? (closing ? closeCells : cells)[kind],
+      seat.id,
+    );
+    if (!solo && front && (kind === "chief" || kind === "parietal"))
+      sources.push({ side, x: x - (h - 0.64) * cos(a), y, z: z + 1.8, kind });
+  }
   for (const side of [-1, 1]) {
-    for (let i = 0; i <= 15; i++) {
-      const y = 9 - i * 4.65;
-      const cx = center(y, side);
-      const w =
-        (8.8 + 1.1 * sin(i * 0.8 + side) + 1.5 * smooth(-30, -50, y)) * (1 - 0.78 * smooth(13, 16, i));
-      const cols = i === 15 ? 5 : 9;
-      for (let j = 0; j < 2 * (cols - 1); j++) {
-        const a = (pi * j) / (cols - 1);
-        const closing = j >= cols;
-        const seed = 301 + 33 * (side + 2) + i * 47 + j,
-          front = j === 0 || j === cols - 1;
-        const main = noise(seed) > 0.24;
-        const kind: Kind =
-          i < 2 && !main
-            ? "mucus"
-            : i > 10 || (i > 6 && main)
-              ? "chief"
-              : i < 2 || i > 6 || main
-                ? "parietal"
-                : "mucus";
-        const x = cx + w * cos(a),
-          z = 3.5 - w * 1.28 * sin(a);
-        const h = kind === "parietal" ? 4.6 : kind === "chief" ? 4.04 : 3.65;
-        cell(
-          kind,
-          x,
-          y + 0.48 * sin(j * 5 + i),
-          z,
-          -cos(a),
-          0.07 * sin(i),
-          sin(a),
-          closing ? 2.86 : front ? 2.85 : 2.35,
-          h,
-          closing ? 3.1 : 2.82,
-          seed,
-          closing ? 0.83 + 0.21 * cos(a) : 0.19 + 0.83 * (1 - sin(a)),
-          closing,
-        );
-        if (front && (kind === "chief" || kind === "parietal"))
-          sources.push({ side, x: x - (h - 0.64) * cos(a), y, z: z + 1.8, kind });
-      }
-    }
+    for (const seat of glandSeats) if (seat.side === side) place(seat);
     for (let i = 0; i < 16; i++) {
       const x = side * (18 + 5 * i);
       for (let j = -5; j < 5; j++) {
@@ -226,7 +212,7 @@ export function glandScene(): InteriorScene {
           3.57,
           seed,
           0.97 - Math.abs(j) * 0.058,
-          j < 0,
+          j < 0 ? closeCells.mucus : cells.mucus,
         );
       }
     }
@@ -250,7 +236,7 @@ export function glandScene(): InteriorScene {
         3.43,
         i * 61 + j,
         j > 10 ? 0.93 : 0.29 + 0.71 * (1 - sin(a)),
-        j > 10,
+        (j > 10 ? closeCells : cells)[i >= 2 ? "mucus" : "pit"],
       );
     }
   }
@@ -274,7 +260,7 @@ export function glandScene(): InteriorScene {
         3.56,
         898 + i * 11 + j,
         0.75,
-        j > 0,
+        j > 0 ? closeCells.mucus : cells.mucus,
       );
     }
   for (const k of kinds)
@@ -288,6 +274,30 @@ export function glandScene(): InteriorScene {
       instancedEnd(b.core, b.n);
       instancedEnd(b.granules, b.count);
     }
+
+  // Keep exactly one cell in its seat while the surrounding tissue is sliced
+  // or faded. Reuse the original placement and only rebuild on a new pick.
+  const singled = {
+    chief: batch("chief", 1, "one-cell"),
+    parietal: batch("parietal", 1, "one-cell"),
+  };
+  let lastCell: GlandCell | undefined | null = null;
+  function retain(seat?: GlandCell) {
+    if (lastCell === seat) return;
+    lastCell = seat;
+    for (const [kind, b] of Object.entries(singled)) {
+      const visible = seat?.kind === kind;
+      b.body.visible = b.core.visible = b.granules.visible = visible;
+      if (!seat || !visible) continue;
+      b.n = b.count = 0;
+      place(seat, b);
+      instancedEnd(b.body, 1);
+      b.body.instanceColor!.needsUpdate = true;
+      instancedEnd(b.core, 1);
+      instancedEnd(b.granules, b.count);
+    }
+  }
+  const trace = traceSecretion(scene);
 
   // Lamina with deeper neighboring glands and small vessel loops.
   const matrix = sheet(54, 84);
@@ -471,8 +481,13 @@ export function glandScene(): InteriorScene {
     // The transparent liquid is selectable in the gaps. It must not
     // take a tap intended for a visible protein or the pit beneath it.
     const hits = scene.hits(ray);
-    const hit = hits.find((h) => h.object.name !== "juice") ?? hits[0];
+    const hit =
+      hits.find((h) => h.object.name === "one-cell") ??
+      hits.find((h) => h.object.name !== "juice") ??
+      hits[0];
     if (!hit) return;
+    const id = hit.object.userData.seats?.[hit.instanceId ?? 0];
+    if (id) return id;
     const number = hit.object.userData.coils?.[hit.instanceId ?? 0];
     return number ? "coil-" + number : hit.object.name;
   }
@@ -490,7 +505,12 @@ export function glandScene(): InteriorScene {
   ) {
     t = elapsed ?? t + dt;
     const signal = glandSignal(f);
-    focus(portionNumber(target) ? "one-coil" : target, target === "juice" ? secretions : undefined);
+    const seat = glandCell(target);
+    retain(seat);
+    focus(
+      seat ? "one-cell" : portionNumber(target) ? "one-coil" : target,
+      target === "juice" ? secretions : undefined,
+    );
     blade.normal.set(0, -1, -0.16).normalize().applyQuaternion(group.quaternion);
     blade.constant = 52 - 125 * opening;
     for (const part of frontParts) part.visible = opening < 1;
@@ -498,6 +518,7 @@ export function glandScene(): InteriorScene {
     film(t, pit);
     barrier(t);
     const phase = releaseAt(pit, t / squeezeSeconds);
+    trace(seat, phase);
     secrete(phase, signal, contents(f, phase));
     strands(t, f, target);
   }

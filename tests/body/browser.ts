@@ -41430,4 +41430,63 @@ async function inspectTissueConnections(
     await tissue.waitFor();
     await follow("ADH response", "Enter collecting duct");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway!cutaway!pit-8!inside&angle=surface&phase=.42&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=gland]");
+    await cv.waitFor();
+    await p.waitForTimeout(430);
+    const box = (await cv.boundingBox())!,
+      cam = () => cv.getAttribute("data-camera"),
+      original = await cam();
+    const z = Number(original!.split(",")[2]);
+    const scale = Math.min(box.width / 220, box.height / 164);
+    const pick = async (x: number, y: number, depth: number) => {
+      const px = (scale * z) / (z - depth);
+      const left = box.x + box.width / 2 + x * px,
+        top = box.y + box.height / 2 - y * px;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(left, top);
+      else await p.mouse.click(left, top);
+      await p.waitForTimeout(280);
+      assert.equal(await cam(), original);
+    };
+    const phase = p.getByLabel("Scrub gastric secretion"),
+      opening = p.getByLabel("Open gastric gland");
+    const atPit = await phase.inputValue();
+    await pick(27.553, -47.904, 3.642);
+    assert.equal(await cv.getAttribute("data-target"), "chief-193");
+    assert.deepEqual(await cv.boundingBox(), box);
+    const chief = p.getByLabel("Inspect chief cell");
+    assert.equal(await chief.inputValue(), "chief-193");
+    await chief.selectOption("chief-48");
+    await p.locator("canvas[data-target=chief-48]").waitFor();
+    await pick(-29.494, -13.283, -0.475);
+    assert.equal(await cv.getAttribute("data-target"), "parietal-70");
+    assert.equal(await phase.inputValue(), atPit);
+    await p.getByLabel("Inspect parietal cell").selectOption("parietal-184");
+    await p.locator("canvas[data-target=parietal-184]").waitFor();
+    await phase.fill("83");
+    await opening.fill("28");
+    await click("Acid cell");
+    await p.locator("canvas[data-tissue=parietal]").waitFor();
+    await click("Back to gland");
+    await p.locator("canvas[data-tissue=gland][data-target=parietal-184]").waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await opening.inputValue(), "28");
+    assert.equal(await phase.inputValue(), "83");
+    assert.equal(await cam(), original);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await p.getByLabel("Inspect parietal cell").inputValue(), "parietal-184");
+    assert.equal(await opening.inputValue(), "28");
+    assert.equal(await phase.inputValue(), "83");
+    await p.getByLabel("Inspect parietal cell").selectOption("");
+    await p.getByRole("button", { name: "See Pit 8" }).waitFor();
+  }
 }

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { cos, sin, pi, bump, v3, smooth, sheet, tissue, type diorama } from "./tissue";
+import { glandCenter, type GlandCell } from "./glandCells";
 import { releaseAt, pitSites } from "./gastricPits";
 import { squeezeSeconds } from "./gastricTiming";
 
@@ -156,8 +157,58 @@ export function pitWindow(group: T.Group, pit: number, source: T.Group) {
 
 // The clear component is a continuous wet surface. Show the same
 // illustrative crest arrive at the opening as the film in the cavity.
+function current(u: number, side: number, phase: number) {
+  const crest = 0.78 + 1.55 * phase;
+  const t = Math.min(u / 0.785, 1);
+  const pulse = bump((u - crest) / 0.16) + bump((u - crest + 1.55) / 0.16);
+  const out = Math.max(0, (u - 0.785) / 0.215);
+  const y = -43 + 85 * t + 4.3 * smooth(0, 0.5, out) - 1.1 * out;
+  const a = smooth(1, 18, y);
+  const x = (1 - a) * glandCenter(y, side) + a * (1 + side * (2.15 + 26 * out ** 1.51));
+  const turn = smooth(0.74, 0.85, u);
+  const z = 4 + 2.2 * a + 0.47 * cos(14 * t + 2 * pi * phase);
+  return { t, pulse, x: x + 0.46 * sin(17 * u - 2 * pi * phase + side), y, z, a, turn };
+}
+
+// A selected source colours a narrow fold of the existing liquid. The
+// bright crest rides the same wave all the way out over the mucus.
+export function traceSecretion(s: ReturnType<typeof diorama>) {
+  const g = sheet(88, 12);
+  const mat = tissue(0xffffff, "fluid", 0.14, 0.42);
+  mat.vertexColors = true;
+  const trail = s.add("one-cell", new T.Mesh(g.g, mat));
+  trail.raycast = () => {};
+  const tint = new T.Color();
+  return (seat: GlandCell | undefined, phase: number) => {
+    trail.visible = !!seat;
+    if (!seat) return;
+    tint.setHex(seat.kind === "chief" ? 0xbb87ff : 0xffa52d);
+    mat.emissive.copy(tint).multiplyScalar(0.32);
+    const start = (0.785 * (seat.y + 43)) / 85;
+    for (let i = 0, k = 0; i <= g.rows; i++) {
+      const q = i / g.rows,
+        u = start + (1 - start) * q;
+      const { x, y, z, turn, pulse } = current(u, seat.side, phase);
+      const join = smooth(0, 0.082, u - start);
+      const ripples = sin(32 * u - 6 * pi * phase);
+      const cx = seat.x + (x - seat.x + 0.66 * ripples) * join;
+      const cz = seat.z + (z - seat.z + 0.74 * cos(32 * u - 6 * pi * phase)) * join;
+      const width = (1.03 + 1.18 * pulse + 0.21 * ripples) * (1 - smooth(0.79, 1, q));
+      for (let j = 0; j <= g.columns; j++, k++) {
+        const theta = (2 * pi * j) / g.columns;
+        const r = width * (1 + 0.13 * sin(3 * theta + 44 * u - 4 * pi * phase));
+        const across = r * cos(theta);
+        g.points.setXYZ(k, cx + (1 - turn) * across, y + turn * across * 0.48, cz + r * sin(theta));
+        const shine = 0.31 + 1.55 * pulse + 0.19 * ripples;
+        g.color.setXYZ(k, shine * tint.r, shine * tint.g, shine * tint.b);
+      }
+    }
+    g.finish();
+  };
+}
+
 // Colored secretion cues are drawn separately and can still be picked.
-export function glandJuice(s: ReturnType<typeof diorama>, center: (y: number, side: number) => number) {
+export function glandJuice(s: ReturnType<typeof diorama>) {
   const fluid = tissue(0xffebc1, "fluid", 0.1, 0.42, 0.048);
   fluid.transparent = true;
   fluid.depthWrite = false;
@@ -188,17 +239,11 @@ export function glandJuice(s: ReturnType<typeof diorama>, center: (y: number, si
   });
   return (time: number, pit: number) => {
     const phase = releaseAt(pit, time / squeezeSeconds);
-    const crest = 0.78 + 1.55 * phase;
     for (const { g, side, film } of limbs) {
       film.userData.release = phase;
       for (let i = 0; i <= g.rows; i++) {
         const u = i / g.rows;
-        const t = Math.min(u / 0.785, 1);
-        const pulse = bump((u - crest) / 0.16) + bump((u - crest + 1.55) / 0.16);
-        const out = Math.max(0, (u - 0.785) / 0.215);
-        const y = -43 + 85 * t + 4.3 * smooth(0, 0.5, out) - 1.1 * out;
-        const a = smooth(1, 18, y);
-        const x = (1 - a) * center(y, side) + a * (1 + side * (2.15 + 26 * out ** 1.51));
+        const { t, pulse, x, y, z, a, turn } = current(u, side, phase);
         for (let j = 0; j <= g.columns; j++) {
           const k = i * (g.columns + 1) + j;
           const angle = (2 * pi * j) / g.columns;
@@ -206,14 +251,8 @@ export function glandJuice(s: ReturnType<typeof diorama>, center: (y: number, si
             sin(9 * y * 0.09 + 3 * angle - 4 * pi * phase) + 0.36 * sin(7 * angle + 11 * t + 6 * pi * phase);
           const r = (2.52 + 0.68 * a + 1.65 * pulse) * (1 + 0.089 * swirl);
           const across = r * Math.cos(angle);
-          const turn = smooth(0.74, 0.85, u);
-          const z = 4 + 2.2 * a + 1.04 * r * sin(angle) + 0.47 * cos(14 * t + 2 * pi * phase);
-          g.points.setXYZ(
-            k,
-            x + (1 - turn) * across + 0.46 * sin(17 * u - 2 * pi * phase + side),
-            y + turn * across * 0.48,
-            z,
-          );
+
+          g.points.setXYZ(k, x + (1 - turn) * across, y + turn * across * 0.48, z + 1.04 * r * sin(angle));
           const b = 0.39 + 0.14 * swirl + 1.32 * pulse;
           g.color.setXYZ(k, b, b, b);
         }
