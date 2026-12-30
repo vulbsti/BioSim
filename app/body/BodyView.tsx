@@ -513,7 +513,7 @@ import {
 } from "./WatchTogether";
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
-import { pocketId, pocketCell, wallSample, fleckId, filmFleck } from "./airwayStudy";
+import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
 import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -1037,7 +1037,7 @@ export function BodyView(props: Props) {
         >
       >
     >(() =>
-      props.depth && mark?.cut !== undefined
+      props.depth && mark
         ? {
             ...(props.depth.refill && mark.kneeCut !== undefined ? { joint: mark.kneeCut } : {}),
             ...(props.depth.lungCell && mark.sacCut !== undefined ? { "air-sac": mark.sacCut } : {}),
@@ -1047,35 +1047,40 @@ export function BodyView(props: Props) {
             mark.branchAt !== undefined
               ? { "air-travel": 100 }
               : {}),
-            [props.depth.kind === "bend" &&
-            props.depth.targetGroup === "villi" &&
-            wallSeat(mark.zone) !== undefined
-              ? "wall-villus"
-              : props.depth.kind === "bend" && props.depth.atTip
-                ? "bend-tip"
-                : props.depth.esophagus?.wall
-                  ? "esophageal-film"
-                  : props.swallow?.inside || props.depth.facingInlet
-                    ? "arrival-view"
-                    : props.depth.kind === "coronary-slice" && props.depth.lumen
-                      ? "coronary-travel"
-                      : props.depth.waterStep
-                        ? "one-crossing"
-                        : props.depth.submerged
-                          ? "under-meal"
-                          : props.depth.kind === "colon-path" && props.depth.lumen
-                            ? "colon-travel"
-                            : props.depth.kind === "cutaway" && props.depth.lumen
-                              ? "gastric-travel"
-                              : props.depth.bronchus
-                                ? "branch-travel"
-                                : props.depth.airwayView === "inside"
-                                  ? "air-travel"
-                                  : props.swallow?.filling
-                                    ? "cutaway"
-                                    : props.depth.kind === "menisci"
-                                      ? "joint"
-                                      : props.depth.kind]: mark.cut,
+            // A side section has no cut of its own. The upstream positions still apply.
+            ...(mark.cut !== undefined
+              ? {
+                  [props.depth.kind === "bend" &&
+                  props.depth.targetGroup === "villi" &&
+                  wallSeat(mark.zone) !== undefined
+                    ? "wall-villus"
+                    : props.depth.kind === "bend" && props.depth.atTip
+                      ? "bend-tip"
+                      : props.depth.esophagus?.wall
+                        ? "esophageal-film"
+                        : props.swallow?.inside || props.depth.facingInlet
+                          ? "arrival-view"
+                          : props.depth.kind === "coronary-slice" && props.depth.lumen
+                            ? "coronary-travel"
+                            : props.depth.waterStep
+                              ? "one-crossing"
+                              : props.depth.submerged
+                                ? "under-meal"
+                                : props.depth.kind === "colon-path" && props.depth.lumen
+                                  ? "colon-travel"
+                                  : props.depth.kind === "cutaway" && props.depth.lumen
+                                    ? "gastric-travel"
+                                    : props.depth.bronchus
+                                      ? "branch-travel"
+                                      : props.depth.airwayView === "inside"
+                                        ? "air-travel"
+                                        : props.swallow?.filling
+                                          ? "cutaway"
+                                          : props.depth.kind === "menisci"
+                                            ? "joint"
+                                            : props.depth.kind]: mark.cut,
+                }
+              : {}),
           }
         : {},
     ),
@@ -3137,9 +3142,8 @@ export function BodyView(props: Props) {
     setTube(next);
     const anchor = filmFleck(next);
     if (anchor && !fleckId(depth.target) && !["mucus", "cilia", "lining"].includes(depth.target))
-      study(variant(depth, depth.blocked ? "still" : "", "dust-" + anchor));
-    else if (fleckId(next) && next !== depth.target)
-      study(variant(depth, depth.blocked ? "still" : "", next));
+      study(variant(depth, ciliaSetting(depth.ciliaAt), "dust-" + anchor));
+    else if (fleckId(next) && next !== depth.target) study(variant(depth, ciliaSetting(depth.ciliaAt), next));
   }
   const atSac = depth?.kind === "air-sac";
   const lungSource = depth?.lungCell;
@@ -18447,7 +18451,7 @@ export function BodyView(props: Props) {
                     seeDuct(downTube);
                     const origin =
                       downTube && through
-                        ? variant(depth, depth.blocked ? "still" : "", through.arm)
+                        ? variant(depth, ciliaSetting(depth.ciliaAt), through.arm)
                         : props.view;
                     study(address("alveoli", origin));
                   }}
@@ -21221,7 +21225,11 @@ export function BodyView(props: Props) {
                     <button
                       type="button"
                       aria-pressed={!!depth.blocked}
-                      onClick={() => study(variant(depth, depth.blocked ? "" : "still", depth.target))}
+                      onClick={() =>
+                        study(
+                          variant(depth, depth.blocked ? "" : ciliaSetting(airPhase.current), depth.target),
+                        )
+                      }
                     >
                       {depth.blocked ? "Restart cilia" : "Stop cilia"}
                     </button>
@@ -22880,7 +22888,7 @@ export function BodyView(props: Props) {
                       aria-label="Inspect airway branch"
                       className="airPocketPicker"
                       value={depth.target}
-                      onChange={(e) => study(variant(depth, depth.blocked ? "still" : "", e.target.value))}
+                      onChange={(e) => study(variant(depth, ciliaSetting(depth.ciliaAt), e.target.value))}
                     >
                       <option value="">Clear</option>
                       <option value="sacs">Air sacs</option>
@@ -27264,9 +27272,11 @@ export function BodyView(props: Props) {
                   sacCut: lungSource ? (openings["air-sac"] ?? 100) : undefined,
                   branchAt: airway || airDuct || atSac || lungSource ? openings["branch-travel"] : undefined,
                   airwayAt:
-                    (airDuct || atSac || lungSource) && tubeView === "bore"
-                      ? (openings.bronchiole ?? 0)
-                      : undefined,
+                    airway && !downTube
+                      ? openings.bronchiole
+                      : (airDuct || atSac || lungSource) && tubeView === "bore"
+                        ? (openings.bronchiole ?? 0)
+                        : undefined,
                   through: inFork ? through : undefined,
                   ductAt: (airDuct || atSac || lungSource) && lookDuct ? ductTravel : undefined,
                   rimAt: (atSac || lungSource) && mouth ? mouth : undefined,
