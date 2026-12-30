@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[More room for inspection](TOURS.md#how-to-explore)** · On a wide screen, the selected structure’s explanation and its neighbours sit beside a single tissue view. A loading message leaves their positions alone. Views with a dedicated instrument or comparison keep their own controls.
+
 **[Enter the liver from a meal](TOURS.md#how-to-explore)** · The first liver view opens in blood with the current meal’s glucose or amino acids. The timeline follows that nutrient on the body. Fat in this example travels through lymph. Its liver view offers a general blood channel without a portal fat tracer.
 
 **[Choose a part while the view opens](TOURS.md#how-to-explore)** · Villi, a strand of fibre and individual liver cells need a visible location. A choice made before the first frame waits for the current camera. Returning to the organ or picking another view cancels it.

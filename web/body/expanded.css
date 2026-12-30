@@ -114,6 +114,10 @@
               .camera,
               .tag,
               .pointName,
+              /* Loading indicators overlay the canvas. Counting them as
+                 a second pane collapses the wide layout on every study. */
+              .studyLoading,
+              .waiting.progressBody,
               canvas,
               .gastricCycle,
               .airwayFlow,

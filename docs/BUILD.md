@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From a lung capillary to the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac~activity!FJ2454!spot-109!tips-109~red-10~received&pose=0,0,1,0,0,0&angle=aboard-sac-10&cut=100&phase=0.7592182&fibreAt=0.512&full=1&still=1) · [PR 1084](https://github.com/vulbsti/BioSim/pull/1084). Choose **To muscle**. The circle on the chest picks up the moving sample’s oxygen reading, even before it is fully loaded. Move to the left heart, then to the thigh. Open the circle and return via **Trip → Back to air sac**.
+**Current work.** [Inspect a smell receptor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact&full=1) · [PR 1085](https://github.com/vulbsti/BioSim/pull/1085). On a wide screen, select **Receptor**. Its explanation and the list of adjacent structures flank the tissue. Try the [small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0&full=1) and select a branch while changing the breath.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore wide desktop controls around the tissue. A hidden loading indicator is treated as a second pane after the study opens. Check the smell receptor explanation and branch menu, then recheck the stomach camera at the first fully drawn frame. Verify this shared desktop change across other organs.
+**Next visible work.** A moving sample reaches the thigh with 122 mL/L in the 55% example. Entering muscle immediately shows the final 78 mL/L in departing blood, even though the local cell is still releasing oxygen. Align the material leaving the cell, its current reading and the circuit while keeping the final totals available.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The 1082 walk resumed after the two wide layouts and two early stomach camera readings. Those checks still need a replay in the next build. Nine related checks passed, including oxygen content across all eleven cell positions under both example hemoglobin settings. Tested the local comparison, oxygen crossing, passage to the heart and muscle, saved link and return at 1366 and 390 pixels. Checked the small layout and the return to the same patch at 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Nine oxygen checks passed on 1084. The longer 1082 walkthrough has resumed in sections. Replayed the chamber, receptor, branch and two stomach cases on desktop. Inspected twelve other expanded scenes, including pancreas, a sweat pore, the inside of a liver vessel and the wall of an air sac. The sampled controls were reachable at 1366 × 768. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Give tissue back its full desktop inspection space · [PR 1085](https://github.com/vulbsti/BioSim/pull/1085)
+
+Keep the loading overlay out of the second-pane check. At 1366 × 768 the synapse regains 131 px of height, its explanation sits on the left and the airway branch list is clear of the breath slider. Check the first completed camera movement before comparing a return above the stomach contents.
 
 ### 30 December · Carry the selected air sac sample into the oxygen trip · [PR 1084](https://github.com/vulbsti/BioSim/pull/1084)
 

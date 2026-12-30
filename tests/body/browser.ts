@@ -16926,9 +16926,14 @@ async function followThroughTissues(
       dive = p.getByLabel("Move below the meal surface");
     const cv = p.locator(".bodyScene canvas"),
       wave = p.getByLabel("Scrub stomach contraction");
+    const inside = p.locator(
+      ".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-extent=gastric-cavity][data-camera]",
+    );
+    await inside.waitFor();
     await height.fill("81");
+    assert.equal(await height.inputValue(), "81");
     await wave.fill("17");
-    await p.waitForTimeout(480);
+    await inside.waitFor();
     const seat = await cv.getAttribute("data-camera");
     await click("Under surface");
     await dive.waitFor({ timeout: 4500 });
@@ -16937,7 +16942,7 @@ async function followThroughTissues(
     await wave.fill("29");
     await click("Back above");
     await height.waitFor({ timeout: 5000 });
-    await p.waitForTimeout(425);
+    await inside.waitFor();
     assert.equal(await height.inputValue(), "81");
     assert.equal(await cv.getAttribute("data-camera"), seat);
     assert.equal(await wave.inputValue(), "29");
@@ -21983,13 +21988,28 @@ async function inspectWorkingStructures(
       eye = () => cv.getAttribute("data-camera");
     const approach = p.getByLabel("Approach the stomach outlet"),
       wave = p.getByLabel("Scrub stomach contraction");
+    const inside = p.locator(
+      ".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-tissue=antrum][data-camera]",
+    );
+    await inside.waitFor();
+    // The first drawn frame can still show the original distance.
+    // Wait for the chosen approach to reach the camera before saving it.
+    const initial = await eye();
     await approach.fill("34");
-    await p.waitForTimeout(460);
+    await p.waitForFunction((old) => {
+      const camera = document.querySelector<HTMLCanvasElement>(
+        "canvas[data-tissue=antrum][data-extent=surface]",
+      )?.dataset.camera;
+      return camera && camera !== old;
+    }, initial);
+    assert.equal(await approach.inputValue(), "34");
     const above = await eye();
     await click("Under surface");
     const height = p.getByLabel("Move below the meal surface");
     await height.waitFor();
-    await p.waitForTimeout(450);
+    await p
+      .locator(".bodyScene:not([data-preparing]) canvas[data-extent=meal-current][data-camera]")
+      .waitFor();
     assert.equal(await wave.inputValue(), "52");
     const near = await eye();
     assert.notEqual(near, above);
@@ -22015,7 +22035,8 @@ async function inspectWorkingStructures(
     await p.keyboard.press("Escape");
     await click("Back above");
     await approach.waitFor();
-    await p.waitForTimeout(480);
+    await inside.and(p.locator("canvas[data-extent=surface]")).waitFor();
+    assert.equal(await approach.inputValue(), "34");
     assert.equal(await eye(), above);
     assert.equal(await wave.inputValue(), "78");
     await p.goto(href);
