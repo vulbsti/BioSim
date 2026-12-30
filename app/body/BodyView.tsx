@@ -2640,6 +2640,9 @@ export function BodyView(props: Props) {
   const contactPin = useRef<HTMLDivElement>(null);
   const [missedEdge, offerExample] = useState(false);
   useEffect(() => offerExample(false), [props.view, props.frame]);
+  // Some buttons have to find an individual object under the current
+  // camera. The controls may already be usable before that view is drawn.
+  const whenDrawn = useRef<(pick: () => void) => void>((pick) => pick());
   const nearestStrand = useRef<() => string | undefined>(() => undefined);
   const nearestLiverCell = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
@@ -9374,6 +9377,14 @@ export function BodyView(props: Props) {
     let boardState = board.dataset.state;
     let readyForInsulin: (() => boolean) | undefined;
     let openingStudy: { kind: StudyKind; zone: string; ready: () => boolean } | undefined;
+    let lastView: string | undefined, lastZone: string | undefined;
+    let deferred: { view: string; zone: string; pick: () => void } | undefined;
+    whenDrawn.current = (pick) => {
+      const { view, zone } = live.current;
+      if (!openingStudy && view === lastView && zone === lastZone) return pick();
+      deferred = { view, zone, pick };
+      dirty = true;
+    };
     renderer.setAnimationLoop((now) => {
       const {
         frame: f,
@@ -9391,6 +9402,7 @@ export function BodyView(props: Props) {
       } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
+      if (deferred && (deferred.view !== live.current.view || deferred.zone !== zone)) deferred = undefined;
       if (openingStudy) {
         // Leave a waiting view immediately. Playback, selection and the
         // camera below use the latest state when its programs are ready.
@@ -14095,8 +14107,16 @@ export function BodyView(props: Props) {
       }
       dirty = false;
       previous = f;
+      lastView = live.current.view;
+      lastZone = zone;
+      if (deferred) {
+        const { pick } = deferred;
+        deferred = undefined;
+        pick();
+      }
     });
     return () => {
+      whenDrawn.current = (pick) => pick();
       props.bookmark.current = null;
       ctl.abort();
       renderer.setAnimationLoop(null);
@@ -17455,8 +17475,10 @@ export function BodyView(props: Props) {
                     <button
                       className="depthBack"
                       onClick={() => {
-                        const key = nearestLiverCell.current();
-                        if (key) study(targetAddress(depth, key));
+                        whenDrawn.current(() => {
+                          const key = nearestLiverCell.current();
+                          if (key) study(targetAddress(depth, key));
+                        });
                       }}
                     >
                       One liver cell
@@ -23197,20 +23219,23 @@ export function BodyView(props: Props) {
                           props.freeze();
                         }
                         if (zone === "lobule-ride" && depth.lobularCell && s.id === "tissue") {
-                          const key =
-                            depth.lobularCell.held !== undefined ? depth.target : nearestLiverCell.current();
-                          if (key) inspectBesideCell(depth, key);
+                          const held = depth.lobularCell.held;
+                          whenDrawn.current(() => {
+                            const key = held !== undefined ? depth.target : nearestLiverCell.current();
+                            if (key) inspectBesideCell(depth, key);
+                          });
                           return;
                         }
                         if (inColon && s.id === "fibre") {
                           if (props.colon?.playing) props.colon.seek(props.colon.minute);
                           live.current.moving = false;
                           props.freeze();
-                          const key =
-                            depth.targetGroup || depth.target === "fibre"
-                              ? s.id
-                              : (nearestStrand.current() ?? s.id);
-                          study(targetAddress(depth, key));
+                          if (depth.targetGroup || depth.target === "fibre")
+                            study(targetAddress(depth, s.id));
+                          else
+                            whenDrawn.current(() =>
+                              study(targetAddress(depth, nearestStrand.current() ?? s.id)),
+                            );
                           return;
                         }
                         const find =
@@ -23218,7 +23243,11 @@ export function BodyView(props: Props) {
                           s.id === "villi" &&
                           !depth.targetGroup &&
                           s.id !== depth.target;
-                        study(targetAddress(depth, find ? (nearestVillus.current() ?? s.id) : s.id));
+                        if (find)
+                          whenDrawn.current(() =>
+                            study(targetAddress(depth, nearestVillus.current() ?? s.id)),
+                          );
+                        else study(targetAddress(depth, s.id));
                       }}
                     >
                       {depth.outflow && passed && ["wall", "prostate", "sphincter"].includes(s.id) ? (

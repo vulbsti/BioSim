@@ -6502,7 +6502,7 @@ try {
     const angle = () => canvas.getAttribute("data-camera");
     await click("Villi");
     await heading("Selected villus");
-    await p.waitForTimeout(400);
+    await p.locator('canvas[data-target^="villus-"][data-extent="gut-lining"]').waitFor();
     const start = await angle(),
       key = await canvas.getAttribute("data-target");
     // The separate enlarged example has its own scale and travel controls.
@@ -6511,7 +6511,11 @@ try {
     await heading("Glucose into blood");
     await phase.waitFor();
     await phase.fill("33");
-    await p.waitForTimeout(290);
+    await p
+      .locator(
+        '.bodyScene:not([data-preparing]) canvas[data-tissue="villus"][data-crossing="glucose"][data-extent="surface"]',
+      )
+      .waitFor();
     const full = await angle();
     await click("Travel with it");
     await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
@@ -6669,6 +6673,7 @@ try {
     const cv = p.locator(".bodyScene canvas[data-camera]"),
       wave = p.getByLabel("Scrub stomach contraction");
     await wave.waitFor();
+    await cv.waitFor();
     await wave.fill("43");
     await p.waitForTimeout(330);
     const home = await cv.getAttribute("data-camera");
@@ -6676,6 +6681,9 @@ try {
     await heading("Carried in gastric juice");
     const flow = p.getByLabel("Scrub the current");
     await flow.fill("39");
+    // Tap the visible microbe, never the representative preview shown
+    // while the next set of graphics programs is linking.
+    await p.locator('canvas[data-tissue="gastric-fluid"]').waitFor();
     await p.waitForTimeout(460);
     const still = await cv.getAttribute("data-camera");
     const tap = async (x: number, y: number, key: string) => {
@@ -44668,6 +44676,70 @@ async function inspectMovingTissue(
       await click("Back to blood map");
       await p.setViewportSize(original);
       await originChecks();
+    }
+  }
+  {
+    // Keep this one page in the interval between pressing Villi and
+    // seeing a frame. Leaving for the organ cancels the pending pick.
+    const slow = await browser.newPage({ viewport: p.viewportSize() });
+    try {
+      const slowErrors: string[] = [];
+      slow.on("pageerror", (e) => slowErrors.push(e.message));
+      await slow.addInitScript(() => {
+        const proto = WebGL2RenderingContext.prototype;
+        const read = proto.getProgramParameter;
+        proto.getProgramParameter = function (
+          this: WebGL2RenderingContext,
+          program: WebGLProgram,
+          param: number,
+        ) {
+          const el = this.canvas;
+          if (
+            el instanceof HTMLCanvasElement &&
+            el.dataset.tissue === "tunnel" &&
+            !el.hasAttribute("data-release-programs") &&
+            param === this.getExtension("KHR_parallel_shader_compile")?.COMPLETION_STATUS_KHR
+          ) {
+            el.setAttribute("data-held", "");
+            return false;
+          }
+          return read.call(this, program, param);
+        };
+      });
+      const enter = () =>
+        slow.goto(
+          url +
+            "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1",
+        );
+      await enter();
+      const cv = slow.locator(".bodyScene canvas");
+      await cv.waitFor({ state: "attached" });
+      if (
+        await cv.evaluate(
+          (el) =>
+            !!(el as HTMLCanvasElement).getContext("webgl2")?.getExtension("KHR_parallel_shader_compile"),
+        )
+      ) {
+        await slow.locator("canvas[data-held]").waitFor({ state: "attached" });
+        const tap = (name: string) => slow.getByRole("button", { name, exact: true }).first().click();
+        await tap("Villi");
+        await tap("Back to intestine");
+        await cv.evaluate((el) => el.setAttribute("data-release-programs", ""));
+        await slow
+          .locator('.bodyScene:not([data-preparing]) canvas[data-camera]:not([data-tissue="tunnel"])')
+          .waitFor();
+        assert.doesNotMatch((await cv.getAttribute("data-target")) ?? "", /^villus-/);
+        assert.equal(await slow.getByRole("button", { name: "Villi", exact: true }).count(), 0);
+        await enter();
+        await slow.locator("canvas[data-held]").waitFor({ state: "attached" });
+        await tap("Villi");
+        await cv.evaluate((el) => el.setAttribute("data-release-programs", ""));
+        await slow.locator('.bodyScene:not([data-preparing]) canvas[data-target^="villus-"]').waitFor();
+        await slow.getByRole("heading", { name: "Selected villus", exact: true }).first().waitFor();
+      }
+      assert.deepEqual(slowErrors, []);
+    } finally {
+      await slow.close();
     }
   }
 }

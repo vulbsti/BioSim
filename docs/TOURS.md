@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+**[Choose a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1)** · Press **Villi** as the view opens. Look for the selected projection among its neighbours. Choose **One villus** to see an enlarged example, then **Follow uptake → Travel with it**. Switch from glucose to fat near the end of the crossing. **Whole villus** pulls back to the example and **Back inside** returns to your selection on the intestinal wall.
+
 **[Open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1)** on a fresh visit. If you see a **Preview**, it represents the study and can show a different phase. Use **Back to heart** before the section appears. Reopen the wall, then switch between **Filling** and **Ejection**. On a warm visit this may be ready too quickly to see an opening state.
 
 **[Start with a stomach in place](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1)** · Switch the organ picker to **Intestine** and choose **Duodenum** under **Bowel sections**. **Open bend** takes you inside. On return, look for the duodenum explanation beside the body on desktop or touch its name on a phone. Choose **Stomach** again. It should still be the same meal at the same time.
