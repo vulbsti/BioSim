@@ -4011,6 +4011,37 @@
   font-weight: 580;
   font-size: 14px;
 }
+.whole .signalHeadline .veinStop {
+  gap: 0;
+  & > div {
+    display: flex;
+    align-items: center;
+    color: #a5bcbb;
+    gap: 3px;
+  }
+  & button {
+    min-height: 24px;
+    padding: 0 3px;
+    color: #c2efe9;
+    font-size: 13px;
+  }
+  & button:first-child {
+    border-radius: 6px;
+    margin-left: -3px;
+    background: #3a99984a;
+    color: #affae9;
+    padding: 0 6px;
+  }
+  & button:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 710px) {
+    & button {
+      font-size: 12px;
+      min-height: 22px;
+    }
+  }
+}
 .whole .signalHeadline b {
   color: #9ee9dc;
   font-size: 15px;

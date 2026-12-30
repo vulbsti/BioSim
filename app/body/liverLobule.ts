@@ -590,7 +590,7 @@ export function liverLobule(): InteriorScene {
       const rate = Math.abs(f.liverFuel?.exchange ?? 0) / (f.liverFuel?.seconds || 30);
       const level = net * sat(Math.sqrt(rate / 0.004));
       exchange.value.set(level, track === undefined ? time : (_elapsed ?? 0) * (study?.replay?.span ?? 0));
-      const hormone = target === "hormone" || study?.parent === "body";
+      const hormone = target === "hormone" || study?.parent === "body" || !!study?.portalReturn;
       if (hormone) {
         const tint = (x: number) => sat(x / 11);
         levels.set(tint(f.portalInsulin), tint(f.insulin), tint(f.liverInsulin));

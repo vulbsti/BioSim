@@ -33511,7 +33511,13 @@ async function inspectLocalReplays(
     await click("In the juice");
     await flow.waitFor();
     await flow.fill("39");
-    await p.waitForTimeout(420);
+    const current = (at: number, opened = 0) =>
+      cv
+        .and(
+          p.locator('[data-tissue=gastric-fluid][data-opened="' + opened + '"][data-replay-at="' + at + '"]'),
+        )
+        .waitFor();
+    await current(0.39);
     const scene = await pose();
     const b = (await cv.boundingBox())!,
       px = p.viewportSize()!.width,
@@ -33529,14 +33535,14 @@ async function inspectLocalReplays(
     const base = await pose();
     assert.notEqual(base, scene);
     await flow.fill("72");
-    await p.waitForTimeout(360);
+    await current(0.72);
     assert.notEqual(await pose(), base);
     await flow.fill("39");
-    await p.waitForTimeout(340);
+    await current(0.39);
     assert.equal(await pose(), base);
     await wall.fill("100");
     await p.getByRole("button", { name: "Surface cells", exact: true }).waitFor();
-    await p.waitForTimeout(470);
+    await current(0.39, 100);
     const cut = await pose();
     assert.notEqual(cut, base);
     await click("Mucus");
@@ -45421,6 +45427,82 @@ async function inspectMovingTissue(
       assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "143");
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
       assert.equal(await cv.getAttribute("data-camera"), home);
+    }
+  }
+  {
+    // The route arrow lands on a tributary. The main vein is a named
+    // stop, followed by the liver inlet, a pore and a receptor.
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=76&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    const view = (attrs: string) => cv.and(p.locator(attrs));
+    const pose = () => cv.getAttribute("data-camera");
+    const vein = view('[data-signal-at="0.143"][data-signal-wall="FJ1853"]');
+    await view('[data-signal-at="0.076"]').waitFor();
+    const home = await pose();
+    await click("Find portal vein");
+    await vein.waitFor();
+    assert.equal(await pose(), home);
+    await click("Go inside");
+    const cut = p.getByLabel("Open vessel wall");
+    const clock = p.getByLabel("Insulin in the portal vein");
+    await cut.fill("95");
+    await clock.fill("78");
+    const held = view('[data-tissue="vessel-wall"][data-replay-at="0.78"][data-opened="95"]');
+    await held.waitFor();
+    const eye = await pose();
+    await click("Insulin");
+    await click("Ride with insulin");
+    const ride = view('[data-extent="wall-current"][data-replay-at="0.78"]');
+    await ride.waitFor();
+    const inside = await pose();
+    await click("Into liver");
+    const inlet = view('[data-tissue="sinusoids"][data-target="portal"]');
+    await inlet.waitFor();
+    const local = p.getByLabel("Insulin in liver blood", { exact: true });
+    assert.equal(await local.inputValue(), "8");
+    await local.fill("42");
+    await view('[data-extent="portal-tract"][data-replay-at="0.42"]').waitFor();
+    const channel = await pose();
+    await click("Track insulin");
+    const pore = view('[data-tissue="sinusoid-wall"][data-extent="with-insulin"]');
+    await pore.waitFor();
+    const cross = p.getByLabel("Scrub sinusoid crossing");
+    await cross.fill("96");
+    await view('[data-extent="with-insulin"][data-replay-at="0.96"]').waitFor();
+    await click("Binding site");
+    await click("Insulin uptake");
+    await p.getByLabel("Scrub insulin capture").fill("38");
+    await view('[data-tissue="insulin-capture"][data-replay-at="0.38"]').waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    assert.equal(new URL(link).searchParams.get("signalWall"), "FJ1853");
+    for (const reload of [false, true]) {
+      if (reload) {
+        await p.goto(link);
+        await ready();
+        await view('[data-tissue="insulin-capture"][data-replay-at="0.38"]').waitFor();
+      }
+      await click("Back to channel");
+      await view('[data-tissue="sinusoid-wall"][data-target="tip"]').waitFor();
+      if (!reload) assert.equal(await cross.inputValue(), "96");
+      await click("Back to lobule");
+      await inlet.waitFor();
+      if (!reload) {
+        assert.equal(await local.inputValue(), "42");
+        assert.equal(await pose(), channel);
+      }
+      await click("Back to portal vein");
+      await ride.waitFor();
+      assert.equal(await pose(), inside);
+      await click("Back to cut");
+      await held.and(p.locator('[data-target="insulin"]')).waitFor();
+      assert.equal(await pose(), eye);
+      await click("Back to insulin route");
+      await vein.waitFor();
+      assert.equal(await pose(), home);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
 }

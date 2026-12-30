@@ -1,3 +1,4 @@
+import { portalReturn } from "./wallStudy";
 import { besideChannel, sectionCell } from "./liverSites";
 import { namedBranch } from "./hepaticBranches";
 import { branchContext } from "./liverConnections";
@@ -145,7 +146,8 @@ export function sampleReading(f: import("./model").Frame, key: Metric) {
 }
 export function lobularStudy(parent: string, target: string, id: Case, sample?: string): Study {
   const meal = id === "meal";
-  const signal = parent === "body" && meal;
+  const vein = meal ? portalReturn(parent) : undefined;
+  const signal = (parent === "body" || !!vein) && meal;
   const inlet = meal ? lobuleCargo(parent) : undefined;
   const amino = inlet === "amino";
   const solute = amino ? "amino acids" : "glucose";
@@ -316,8 +318,10 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     parent,
     portalCargo: inlet,
     insulinInflow: inflow || undefined,
-    back:
-      inlet && !parent.startsWith("liver-cut")
+    portalReturn: vein,
+    back: vein
+      ? "Back to portal vein"
+      : inlet && !parent.startsWith("liver-cut")
         ? "Back to absorption"
         : signal
           ? "Back to insulin"

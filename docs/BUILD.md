@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Ride with insulin](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&signalWall=FJ1853&live=1&still=1) · [PR 1096](https://github.com/vulbsti/BioSim/pull/1096). Choose Go inside on the portal vein. Open the cut and tap the teal protein to see how it travels among the red cells. Ride with it, then return to the same vessel on the body.
+**Current work.** [From the portal vein to a liver receptor](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=76&live=1&still=1) · [PR 1097](https://github.com/vulbsti/BioSim/pull/1097). Select Portal vein on the player, then Go inside → Ride with insulin → Into liver. Move the local slider. Track insulin brings you to the pores. Follow the fold to the binding site, then try Insulin uptake. Step back to the same vessel and meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the route into the portal vein visible without having to guess what the crosshair does. Follow insulin from that vein into a liver channel and through its lining. Bring the visitor back to the same cut, local replay, route and meal time.
+**Next visible work.** Show what happens in the selected portal vein while the body and liver are still visible. The lit trunk under the torso is difficult to read at normal zoom. Keep the same section, insulin amount and cut when entering the enlargement.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. All 40 checks in the assembled body group passed, including a broken trunk, closed wall, changing signal and picking the tracked insulin at 17 positions. Tested the paused cut, selection, ride, link reload and return on desktop and two touch widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked the path and malformed returns, then travelled through the inlet, pore and receptor and back at desktop and two phone widths. Reloaded a receptor link and stepped back to the 95% cut at 78% of its replay. Checked touch and mouse hits near the gastric lining. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow insulin from the portal vein into the liver · [PR 1097](https://github.com/vulbsti/BioSim/pull/1097)
+
+Give the fast portal passage a named stop without changing the crosshair’s ability to pick a tributary. Connect the fitted cut to a representative liver inlet, then the crossing and receptor. Preserve the held vein, local position, opening, selection and return to the body. The gastric sample test now waits for the requested current and wall before tapping a microbe.
 
 ### 30 December · Open the hepatic portal vein on the insulin route · [PR 1096](https://github.com/vulbsti/BioSim/pull/1096)
 

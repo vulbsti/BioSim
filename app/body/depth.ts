@@ -476,6 +476,7 @@ export type Study = {
   wallReturn?: string;
   wallSample?: import("./wallSample").WallSample;
   portalSignal?: boolean;
+  portalReturn?: ReturnType<typeof import("./wallStudy").portalReturn>;
   branches?: import("./circuitNetwork").CircuitAtlas;
   branchFrame?: string;
   iliac?: IliacView;

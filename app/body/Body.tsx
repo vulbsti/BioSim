@@ -1,3 +1,4 @@
+import { viaPortalVein } from "./wallStudy";
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
@@ -934,6 +935,7 @@ export default function Body() {
       (view.startsWith("iliac~" + insulinParent + "~") ||
         view === portalSection ||
         view.startsWith(portalSection + "~"))) ||
+    (focus === "liver" && viaPortalVein(view)) ||
     (focus === "muscle" && fromArtery(view));
   const signalReplay = useSignalReplay(
     initialSignal,
@@ -2078,6 +2080,24 @@ export default function Body() {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) wall?.seek(0.46);
       else wall?.replay();
       study(next);
+      return;
+    }
+    if (depth?.portalSignal && viaPortalVein(next)) {
+      const inlet = studyFor("liver", next, id);
+      pauseClocks();
+      choose("liver");
+      study(next);
+      pick("portalInsulin");
+      clockFor(replays, inlet, false)?.seek(0.08);
+      return;
+    }
+    if (depth?.portalReturn && next === depth.parent) {
+      const held = depth.portalReturn;
+      pauseClocks();
+      choose("vessels");
+      study(held.view);
+      pick("portalInsulin");
+      clockFor(replays, studyFor("vessels", held.view, id), false)?.seek(held.phase);
       return;
     }
     if (depth?.kind === "vessel-wall" && heldCircuit(next)) {
