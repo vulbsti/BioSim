@@ -6,9 +6,7 @@ import type { Region } from "./organs";
 // Along the illustrated journey these are samples taken at ONE instant.
 // The meal tracer is mixed within each modelled blood compartment. The
 // amount is in grams and the compartment volume in mL.
-export function bloodSamples(s: BodyState, kind: "glucose" | "aminoAcids") {
-  const value = (key: string) =>
-    (100000 * s.transport.mark.pools[key][kind]) / s.transport.compartments[key].volume;
+function inBloodPools(value: (key: string) => number) {
   return {
     portal: value("portal"),
     liver: value("liver-blood"),
@@ -18,7 +16,28 @@ export function bloodSamples(s: BodyState, kind: "glucose" | "aminoAcids") {
     muscle: value("muscle-blood"),
   };
 }
-export type MealBlood = ReturnType<typeof bloodSamples>;
+export type MealBlood = ReturnType<typeof inBloodPools>;
+type Solute = "glucose" | "aminoAcids";
+export function perBloodDL(s: BodyState, key: string, grams: number) {
+  return (100000 * grams) / s.transport.compartments[key].volume;
+}
+export function bloodSamples(s: BodyState, kind: Solute) {
+  return inBloodPools((key) => perBloodDL(s, key, s.transport.mark.pools[key][kind]));
+}
+// This is the fraction of the local solute that originated in this meal.
+// Use masses from the same compartment. The systemic glucose chart uses a
+// different distribution volume from the labelled whole-blood readings.
+export function mealShare(s: BodyState, kind: Solute) {
+  return inBloodPools((key) => {
+    const total = s.transport.compartments[key].amounts[kind];
+    return total > 0 ? s.transport.mark.pools[key][kind] / total : 0;
+  });
+}
+export function shareReading(fraction: number) {
+  if (fraction > 0 && fraction < 0.01) return "<1%";
+  if (fraction > 0.99 && fraction < 1) return ">99%";
+  return Math.round(fraction * 100) + "%";
+}
 // A very small positive sample must not read as absent on one
 // label while the same compartment has tracer on another.
 export function tracerReading(value: number) {

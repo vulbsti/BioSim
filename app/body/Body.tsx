@@ -476,7 +476,7 @@ function Plot({
                     display(data.frames[i], "portal") +
                     " mg/dL including " +
                     display(data.frames[i], "taggedPortal") +
-                    " mg/dL from this meal"
+                    " mg/dL from this meal, both per decilitre of whole blood"
                   : k === "bileRelease" || k === "bileStore"
                     ? "Stored bile " +
                       display(data.frames[i], "bileStore") +
@@ -7359,7 +7359,7 @@ export default function Body() {
                 <b className="taggedPortal">
                   From meal <strong>{display(frame, "taggedPortal")}</strong>
                 </b>
-                <small>mg/dL</small>
+                <small>mg/dL blood</small>
               </div>
             ) : waterRates ? (
               <div className="rateLegend">

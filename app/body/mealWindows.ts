@@ -613,7 +613,9 @@ function positionLens(
 export function placePreviews(canvas: HTMLCanvasElement) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  const tract = !!canvas.parentElement?.querySelector('.fieldGlass[data-loupe="mix"]');
+  const tract = !!canvas.parentElement?.querySelector(
+    '.fieldGlass:is([data-loupe="mix"],[data-loupe="absorb"])',
+  );
   const { side, left, first, second } = pairedLayout(
     w,
     h,
@@ -1094,7 +1096,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               w,
               h,
               window.innerWidth < 1120,
-              items[0].key === "mix" || items[0].key === "sugar-usual",
+              // Keep the villus fixed when the stomach gives way to the
+              // lobule or the lymph duct in the other window.
+              items[0].key === "mix" || items[1]?.key === "absorb" || items[0].key === "sugar-usual",
               sideways || shortRoute,
             )
           : undefined;

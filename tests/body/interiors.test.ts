@@ -16721,8 +16721,44 @@ test("the mixed meal supplies muscle blood, a separate free pool and new protein
   assert.equal(JSON.stringify(now), before);
   cells.dispose();
 });
-import { bloodInspection, tracerReading } from "../../app/body/mealBlood";
+import { bloodInspection, mealShare, shareReading, tracerReading } from "../../app/body/mealBlood";
 
+test("Meal origin uses tagged mass over the same nutrient in the same pool", () => {
+  const s = exerciseCarbon.createBody();
+  const pool = s.transport.compartments.portal;
+  pool.amounts.glucose = 0.4;
+  pool.amounts.aminoAcids = 0.09;
+  const tagged = s.transport.mark.pools.portal;
+  tagged.glucose = 0.1;
+  tagged.aminoAcids = 0.045;
+  assert.equal(mealShare(s, "glucose").portal, 0.25);
+  assert.equal(mealShare(s, "aminoAcids").portal, 0.5);
+  pool.volume *= 2;
+  assert.equal(mealShare(s, "glucose").portal, 0.25);
+  pool.amounts.glucose = tagged.glucose = 0;
+  assert.equal(mealShare(s, "glucose").portal, 0);
+  const snapshots = timeline("meal", 75, false, null, "mixed");
+  for (const f of snapshots) {
+    for (const kind of ["glucose", "aminoAcids"] as const) {
+      for (const share of Object.values(f.fromMeal[kind])) assert.ok(share >= 0 && share <= 1);
+    }
+  }
+  const [empty, first] = snapshots,
+    t = snapshots[48];
+  assert.equal(shareReading(empty.fromMeal.glucose.portal), "0%");
+  assert.equal(shareReading(first.fromMeal.glucose.muscle), "<1%");
+  assert.equal(shareReading(0.998), ">99%");
+  assert.equal(shareReading(1), "100%");
+  assert.equal(shareReading(t.fromMeal.glucose.portal), "65%");
+  assert.equal(shareReading(t.fromMeal.glucose.muscle), "37%");
+  assert.equal(shareReading(t.fromMeal.aminoAcids.portal), "7%");
+  for (const f of snapshots) {
+    assert.ok(f.portal >= f.taggedPortal);
+    assert.ok(Math.abs(f.fromMeal.glucose.portal - f.taggedPortal / f.portal) < 1e-10);
+  }
+  assert.equal(t.portal.toFixed(1), "113.9");
+  assert.equal(t.glucose.toFixed(1), "133.2");
+});
 test("Blood map readings distinguish an absent meal tracer from a small arrival", () => {
   const [empty, first] = timeline("meal", 75, false, null, "mixed");
   assert.equal(tracerReading(empty.mealBlood.glucose.muscle), "0.0 mg/dL");
