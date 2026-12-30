@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow glucose from the pool to a cell and into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=gut&organ=gut&view=tunnel~tunnel!passage%2521surface%252521jejunum%252521activity%2521villus-6546!villus-6546!wet-0~villus-6546~glucose&full=1&still=1&angle=gut-contact-track&phase=.075) · [PR 1028](https://github.com/vulbsti/BioSim/pull/1028). Try **Next replay step** and tap the green carrier.
+**Current work.** [Follow glucose from a selected villus to its branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=gut&organ=gut&view=tunnel~tunnel!passage%2521surface%252521jejunum%252521activity%2521villus-6546!villus-6546!wet-0~villus-6546~glucose&full=1&still=1&angle=gut-contact-track&phase=.91) · [PR 1029](https://github.com/vulbsti/BioSim/pull/1029). Choose **To portal vein**, **Open liver branches**, **Back to route** and **Back to uptake**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a wet villus back out to blood or lymph. Preserve a named jejunum or ileum across the nested views. Keep a representative bend separate and the whole-intestine rate explicit. Check whether the onward connection to the liver is visually clear.
+**Next visible work.** Review the liquid around the surface of a villus. In the fat journey through the ileum an angular surface can cross between the material and the wall. Check the moving meniscus at cell scale, including the water and glucose routes and a pause with no uptake.
 
-**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Reviewed two tilted villi on desktop and phone. Tested active cell alignment, membrane contacts and vessel transparency. Checked the glucose ring during entry, exit and vessel passage, fat in lymph, direct picks on the brush, nucleus, ring and exit, orbit and return after a material change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the section in nested addresses and across the first bend. Exercised blood and lymph through the liver and duct, switched sections, and checked the material, camera, clock and replay on return. Also checked a drink through a villus into the gut veins. Whole-intestine and portal readings retain their scope. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the bowel section on a trip into blood or lymph · [PR 1029](https://github.com/vulbsti/BioSim/pull/1029)
+
+Opening a villus previously lost the section on the way to its vessels. The blood or lymph view now highlights the section that supplied the selected lining. Continue directly to the liver or the lymph duct. Returning restores the branch and the original uptake. Selecting the other section offers its own example. The first bend and unassigned specimens never borrow a named source from an earlier visit.
 
 ### 30 December · Keep the approaching glucose and its receiving cell in the same view · [PR 1028](https://github.com/vulbsti/BioSim/pull/1028)
 

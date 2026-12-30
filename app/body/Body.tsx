@@ -35,7 +35,15 @@ import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
 import { capillaryEntry, inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
-import { mealRoute, branchView, sectionName, isDrainage, territoryIn, type Territory } from "./mealRoute";
+import {
+  mealRoute,
+  branchView,
+  sectionName,
+  isDrainage,
+  territoryIn,
+  uptakeSource,
+  type Territory,
+} from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
@@ -835,7 +843,7 @@ export default function Body() {
           pick("waterUptake");
           return;
         }
-        if (territory) {
+        if (territory && !onward) {
           select("gut");
           study(address("villus", view, transfer.fat ? "lymph" : "blood"));
           pick(transfer.fat ? "lymphFat" : transfer.protein ? "proteinUptake" : "absorption");
@@ -1386,12 +1394,25 @@ export default function Body() {
     (id === "meal" || id === "drink")
       ? mealRoute(id === "drink" ? "Water" : nutrient, territory)
       : undefined;
-  const fromCrossing = transfer && lastCrossing ? studyFor("gut", lastCrossing.view, id, mixed) : undefined;
+  const sourceStretch = transfer && lastCrossing ? uptakeSource(lastCrossing.view) : undefined;
+  const heldSite = territory && sourceStretch !== territory ? undefined : lastCrossing;
+  const fromCrossing = transfer && heldSite ? studyFor("gut", heldSite.view, id, mixed) : undefined;
   const material = id === "drink" ? "water" : transfer?.fat ? "fat" : transfer?.protein ? "amino" : "glucose";
+  // From a named crossing the primary action should lead downstream.
+  // The highlighted branch still explains which stretch supplied it.
+  const onward =
+    territory &&
+    !position &&
+    id === "meal" &&
+    fromCrossing?.transfer === material &&
+    inTransit(data.frames[i], material)
+      ? mealRoute(nutrient)
+      : undefined;
   const pickup =
     transfer && inTransit(data.frames[i], material)
       ? {
           returning: fromCrossing?.transfer === material,
+          onward,
           open: () => {
             run(false);
             previewAt(false);
@@ -1399,14 +1420,14 @@ export default function Body() {
             select("gut");
             // The liver and lymph visits borrow the body entry. Restore
             // the original visit so the same camera still fits on a phone.
-            rememberEntry(lastCrossing?.entered ?? null);
-            if (lastCrossing) enteredPatch.current = lastCrossing.patch;
+            rememberEntry(heldSite?.entered ?? null);
+            if (heldSite) enteredPatch.current = heldSite.patch;
             // An unchanged route returns to the exact inspection. A
             // different material can share the site, but its symbol
             // and receiving vessel may have changed.
-            if (lastCrossing && fromCrossing?.transfer === material) {
-              if (lastCrossing.entered) saveMetric(lastCrossing.wholeMetric);
-              study(lastCrossing.view);
+            if (heldSite && fromCrossing?.transfer === material) {
+              if (heldSite.entered) saveMetric(heldSite.wholeMetric);
+              study(heldSite.view);
             } else if (fromCrossing?.transfer) {
               if (fromCrossing.kind === "bend") study(bendCrossing(fromCrossing, material));
               else
@@ -2545,7 +2566,7 @@ export default function Body() {
       id === "meal" &&
       (depth?.kind === "liver-cut" || depth?.kind === "lymph")
     ) {
-      inspectRoute();
+      inspectRoute(entered === "vessels" ? territoryIn(enteredPatch.current) : undefined);
       return;
     }
     if (id === "drink" && !focus && next === "body-water~body") {
@@ -2999,7 +3020,7 @@ export default function Body() {
       if (position?.path.label === (id === "drink" ? "Water" : following)) setPathTag(pathAt(position));
       saveMetric(route.trace);
       pick(route.trace);
-      study(branchView(territoryIn(depth.parent)));
+      study(branchView(uptakeSource(view)));
       return;
     }
     if (depth?.kind === "fingertip") {
@@ -5485,7 +5506,8 @@ export default function Body() {
           {preview && focus && (
             <div className="organActions">
               <button className="enterOrgan" onClick={enter}>
-                {transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()} <ChevronRight size={16} />
+                {onward?.action ?? transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()}{" "}
+                <ChevronRight size={16} />
               </button>
               {siteAction && (
                 <button className="organScenes" onClick={siteAction.open}>

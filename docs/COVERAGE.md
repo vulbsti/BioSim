@@ -236,6 +236,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Stay with the same drainage branch](TOURS.md#intestines-and-digestion)**. A crossing reached from a named jejunum or ileum highlights its branches in the body. The whole route remains visible. Following a meal into the liver or along the duct can return through those branches to that crossing. A change to the other stretch opens a separate example. No regional rates are inferred.
+
 **[Stay with glucose at the brush border](TOURS.md#intestines-and-digestion)**. The tracking camera frames the incoming material and the active lining cell together, whether reached from a wet fold or a film. The nearby vessel becomes more transparent for a view into the open cell, then regains its tint as the material enters tissue fluid. The view changes the illustration only.
 
 **[Inspect where liquid reaches the lining](TOURS.md#intestines-and-digestion)**. The opened wall finds a visible villus at the current surface. Selecting the ring leaves the camera in place. The lens uses the same projection. **Open villus** and **Follow uptake** retain the site, phase and selected nutrient. Crossing is an enlarged illustration at that spot. The rate belongs to the whole intestine.

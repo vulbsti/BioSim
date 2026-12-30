@@ -42290,4 +42290,69 @@ async function inspectTissueConnections(
       await zoom.waitFor({ state: "detached" });
     }
   }
+  {
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    const pick = p.getByRole("group", { name: "Drainage from small intestine" });
+    const phase = p.getByLabel("Scrub contact");
+    for (const fat of [true, false]) {
+      await p.goto(
+        url +
+          "?" +
+          (fat
+            ? "case=meal&dose=75&t=48&food=mixed&trace=fatDigest&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024"
+            : "case=meal&dose=75&food=mixed&t=48&trace=gut&organ=gut&view=tunnel~tunnel!passage%2521surface%252521jejunum%252521activity%2521villus-6546!villus-6546!wet-0~villus-6546~glucose&full=1&still=1&angle=gut-contact-track&phase=.91"),
+      );
+      await ready();
+      await cv.waitFor({ timeout: 45000 });
+      if (fat) {
+        await click("Step inside");
+        await click("Find a wet villus");
+        await p.locator(".villusPick").getByRole("button", { name: "Follow uptake" }).click();
+      }
+      await phase.waitFor();
+      await phase.fill("91");
+      // Wait for the tracking camera to reach the drainage vessel below
+      // the villus. The slider itself moves before the next WebGL draw.
+      await p.waitForFunction(
+        (kind) => {
+          const canvas = document.querySelector<HTMLCanvasElement>("canvas[data-extent^=gut-contact-track]");
+          return canvas?.dataset.crossing === kind && Number(canvas.dataset.camera?.split(",")[4]) < -0.25;
+        },
+        fat ? "fat" : "glucose",
+      );
+      const source = await cv.getAttribute("data-target"),
+        angle = await cv.getAttribute("data-camera");
+      const section = fat ? "ileum" : "jejunum";
+      const here = cv.and(p.locator('canvas[data-territory="' + section + '"]'));
+      assert.match(source!, /^villus-\d+$/);
+      const next = fat ? "To lymph" : "To portal vein";
+      await click(next);
+      await here.waitFor();
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await pick.getByRole("button", { name: section, pressed: true }).waitFor();
+      await click(fat ? "Follow the duct" : "Open liver branches");
+      await p.locator(fat ? "canvas[data-tissue=lymph]" : "canvas[data-tissue=liver-cut]").waitFor();
+      await click("Back to route");
+      await here.waitFor();
+      await click("Back to uptake");
+      await phase.waitFor();
+      await p.locator('canvas[data-camera="' + angle + '"]').waitFor();
+      assert.equal(await phase.inputValue(), "91");
+      assert.equal(await cv.getAttribute("data-target"), source);
+      assert.equal(await cv.getAttribute("data-camera"), angle);
+      assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+      if (!fat) {
+        await click(next);
+        await here.waitFor();
+        const body = await cv.getAttribute("data-camera");
+        await click("Ileum");
+        await p.locator("canvas[data-territory=ileum]").waitFor();
+        assert.equal(await cv.getAttribute("data-camera"), body);
+        await click("See uptake");
+        await p.getByLabel("Scrub absorption").waitFor();
+        await click("Back to branches");
+        await p.locator("canvas[data-territory=ileum]").waitFor();
+      }
+    }
+  }
 }
