@@ -42558,7 +42558,12 @@ async function inspectMovingTissue(
       await cv.waitFor({ timeout: 45000 });
       if (fat) {
         await click("Step inside");
+        // Tap as soon as the control appears, including before the first
+        // frame of the lining. This must be an actual liquid contact.
         await click("Find a wet villus");
+        await p.locator("[data-contact-pin]").waitFor();
+        assert.match((await cv.getAttribute("data-target")) ?? "", /^villus-\d+$/);
+        assert.match(await p.locator(".villusPick .uptakeHere").innerText(), /Food fat → lymph/);
         await p.locator(".villusPick").getByRole("button", { name: "Follow uptake" }).click();
       }
       await phase.waitFor();
@@ -43494,11 +43499,11 @@ async function inspectMovingTissue(
     );
     await ready();
     await click("At outlet");
-    await heading("No food crossing");
+    await p.locator('summary[aria-label="About No food crossing"]').waitFor();
     assert.equal(await p.getByRole("button", { name: "Follow food", exact: true }).count(), 0);
     assert.equal(await p.getByRole("group", { name: "Food at the outlet" }).count(), 0);
     await time.fill("48");
-    await heading("Which piece gets through?");
+    await p.locator('summary[aria-label="About Which piece gets through?"]').waitFor();
     await click("Back to loose edge");
     assert.equal(await tear.inputValue(), "91");
   }

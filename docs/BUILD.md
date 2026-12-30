@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Both valves of one ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.268&still=1&cut=93&full=1&angle=in-lv-mitral) · [PR 1099](https://github.com/vulbsti/BioSim/pull/1099). Look at the shut mitral valve. The aortic outlet in the corner is passing blood on this same beat. Turn toward it. Scrub past closure, then watch the inlet open in the corner.
+**Current work.** [From the ileum to lymph](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&trace=fatDigest&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024) · [PR 1100](https://github.com/vulbsti/BioSim/pull/1100). Choose Step inside and immediately Find a wet villus. Look for the ring on the food and the selected villus card. Follow uptake → To lymph → Follow the duct. Return to the same crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On a quick Step inside from the small intestine, Find a wet villus can report a missing edge before the villi have drawn. Honor the first tap and confirm uptake, drainage and return on both routes. Then improve the sight line to the aortic valve from the ventricle. Incoming blood and crossing cords can hide the opening.
+**Next visible work.** Improve the sight line to the aortic valve. Look from beside the current to see the three cusps meet. Check the enlarged moving cells are still selectable, the two viewpoints agree and the explanation is discoverable on a narrow phone.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked the valve pairs in both directions. Scrubbed through filling, both valves closed and ejection. Tested turning and leaving on desktop, 390 and 320 pixels. Reviewed the three valve states and adjusted the view with the desktop panels open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Reproduced the missed tap on the live release. Verified the liquid pin, fat to lymph, glucose to portal blood, selection and return on desktop and 390 and 320 pixels. Checked quick entry with water and the before-meal control. Checked the expanded stomach outlet at zero and after food arrives. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Honor the first tap on Find a wet villus when entering the intestine · [PR 1100](https://github.com/vulbsti/BioSim/pull/1100)
+
+Pick the liquid contact after the requested cut or passage draws. A tap made immediately after Step inside used to report no edge while food was visible. Keep the separate example when there is no visible contact. Check the actual ring and fat route and the visible empty stomach outlet summary in the expanded view.
 
 ### 30 December · See both valves at one instant from inside either ventricle · [PR 1099](https://github.com/vulbsti/BioSim/pull/1099)
 

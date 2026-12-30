@@ -2692,6 +2692,22 @@ export function BodyView(props: Props) {
   const nearestLiverCell = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
+  // Step inside can expose the button while the previous cut is still
+  // on screen. Pick against the requested view, or drop the request if
+  // the visitor has already left it.
+  function selectWetVillus() {
+    if (!depth) return;
+    whenDrawn.current(() => {
+      const spot = findContact.current();
+      if (!spot) {
+        offerExample(true);
+        return;
+      }
+      live.current.moving = false;
+      props.freeze();
+      study(depth.kind === "passage" ? targetAddress(depth, spot.key) : variant(depth, spot.stamp, spot.key));
+    });
+  }
   const sourceAtWall =
     depth?.kind === "tunnel" &&
     (depth.target === "contents" || depth.target === "uptake" || (maximized && !depth.target));
@@ -20567,14 +20583,7 @@ export function BodyView(props: Props) {
                         study(address("tunnel", depth.parent, depth.target));
                         return;
                       }
-                      const spot = findContact.current();
-                      if (!spot) {
-                        offerExample(true);
-                        return;
-                      }
-                      live.current.moving = false;
-                      props.freeze();
-                      study(targetAddress(depth, spot.key));
+                      selectWetVillus();
                     }}
                   >
                     {missedEdge ? "No edge in sight · Step inside" : "Find a wet villus"}
@@ -20601,13 +20610,7 @@ export function BodyView(props: Props) {
                     className="depthBack membraneEntry"
                     onClick={() => {
                       if (sourceAtWall && !missedEdge) {
-                        const spot = findContact.current();
-                        if (!spot) {
-                          offerExample(true);
-                          return;
-                        }
-                        props.freeze();
-                        study(variant(depth, spot.stamp, spot.key));
+                        selectWetVillus();
                         return;
                       }
                       study(address("tunnel", props.view, "uptake") + "~" + tipNutrients[0]);
