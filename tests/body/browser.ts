@@ -44917,4 +44917,70 @@ async function inspectMovingTissue(
       assert.equal(await range.inputValue(), value);
     }
   }
+  {
+    // Enter the selected liver's blood on this meal clock. Returning
+    // through a pore must restore the same nutrient and body pose.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    await cv.waitFor();
+    const compact = p.viewportSize()!.width < 711;
+    const pose = await cv.getAttribute("data-camera");
+    if (compact) {
+      const r = (await cv.boundingBox())!;
+      // Aim above the portal vein branches that cross the middle of the liver.
+      await p.touchscreen.tap(r.x + r.width / 2 - 0.085 * r.height, r.y + 0.18 * r.height);
+    } else await click("Liver");
+    const time = p.getByLabel("Experiment time"),
+      readout = p.locator(".readout");
+    const ride = p
+      .getByRole("button", { name: compact ? "Ride with blood" : "Go inside · Ride with blood", exact: true })
+      .first();
+    const inside = p.locator(
+      ".bodyScene:not([data-preparing]) canvas[data-extent=inside-sinusoid][data-camera]",
+    );
+    const back = p.getByRole("button", { name: "Back to absorption", exact: true });
+    const held = async (at: string) => {
+      await p.getByRole("button", { name: "Enter liver", exact: true }).waitFor();
+      await cv.waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await time.inputValue(), at);
+    };
+    for (const [portion, at] of [
+      ["Carbs", "48"],
+      ["Protein", "72"],
+    ] as const) {
+      if (portion === "Protein") {
+        await time.fill(at);
+        await click(portion);
+        await readout.filter({ hasText: /Amino acids/i }).waitFor();
+      }
+      await held(at);
+      await ride.click();
+      await inside.waitFor();
+      assert.equal(await back.count(), 0);
+      await p
+        .getByRole("button", {
+          name: portion === "Protein" ? "Track amino acid" : "Track glucose",
+          exact: true,
+        })
+        .first()
+        .waitFor();
+      await click("Channel lining");
+      await click("Through a pore");
+      await p.locator(".bodyScene:not([data-preparing]) canvas[data-extent=with-solute]").waitFor();
+      await click("Back to lobule");
+      await inside.waitFor();
+      await click("Back to body");
+      await held(at);
+      if (portion === "Protein") assert.match(await readout.innerText(), /Amino acids/i);
+    }
+    await click("Fat");
+    await held("72");
+    assert.equal(await ride.count(), 0);
+    await readout.filter({ hasText: /Fat in lymph/i }).waitFor();
+    await click("Select lymph duct in place");
+    await p.locator("canvas[data-nutrient=Fat]").waitFor();
+    assert.equal(await time.inputValue(), "72");
+  }
 }

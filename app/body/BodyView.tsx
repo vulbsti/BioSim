@@ -691,7 +691,7 @@ type Props = {
   depth: Study | null;
   bodySection?: Study;
   selectionViews?: ReactNode;
-  landmarkEntry?: { label: string; open: () => void };
+  nearbyEntry?: { label: string; open: () => void };
   selectionInfo?: {
     title: string;
     note: string;
@@ -4355,6 +4355,9 @@ export function BodyView(props: Props) {
   const companion = props.onBodyLink;
   const showContext = !!companion && !together && sectionLayout === "wide";
   const slimContext = !!companion && maximized && !together && sectionLayout === "compact";
+  // In the compact view there's space for one action beside the camera.
+  // Keep the neighbouring organ available in Views while inside is one tap away.
+  const shortEntry = slimContext && props.preview === "liver" ? props.nearbyEntry : undefined;
   const nextTissue = companion && (
     <button
       type="button"
@@ -4731,7 +4734,7 @@ export function BodyView(props: Props) {
   const marker = useRef<HTMLDivElement>(null);
   const neckView = useRef<HTMLSpanElement>(null);
   const referenceLens = useRef<HTMLDivElement>(null);
-  const referenceEntry = outside ? props.siteAction : props.landmarkEntry;
+  const referenceEntry = outside ? props.siteAction : props.nearbyEntry;
   const [nearTorso, showTorso] = useState(false);
   const frameTorso = useRef(() => {});
   const patchLens = useRef<HTMLDivElement>(null);
@@ -14806,7 +14809,7 @@ export function BodyView(props: Props) {
                     )}
                   </div>
                 )}
-                {!slimContext && nextTissue}
+                {(!slimContext || shortEntry) && nextTissue}
                 {props.selectionViews}
                 {props.preview && props.siteAction && (
                   <button className="toBody" onClick={props.enter}>
@@ -15178,6 +15181,12 @@ export function BodyView(props: Props) {
             }
           >
             {!depth.bladderView &&
+              !(
+                props.returnToBody &&
+                props.visits.here.entered === "liver" &&
+                depth.kind === "sinusoids" &&
+                depth.parent.startsWith("portal-")
+              ) &&
               !(
                 props.returnToBody &&
                 depth.back === "Back to body" &&
@@ -27425,7 +27434,19 @@ export function BodyView(props: Props) {
             <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
-              {slimContext ? (
+              {shortEntry && companion ? (
+                <button
+                  type="button"
+                  className="followBody"
+                  aria-label={shortEntry.label}
+                  onClick={shortEntry.open}
+                >
+                  <small>{companion.cue}</small>
+                  <span>
+                    {shortEntry.label} <ChevronRight size={14} />
+                  </span>
+                </button>
+              ) : slimContext ? (
                 nextTissue
               ) : props.signalReplay || zone === "oxygen" || zone === "adh" ? (
                 <>

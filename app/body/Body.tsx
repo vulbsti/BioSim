@@ -1839,6 +1839,13 @@ export default function Body() {
     (releaseChart ? [releaseChart.release, releaseChart.blood] : undefined) ??
     (pouchSurface ? ["bileRelease", "bileStore"] : undefined) ??
     delivery?.readings ??
+    (preview && focus === "liver" && id === "meal" && !view && !watch && !step && !position
+      ? nutrient === "Protein"
+        ? ["proteinPortal", "proteinLiver", "proteinUptake"]
+        : nutrient === "Fat"
+          ? ["lymphFat", "fatReturn", "fatUptake"]
+          : undefined
+      : undefined) ??
     transfer?.readings ??
     bowel?.metrics ??
     (inPlace && (id === "meal" || inPlace.kind === "kidney" || inPlace.kind === "reservoir")
@@ -3953,7 +3960,14 @@ export default function Body() {
               ? "cell-1"
               : "cell-0",
         );
-      const from = depth?.kind === "liver-cut" ? view : id === "meal" ? "portal-glucose" : "liver-cut";
+      const from =
+        depth?.kind === "liver-cut"
+          ? view
+          : id !== "meal" || nutrient === "Fat"
+            ? "liver-cut"
+            : nutrient === "Protein"
+              ? "portal-amino"
+              : "portal-glucose";
       return address("sinusoids", from, "cell-0") + "~inside";
     }
     if (focus === "muscle" && d.region === "muscle") {
@@ -5169,7 +5183,13 @@ export default function Body() {
   );
   const onStage = !!(maximized || watchHome || visitingFromHome);
   const nearbyEntry =
-    onStage && preview && isLandmark(focus) && !position && !watch && !step && !view
+    onStage &&
+    preview &&
+    !position &&
+    !watch &&
+    !step &&
+    !view &&
+    (isLandmark(focus) || (focus === "liver" && id === "meal" && nutrient !== "Fat" && contextNow))
       ? organEntries(focus, id, mixed, frame, nutrient)[0]
       : undefined;
   const organDoors = preview &&
@@ -5938,7 +5958,7 @@ export default function Body() {
               : undefined
           }
           maximized={onStage}
-          landmarkEntry={
+          nearbyEntry={
             nearbyEntry
               ? {
                   label: nearbyEntry.label,
