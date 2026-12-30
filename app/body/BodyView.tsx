@@ -7851,6 +7851,12 @@ export function BodyView(props: Props) {
           lungPlane(live.current.reveal),
           shell.material.uniforms.breath.value,
         );
+        if (part?.patchIndex !== undefined) {
+          return path(
+            "Tissue patch " + (part.patchIndex + 1),
+            spotView(lungView(live.current.view, part.id), part.patchIndex),
+          );
+        }
         const next = part?.key === "lungs" ? part?.site?.action?.[1] : part?.id;
         if (next || selection)
           return path(title(part), lungView(live.current.view, !next || next === selection?.id ? "" : next));
@@ -11249,8 +11255,9 @@ export function BodyView(props: Props) {
         u.lungCut.value = 200;
         if (live.current.lungWall) {
           if (!lungFace) {
-            lungFace = lungSection(lungSurface.geometry);
+            lungFace = lungSection(lungSurface.geometry, bronchi?.geometry);
             scene.add(lungFace.group);
+            if (lungFace.tips) scene.add(lungFace.tips.mesh);
           }
           lungFace.update(reveal, u.breath.value, !!selection, served?.id);
           if (meshes.has("diaphragm")) meshes.get("diaphragm")!.visible = false;
@@ -11264,7 +11271,10 @@ export function BodyView(props: Props) {
             u.air.value.x = 0;
             u.signal.value = 0;
           }
-        } else if (lungFace) lungFace.group.visible = false;
+        } else if (lungFace) {
+          lungFace.group.visible = false;
+          if (lungFace.tips) lungFace.tips.mesh.visible = false;
+        }
       }
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
@@ -23883,6 +23893,7 @@ export function BodyView(props: Props) {
       {(breathing || lungPanel) && state === "ready" && (
         <BreathControls
           wall={lungWall ? "section" : lungPanel ? "surface" : undefined}
+          showEnds={lungWall && !selection && lungAt >= 90}
           panel={respiratoryBar}
           compare={
             breathing && organ === "lungs" && !lungWall && !selection && airTarget !== "diaphragm"

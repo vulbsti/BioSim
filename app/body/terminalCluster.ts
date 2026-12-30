@@ -6,8 +6,10 @@ import { noise, v3, cos, sin } from "./tissue";
 // inlet is z=-.46, in the same coordinates as the patch picker. Branches
 // and side pockets share one surface so none float off during a breath.
 const templates = new Map<number, T.BufferGeometry>();
-export function terminalCluster(close = false) {
-  const n = close ? 46 : 24;
+export function terminalCluster(close: boolean | "overview" = false) {
+  // The whole tree has many tips only a few pixels across. Sample the
+  // same branching field on a coarser grid until one branch is chosen.
+  const n = close === "overview" ? 12 : close ? 46 : 24;
   // Each lobe owns and disposes its copy. Keep a CPU-only template
   // so following the next airway does not polygonise the tree again.
   let base = templates.get(n);
@@ -18,7 +20,9 @@ export function terminalCluster(close = false) {
   return base.clone();
 }
 function buildCluster(n: number) {
-  const extent = 1.28,
+  // Leave an empty voxel beyond the last sac on the coarse grid so
+  // Marching Cubes still closes its outer wall.
+  const extent = n === 12 ? 1.56 : 1.28,
     dx = (2 * extent) / n,
     half = n / 2;
   const temporary = new T.MeshBasicMaterial();
@@ -27,6 +31,8 @@ function buildCluster(n: number) {
   const start = (at: number, r: number) => Math.max(0, Math.floor((at - r) / dx + half));
   const end = (at: number, r: number) => Math.min(n - 1, Math.ceil((at + r) / dx + half));
   function swell(p: T.Vector3, r: number) {
+    // Keep an inlet and a connected neck on the low-detail surface.
+    if (n === 12) r = Math.max(r, dx * 0.59);
     const blur = 0.032;
     const pad = r + 2 * dx;
     for (let k = start(p.z, pad); k <= end(p.z, pad); k++)

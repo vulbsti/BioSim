@@ -394,6 +394,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Pick from both lungs](TOURS.md#lungs-and-oxygen)** · At the open end of the lung slider, the visible pink tips in all 19 segments are selectable. A foreground airway can hide a more distant cluster. Rotate to reveal it or choose its branch. The pink tissue is a simplified model attached to generated branch ends. Some areas, particularly near the bases, are still sparsely covered.
+
 **[Select breathing tissue without leaving the lungs](TOURS.md#lungs-and-oxygen)** · Each of the 19 named segments can show the illustrative patches around its fitted ends. Tap a pink cluster to get the same moving specimen as the close-up. Only that example responds to its narrowing control. The nearby clusters and the chest continue their original breath. An open sample and a narrowed sample can be selected at the same instant. No regional measurement is implied.
 
 **[Keep the same airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0).** When an alveolar duct opens without a named branch, its example stays independent. Select a pocket and open **At rim**. At 45% of the breath, the narrowed sample still fills while the open one empties. Check **Air sac** and back, then reopen a saved view. A named branch or terminal sample should keep its own setting across the same steps.

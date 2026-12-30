@@ -24,6 +24,7 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
 }
 export function BreathControls({
   wall,
+  showEnds,
   compare,
   tips,
   patches,
@@ -36,6 +37,7 @@ export function BreathControls({
   panel: RefObject<HTMLDivElement | null>;
   compare?: { view: string; choose: (view: string) => void };
   wall?: "surface" | "section";
+  showEnds?: boolean;
   tips?: (() => void) | true;
   patches?: { count: number; index: number; choose: (n: number) => void };
   target: string;
@@ -97,7 +99,7 @@ export function BreathControls({
                 Compare sides ›
               </button>
             ) : (
-              <small>Fine branches illustrated</small>
+              <small>{showEnds ? "Tap a pink tip" : "Fine branches illustrated"}</small>
             )}
           </>
         )
