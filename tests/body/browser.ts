@@ -44884,4 +44884,37 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-extent=sieve-plate]").waitFor();
     assert.equal(await solute.count(), 0);
   }
+  {
+    // The input must already agree with the saved phase when it
+    // first appears. There may not be a corresponding frame yet.
+    for (const [q, label, value] of [
+      [
+        "case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity!flap!throat~left-main~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.71&still=1",
+        "Upper airway breath phase",
+        "71",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=section&phase=.34&still=1&pose=0,0,1,0,0,0",
+        "Airway breath phase",
+        "34",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0",
+        "Duct breath phase",
+        "45",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&still=1&phase=.22&full=1&cut=82",
+        "Air sac breath phase",
+        "22",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      const range = p.getByLabel(label, { exact: true });
+      assert.equal(await range.inputValue(), value);
+      assert.match((await range.getAttribute("aria-valuetext")) ?? "", new RegExp(value + "%"));
+      await p.locator(".bodyScene:not([data-preparing]) canvas[data-camera]").waitFor();
+      assert.equal(await range.inputValue(), value);
+    }
+  }
 }

@@ -5021,6 +5021,110 @@ export function BodyView(props: Props) {
           : "Water lost";
   const [lungSurface, setLungSurface] = useState<T.BufferGeometry>();
   const [routeGraph, setRouteGraph] = useState<VesselGraph>();
+  function showBreathingControls(
+    cycle: ReturnType<typeof breathAt>,
+    local: ReturnType<typeof regionAt> | undefined,
+    rider: number,
+    gas: Gas | undefined,
+  ) {
+    const { depth, frame: f } = live.current;
+    const target = depth?.target ?? "",
+      mode = depth?.kind,
+      oldResp = cycle.phase;
+    if (
+      (mode === "air-entry" ||
+        (local && mode === "bronchiole") ||
+        mode === "air-sac" ||
+        mode === "alveoli") &&
+      strip.current
+    ) {
+      const el = strip.current;
+      const inward = (local?.flow ?? cycle.flow) >= 0;
+      const label = local
+        ? Math.abs(local.flow) < 0.001
+          ? "Still"
+          : inward
+            ? "Air in"
+            : "Air out"
+        : cycle.label;
+      const dot = live.current.breathDot.current;
+      if (dot && local) {
+        dot.setAttribute("cx", String(oldResp * 240));
+        dot.setAttribute("cy", String(55 - 50 * local.fill));
+      }
+      const fill = Math.round(oldResp * 100) + "%";
+      const other = el.querySelector<HTMLElement>(".openFlow");
+      const direction = Math.abs(local?.flow ?? cycle.flow) < 0.001 ? "turn" : inward ? "in" : "out";
+      const open = Math.abs(cycle.flow) < 0.0001 ? "turn" : cycle.flow > 0 ? "in" : "out";
+      if (other) {
+        other.textContent = "Open · " + open;
+        other.dataset.flow = open;
+      }
+      el.querySelector("strong")!.textContent = other ? "Here · " + direction : label;
+      const range = el.querySelector("input")!;
+      range.value = String(Math.round(oldResp * 100));
+      range.setAttribute(
+        "aria-valuetext",
+        (other ? "Here " + label.toLowerCase() + ", open airway " + open : label) +
+          " · " +
+          Math.round(oldResp * 100) +
+          "% of breath",
+      );
+      el.dataset.flow = direction;
+      el.dataset.phase = String(oldResp);
+      if (mode === "bronchiole" && depth && strokeLabel.current) {
+        const tuft = cellOnFilm(depth.target);
+        if (tuft) {
+          const t = strokeAt(tuft.site, depth.ciliaAt ?? oldResp);
+          const label =
+            (depth.blocked ? "Held · " : "") + (t < 0.37 ? "← Push toward throat" : "Return below film →");
+          if (strokeLabel.current.textContent !== label) strokeLabel.current.textContent = label;
+        }
+      }
+      el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
+      if (mode === "alveoli" && cellBar.current && pocketCell(target))
+        showCarrier(cellBar.current, pocketCell(target), oldResp, f);
+      if (gas && gasBar.current) {
+        const progress = Math.round(gasProgress(gas, oldResp) * 100);
+        range.value = String(progress);
+        const sample = crossingAt(
+          gas === "oxygen",
+          gas === "oxygen" ? f.uptake > 0 : f.clearance < 0,
+          oldResp,
+        );
+        gasBar.current.dataset.at = sample.point!.place;
+        range.setAttribute("aria-valuetext", progress + "% of the crossing, in " + sample.point!.place);
+        el.querySelector("strong")!.textContent = "Crossing";
+        el.querySelector("output")!.textContent = progress + "%";
+      }
+      if (mode === "air-sac" && cellBar.current) {
+        const id = rider || cellId(target);
+        if (id) showCarrier(cellBar.current, id, oldResp, f);
+        if (rider) {
+          const step = Math.round(100 * progressOfCell(rider, oldResp));
+          range.value = String(step);
+          range.setAttribute("aria-valuetext", step + "% of the passage");
+          el.querySelector("strong")!.textContent = "Passage";
+          el.querySelector("output")!.textContent = step + "%";
+        }
+      }
+    }
+    if (respiratoryBar.current) updateBreath(respiratoryBar.current, cycle);
+  }
+  // A saved view can display the range before its meshes have
+  // loaded. Seed its direction and position from the same local
+  // clock that will paint the first frame (including gas and cell rides).
+  useLayoutEffect(() => {
+    if (!strip.current && !respiratoryBar.current) return;
+    const phase = airPhase.current;
+    showBreathingControls(
+      breathAt(props.frame, phase),
+      depth?.branch ? regionAt(depth.branch, phase) : undefined,
+      atSac ? seat : 0,
+      gasTrace,
+    );
+  });
+
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
@@ -10931,85 +11035,7 @@ export function BodyView(props: Props) {
       const cycle = breathAt(f, oldResp),
         breath = cycle.full;
       const local = depth?.branch ? regionAt(depth.branch, oldResp) : undefined;
-      if (
-        (mode === "air-entry" ||
-          (local && mode === "bronchiole") ||
-          mode === "air-sac" ||
-          mode === "alveoli") &&
-        strip.current
-      ) {
-        const el = strip.current;
-        const inward = (local?.flow ?? cycle.flow) >= 0;
-        const label = local
-          ? Math.abs(local.flow) < 0.001
-            ? "Still"
-            : inward
-              ? "Air in"
-              : "Air out"
-          : cycle.label;
-        const dot = live.current.breathDot.current;
-        if (dot && local) {
-          dot.setAttribute("cx", String(oldResp * 240));
-          dot.setAttribute("cy", String(55 - 50 * local.fill));
-        }
-        const fill = Math.round(oldResp * 100) + "%";
-        const other = el.querySelector<HTMLElement>(".openFlow");
-        const direction = Math.abs(local?.flow ?? cycle.flow) < 0.001 ? "turn" : inward ? "in" : "out";
-        const open = Math.abs(cycle.flow) < 0.0001 ? "turn" : cycle.flow > 0 ? "in" : "out";
-        if (other) {
-          other.textContent = "Open · " + open;
-          other.dataset.flow = open;
-        }
-        el.querySelector("strong")!.textContent = other ? "Here · " + direction : label;
-        const range = el.querySelector("input")!;
-        range.value = String(Math.round(oldResp * 100));
-        range.setAttribute(
-          "aria-valuetext",
-          (other ? "Here " + label.toLowerCase() + ", open airway " + open : label) +
-            " · " +
-            Math.round(oldResp * 100) +
-            "% of breath",
-        );
-        el.dataset.flow = direction;
-        el.dataset.phase = String(oldResp);
-        if (mode === "bronchiole" && depth && strokeLabel.current) {
-          const tuft = cellOnFilm(depth.target);
-          if (tuft) {
-            const t = strokeAt(tuft.site, depth.ciliaAt ?? oldResp);
-            const label =
-              (depth.blocked ? "Held · " : "") + (t < 0.37 ? "← Push toward throat" : "Return below film →");
-            if (strokeLabel.current.textContent !== label) strokeLabel.current.textContent = label;
-          }
-        }
-        el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
-        if (mode === "alveoli" && cellBar.current && pocketCell(target))
-          showCarrier(cellBar.current, pocketCell(target), oldResp, f);
-        if (gas && gasBar.current) {
-          const progress = Math.round(gasProgress(gas, oldResp) * 100);
-          range.value = String(progress);
-          const sample = crossingAt(
-            gas === "oxygen",
-            gas === "oxygen" ? f.uptake > 0 : f.clearance < 0,
-            oldResp,
-          );
-          gasBar.current.dataset.at = sample.point!.place;
-          range.setAttribute("aria-valuetext", progress + "% of the crossing, in " + sample.point!.place);
-          el.querySelector("strong")!.textContent = "Crossing";
-          el.querySelector("output")!.textContent = progress + "%";
-        }
-        if (mode === "air-sac" && cellBar.current) {
-          const id = rider || cellId(target);
-          if (id) showCarrier(cellBar.current, id, oldResp, f);
-          if (rider) {
-            const step = Math.round(100 * progressOfCell(rider, oldResp));
-            range.value = String(step);
-            range.setAttribute("aria-valuetext", step + "% of the passage");
-            el.querySelector("strong")!.textContent = "Passage";
-            el.querySelector("output")!.textContent = step + "%";
-          }
-        }
-      }
-      if (respiratoryBar.current) updateBreath(respiratoryBar.current, cycle);
+      if (strip.current || respiratoryBar.current) showBreathingControls(cycle, local, rider, gas);
       let archLight: T.Vector4 | undefined;
       let beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
 

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Travel inside a liver blood channel](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0~inside&phase=.485&still=1&angle=inside-sinusoid&pose=0,0,1,0,0,0&full=1) · [PR 1081](https://github.com/vulbsti/BioSim/pull/1081). Tap the channel wall. Choose **See release → Through a pore**. Follow one glucose molecule to blood, choose **Back to lobule → Return** and follow the crossing in the opposite direction.
+**Current work.** [At the fork in the windpipe](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity!flap!throat~left-main~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.71&still=1) · [PR 1082](https://github.com/vulbsti/BioSim/pull/1082). The left bronchus opens at 71% of a breath. Choose **Inspect lungs**. The body clock is still eight minutes into exercise.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try a first visit from the body with no saved scene. Make it easier to see what is connected and what to inspect next, starting from the meal and exercise overviews. Verify a discovery from the body to a functioning surface, a comparison and a way back. Check that both ways of choosing an organ leave it in position.
+**Next visible work.** Select the liver from a meal without entering Explore. Blood channels currently leads to an unlabelled lobule with no meal tracer. Offer a direct way to ride in blood with this meal’s glucose or amino acid tracer. Check mobile, changed meal time, returning through the vessel wall and fat taking its separate route.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The two early selections from the 1076 walkthrough passed separately on 1079. The remaining browser walk is running on 1079. Eleven focused checks passed. Rehearsed the wall tap and both directions of the glucose crossing at 1366, 390 and 320 pixels, then an amino acid and a zero-time case. Checked selection of a passing red cell and arterial entry, the open channel and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The interrupted journeys on 1076 passed separately. The 1079 browser walkthrough stopped twice on the initial airway reading. The resumed section is running on this build. Replayed the nose, voice box and fork route, selected both bronchi, saved a link while exhaling, reopened and returned to the lungs. Checked first and settled readings in four airway views at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Show the saved breath before the 3D view finishes opening · [PR 1082](https://github.com/vulbsti/BioSim/pull/1082)
+
+Seed the airway controls from the active breathing clock at layout. Reuse the same direction, volume and progress readings the animation updates. The range previously showed the browser midpoint while loading even when the link had preserved the correct moment.
 
 ### 30 December · Follow the crossing from inside the liver vessel · [PR 1081](https://github.com/vulbsti/BioSim/pull/1081)
 
