@@ -1,5 +1,6 @@
 import type { Frame } from "./model";
-import { swallowAt } from "./swallow";
+import { swallowAt, lastSwallowFrame } from "./swallow";
+import { contractionAt } from "./gastricPits";
 import { sat, smooth, bump, sheet, v3, pi, sin, cos } from "./tissue";
 
 // Compress the intervals between swallows. These are representative
@@ -34,8 +35,26 @@ export function fillingInlet(through: number, late = false) {
 // An illustrative current on the lining, independent of swallowing
 // speed, meal size and the pump. Three passes over the filling replay
 // leave both ends on the same phase as the first frame of digestion.
+const filmPasses = 3;
 export function fillingFilmPhase(progress: number) {
-  return (3 * sat(progress)) % 1;
+  return (filmPasses * sat(progress)) % 1;
+}
+
+// This mouth faces the pool. Hold the same source through all arrivals,
+// even while the opening itself is behind the visitor.
+export const fillingPit = 7;
+
+// Pick the nearest complete release on the filling rail. Each mouth
+// starts at its own offset, so a release can straddle two film passes.
+// Keep both endpoints on representable tenths for shared views.
+export function fillingRelease(pit: number, frame: number) {
+  const period = lastSwallowFrame / filmPasses;
+  const offset = contractionAt(pit, 0.036);
+  const span = 0.694; // stop just after the front spreads across the pool
+  const nearest = Math.round(frame / period - offset - span / 2);
+  const pass = Math.max(0, Math.min(Math.floor(filmPasses - offset - span), nearest));
+  const at = (t: number) => Math.round((offset + pass + t) * period * 10) / 10;
+  return { first: at(0), last: at(span) };
 }
 
 export function atArrival(initial: Frame, progress: number) {

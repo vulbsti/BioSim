@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open a single lung patch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tipWall=26&tip=1&narrow=40&view=activity~FJ2454~spot-109~tips-109&pose=0.3047446,0.0142849,0.952327,0,0,0&angle=close&phase=.475&full=1&still=1) · [PR 1048](https://github.com/vulbsti/BioSim/pull/1048). Slide **Wall** to expose the small passage and pockets. While holding the breath, press **Reopen** to compare the direction of air at this instant. Move the breath slider to see the tissue expand and empty.
+**Current work.** [Follow clear juice from a pit to the growing meal](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=120&fillFrom=route&view=swallow~surface!esophagus!body~pit-7&pose=0,0,1,0,0,0&angle=inside-filling&cut=85&full=1&still=1) · [PR 1049](https://github.com/vulbsti/BioSim/pull/1049). Press **Replay flow** and watch both sides of the lining. Choose another opening and try it again. Use **Back to body** to rejoin the arrivals before minute zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start from the home screen and try to follow a bite from the first swallow to the lining and then out into the intestine on a small phone. Find what breaks continuity and fix it before adding more destinations.
+**Next visible work.** Inspect the next step in digestion. From the moving film follow contact with the food and the small piece entering the intestine. Check whether the product makes the change from a wall squeeze to an enzyme and a receiving cell visible. Then review the same transition from the broader body view.
 
-**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Compared held surface, partial and open sections on 320, 390 and 1366 px screens. Checked matching pixels when restoring the cut, unchanged breath, camera and local filling, isolated settings, link reload, tube entry and return. Rechecked air motion, selection from the body and air sac comparison on 390 and 1366 px screens. Kept the connected mesh after a finer grid produced gaps. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Started from home on small and large screens. Checked selection, a second pit, both moving views, replay, camera, saved link, and returning to the arrivals. Inspected the paired views at eight screen sizes. Checked release timing across ten pits and the first and last complete passes over water and food with the rendered geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Show the source and destination of one release while the stomach fills · [PR 1049](https://github.com/vulbsti/BioSim/pull/1049)
+
+During First bite or First sip, enter the stomach and tap Gastric juice. An opening can be behind you. A small view follows the actual moving film from that opening to the changing liquid surface. Pick the opening to see its gland alongside it. Replay flow uses a complete release from the same filling slider. Its illustrative timing does not estimate a secretion rate. A saved view now keeps the way back to the arrival, its framing and the fraction of a frame.
 
 ### 30 December · Open one breathing patch without losing the branch · [PR 1048](https://github.com/vulbsti/BioSim/pull/1048)
 

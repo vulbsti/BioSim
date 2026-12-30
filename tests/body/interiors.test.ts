@@ -23370,6 +23370,69 @@ test("Juice crosses the rising pool before digestion and stays on the selected o
   }
 });
 
+import { fillingFilmPhase, fillingPit, fillingRelease } from "../../app/body/receiving";
+test("One release uses the same opening and rising surface through the filling replay", () => {
+  for (let pit = 1; pit <= 10; pit++) {
+    for (let frame = 0; frame <= 330; frame += 3) {
+      const { first, last } = fillingRelease(pit, frame);
+      assert.ok(first >= 0 && last <= 330 && last > first);
+      assert.ok(Math.abs(pitReleaseAt(pit, fillingFilmPhase(first / 330)) - 0.036) < 0.001);
+      assert.ok(Math.abs(pitReleaseAt(pit, fillingFilmPhase(last / 330)) - 0.73) < 0.001);
+    }
+  }
+  const scene = stomachScene(),
+    camera = new T.PerspectiveCamera(46, 1, 0.1, 300);
+  const mouths = scene.group.children.find(
+    (o) => o.userData.mouth && !o.userData.meniscus,
+  ) as T.InstancedMesh;
+  const trail = scene.group.children.find((o) => o.userData.stream === fillingPit) as T.Mesh;
+  const wall = scene.group.getObjectByName("lining") as T.Mesh;
+  const points = trail.geometry.getAttribute("position");
+  try {
+    for (const id of ["meal", "drink"] as const) {
+      const f = id === "meal" ? timeline("meal", 75, false, null, "mixed")[0] : timeline("drink", 600)[0];
+      const d = studyFor("stomach", "swallow", id, id === "meal")!;
+      for (const frame of [0, 330]) {
+        const { first, last } = fillingRelease(fillingPit, frame);
+        for (const u of [0, 0.125, 0.25, 0.5, 0.66, 0.8, 0.9, 1]) {
+          const progress = (first + (last - first) * u) / 330;
+          receivingStudy(d, id, id === "meal", progress, "juice");
+          d.lumen = true;
+          scene.update(f, 0, 0, "juice", 0.86, 0, false, d);
+          scene.group.updateMatrixWorld(true);
+          const lens = releaseWindow(scene.group, fillingPit)!;
+          const at = new T.Matrix4();
+          mouths.getMatrixAt(fillingPit - 1, at);
+          const mouth = new T.Vector3().setFromMatrixPosition(at).applyMatrix4(mouths.matrixWorld);
+          assert.ok(mouth.distanceTo(new T.Vector3(...lens.point)) < 1e-5);
+          const head = new T.Vector3()
+            .fromBufferAttribute(points, points.count - 7)
+            .applyMatrix4(trail.matrixWorld);
+          camera.up.copy(lens.up!);
+          camera.position
+            .copy(lens.axis)
+            .setLength(lens.scale / (2 * Math.tan((lens.fov * Math.PI) / 360)))
+            .add(lens.center);
+          camera.lookAt(lens.center);
+          camera.updateMatrixWorld(true);
+          const { x, y } = head.clone().project(camera);
+          assert.ok(Math.hypot(x, y) < 0.7, "tip outside glass " + id + " " + u + " " + frame);
+          const ray = new T.Raycaster(camera.position, head.clone().sub(camera.position).normalize());
+          ray.far = head.distanceTo(camera.position) - 0.18;
+          wall.geometry.computeBoundingSphere();
+          assert.equal(
+            ray.intersectObject(wall, false).length,
+            0,
+            "fold hides film " + id + " " + u + " " + frame,
+          );
+          if (u === 1) assert.ok(Number.isInteger(trail.userData.contactRow));
+        }
+      }
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 import { extraPackets } from "../../app/body/isletSites";
 test("A paired islet hides shared events without moving extra granules or changing circulating blood", () => {
   const scene = isletScene();

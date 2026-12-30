@@ -260,6 +260,10 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[Where does one bead of juice go?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=120&fillFrom=route&view=swallow~surface!esophagus!body~pit-7&pose=0,0,1,0,0,0&angle=inside-filling&cut=85&full=1&still=1)** Press **Replay flow**. Compare the gland on the left with the clear film on the right. Scrub the filling slider to see the film spread across the pool. Tap **Face pit 7** if you want to turn toward the opening. Choose another pit and replay its release. **Back to body** keeps this point in the arrivals. **Back to 24:00** takes you out of the replay.
+
+To find this from home, choose **Meal → First bite**. When food collects, choose **Watch inside → Gastric juice** and tap the circle labelled **Pit 7**. The play button here moves through filling before minute zero. **Gland · 0:00** takes you to the same pit in the full meal.
+
 **[Which piece gets through?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1)** In the small circle at the outlet, choose a fragment. Hold one contraction, choose **Watch sorting** and come back to the cutaway. Try **Gastric juice** and select a pit. The meal time stays where you left it.
 
 **[Where does the clear liquid come from?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body~juice&pose=0,0,1,0,0,0&angle=inside-filling&cut=55&full=1&still=1)** Choose **Face pit 7**, then touch the small opening at the top of the pale streak. Move **Stomach filling** slowly to see the gland at work and the film spreading over the rising pool. Use **Cutaway** if the wall is in the way. The close-up takes the same pit to **0:00**. Tap the gland there to go beneath the opening. **Back inside** restores the wall view.

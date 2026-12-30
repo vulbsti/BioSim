@@ -1040,6 +1040,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         direction?: readonly number[];
         fov?: number;
         axis?: T.Vector3;
+        up?: T.Vector3;
         center?: T.Vector3;
         posed?: boolean;
         reuse?: boolean;
@@ -1109,7 +1110,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       // The sweat overview and gastric inset both have a "gland"
       // control. Only the gastric sample follows its point on the wall.
-      const stomach = items[0]?.kind === "gland" || items[0]?.kind === "gastric-fluid";
+      const pitFlow = items[0]?.key === "pit-flow";
+      const stomach = items[0]?.kind === "gland" || items[0]?.kind === "gastric-fluid" || pitFlow;
       const inStomach = (stomach || items[0]?.key === "bite") && container.classList.contains("immersed");
       // In the wall view the openings sit across the top of the fold.
       // Leave that whole bank available to touch after selecting the lining.
@@ -1122,7 +1124,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // The immersed phone layout wraps its actions above and below
       // the scene. Keep the glass and its caption between those rows.
       const atWall = inStomach && items[0]?.atPits;
-      const landscape = atWall && matchMedia(widePhone).matches;
+      const landscape = (atWall || pitFlow) && matchMedia(widePhone).matches;
       const rail =
         inStomach && (w <= 740 || landscape)
           ? container.querySelector<HTMLElement>(atWall ? ".gastricCycle" : ".opening")
@@ -1219,6 +1221,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           leaf ||
           mouth ||
           release ||
+          pitFlow ||
           outlet ||
           pump ||
           mealPump ||
@@ -1271,47 +1274,53 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                             )
                           : work
                             ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
-                            : compactRail
-                              ? inset
-                              : inStomach &&
-                                  w > 740 &&
-                                  item.key === "gland" &&
-                                  spot.fromArray(item.point).project(camera).x > 0.32
-                                ? Math.max(w * 0.32, 315 + side / 2)
-                                : inStomach && w > 740
-                                  ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                                  : item.besidePit
-                                    ? w - inset
-                                    : opposite
-                                      ? spot.fromArray(item.point).project(camera).x < 0
-                                        ? w - inset
-                                        : inset
-                                      : mealPump
-                                        ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
-                                        : leg
-                                          ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                                          : together
-                                            ? i
-                                              ? w - together.left
-                                              : together.left
-                                            : bite || outlet
-                                              ? inset
-                                              : section
-                                                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                                : overMeal
-                                                  ? w * 0.5 +
-                                                    (i ? 1 : -1) *
-                                                      (w * 0.5 - Math.max(side * 0.5 + 20, w * 0.165))
-                                                  : item.below
+                            : pitFlow
+                              ? i === 0
+                                ? w - inset
+                                : w >= 1180
+                                  ? Math.max(352 + side / 2, inset)
+                                  : inset
+                              : compactRail
+                                ? inset
+                                : inStomach &&
+                                    w > 740 &&
+                                    item.key === "gland" &&
+                                    spot.fromArray(item.point).project(camera).x > 0.32
+                                  ? Math.max(w * 0.32, 315 + side / 2)
+                                  : inStomach && w > 740
+                                    ? w - Math.max(side * 0.5 + 16, w * 0.14)
+                                    : item.besidePit
+                                      ? w - inset
+                                      : opposite
+                                        ? spot.fromArray(item.point).project(camera).x < 0
+                                          ? w - inset
+                                          : inset
+                                        : mealPump
+                                          ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
+                                          : leg
+                                            ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                                            : together
+                                              ? i
+                                                ? w - together.left
+                                                : together.left
+                                              : bite || outlet
+                                                ? inset
+                                                : section
+                                                  ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                                  : overMeal
                                                     ? w * 0.5 +
-                                                      (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                                    : w / 2 +
                                                       (i ? 1 : -1) *
-                                                        (swallow
-                                                          ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                                          : blood
-                                                            ? w * 0.305
-                                                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                                                        (w * 0.5 - Math.max(side * 0.5 + 20, w * 0.165))
+                                                    : item.below
+                                                      ? w * 0.5 +
+                                                        (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                                      : w / 2 +
+                                                        (i ? 1 : -1) *
+                                                          (swallow
+                                                            ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                                            : blood
+                                                              ? w * 0.305
+                                                              : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             leaf
@@ -1407,7 +1416,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           const range = item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360));
           if (item.axis && item.center) {
             lens.position.copy(item.axis).setLength(range).add(item.center);
+            if (item.up) lens.up.copy(item.up);
             lens.lookAt(item.center);
+            if (item.up) lens.up.set(0, 1, 0);
           } else {
             // Already posed by the central scene when the window shows
             // the outgoing or incoming side of a stomach contraction.

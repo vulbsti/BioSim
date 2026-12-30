@@ -1,6 +1,16 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { timeLabel } from "./model";
-import { batches, biteId, receiving, fillingInlet, arrivalView } from "./receiving";
+import {
+  batches,
+  biteId,
+  receiving,
+  fillingInlet,
+  arrivalView,
+  fillingFilmPhase,
+  fillingRelease,
+  fillingPit,
+} from "./receiving";
+import { cutPit, releaseAt } from "./gastricPits";
 import { visibleBites } from "./bodyIntake";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
@@ -75,7 +85,18 @@ export function useSwallow(
     play(false);
     follow(0);
   }
+  // Play one complete secretion on this same clock, including the
+  // intervening arrivals. A manual seek or change of view ends the run.
+  const [release, showFlow] = useState<ReturnType<typeof fillingRelease>>();
+  function watchFlow(pit: number) {
+    const run = fillingRelease(pit, frame);
+    showFlow(run);
+    slow(false);
+    setFrame(run.first);
+    play(true);
+  }
   function watchArrival(n: number) {
+    showFlow(undefined);
     slow(false);
     setFrame(startOf(n));
     follow(n);
@@ -155,6 +176,7 @@ export function useSwallow(
   const throat = zone === "throat" || zone === "under-folds";
   const [brief, slow] = useState(false);
   function seek(value: number) {
+    showFlow(undefined);
     play(false);
     slow(false);
     setFrame(following ? Math.max(first, Math.min(stop, value)) : value);
@@ -193,34 +215,42 @@ export function useSwallow(
       lookAt("route");
     }
   }, [active]);
+  const oneRelease = playing && filling && active && !following && !inBody && inside ? release : undefined;
+  useEffect(() => {
+    if (release && !oneRelease) showFlow(undefined);
+  }, [release, oneRelease]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = following
-        ? 5
-        : inBody && !filling
-          ? 21
-          : oral
-            ? 12
-            : brief
-              ? fixed
-                ? 10
-                : 15
-              : filling
-                ? 22
-                : 30,
-      last = following
-        ? stop
-        : inBody && !filling
-          ? late
-            ? 325
-            : 265
-          : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
+    const fps = oneRelease
+        ? 11
+        : following
+          ? 5
+          : inBody && !filling
+            ? 21
+            : oral
+              ? 12
+              : brief
+                ? fixed
+                  ? 10
+                  : 15
+                : filling
+                  ? 22
+                  : 30,
+      last = oneRelease
+        ? oneRelease.last
+        : following
+          ? stop
+          : inBody && !filling
+            ? late
+              ? 325
+              : 265
+            : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
     function tick(t: number) {
       // Slow playback uses tenths of a frame so the camera
       // turns smoothly during the short fall.
-      const scale = following ? 10 : 1;
+      const scale = following || oneRelease ? 10 : 1;
       const i = Math.max(first, Math.round(((t - start) * fps * scale) / 1000) / scale);
       setFrame(Math.min(i, last));
       if (i >= last) {
@@ -233,7 +263,7 @@ export function useSwallow(
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief, filling, steps, oral, inBody, late, arrivalHere, following]);
+  }, [active, playing, ready, brief, filling, steps, oral, inBody, late, arrivalHere, following, oneRelease]);
   const wasActive = useRef(active);
   useEffect(() => {
     if (inBody && !arrivalHere && !wasActive.current) {
@@ -263,6 +293,7 @@ export function useSwallow(
     filling,
     trackBite,
     watchArrival,
+    watchFlow,
     follow: following
       ? {
           item: following,
@@ -285,6 +316,8 @@ export function useSwallow(
       seeInside(false);
       play(true);
     },
+    arrival,
+    arrivalViewpoint: params.get("intakeView"),
     sequence: arrivalHere
       ? {
           at: filling ? join + frame : Math.max(0, frame - entryFrame),
@@ -462,6 +495,7 @@ export function FirstMouthful({
           type="range"
           min={0}
           max={seq.end}
+          step={Number.isInteger(seq.at) ? 1 : 0.1}
           value={seq.at}
           onChange={(e) => seq.seek(+e.target.value)}
         />
@@ -549,6 +583,14 @@ function FillingPlayer({ s, water, collect, target }: PlayerProps) {
   // Bite 1 lands in the first swallow. This replay starts with it
   // already in the pool and has one arrival interval for each later bite.
   const selected = water ? 0 : biteId(target ?? "");
+  const flowPit = s.inside && !s.follow ? (target === "juice" ? fillingPit : cutPit(target ?? "")) : 0;
+  const stage = releaseAt(flowPit, fillingFilmPhase(s.frame / end));
+  const flowLabel = flowPit
+    ? "Pit " +
+      flowPit +
+      " · " +
+      (stage > 0.78 ? "At opening" : stage < 0.11 ? "Bead forms" : stage < 0.615 ? "Down fold" : "Into pool")
+    : "";
   const revisit = selected > 1 && selected <= count;
   const follow = s.follow,
     number = follow?.item ?? batch + 2;
@@ -606,7 +648,15 @@ function FillingPlayer({ s, water, collect, target }: PlayerProps) {
           step={follow || !Number.isInteger(s.frame) ? 0.1 : 1}
           aria-label={follow ? name + " arrival" : "Stomach filling"}
           value={s.frame}
-          aria-valuetext={label + ". " + count + " of " + batches + " in the pool before minute zero."}
+          aria-valuetext={
+            (flowLabel ? flowLabel + ". " : "") +
+            label +
+            ". " +
+            count +
+            " of " +
+            batches +
+            " in the pool before minute zero."
+          }
           onChange={(e) => s.seek(+e.target.value)}
         />
         <div>
@@ -635,7 +685,7 @@ function FillingPlayer({ s, water, collect, target }: PlayerProps) {
         </div>
       </div>
       <div className="readout">
-        <b>{label}</b>
+        <b>{flowLabel || label}</b>
         {follow ? (
           <>
             <button aria-pressed={s.late} onClick={() => s.compare(!s.late)}>
@@ -643,6 +693,14 @@ function FillingPlayer({ s, water, collect, target }: PlayerProps) {
             </button>
             <button onClick={follow.leave}>All arrivals</button>
           </>
+        ) : flowPit ? (
+          <button
+            className="lagToggle"
+            title={"Follow juice from Pit " + flowPit + " into the pool"}
+            onClick={() => s.watchFlow(flowPit)}
+          >
+            Replay flow
+          </button>
         ) : (
           <button className="lagToggle" onClick={() => s.seek(next < end ? next : stride / 2)}>
             {next < end ? "Next" : "First"} arrival
