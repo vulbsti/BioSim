@@ -2250,6 +2250,8 @@ export default function Body() {
       if (sample?.target === "flake" && contactAt === undefined) current?.replay();
       else current?.seek(contactAt ?? (depth.target === "lining" ? 0.62 : 0.39));
     }
+    if (depth?.kind === "bend" && next.startsWith("gastric-fluid~") && contactAt !== undefined)
+      clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(contactAt);
     if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {
       clip.pause();
       clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(clip.current);
@@ -2879,7 +2881,10 @@ export default function Body() {
       select("stomach");
       pick("stomachFat");
     }
-    if (depth?.kind === "bend" && ["cutaway", "antrum", "activity"].includes(next.split("~")[0]))
+    if (
+      depth?.kind === "bend" &&
+      ["cutaway", "antrum", "activity", "gastric-fluid"].includes(next.split("~")[0])
+    )
       select("stomach");
     if (
       ((depth?.kind === "brush" && next.startsWith("pan-amylase~")) ||

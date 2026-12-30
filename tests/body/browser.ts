@@ -43258,4 +43258,75 @@ async function inspectMovingTissue(
     await p.getByRole("button", { name: "First sip", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // A tear and an outlet pulse use independent local clocks. A trip to
+    // the duodenum must preserve the parent current and the stream above it.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1",
+    );
+    await ready();
+    await click("Food edge");
+    const stream = p.getByLabel("Scrub gastric secretion");
+    const held = await stream.inputValue();
+    await click("Follow edge");
+    const tear = p.getByLabel("Scrub the current");
+    const detail = p.locator('canvas[data-extent="with-flake"][data-target="flake"]');
+    await tear.fill("91");
+    await detail.waitFor();
+    // The input value can change before the GPU draws the loose edge.
+    await p.waitForFunction(
+      () =>
+        Number(
+          document
+            .querySelector('canvas[data-extent="with-flake"]')
+            ?.getAttribute("data-camera")
+            ?.split(",")[3],
+        ) > 30,
+    );
+    const before = await detail.getAttribute("data-camera");
+    await click("Watch sorting");
+    const outlet = p.locator('canvas[data-extent="pylorus"][data-target="sorting"]');
+    const wave = p.getByLabel("Scrub stomach contraction");
+    const time = p.getByLabel("Experiment time");
+    await outlet.waitFor();
+    await p.getByRole("button", { name: "Play contraction", exact: true }).waitFor({ timeout: 24000 });
+    assert.equal(await wave.inputValue(), "92");
+    assert.equal(await time.inputValue(), "48");
+    await click("The small flake crosses the outlet");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await outlet.waitFor();
+    assert.equal(await wave.inputValue(), "68");
+    await click("Follow food");
+    await p.locator('canvas[data-extent="one-portion"][data-target="flake"]').waitFor();
+    await click("Back to loose edge");
+    await detail.waitFor();
+    await p.waitForFunction(
+      (held) =>
+        held &&
+        document.querySelector('canvas[data-extent="with-flake"]')?.getAttribute("data-camera") === held,
+      before,
+    );
+    assert.equal(await tear.inputValue(), "91");
+    assert.equal(await detail.getAttribute("data-camera"), before);
+    await click("Back to stream");
+    assert.equal(await stream.inputValue(), held);
+    assert.equal(await time.inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.91&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=0&full=1",
+    );
+    await ready();
+    await click("At outlet");
+    await heading("No food crossing");
+    assert.equal(await p.getByRole("button", { name: "Follow food", exact: true }).count(), 0);
+    assert.equal(await p.getByRole("group", { name: "Food at the outlet" }).count(), 0);
+    await time.fill("48");
+    await heading("Which piece gets through?");
+    await click("Back to loose edge");
+    assert.equal(await tear.inputValue(), "91");
+  }
 }

@@ -7,6 +7,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
   const water = id === "drink",
     meal = id === "meal";
   const [from, , held] = parent.split("~");
+  const fromPiece = meal && from === "gastric-fluid" && (held === "crumb" || held === "flake");
   const bite = meal && from === "cutaway" ? biteId(held ?? "") : 0;
   const followed = meal && from === "antrum" && biteId(held ?? "");
   const rate = water ? "drinkOutflow" : "emptying";
@@ -73,9 +74,11 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         id: "sorting",
         name: "Both pieces",
         trace: rate,
-        note: bite
-          ? "The pale flake slips through the ring. The larger piece turns back as it closes. These are two examples from the meal. Choose Follow food to travel with the flake."
-          : "Watch the pale flake slip through the stomach outlet. As the ring closes, the larger brown piece rolls back for more mixing. Choose Follow food to stay with the flake.",
+        note: fromPiece
+          ? "Compare two example sizes at the same meal minute. A small flake slips through the opening. The larger piece turns back. The model does not trace individual crumbs."
+          : bite
+            ? "The pale flake slips through the ring. The larger piece turns back as it closes. These are two examples from the meal. Choose Follow food to travel with the flake."
+            : "Watch the pale flake slip through the stomach outlet. As the ring closes, the larger brown piece rolls back for more mixing. Choose Follow food to stay with the flake.",
       },
       {
         id: "coarse",
@@ -110,7 +113,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     target: single ? target : (site?.id ?? ""),
     targetGroup: single ? "villi" : undefined,
     scope:
-      bite && target === "sorting"
+      (bite || fromPiece) && target === "sorting"
         ? "Two example pieces · whole meal rate"
         : uptake
           ? "Whole intestine"
@@ -118,25 +121,29 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
             ? "Outlet and bile release"
             : "Stomach and gut",
     opening: "Open the duodenum",
-    back: bite
-      ? "Back to Bite " + bite
-      : parent.startsWith("surface~pancreaticBend")
-        ? "Back to pancreas"
-        : from === "bile-route"
-          ? "Back to bile"
-          : from === "juice-path"
-            ? "Back to juice"
-            : from === "biliary"
-              ? "Back to ducts"
-              : from === "activity"
-                ? "Back to transfer"
-                : from === "antrum"
-                  ? "Back inside stomach"
-                  : from === "cutaway"
-                    ? "Back to cutaway"
-                    : from === "passage"
-                      ? "Back to passage"
-                      : "Back to intestine",
+    back: fromPiece
+      ? held === "flake"
+        ? "Back to loose edge"
+        : "Back to fragment"
+      : bite
+        ? "Back to Bite " + bite
+        : parent.startsWith("surface~pancreaticBend")
+          ? "Back to pancreas"
+          : from === "bile-route"
+            ? "Back to bile"
+            : from === "juice-path"
+              ? "Back to juice"
+              : from === "biliary"
+                ? "Back to ducts"
+                : from === "activity"
+                  ? "Back to transfer"
+                  : from === "antrum"
+                    ? "Back inside stomach"
+                    : from === "cutaway"
+                      ? "Back to cutaway"
+                      : from === "passage"
+                        ? "Back to passage"
+                        : "Back to intestine",
     tipFlow: single ? part.flow : undefined,
     tipCell: single ? part.cell : undefined,
     title:

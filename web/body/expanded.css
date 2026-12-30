@@ -8083,7 +8083,7 @@ dialog.circuitList {
 
 /* A selection may replace two lining actions with a protein cut.
    Reserve the same two rows so this never resizes the current. */
-@media (max-width: 520px) {
+@media (max-width: 610px) {
   .lab.whole > main > .bodyScene.study.fittedRows.depthStudy:has(.followPassenger) > .depthTop {
     min-height: 70px;
     align-content: center;

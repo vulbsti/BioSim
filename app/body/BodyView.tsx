@@ -158,6 +158,8 @@ import {
   locateWallWave,
   locatePortion,
   GastricCycle,
+  startSorting,
+  endSorting,
   startSplit,
   endSplit,
   advanceSplit,
@@ -168,7 +170,7 @@ import {
 import { batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
 import { biteSight, biteState, biteWindow, findBite } from "./bolus";
 import { bodyBend } from "./bend";
-import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
+import { currentSpan, stomachSample, wetSample, outletFromPiece, pieceAtOutlet } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
 import { foldNumber } from "./gastricFolds";
 import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./gastric";
@@ -2191,6 +2193,11 @@ export function BodyView(props: Props) {
     }
   }
   const slowSplit = useRef(false);
+  const watchSorting = useRef(false);
+  useEffect(() => {
+    if (!canFollowPortion || bendSeat !== "pylorus" || depth?.target !== "sorting")
+      watchSorting.current = false;
+  }, [canFollowPortion, bendSeat, depth?.target]);
   // A new visit can start a ride. Re-entry restores the exact spot
   // without sending the visitor down the passage again.
   const gastricLaunch = useRef(false);
@@ -2414,6 +2421,7 @@ export function BodyView(props: Props) {
   const mealCurrent =
     depth?.kind === "gastric-fluid" && props.id === "meal" && gastricState(props.frame).amountVisible;
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
+  const canSortCrumb = atCrumb && followingAllowed(entryAt(props.frame, 0));
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
   const heldCell = depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : undefined;
   const [ride, trackNutrient] = useState<boolean | "cell">(
@@ -10251,6 +10259,13 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
+        } else if (watchSorting.current && zone === "pylorus" && depth?.target === "sorting") {
+          gastricTime.current = Math.min(endSorting, gastricTime.current + dt * 0.5);
+          if (gastricTime.current >= endSorting) {
+            watchSorting.current = false;
+            live.current.moving = false;
+            live.current.freeze();
+          }
         } else if (slowSplit.current && depth?.followCrust) {
           gastricTime.current = advanceSplit(gastricTime.current, dt);
           if (gastricTime.current >= endSplit) {
@@ -14770,6 +14785,18 @@ export function BodyView(props: Props) {
                     }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
+                    if (depth.kind === "bend") {
+                      const piece = pieceAtOutlet(depth.parent);
+                      if (piece) {
+                        props.freeze();
+                        live.current.moving = false;
+                        gastricTime.current = piece.wave * squeezeSeconds;
+                        withCurrent(piece.follow ? "with-flake" : "");
+                        setOpenings((prev) => ({ ...prev, "gastric-fluid": piece.cut }));
+                        study(piece.view, piece.at);
+                        return;
+                      }
+                    }
                     if (depth.kind === "pan-amylase") {
                       const trip = flakeOrigin(depth.parent);
                       if (trip) {
@@ -16335,6 +16362,34 @@ export function BodyView(props: Props) {
                   {carrierSite ? "Whole vessel" : "At GLUT1"}
                 </button>
               </>
+            )}
+            {atCrumb && props.clip && !depth.byGel && (
+              <button
+                className="depthBack primaryVisit"
+                title="Compare two example sizes at the stomach outlet at this meal minute"
+                onClick={() => {
+                  props.clip!.pause();
+                  const path = outletFromPiece(
+                    depth,
+                    props.clip!.current,
+                    onWave(gastricTime.current) / squeezeSeconds,
+                    opening,
+                    inCurrent === "with-flake",
+                  );
+                  watchSorting.current = canSortCrumb;
+                  if (canSortCrumb) props.localMotion.start();
+                  else {
+                    props.freeze();
+                    live.current.moving = false;
+                  }
+                  gastricTime.current = startSorting;
+                  setOpenings((prev) => ({ ...prev, bend: 100 }));
+                  moveInBend("pylorus");
+                  study(path);
+                }}
+              >
+                {canSortCrumb ? "Watch sorting" : "At outlet"} <ChevronRight size={13} aria-hidden />
+              </button>
             )}
             {depth.kind === "gastric-fluid" &&
               (depth.byGel ? (
@@ -22707,6 +22762,7 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             props.freeze();
             slowSplit.current = false;
+            watchSorting.current = false;
             gastricTime.current = (percent / 100) * squeezeSeconds;
           }}
         />

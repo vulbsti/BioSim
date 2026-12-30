@@ -10,6 +10,7 @@ import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { crossingParts, crossingCaption, crossingSteps, type CrossingPart } from "./absorptionStudy";
+import { sampleSteps } from "./juiceStudy";
 import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
 import { stepsOf, stepAt } from "./replaySteps";
@@ -166,6 +167,17 @@ const filterCaptions = ["", "albumin", "glucose"].flatMap((id) =>
     </div>
   )),
 );
+// The same current carries food, juice and microbes. Reserve room
+// for the other captions before selecting a different passenger.
+const currentCaptions = ["passing", "near", "flake"].map(sampleSteps).map((steps) => ({
+  steps,
+  labels: steps.map((moment) => (
+    <div aria-hidden="true" key={moment.name}>
+      <strong>{moment.name}</strong>
+      <p>{moment.what}</p>
+    </div>
+  )),
+}));
 // A change of nutrient should keep the cell steady on a narrow screen.
 // Size this grid for the other meal routes before the switch.
 const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
@@ -286,6 +298,9 @@ export function ReplayPlayer({
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
         {d.kind === "filter-wall" && filterCaptions}
+        {d.kind === "gastric-fluid" &&
+          !d.byGel &&
+          currentCaptions.map(({ steps, labels }) => steps !== sampleSteps(d.target) && labels)}
         {d.kind === "villus" &&
           d.transfer &&
           d.transfer !== "water" &&
