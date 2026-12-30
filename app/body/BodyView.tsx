@@ -325,6 +325,7 @@ import {
   recruitment,
   glucoseSamples,
   finalSite,
+  fibreOutcome,
   sampleAtSite,
   trackedGlucose,
   crossingStage,
@@ -2829,9 +2830,12 @@ export function BodyView(props: Props) {
         if (viewpoint === "water-crossing") setRideDrop(true);
         if (viewpoint === "v2") seeVas("adh-action");
         if (viewpoint === "muscle-sugar") travelWithUnit(false);
-        if (viewpoint === "at-glucose") {
+        if (viewpoint === "at-glucose" || viewpoint === "glucose-site") {
           const ring = sampleAtSite(destination.split("~")[2] ?? "");
-          if (ring) setSampleZoom(deliveryAt.current >= 0.76 ? "track-" + ring.id : ring.id);
+          if (ring)
+            setSampleZoom(
+              viewpoint !== "glucose-site" && deliveryAt.current >= 0.76 ? "track-" + ring.id : ring.id,
+            );
         } else if (viewpoint === "glucose-crossing") {
           const ring = sampleAtSite(destination.split("~")[2] ?? "");
           if (ring) {
@@ -4349,10 +4353,13 @@ export function BodyView(props: Props) {
   );
   const delivery = depth?.kind === "uptake";
   const sugarRide = delivery ? trackedGlucose(sampleZoom) : undefined;
+  const sugarLens = delivery ? (sugarRide ?? sampleAtSite(sampleZoom)) : undefined;
   const passStep = (forward: boolean) => {
     props.freeze();
     const t = Math.round(deliveryAt.current * 100);
-    const stops = sugarRide ? crossingStops(sugarRide.id) : [0, 12, 16, 20, 24, 41, 53, 73, 83, 89, 100];
+    const stops = sugarRide
+      ? crossingStops(sugarRide.id)
+      : [0, 12, 16, 20, 24, 41, 53, 73, ...(sugarLens ? crossingStops(sugarLens.id) : [83, 89]), 100];
     const next = forward
       ? (stops.find((k) => k > t) ?? stops[0])
       : (stops.reverse().find((k) => k < t) ?? stops[0]);
@@ -4369,8 +4376,11 @@ export function BodyView(props: Props) {
   const fibreProbe = fibreSample ?? arrival;
   const atFibre =
     !!enteringMuscle && (depth?.parent === "blood-trip" || !!fibreSample || depth?.target === "action");
-  const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
   const ringViews = sugarLens && sugarLens !== selectedSugar ? [sugarLens, selectedSugar] : [selectedSugar];
+  const viewedSite =
+    !sugarRide && selectedSugar && selectedSugar === sugarLens
+      ? fibreOutcome(props.frame, selectedSugar)
+      : undefined;
   // The surface and cell replays are independent after entry. Re-seed
   // only on direct entry. Opening a shared close-up must not replace
   // the visitor's saved local time or heart cut with the parent stop.
@@ -8974,6 +8984,7 @@ export function BodyView(props: Props) {
       const showVentricle = mode === "aorta" && !!rootLook(zone);
       const uptakeWindowActive = zone === "insulin" && !showPair && !!live.current.watch?.effect;
       const ridingGlucose = mode === "uptake" ? trackedGlucose(zone) : undefined;
+      const viewedGlucose = mode === "uptake" ? (ridingGlucose ?? sampleAtSite(zone)) : undefined;
       const deliveryNow =
         mode === "uptake" || uptakeWindowActive || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
@@ -10133,7 +10144,12 @@ export function BodyView(props: Props) {
                 : mixingSeconds);
         if (moving && !depth?.knee && !depth?.elbow) {
           const next = at.current + dt / span;
-          if (deliveryNow && ((showPair && live.current.sensitivity?.site) || ridingGlucose)) {
+          if (
+            deliveryNow &&
+            ((showPair && live.current.sensitivity?.site) ||
+              ridingGlucose ||
+              (viewedGlucose && at.current >= 0.76))
+          ) {
             at.current = at.current >= 1 ? 0.76 : Math.min(1, at.current + dt / (span * 2.25));
             if (at.current >= 1) {
               live.current.moving = false;
@@ -10211,7 +10227,10 @@ export function BodyView(props: Props) {
         if (deliveryNow) {
           // Update React at the boundary. Changing disabled on the
           // DOM alone leaves React suppressing the first click.
-          const arrived = ridingGlucose && label === "Inside cell" ? ridingGlucose.id : "";
+          const arrived =
+            viewedGlucose && crossingStage(f, oldDrop, viewedGlucose) === "Inside cell"
+              ? viewedGlucose.id
+              : "";
           if (live.current.admittedSugar !== arrived) setAdmittedSugar(arrived);
         }
         if (dropLabel.current && dropLabel.current.textContent !== label)
@@ -13302,7 +13321,7 @@ export function BodyView(props: Props) {
                               ? " cellular"
                               : depth?.kind === "adipose"
                                 ? " cellular fatCells"
-                                : sugarRide
+                                : sugarLens
                                   ? " cellular sugarRide"
                                   : cellular
                                     ? " cellular"
@@ -19679,13 +19698,13 @@ export function BodyView(props: Props) {
                     Compare both
                   </button>
                 )}
-                {sugarRide && sensitivity.compareRing && (
+                {sugarLens && sensitivity.compareRing && (
                   <button
                     type="button"
                     disabled={sensitivity.pending}
                     aria-label="Compare both"
                     title="Compare this glucose in both cells"
-                    onClick={() => sensitivity.compareRing?.(sugarRide.id)}
+                    onClick={() => sensitivity.compareRing?.(selectedSugar?.id ?? sugarLens.id, !sugarRide)}
                   >
                     Compare
                   </button>
@@ -20170,6 +20189,15 @@ export function BodyView(props: Props) {
               />
               <span ref={dropLabel}>{pullLabel(contraction.current)}</span>
             </label>
+          )}
+          {viewedSite && (
+            <span className="glucoseSiteKey" data-carrier={viewedSite.crossing} title={viewedSite.note}>
+              {!viewedSite.present
+                ? "No glucose sample"
+                : viewedSite.crossing
+                  ? "Extra GLUT4 carrier"
+                  : "No extra GLUT4 carrier"}
+            </span>
           )}
           {(protein || depth.kind === "mixing" || delivery) && (
             <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
@@ -21102,7 +21130,7 @@ export function BodyView(props: Props) {
               />
             ) : depth.pace ? (
               <Signals study={depth} open={study} active={props.frame.exercise > 0} />
-            ) : sugarRide ? (
+            ) : sugarLens ? (
               <>
                 <select
                   className="airPocketPicker"
@@ -21126,18 +21154,30 @@ export function BodyView(props: Props) {
                     ))}
                   </optgroup>
                 </select>
-                {selectedSugar === sugarRide && (
+                {selectedSugar && selectedSugar !== sugarLens && (
+                  <button
+                    type="button"
+                    className="storeGlucose"
+                    onClick={() => {
+                      props.freeze();
+                      setSampleZoom(sugarRide ? "track-" + selectedSugar.id : selectedSugar.id);
+                    }}
+                  >
+                    Go to site {selectedSugar.index + 1}
+                  </button>
+                )}
+                {selectedSugar === sugarLens && (
                   <button
                     className="storeGlucose"
                     disabled={
-                      admittedSugar !== sugarRide.id ||
-                      crossingStage(props.frame, deliveryAt.current, sugarRide) !== "Inside cell"
+                      admittedSugar !== sugarLens.id ||
+                      crossingStage(props.frame, deliveryAt.current, sugarLens) !== "Inside cell"
                     }
                     title="Available when this glucose has entered the muscle"
                     onClick={() => {
                       props.freeze();
-                      if (crossingStage(props.frame, deliveryAt.current, sugarRide) === "Inside cell")
-                        study(address("store-glucose", address("uptake", depth.parent, sugarRide.id)));
+                      if (crossingStage(props.frame, deliveryAt.current, sugarLens) === "Inside cell")
+                        study(address("store-glucose", address("uptake", depth.parent, sugarLens.id)));
                     }}
                   >
                     Store glucose

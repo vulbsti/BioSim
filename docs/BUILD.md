@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [First visit](http://localhost:3016/body/) · [PR 1006](https://github.com/vulbsti/BioSim/pull/1006). In a build with the activity gallery, the body now appears between the two tissue previews while the full meshes load. Switch to Meal or Water, change the minute and enter a tissue window. In Explore choose Blood vessels to find **Where does absorbed water go?**
+**Current work.** [Glucose 6 at the muscle membrane](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=action&pair=1&compare=sensitivity&phase=.96&match=uptake.ring-6) · [PR 1007](https://github.com/vulbsti/BioSim/pull/1007). Choose **Membrane** in the lower sample. Switch between **Usual** and **Half sensitivity**. The purple carrier and gold ring change while the rest of the membrane stays still. Choose glucose 2, then **Go to site 2** to see a spot that admits the sugar in both cases.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the insulin comparison from the opening meal and both matched muscle samples. Make the visible difference clear when a person opens one sample. Preserve the same sugar and response when they return to the pair. Check the baseline and a minute with no sugar in transit.
+**Next visible work.** Enter the stomach from the first meal. Check the cut and the route across the pool, to a gland and through the outlet. Look for breaks between what happens in a tissue window and what you see on arriving inside. Preserve one recognisable event while changing scale.
 
-**Verification so far.** The full 1004 run passed 679 of 680 Body checks. The anatomical grouping check failed on body water and passed after this fix. A complete rerun started on 1006. The split browser walk reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked all four poses against live views on a phone-sized Chromium page. Verified switching with downloads held back, moving time away and back, entry to the stomach, return and the water card at 320, 390 and 1366 px in production. A still is never pickable anatomy. Cold WebGL startup can take several more seconds. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. At 320, 390 and 1366 px tested a fixed view, the previous moving view, ordinary selection, a shared camera, comparison, storage and return. Checked a site with no difference and a time with no sample. The carrier positions and timing are illustrative. A short landscape window can require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Enter and compare a single glucose site · [PR 1007](https://github.com/vulbsti/BioSim/pull/1007)
+
+Entering a glucose selected on the two membranes now frames that exact site. The full-cycle clock stays where it was. Deliberately tracking a sugar still travels with the molecule. Hold a neighbouring sugar in place before moving to it. Compare keeps the selected site and replay, and storage requires the sugar to have reached the inside. A compact key names the additional carrier on phone screens.
 
 ### 30 December · Match the preview to the arriving body · [PR 1006](https://github.com/vulbsti/BioSim/pull/1006)
 

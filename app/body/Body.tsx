@@ -801,6 +801,14 @@ export default function Body() {
     study(next);
     if (pairSite && sampleAtSite(part)) enterInside.current?.prepare(next, false, "glucose-crossing");
     else if (ringHere) enterInside.current?.prepare(next, false, "at-glucose");
+    else if (
+      tissueMatch?.kind === "uptake" &&
+      sampleAtSite(part) &&
+      pairedRing(normal, reduced, tissueMatch)?.id === part
+    )
+      // A tap held the matching site in place. Enter at that part of the
+      // membrane. Keep the camera fixed when switching between responses.
+      enterInside.current?.prepare(next, false, "glucose-site");
     pick("action");
   }
   function enter() {
@@ -6208,14 +6216,14 @@ export default function Body() {
                   both: pairMode && !focus && data.trial === "sensitivity",
                   match: tissueMatch,
                   site: pairSite,
-                  compareRing(site) {
+                  compareRing(site, fixed) {
                     if (!sampleAtSite(site)) return;
                     run(false);
                     animate(false);
                     choose(null);
                     setWatch(true);
                     setPaired(true);
-                    setPairLens(site);
+                    setPairLens(fixed ? "" : site);
                     selectPair("uptake." + site);
                     pick("action");
                     saveMetric("action");
