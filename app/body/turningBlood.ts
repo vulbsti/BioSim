@@ -217,7 +217,8 @@ export function retainedLight(shared: Record<string, T.IUniform>) {
       light=mix(light,tracerTint,tint);
       vec3 c=mix(deep,light,.32+.64*plume)+shine*vec3(.43,.31,.2);
       float weight=smoothstep(.08,.68,through)*smoothstep(1.7,6.,length(eye));
-      float alpha=weight*(.025+.16*plume+.22*shine)*(.75+.34*tint);
+      // Leave the gaps in the near wall legible behind the sample.
+ float alpha=weight*(.021+.105*plume+.14*shine)*(.72+.74*tint);
       gl_FragColor=vec4(c,alpha);
     }`,
   });

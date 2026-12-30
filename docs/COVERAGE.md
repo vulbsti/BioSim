@@ -396,6 +396,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[What lines the pumping chambers?](TOURS.md#heart-and-blood-vessels)** In **Muscle tip**, select a ridge. The section marks the tip on the same beating heart. The other tip is one tap away at the same instant. Compare the two networks of muscle, then check the blood volume in each chamber when full and after pumping. A change of viewing direction does not change the volume.
+
 **[What opens a valve?](TOURS.md#heart-and-blood-vessels)** Enter a selected valve. Compare the two pressures as the beat moves, watch the flaps and check the amount passing. Turn to the other side of an inlet. The order of the readings stays the same when the camera turns. Press the valve name for an explanation.
 
 **[Two outlets at different depths](TOURS.md#heart-and-blood-vessels).** Open the heart near 62% or 77%. Follow **To lungs** or **To body**, then switch between filling and ejection. A root uses the same moving lining in the wall cut and in the view from the ventricle. The vessel cut, rotating camera and selection all share one beat.

@@ -115,10 +115,12 @@ varying float muscleKey;
 #endif
 // Close range from the blood side. Anchor the fine folds to
 // undeformed muscle so the texture follows the contraction.
-vec3 endocardium(vec3 p,vec3 E,vec3 N){
+vec3 endocardium(vec3 p,vec3 E,vec3 N,float roomKey){
  vec3 v=normalize(E),n=normalize(N);
  if(dot(v,n)<0.)n=-n;
- vec3 axis=normalize(vec3(30.,-22.,31.));
+ // Muscle grain follows the long axis of this ventricle. Filter
+ // the finest fibres as their projection narrows at a grazing angle.
+ vec3 axis=roomKey==${partId("rv")}. ? normalize(vec3(32.,-16.,31.)) : normalize(vec3(29.,-24.,32.));
  vec3 lateral=normalize(cross(axis,vec3(0.,1.,0.)));
  vec3 st=vec3(dot(p,lateral),dot(p,cross(lateral,axis)),dot(p,axis));
  float broad=field(p*.139);
@@ -126,10 +128,15 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  vec2 lateralGrain=st.xy+vec2(.45*cloud+.14*sin(st.z*.49),.46*broad);
  float sinew=field(vec3(lateralGrain*1.69,st.z*.21)+cloud*.78);
  float ribbon=field(vec3(lateralGrain*4.35,st.z*.62)+sinew*.94);
- float pores=field(p*7.17+.54*ribbon);
+ float pt=length(fwidth(p));
+ float cuticle=1.-smoothstep(.081,.35,pt);
+ float pores=mix(.5,field(p*12.7+.54*ribbon),cuticle);
+ vec3 warp=vec3(lateralGrain+vec2(.29*sinew,.24*ribbon),st.z*.148);
+ float braid=field(warp*8.62+vec3(.18*pores));
+ float fibre=smoothstep(.55,.77,.42*braid+.39*ribbon+.19*sinew)*cuticle;
  float fold=smoothstep(.14,.86,.64*cloud+.36*sinew);
  float line=smoothstep(.56,.83,ribbon*.63+sinew*.37);
- float relief=.154*broad+.092*fold+.039*sinew+.022*ribbon+.011*pores;
+ float relief=.14*broad+.083*fold+.053*sinew+.017*ribbon+.005*pores+.009*fibre;
  #ifdef TRABECULAE
  relief+=.041*cloud+.011*sinew;
  #endif
@@ -144,19 +151,32 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  float second=pow(max(.0,dot(n,normalize(v+rim))),94.);
  float facing=clamp(dot(n,v),.0,1.);
  float diffuse=.285+.49*max(.0,dot(key,n))+.29*facing+.19*max(.0,dot(rim,n));
- float gloss=(.64+.68*pores)*(.55+.62*fold);
+ float gloss=(.78+.37*pores)*(.68+.55*fold);
  vec3 c=mix(vec3(.19,.036,.042),vec3(.675,.206,.153),.46*broad+.32*cloud+.14*sinew+.08*ribbon);
  c=c*diffuse+vec3(.119,.068,.047)*line+vec3(.083,.012,.004)*pow(1.-facing,1.4);
  #ifdef PAPILLARY
  c=c*vec3(1.16,1.23,1.2)+vec3(.041,.019,.014)*sinew;
  #elif defined(TRABECULAE)
- c*=(.57+.63*crest)*(.84+.15*rise);
- c+=vec3(.18,.135,.10)*crest*(line*.58+fold*.42);
- gloss*=.1+.73*crest;
+ // Exposure is baked from the space remaining between bundles,
+ // so the crest stays bright and a tunnel beneath it stays dark.
+ float sky=smoothstep(.05,.93,crest);
+ float exposed=sky*(.69+.31*rise);
+ float mottling=smoothstep(.23,.77,.26*cloud+.28*fold+.29*broad+.17*ribbon);
+ vec3 body=mix(vec3(.38,.068,.055),vec3(.83,.36,.27),mottling);
+ float film=clamp(.11+.115*fold+.23*line+.37*fibre+.073*pores,0.,.84);
+ vec3 lining=mix(body,vec3(.97,.695,.558),film);
+ // Suppress glitter in glancing, distant fibres, leaving a
+ // continuous film over the larger folds.
+ float cavity=.135+.86*exposed;
+ c=lining*cavity*(.19+.17*facing+.54*max(0.,dot(n,key))+.21*max(0.,dot(n,rim)));
+ c+=vec3(.141,.022,.013)*(.3+.7*sky)*(1.-facing);
+ c+=vec3(.118,.064,.049)*exposed*fibre;
+ gloss*=.055+.8*exposed;
  #else
  // The deep recesses between bundles receive little direct light.
  float apex=smoothstep(25.,55.,dot(p-vec3(8.,-27.,-18.),axis));
  c*=vec3(1.)-vec3(.43,.54,.57)*apex;
+ c+=vec3(.074,.055,.043)*fibre*(1.-.6*apex);
  gloss*=1.-.84*apex;
  #endif
  // A broader wet reflection follows the crest as the wall rolls.
@@ -164,7 +184,12 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  c+=vec3(.86,.88,1.)*.115*sheen*gloss;
  c+=vec3(1.,.86,.81)*(.49*spark+.54*second+.068*pow(1.-facing,3.))*gloss;
  float depth=smoothstep(9.,61.,length(E));
+ #ifdef TRABECULAE
+ c-=.38*max(c-.73,vec3(0.));
+ return mix(c,vec3(.094,.012,.017),.64*depth);
+ #else
  return mix(c,vec3(.083,.012,.016),.73*depth);
+ #endif
 }
 uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth,linedOutlet,sectionRoots;
 uniform vec3 seatCenter,seatNormal;
@@ -259,7 +284,7 @@ void main(){
  #endif
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
  if(roomKey>0.){
-    vec3 wall=endocardium(pos,eye,norm);
+    vec3 wall=endocardium(pos,eye,norm,roomKey);
    #ifdef SURFACE
    if(mouthData.x>0.){
      float curl=field(pos*.54)+.33*field(pos*1.66);

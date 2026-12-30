@@ -17869,6 +17869,11 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .bodyScene .cellSection[data-tip] [data-crosshair] {
+  width: clamp(15px, 19%, 30px);
+  height: clamp(15px, 19%, 30px);
+  background: #f5924428;
+}
 .whole .bodyScene .cellSection {
   position: absolute;
   padding: 0;

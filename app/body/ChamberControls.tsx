@@ -147,7 +147,9 @@ export function updateChamberControl(
     if (label) {
       const pumped = Math.round(cycle.summary.endDiastolic[side] - cycle.summary.endSystolic[side]);
       const text =
-        stops.dataset.blood === "selected" || Math.abs(phase - volumeStop(cycle, side, false).phase) < 0.0007
+        label.hasAttribute("data-ejected") ||
+        stops.dataset.blood === "selected" ||
+        Math.abs(phase - volumeStop(cycle, side, false).phase) < 0.0007
           ? pumped + " mL to " + (side === "lv" ? "body" : "lungs")
           : "Cells enlarged";
       if (label.textContent !== text) label.textContent = text;
@@ -549,6 +551,12 @@ export function ChamberControls({
             Full <b>–</b> mL
           </button>
           {showBlood && caption}
+          {depth.target === "ridges" && (
+            <i
+              data-ejected=""
+              title="Volume pumped in one beat · full volume minus the blood left after pumping"
+            />
+          )}
           <button
             className="cordAction"
             type="button"

@@ -1277,6 +1277,14 @@ export function BodyView(props: Props) {
   const beforeCord = useRef("");
   const beforeCell = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
+  const ridgeSide: "lv" | "rv" | undefined =
+    depth?.target === "ridges" && heartVisit
+      ? heartVisit.zone === "in-lv-apex"
+        ? "lv"
+        : heartVisit.zone === "in-rv-apex"
+          ? "rv"
+          : undefined
+      : undefined;
   const riding = heartVisit && rideRoom(heartVisit.zone);
   const pickedInlet = heartVisit && inletRoom(depth?.target) === heartVisit.from;
   const pressureAt =
@@ -4398,6 +4406,7 @@ export function BodyView(props: Props) {
       selectedBlood,
       branchPart,
       overviewPump,
+      ridgeSide,
       sectionsShown,
       runningLabels,
       allLabels,
@@ -4475,6 +4484,7 @@ export function BodyView(props: Props) {
     selectedBlood,
     branchPart,
     overviewPump,
+    ridgeSide,
     sectionsShown,
     runningLabels,
     allLabels,
@@ -4811,7 +4821,7 @@ export function BodyView(props: Props) {
     // Separate copy for the fixed cut. Recutting the moving chamber
     // twice per frame would also disturb hit tests in the main view.
     let locatorHeart: InteriorScene | undefined;
-    let mapVisible = false,
+    let mapKind = "",
       mapAt = -Infinity;
     let pumpLens: ReturnType<typeof mealWindows> | undefined,
       pumpAt = -Infinity;
@@ -8991,10 +9001,11 @@ export function BodyView(props: Props) {
         dirty = true;
       }
       const overviewPump = live.current.overviewPump;
-      const locatingCell =
-        mode === "chambers" && !board.classList.contains("sceneOnly") ? rideRoom(zone) : undefined;
-      if (mapVisible !== !!locatingCell) {
-        mapVisible = !!locatingCell;
+      const locatingTip = live.current.ridgeSide;
+      const locatingCell = mode === "chambers" && showWall ? (locatingTip ?? rideRoom(zone)) : undefined;
+      const keyOfMap = locatingCell ? zone : "";
+      if (mapKind !== keyOfMap) {
+        mapKind = keyOfMap;
         mapAt = -Infinity;
         dirty = true;
       }
@@ -12014,12 +12025,15 @@ export function BodyView(props: Props) {
       }
       if (locatingCell && depth && beatCycle.current) {
         const cycle = beatCycle.current;
-        const panel = { ...cellSection(cycle, locatingCell, oldBeat), reuse: moving && now - mapAt < 42 };
+        const panel = {
+          ...cellSection(cycle, locatingCell, oldBeat, !!locatingTip),
+          reuse: moving && now - mapAt < 42,
+        };
         pumpLens ??= mealWindows(renderer, canvas);
         pumpLens.draw(camera, board, f, 0, null, [panel], () => {
           const q = (locatorHeart ??= specimens.chambers(meshes));
           mapAt = now;
-          q.update(f, 0, breath, locatingCell + "-cell", 0.93, oldBeat, false, {
+          q.update(f, 0, breath, locatingTip ? "" : locatingCell + "-cell", 0.93, oldBeat, false, {
             ...depth,
             surfaceWall: false,
             pulse: cycle,
@@ -13308,6 +13322,7 @@ export function BodyView(props: Props) {
                 (props.preview ?? props.focus ?? "") + "~" + props.view + (props.selectedSection?.key ?? "")
               }
               className="spotInfo"
+              data-ridges={ridgeSide}
               open={
                 showContext ||
                 (mealLens
@@ -13385,26 +13400,30 @@ export function BodyView(props: Props) {
                 <strong>{props.selectionInfo.title}</strong>
                 {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
-                  {portalSample
-                    ? "This vein carries blood from the gut to the liver."
-                    : wallVillus && !depth.tipFlow
-                      ? slowWave
-                        ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
-                        : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
-                      : props.selectionInfo.protein !== undefined
-                        ? props.frame.emptying > 0
-                          ? "Small flakes pass. Larger pieces turn back."
-                          : "The stomach mixes the meal first."
-                        : downTube && immersed && depth?.targetGroup === "sacs"
-                          ? (through
-                              ? "Use Duct to inspect the pockets at the end of this passage."
-                              : "Enter " +
-                                depth.target +
-                                " follows this opening to a duct lined with air pockets.") +
-                            " Both branches share this breath. The illustration skips several smaller forks."
-                          : props.selectionInfo.note}
+                  {ridgeSide
+                    ? ridgeSide === "lv"
+                      ? "Fine muscle ridges cross the left tip. Watch them draw together as blood leaves for the body."
+                      : "Thicker ridges span the right tip. Watch this chamber squeeze blood toward the lungs."
+                    : portalSample
+                      ? "This vein carries blood from the gut to the liver."
+                      : wallVillus && !depth.tipFlow
+                        ? slowWave
+                          ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
+                          : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
+                        : props.selectionInfo.protein !== undefined
+                          ? props.frame.emptying > 0
+                            ? "Small flakes pass. Larger pieces turn back."
+                            : "The stomach mixes the meal first."
+                          : downTube && immersed && depth?.targetGroup === "sacs"
+                            ? (through
+                                ? "Use Duct to inspect the pockets at the end of this passage."
+                                : "Enter " +
+                                  depth.target +
+                                  " follows this opening to a duct lined with air pockets.") +
+                              " Both branches share this breath. The illustration skips several smaller forks."
+                            : props.selectionInfo.note}
                 </p>
-                {portalSample ? null : pressureAt ? (
+                {portalSample || ridgeSide ? null : pressureAt ? (
                   <small>
                     Both bars use the same scale. The beat trace shows the first pressure minus the second.
                   </small>
@@ -13413,7 +13432,7 @@ export function BodyView(props: Props) {
                 ) : (
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
-                {portalSample ? (
+                {ridgeSide ? null : portalSample ? (
                   <PortalSample
                     data={props.series}
                     frame={props.frame}
@@ -23463,6 +23482,12 @@ export function BodyView(props: Props) {
         />
       )}
       {riding && !quietRoom && <CellSection select={locateCell} />}
+      {ridgeSide && !quietRoom && (
+        <CellSection
+          tip={ridgeSide}
+          select={() => turnInHeart(ridgeSide === "lv" ? "in-rv-apex" : "in-lv-apex")}
+        />
+      )}
       {tracing ? (
         <HeartCellLabel side={tracing} enter={rideTracedCell} />
       ) : (

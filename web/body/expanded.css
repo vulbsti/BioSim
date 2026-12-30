@@ -622,6 +622,14 @@
     & > .spot .spotInfo {
       max-width: 54%;
     }
+    & > .spot .spotInfo[data-ridges] section {
+      left: 0;
+      transform: none;
+      width: min(261px, 62vw);
+      & p {
+        margin-bottom: 0;
+      }
+    }
     & > .spot .spotInfo section {
       top: 40px;
       left: 50%;

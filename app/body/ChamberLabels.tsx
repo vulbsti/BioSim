@@ -2,6 +2,7 @@ import type { PerspectiveCamera } from "three";
 import { Vector3 } from "three";
 import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
 import { valveOrigin } from "../pulse/valveSeat";
+import { tipCentre, type Ventricle } from "./ventricularBlood";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
 import { chamberCenters, fourChamberNormal, viewForValve } from "../pulse/section";
 import { stroke } from "../pulse/model";
@@ -35,9 +36,10 @@ export function sectionValve(selected: string, opening: number) {
 
 // The observer sits just behind the moving cell. Show the same position
 // through the four-chamber plane, including shortening of the heart wall.
-export function cellSection(cycle: HeartCycle, side: "lv" | "rv", phase: number) {
+export function cellSection(cycle: HeartCycle, side: Ventricle, phase: number, tip = false) {
   const p = new Vector3();
-  heartCellAt(p, cycle, side, phase);
+  if (tip) tipCentre(p, side);
+  else heartCellAt(p, cycle, side, phase);
   return {
     key: "cell-section",
     kind: "chambers",
@@ -50,19 +52,22 @@ export function cellSection(cycle: HeartCycle, side: "lv" | "rv", phase: number)
   } as const;
 }
 
-export function CellSection({ select }: { select: () => void }) {
+export function CellSection({ select, tip }: { select: () => void; tip?: Ventricle }) {
+  const other = tip === "lv" ? "right" : "left";
+  const action = "Compare the " + other + " ventricle at the same beat";
   return (
     <button
       type="button"
       className="cellSection"
       data-loupe="cell-section"
-      aria-label="Locate cell in the heart"
-      title="Pause and see this cell in the four chambers"
+      data-tip={tip}
+      aria-label={tip ? action : "Locate cell in the heart"}
+      title={tip ? action : "Pause and see this cell in the four chambers"}
       onClick={select}
     >
       <i hidden />
       <span aria-hidden data-crosshair="" />
-      <b>Show path ›</b>
+      <b>{tip ? (tip === "lv" ? "Right tip" : "Left tip") : "Show path"} ›</b>
     </button>
   );
 }
