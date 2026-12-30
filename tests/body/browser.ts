@@ -44323,12 +44323,15 @@ async function inspectMovingTissue(
     const wave = p.getByLabel("Scrub stomach contraction"),
       level = p.getByLabel("Move below the meal surface");
     const narrow = rect.width / rect.height < 0.9;
-    const pick = async (dx: number, dy: number, target: string) => {
+    const hit = async (dx: number, dy: number, target: string) => {
       const x = rect.x + rect.width / 2 + rect.height * dx,
         y = rect.y + rect.height * dy;
       if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
       else await p.mouse.click(x, y);
       await p.locator('canvas[data-target="' + target + '"]').waitFor();
+    };
+    const pick = async (dx: number, dy: number, target: string) => {
+      await hit(dx, dy, target);
       assert.equal(await wave.inputValue(), "18");
       assert.equal(await level.inputValue(), "72");
       assert.equal(await field.getAttribute("data-camera"), pose);
@@ -44339,6 +44342,20 @@ async function inspectMovingTissue(
     await click("Pale flake");
     await click("Ride flake");
     await p.locator("canvas[data-target=flake][data-extent=in-bend]").waitFor();
+    const bend = p.locator("canvas[data-extent=in-bend][data-camera]");
+    await p.waitForTimeout(450);
+    const eye = await bend.getAttribute("data-camera");
+    const rail = p.getByLabel("Follow one portion");
+    assert.equal(await rail.inputValue(), "69");
+    await hit(narrow ? 0.135 : 0.084, narrow ? 0.5 : 0.466, "coarse");
+    assert.equal(await bend.getAttribute("data-camera"), eye);
+    await hit(narrow ? -0.108 : -0.121, narrow ? 0.46 : 0.429, "flake");
+    assert.equal(await bend.getAttribute("data-camera"), eye);
+    assert.equal(await rail.inputValue(), "69");
+    await click("Back inside stomach");
+    await field.waitFor();
+    assert.equal(await wave.inputValue(), "18");
+    assert.equal(await level.inputValue(), "72");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

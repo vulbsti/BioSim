@@ -536,6 +536,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     passage.add(leaves.leaves.material);
     sharedOpening.add(leaves.leaves.material);
   }
+  const withCrust = new Set([...passage, ...(pieces?.pair ?? [])]);
   function secretion(a: Inlet) {
     if (!orifice) return;
     orifice.position.copy(ductOpening.origin);
@@ -770,7 +771,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
             : site !== undefined
               ? backdrop
               : aboard
-                ? passage
+                ? target === "flake"
+                  ? withCrust
+                  : passage
                 : undefined,
       );
       if (atDuct) {

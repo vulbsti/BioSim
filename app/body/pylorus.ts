@@ -1,6 +1,7 @@
 import * as T from "three";
 import { morsel, morselShape, rollCoarse, flakeAcross, rollFlake, returningAt } from "./outletFragments";
 import { crossSection, passing, pylorusAt, type Inlet, type Ring } from "./inlet";
+import { coarsePath, crustSize, rollCrust, softJoin, tearAnchors } from "./softJoin";
 import { softFlake } from "./flakeWash";
 import { endPhase, followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
@@ -106,6 +107,52 @@ export function bodyFragments(scene: ReturnType<typeof diorama>) {
 export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshStandardMaterial) {
   const coarse = morsel(scene, "coarse"),
     { flake, pieces, wash } = softFlake(scene);
+  // The approaching flake still shares a soft edge with the crust.
+  // Tilt the pair onto this section's surface. Keep the downstream
+  // path and all of the positions after release on the original rail.
+  const seam = softJoin(scene, tearAnchors(coarse.geometry, flake), "coarse");
+  const bright = new T.Color(0xffd794);
+  const local = new T.Matrix4(),
+    basis = new T.Quaternion(),
+    spin = new T.Quaternion(),
+    axis = new T.Vector3(),
+    offset = new T.Vector3(),
+    initial = new T.Object3D();
+  function contact(a: Inlet, r: Ring, turn: number, big: number) {
+    // By the time both pieces are on the outlet section, match
+    // the position and orientation of the cut stomach again.
+    const weight = smooth(0.41, 0.52, a.load.fill) * (1 - smooth(0.214, 0.39, turn));
+    coarse.material.color.setHex(0xd39460).lerp(bright, weight);
+    if (!weight) {
+      seam(0, turn, 0, coarse.matrix, flake.matrix);
+      return;
+    }
+    const size = Math.min(big, crustSize(a.load));
+    // +x is the camera's right, +y faces out of the pool, +z upstream.
+    basis.setFromRotationMatrix(
+      local.makeBasis(axis.copy(r.side).negate(), r.front, offset.copy(r.along).negate()),
+    );
+    basis.multiply(spin.setFromAxisAngle(axis.set(0, 0, 1), 0.57));
+    basis.multiply(spin.setFromAxisAngle(axis.set(0, 1, 0), 0.93 - 0.51 * smooth(0.112, 0.249, turn)));
+    // Hand the spin to the outlet path at release. Continuing both
+    // rolls through the blend would reverse the rotation mid-turn.
+    const path = coarsePath(turn, Math.min(turn, 0.233));
+    rollCrust(initial, turn, path, size);
+    initial.quaternion.premultiply(basis);
+    const { pull } = path;
+    const dz = path.z + (r.s - pylorusAt);
+    offset
+      .set((path.across + 1.52 * pull) * size, -(path.height + 0.47 * pull) * size, dz)
+      .applyQuaternion(basis)
+      .add(flake.position);
+    coarse.position.lerp(offset, weight);
+    coarse.scale.lerp(initial.scale, weight);
+    coarse.quaternion.slerp(initial.quaternion, weight);
+    flake.quaternion.premultiply(spin.identity().slerp(basis, weight));
+    coarse.updateMatrix();
+    flake.updateMatrix();
+    seam(size, turn, weight, coarse.matrix, flake.matrix, basis);
+  }
   const finish = portionRing(endPhase).s;
   // Contact darkens the local pool. Use world distances in the same
   // coordinates as the other points on the cut, before camera travel.
@@ -138,6 +185,7 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     if (!path.visible) {
       pieces.visible = false;
       pieces.count = 0;
+      seam(0, path.turn, 0, coarse.matrix, flake.matrix);
       return;
     }
     const { turn, rebound } = path;
@@ -169,6 +217,7 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     const size = put(flake, path.flake, flakeAcross(turn), 1.78);
     radii.set(big, size);
     rollFlake(flake, turn, size);
+    contact(a, path.flake, turn, big);
     const progress = Math.max(0, (path.flake.s - pylorusAt) / (finish - pylorusAt));
     wash(progress, size, flakeAcross(turn), (offset, w, out) => {
       const r = crossSection((path.flake.s + offset) / length);
@@ -183,6 +232,6 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
   return Object.assign(move, {
     coarse,
     flake,
-    pair: new Set<T.Material>([coarse.material, flake.material, pieces.material]),
+    pair: new Set<T.Material>([coarse.material, flake.material, pieces.material, ...seam.materials]),
   });
 }

@@ -5,43 +5,14 @@ import { mealCurrent } from "./gastricTiming";
 import { morsel, morselShape, flakeAcross, returningAt, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
-import { softJoin } from "./softJoin";
+import { coarsePath, crustSize, rollCrust, softJoin, tearAnchors } from "./softJoin";
 import { mealSuspension } from "./mealSuspension";
 import type { gastricState } from "./gastric";
 
 type Load = ReturnType<typeof gastricState>;
 type Place = (z: number, across: number, depth: number, out: T.Vector3) => number;
 
-// One illustrative contraction in the straightened antrum. A large
-// piece approaches the narrowing ring and returns through the centre.
-// Its own motion never continues into the next digestive time step.
-export function coarsePath(f: number) {
-  const forward = smooth(0.02, 0.55, f),
-    back = smooth(0.54, 0.93, f);
-  const mid = forward - back;
-  return {
-    z: 36.77 - 10.1 * mid,
-    u: 0.073 - 0.157 * mid - 0.136 * sin(pi * back),
-    d: 0.41 + 0.025 * mid,
-    spin: 2 * pi * (0.33 * forward + 0.67 * back),
-  };
-}
-
-// Pick actual points on the two faces once. Carry the attachments
-// through every rotation, even on a seek directly into the tear.
-function anchor(g: T.BufferGeometry, x: number, y: number, z: number) {
-  const xyz = g.getAttribute("position"),
-    p = v3();
-  let best = Infinity;
-  for (let i = 0; i < xyz.count; i++) {
-    const cost = (xyz.getX(i) - x) ** 2 + (xyz.getY(i) - y) ** 2 + (xyz.getZ(i) - z) ** 2;
-    if (cost < best) {
-      best = cost;
-      p.fromBufferAttribute(xyz, i);
-    }
-  }
-  return p;
-}
+export { coarsePath } from "./softJoin";
 
 export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
   const p = v3(),
@@ -58,13 +29,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
   const { g, paint, age } = morselShape(true);
   paint.color.setHex(0xffd794);
   paint.emissive.setHex(0x351200);
-  const attachments = Array.from({ length: 7 }, (_, i) => {
-    const u = i / 6 - 0.5;
-    return {
-      base: anchor(g, -0.421 + 0.477 * u, 0.498 + 0.246 * u, -0.641 + 0.051 * sin(1.3 * i)),
-      tip: anchor(flake.geometry, 0.69 * u, 0.089 + 0.096 * cos(1.9 * i), 0.6 - 0.115 * u),
-    };
-  });
+  const attachments = tearAnchors(g, flake);
   const piece = s.add("returning", new T.InstancedMesh(g, paint, 1));
   // The bulk population is capped at 105 groups times 3.6 samples.
   const perEdge = 32,
@@ -189,12 +154,10 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
     // Both sides of the meal see the same flake. Carry the torn
     // edge up to the meniscus as the outgoing current catches it.
     const visible = l.amountVisible;
-    const portion = smooth(0.06, 0.68, l.fill);
     const path = coarsePath(f);
     const height = place(path.z, path.u, path.d, point.position);
-    const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
-    const pull = smooth(0.098, 0.334, f),
-      strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
+    const size = Math.min(crustSize(l), 0.27 * height);
+    const { pull, strain } = path;
     const join = smooth(0.41, 0.52, l.fill);
     strands.visible = flake.visible = false;
     contact.set(0, 0, 0, 0);
@@ -210,8 +173,8 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
       // pulls the two pieces apart laterally before the gate opens.
       const edge = (1 - pull) * join;
       const separate = join * smooth(0.21, 0.323, f) * (1 - smooth(0.337, 0.49, f));
-      flake.position.x += (point.position.x - 1.07 * size - flake.position.x) * edge - 2.1 * separate;
-      flake.position.y += (point.position.y + (0.42 + 0.16 * strain) * size - flake.position.y) * edge;
+      flake.position.x += (point.position.x - path.across * size - flake.position.x) * edge - 2.1 * separate;
+      flake.position.y += (point.position.y + path.height * size - flake.position.y) * edge;
       flake.material.emissive.setHex(active ? 0xaf7b32 : 0x714415);
       if (flake.visible)
         contact.set(flake.position.x, flake.position.y, flake.position.z, flake.scale.x * 0.86);
@@ -291,8 +254,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
     suspension.update(l, f, near ? 1 : smooth(0.38, 0.55, dive));
 
     age.value = 0.2 + 0.61 * l.broken + 0.084 * strain;
-    point.rotation.set(-0.34 + 0.31 * sin(tau * f), path.spin + 0.31, 0.18 + path.spin);
-    point.scale.set(1.25 * size * (1 + 0.08 * strain), size * (1 - 0.116 * strain), 0.94 * size);
+    rollCrust(point, f, path, size);
     point.updateMatrix();
     piece.setMatrixAt(0, point.matrix);
     show(piece, visible && size > 0.032 ? 1 : 0);
