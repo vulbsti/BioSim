@@ -133,7 +133,7 @@ import { StomachLocator } from "./StomachLocator";
 import { sampleReading, strandNumber, strandsPresent } from "./colonStudy";
 import { ColonLocator, useWaterPlayback } from "./ColonPlayer";
 import { flakeLens, flakeMoment, flakeOrigin } from "./flakeStarch";
-import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
+import { passageEye, onPortion, withinBend, villusWindow, passageWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
   ductPhase,
@@ -4346,6 +4346,16 @@ export function BodyView(props: Props) {
   const immersed = maximized && surrounds;
   const fromSection = depth?.kind === "tunnel" && depth.parent.startsWith("passage~");
   const selectedInSection = depth?.kind === "passage" && depth.targetGroup === "villi";
+  const atCutEdge =
+    depth?.kind === "passage" &&
+    (depth.target === "uptake" || depth.target === "contents") &&
+    tipCrossings(props.frame, depth).length > 0;
+  const enterSelected = () => {
+    if (!selectedInSection) return;
+    lookInTip(true);
+    const contact = depth.target === edgeSite ? "~wet-" + Math.round(mixAt.current * 1000) : "";
+    study(address("tunnel", props.view, depth.target) + contact);
+  };
   const selectedInPassage =
     immersed && depth?.kind === "tunnel" && depth.targetGroup === "villi" && !onTip && !atContact;
   const Opening = canTrace || (immersed && (inColon || submerged || inAirway)) ? "div" : "label";
@@ -7496,6 +7506,11 @@ export function BodyView(props: Props) {
     });
     const ray = new T.Raycaster();
     findContact.current = () => {
+      if (live.current.depth?.kind === "passage") {
+        const key = details.get("passage")?.atLiquid?.(camera);
+        if (key) return { key, stamp: "" };
+        return;
+      }
       const site = details.get("tunnel")?.wetSite?.(camera);
       if (!site) return;
       const from = pose()
@@ -12132,16 +12147,18 @@ export function BodyView(props: Props) {
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
       const landing =
-        (mode === "bend" &&
-          zone === "in-bend" &&
-          lastWave >= portionSeconds - 0.0001 &&
-          (!target || target === "flake" || target === "portion")) ||
-        (mode === "cutaway" && !!depth?.followPit)
+        mode === "passage" && !moving && (target === "uptake" || target === "contents") && landingPin.current
           ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
-          : "";
+          : (mode === "bend" &&
+                zone === "in-bend" &&
+                lastWave >= portionSeconds - 0.0001 &&
+                (!target || target === "flake" || target === "portion")) ||
+              (mode === "cutaway" && !!depth?.followPit)
+            ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
+            : "";
       const activeEdge =
-        mode === "tunnel" &&
-        depth?.washAt !== undefined &&
+        (mode === "passage" || (mode === "tunnel" && depth?.washAt !== undefined)) &&
+        depth?.targetGroup === "villi" &&
         !depth.transfer &&
         details.get(mode)?.group.userData.visibleContact
           ? depth.target
@@ -12181,15 +12198,16 @@ export function BodyView(props: Props) {
                   : "Villus";
         }
       }
-      if (mode === "bend" && withinBend(zone) && depth?.targetGroup === "villi") {
+      if (((mode === "bend" && withinBend(zone)) || mode === "passage") && depth?.targetGroup === "villi") {
         const tag = board.querySelector<HTMLElement>("[data-loupe=villus]");
         if (tag) {
-          const bend = details.get(mode)!;
-          const lens = villusWindow(bend.group, camera);
+          const wall = details.get(mode)!;
+          const lens =
+            mode === "passage" ? passageWindow(wall.group, camera) : villusWindow(wall.group, camera);
           tag.hidden = !lens;
           if (lens) {
             loupes ??= mealWindows(renderer, canvas);
-            loupes.draw(camera, board, f, 0, null, [lens], () => bend);
+            loupes.draw(camera, board, f, 0, null, [lens], () => wall);
           }
         }
       }
@@ -13459,6 +13477,7 @@ export function BodyView(props: Props) {
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (stomachSurface || (depth?.kind === "cutaway" && !inStomach) ? " stomachWall" : "") +
+        (depth?.kind === "passage" ? " passageWall" : "") +
         (gastricPanel || (passagePanel && !immersed)
           ? " gastricPanel fittedRows" + (inStomach ? " gastricInside" : "")
           : !depth && (organ === "liver" || organ === "pancreas" || organ === "brain")
@@ -13658,7 +13677,8 @@ export function BodyView(props: Props) {
           </button>
         )}
       {depth &&
-        ((depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
+        (atCutEdge ||
+          (depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
           (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (
           <button
             ref={landingPin}
@@ -13666,6 +13686,7 @@ export function BodyView(props: Props) {
             type="button"
             hidden
             data-food={landingPit ? "" : undefined}
+            data-passage={atCutEdge ? "" : undefined}
             aria-label={landingPit ? "Food edge" : "Select the villus touching this wave"}
             onClick={(e) => {
               const site = e.currentTarget.dataset.leaf;
@@ -13675,7 +13696,7 @@ export function BodyView(props: Props) {
               study(targetAddress(depth, site));
             }}
           >
-            <span>{landingPit ? "Food edge" : "Villus"}</span>
+            <span>{landingPit ? "Food edge" : atCutEdge ? "Wet villus" : "Villus"}</span>
           </button>
         )}
       {selectedInSection && (
@@ -13917,7 +13938,19 @@ export function BodyView(props: Props) {
                               ? "Filling describes air moving through the airway. Both walls show the same gas exchange for the lungs as a whole."
                               : gasTrace === "oxygen" && toBlood
                                 ? "The blue pair moves from air through the wall into blood. At the end, select the cell it reaches to follow its oxygen load."
-                                : props.selectionInfo.note}
+                                : atCutEdge && wetLanding
+                                  ? "The ring marks one place where liquid touches the lining. Select it to see the villus, then open it to follow uptake."
+                                  : selectedInSection && edgeSite === depth.target
+                                    ? "The liquid reaches this villus at the ring. Open it to see where " +
+                                      (props.id === "drink"
+                                        ? "water"
+                                        : depth.mealSample === "fat"
+                                          ? "fat"
+                                          : depth.mealSample === "amino"
+                                            ? "amino acids"
+                                            : "glucose") +
+                                      " can cross the lining."
+                                    : props.selectionInfo.note}
                 </p>
                 {portalSample || ridgeSide ? null : pressureAt ? (
                   <small>
@@ -19346,6 +19379,27 @@ export function BodyView(props: Props) {
                     First bend
                   </button>
                 )}
+                {atCutEdge && opening > 0 && (props.moving || !wetLanding) && (
+                  <button
+                    className="depthBack membraneEntry"
+                    onClick={() => {
+                      if (missedEdge) {
+                        study(address("tunnel", depth.parent, depth.target));
+                        return;
+                      }
+                      const spot = findContact.current();
+                      if (!spot) {
+                        offerExample(true);
+                        return;
+                      }
+                      live.current.moving = false;
+                      props.freeze();
+                      study(targetAddress(depth, spot.key));
+                    }}
+                  >
+                    {missedEdge ? "No edge in sight · Step inside" : "Find a wet villus"}
+                  </button>
+                )}
                 {!fromSection && (
                   <button
                     className="depthBack"
@@ -19418,13 +19472,7 @@ export function BodyView(props: Props) {
                     </button>
                   )}
                 {selectedInSection ? (
-                  <button
-                    className="depthBack membraneEntry"
-                    onClick={() => {
-                      lookInTip(true);
-                      study(address("tunnel", props.view, depth.target));
-                    }}
-                  >
+                  <button className="depthBack membraneEntry" onClick={enterSelected}>
                     Inside this villus
                   </button>
                 ) : fromSection && onTip && !depth.tipCell ? null : (
@@ -24358,17 +24406,18 @@ export function BodyView(props: Props) {
             </button>
           </div>
         )}
-      {depth?.kind === "bend" &&
-        depth.targetGroup === "villi" &&
-        withinBend(zone) &&
-        wallSeat(zone) === undefined &&
+      {(selectedInSection ||
+        (depth?.kind === "bend" &&
+          depth.targetGroup === "villi" &&
+          withinBend(zone) &&
+          wallSeat(zone) === undefined)) &&
         state === "ready" && (
           <div className="liveTissue sampleGlass" data-loupe="villus">
             <i aria-hidden="true" />
             <button
               className="glass"
               aria-label="Open the magnified villus"
-              onClick={() => study(variant(depth, "open", depth.target))}
+              onClick={selectedInSection ? enterSelected : () => study(variant(depth, "open", depth.target))}
             >
               <span className="insideGlass">
                 <span>Open villus ↗</span>

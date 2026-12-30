@@ -1974,6 +1974,7 @@ function gutStudy(
         {
           id: "villi",
           name: "Villi",
+          trace: water ? "waterUptake" : "absorption",
           note: "Each little projection increases the surface for absorption. Choose One villus to see the vessels inside.",
         },
       ];
@@ -2079,7 +2080,11 @@ function gutStudy(
           : water
             ? ["drinkOutflow", "intestinalWater", "waterUptake"]
             : mixed
-              ? flow === "blood" || villus || site?.id === "uptake" || site?.id === "blood"
+              ? (single && !cell) ||
+                flow === "blood" ||
+                villus ||
+                site?.id === "uptake" ||
+                site?.id === "blood"
                 ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
                 : ["gut", "gutProtein", "gutFat", "fatUptake"]
               : ["emptying", "gut", "absorption"],

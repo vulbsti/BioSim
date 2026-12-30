@@ -128,6 +128,20 @@ export function movingBend(group: T.Group) {
   };
 }
 
+export function passageWindow(group: T.Group, camera: T.PerspectiveCamera) {
+  const leaf = group.getObjectByName("selectedVillus");
+  if (!(leaf instanceof T.InstancedMesh) || !leaf.visible) return;
+  // The root tilts with each contraction. Use the live instance, including
+  // its lean, so that the liquid reaches the same height in both views.
+  const m = new T.Matrix4();
+  leaf.getMatrixAt(0, m);
+  m.premultiply(leaf.matrixWorld);
+  const center = new T.Vector3(0, 0.53, 0).applyMatrix4(m);
+  const axis = camera.position.clone().sub(center);
+  const scale = 1.68 * new T.Vector3().setFromMatrixColumn(m, 1).length();
+  return { key: "villus", kind: "passage", center, axis, point: center.toArray(), scale, fov: 31 } as const;
+}
+
 // Magnify the same projection from the observer's side of the lumen.
 // Use the world transform after the travelling camera has moved the bend.
 export function villusWindow(group: T.Group, camera: T.PerspectiveCamera) {

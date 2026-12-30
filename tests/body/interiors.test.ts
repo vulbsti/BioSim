@@ -3384,6 +3384,53 @@ test("The clipped pump exposes a bound sodium ion for selection, with ATP withhe
   assert.equal(f.saltUrine, original);
   s.dispose();
 });
+test("The open intestine offers a visible wet cell and magnifies only the chosen projection", () => {
+  const cut = intestineScene(),
+    eye = new T.PerspectiveCamera(27, 1.7, 1, 1000);
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600);
+  eye.position.set(0, -3, 324);
+  const aim = (y: number) => {
+    eye.lookAt(0, y, 0);
+    eye.updateMatrixWorld();
+  };
+  aim(-3);
+  const mark = new T.Vector2();
+  for (const [run, id] of [
+    [meal, "meal"],
+    [water, "drink"],
+  ] as const) {
+    const at = run[24];
+    const draw = (target: string, opening = 1, frame = at) => {
+      const view = studyFor("gut", "passage~~" + target, id, true)!;
+      cut.update(frame, 0, 0, target, opening, 0, false, { ...view, mixAt: 1.5 });
+      cut.group.updateMatrixWorld(true);
+      return view;
+    };
+    draw("uptake");
+    const found = cut.atLiquid!(eye, mark)!;
+    assert.match(found, /^villus-\d+$/);
+    assert.equal(passageWindow(cut.group, eye), undefined);
+    const view = draw(found);
+    assert.equal(siteTrace(view), id === "drink" ? "waterUptake" : "absorption");
+    assert.ok(cut.group.userData.visibleContact);
+    const atPin = cut.follow!.clone().project(eye);
+    assert.ok(Math.hypot(mark.x - atPin.x, mark.y - atPin.y) < 0.01);
+    const lens = passageWindow(cut.group, eye)!;
+    assert.ok(lens.center.distanceTo(cut.follow!) < lens.scale / 2);
+    draw("uptake", 0);
+    assert.equal(cut.atLiquid!(eye), undefined);
+    draw("uptake", 1, run[0]);
+    assert.equal(cut.atLiquid!(eye), undefined);
+    draw("uptake", 1, { ...at, absorption: 0, waterUptake: 0, fatUptake: 0, proteinUptake: 0 });
+    assert.equal(cut.atLiquid!(eye), undefined);
+    draw("uptake");
+    aim(620);
+    assert.equal(cut.atLiquid!(eye), undefined);
+    aim(-3);
+  }
+  cut.dispose();
+});
 test("A visible meniscus keeps the same wet cell through the close crossing and back", () => {
   const gut = intestineScene(true);
   const camera = new T.PerspectiveCamera(72, 0.54, 0.15, 300);
@@ -8277,7 +8324,7 @@ test("A portion follows the advancing pulse across the open outlet, the papilla 
   assert.equal(nearRing(releasePhase, slow[0]), 0);
   bend.dispose();
 });
-import { lookAlongBend, passageEye } from "../../app/body/insideBend";
+import { lookAlongBend, passageEye, passageWindow } from "../../app/body/insideBend";
 test("The eye travels above this portion and passes the outlet during an opening", () => {
   const scene = bendScene(),
     eye = new T.Vector3(0, 0, passageEye.radius);
@@ -17919,6 +17966,7 @@ test("A wet villus keeps the chosen meal material even when only other nutrients
   for (const view of [
     "bend~antrum!cutaway~leaf-27321",
     "bend~antrum!cutaway~leaf-27321~open",
+    "passage~~villus-5680",
     "tunnel~passage~villus-5680",
     "villus~passage",
   ]) {

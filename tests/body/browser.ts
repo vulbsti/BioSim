@@ -42220,4 +42220,74 @@ async function inspectTissueConnections(
       assert.match(await p.locator(".spotInfo").first().innerText(), /Move time forward to see uptake/);
     }
   }
+  {
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    const angle = () => cv.getAttribute("data-camera"),
+      address = () => cv.getAttribute("data-target");
+    const pin = p.getByRole("button", { name: "Select the villus touching this wave" });
+    const zoom = p.getByRole("button", { name: "Open the magnified villus" });
+    const opening = p.getByLabel("Open intestinal wall");
+    const current = p.getByLabel("Scrub intestinal current");
+    for (const [q, reading, kind] of [
+      [
+        "case=meal&food=mixed&dose=75&t=48&trace=fatDigest&organ=gut&view=passage~surface!jejunum!activity~uptake&full=1&still=1&phase=.41",
+        "Fat uptake",
+        "fat",
+      ],
+      [
+        "case=drink&dose=600&t=24&trace=water&organ=gut&view=passage~surface!jejunum!activity~uptake&full=1&phase=.41",
+        "Water uptake",
+        "water",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await cv.waitFor({ timeout: 45000 });
+      await ready();
+      const moving = kind === "water";
+      let site: string | null = null;
+      if (moving) await p.getByRole("button", { name: "Find a wet villus" }).waitFor();
+      else {
+        await pin.waitFor();
+        await opening.fill("0");
+        await pin.waitFor({ state: "hidden" });
+        await opening.fill("100");
+        await pin.waitFor();
+        await current.fill("32");
+        await p.waitForTimeout(730);
+        site = await pin.getAttribute("data-leaf");
+        assert.match(site!, /^villus-\d+$/);
+      }
+      const camera = await angle(),
+        box = await cv.boundingBox();
+      if (moving) await click("Find a wet villus");
+      else await pin.click();
+      await zoom.waitFor();
+      await p.locator("[data-villus-pin]").waitFor();
+      await p.getByRole("button", { name: "Resume motion" }).first().waitFor();
+      if (!site) site = await address();
+      assert.match(site!, /^villus-\d+$/);
+      assert.equal(await address(), site);
+      assert.equal(await angle(), camera);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.ok((await p.locator("footer .readout").innerText()).includes(reading));
+      const lens = (await zoom.boundingBox())!;
+      assert.ok(lens.width >= 80 && lens.x >= 0 && lens.x + lens.width <= p.viewportSize()!.width);
+      const phase = await current.inputValue();
+      await zoom.click();
+      await p.getByLabel("Open selected villus").waitFor();
+      await click("Follow uptake");
+      await p.getByLabel("Scrub contact").fill("43");
+      assert.equal(await address(), site);
+      const view = new URL(p.url()).searchParams.get("view")!;
+      assert.ok(view.includes("!wet-") && view.endsWith("~" + site + "~" + kind), view);
+      await click("Back to selected villus");
+      await click("Back to cutaway");
+      await zoom.waitFor();
+      assert.equal(await angle(), camera);
+      assert.equal(await address(), site);
+      assert.equal(await current.inputValue(), phase);
+      await click("Villi");
+      await zoom.waitFor({ state: "detached" });
+    }
+  }
 }

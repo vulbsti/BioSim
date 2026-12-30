@@ -442,7 +442,16 @@ export const waterWindows = [
 // Frame the stomach and first bend between the same two close-ups at every width.
 // A single glass tracks the tip selected on the moving wall. Its note
 // occupies the left column on wide screens and the top band on phones.
-function contactLayout(w: number, h: number, tipX: number) {
+function contactLayout(w: number, h: number, tipX: number, passage = false) {
+  if (passage) {
+    const phone = w < 490 || (w < 760 && h > w);
+    const side = phone ? Math.min(w * 0.36, h * 0.45, 165) : Math.min(w * 0.155, h * 0.32, 230);
+    return {
+      side,
+      cx: phone ? (tipX < 0 ? w - side / 2 - 14 : side / 2 + 14) : w * (tipX < 0 ? 0.65 : 0.35),
+      cy: phone ? Math.max(h * 0.22, side * 0.5 + 7) : h * 0.3,
+    };
+  }
   const portrait = w <= 760 && h >= w;
   const shallow = !portrait && h < 460;
   const side = portrait
@@ -1094,7 +1103,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const opposite = stomach || inStomach;
       const leaf =
         items[0]?.key === "villus"
-          ? contactLayout(w, h, spot.fromArray(items[0].point).project(camera).x)
+          ? contactLayout(w, h, spot.fromArray(items[0].point).project(camera).x, items[0].kind === "passage")
           : undefined;
       // The immersed phone layout wraps its actions above and below
       // the scene. Keep the glass and its caption between those rows.
