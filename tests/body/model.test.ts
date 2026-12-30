@@ -1,3 +1,5 @@
+import { gzipSync } from "node:zlib";
+import { exampleInput, readExample } from "../../app/body/exampleSeries";
 import { createBody, advance, applyAction } from "../../app/simulation/engine";
 import { gasResiduals } from "../../app/simulation/transport";
 import {
@@ -28,6 +30,35 @@ import { lengths } from "../../app/pulse/chambers";
 import { midpoint, progress, openings, swing, across } from "../../app/pulse/valveTiming";
 import { activities } from "../../app/pulse/model";
 import { CHAMBERS, VALVES, heartCycle } from "../../app/simulation/heart";
+
+test("the opening example matches the solver and cannot replace a changed input", async () => {
+  const input = exampleInput("meal");
+  const { reference, ...live } = simulate(input);
+  const bytes = Buffer.from(JSON.stringify(live));
+  const files = { meal: { url: "/meal.json.gz", bytes: bytes.length } };
+  let requests = 0;
+  const fetchFile = async () => {
+    requests++;
+    return new Response(new Uint8Array(gzipSync(bytes)));
+  };
+  assert.equal(await readExample({ ...input, trial: "sensitivity" }, files, fetchFile), undefined);
+  assert.equal(await readExample({ ...input, trial: 60 }, files, fetchFile), undefined);
+  assert.equal(await readExample({ ...input, recipe: "mixed" }, files, fetchFile), undefined);
+  assert.equal(await readExample({ ...input, dose: 90 }, files, fetchFile), undefined);
+  assert.equal(await readExample(input, {}, fetchFile), undefined);
+  assert.equal(requests, 0);
+  const loaded = await readExample(input, files, fetchFile);
+  assert.ok(loaded);
+  assert.equal(loaded.reference, loaded.resting);
+  assert.equal(JSON.stringify(loaded), JSON.stringify({ ...live, reference }));
+  assert.equal(await readExample(input, files, async () => new Response("truncated")), undefined);
+  assert.equal(
+    await readExample(input, files, async () => {
+      throw new Error("offline");
+    }),
+    undefined,
+  );
+});
 
 for (const id of ids)
   test(id + " responds to the input against a time-matched resting run", () => {
