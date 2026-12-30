@@ -81,7 +81,9 @@ import type { Study } from "./depth";
 // Boundaries and useful still frames are fractions of an illustrated
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
+import { portalSteps } from "./wallStudy";
 export function stepsOf(d: Study): Moment[] {
+  if (d.portalSignal) return portalSteps;
   if (d.cellFuel) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
   if (d.mucusStep) return mucinSteps;

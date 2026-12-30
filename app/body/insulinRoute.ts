@@ -4,6 +4,9 @@ import type { Metric } from "./model";
 // The general vessel layer contains the organ-specific veins too. Trace
 // those walls once, using the same oriented stations as the flow map.
 // No local concentration is inferred from position or vessel radius.
+export const portalVeinId = "FJ1853";
+export const portalParent = "portal-insulin";
+export const portalSection = "vessel-wall~" + portalParent;
 const source = new Set(["FJ3545", "FJ3646", "FJ3655"]); // pancreaticoduodenal veins
 // A pancreatic tributary can join a much longer vessel. Only the
 // portion downstream of that junction carries this illustrated release.

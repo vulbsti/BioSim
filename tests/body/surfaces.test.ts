@@ -5372,6 +5372,60 @@ async function inspectWorkingSurfaces(
         heart.dispose();
       }
     });
+    await t.test("a fitted portal vein carries meal-dependent insulin toward the liver", async () => {
+      const { wallWindow } = await import("../../app/body/wallWindow");
+      const { showWall } = await import("../../app/body/wallStudy");
+      const { fitWall } = await import("../../app/body/wallSample");
+      const scene = wallWindow(body),
+        frames = timeline("meal", 75);
+      scene.connect!(graph);
+      try {
+        const id = "FJ1853",
+          view = "vessel-wall~portal-insulin";
+        const wall = studyFor("vessels", view, "meal")!;
+        const ride = studyFor("vessels", view + "~~inside", "meal")!;
+        assert.equal(studyFor("vessels", view, "run"), null);
+        assert.equal(scene.branches!.get(id)?.section?.(), undefined);
+        assert.ok(wall.portalSignal && showWall(wall, scene.branches!));
+        assert.ok(ride.lumen && showWall(ride, scene.branches!));
+        const sample = wall.wallSample!;
+        assert.equal(sample, ride.wallSample);
+        assert.equal(sample.id, id);
+        assert.ok(sample.vein && sample.axis.y > 0.85 && sample.half > 3 * sample.radius);
+        const broken = {
+          ...graph,
+          segments: graph.segments.map((s) =>
+            s.part === id && s.parent === null ? { ...s, junction: "detached" as const } : s,
+          ),
+        };
+        assert.equal(fitWall(body, broken, id, true), undefined);
+        const draw = (time: number, open: number) => {
+          scene.update(frames[time], 0, 0, "", open, 0.46, false, wall);
+          scene.group.updateMatrixWorld(true);
+          const [tracked, others] = scene.group.getObjectsByProperty("name", "insulin");
+          const centre = tracked.getWorldPosition(new T.Vector3());
+          const ray = new T.Raycaster(centre.clone().add(new T.Vector3(0, 0, 3)), new T.Vector3(0, 0, -1));
+          assert.equal(scene.pick(ray), open ? "insulin" : "outer");
+          return (others as T.InstancedMesh).count;
+        };
+        const basal = draw(0, 0),
+          postMeal = draw(48, 1);
+        assert.ok(postMeal > basal && basal > 0);
+        assert.equal(draw(0, 1), basal);
+        const sight = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+        for (let i = 0; i <= 16; i++) {
+          scene.update(frames[48], 0, 0, "", 1, i / 16, false, ride);
+          scene.group.updateMatrixWorld(true);
+          assert.equal(scene.pick(sight), "insulin", "phase " + i + "/16");
+        }
+        scene.update({ ...frames[48], portalInsulin: 0 }, 0, 0, "", 1, 1, false, ride);
+        const [tracked, others] = scene.group.getObjectsByProperty("name", "insulin");
+        assert.equal(tracked.visible, false);
+        assert.equal((others as T.InstancedMesh).count, 0);
+      } finally {
+        scene.dispose();
+      }
+    });
     await t.test("the same named branch supplies the window, opening and replay", async () => {
       const { wallWindow } = await import("../../app/body/wallWindow");
       const { showWall } = await import("../../app/body/wallStudy");

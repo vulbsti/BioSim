@@ -1,4 +1,5 @@
 import * as T from "three";
+import { portalVeinId } from "./insulinRoute";
 import { returnTime } from "./carbonStudy";
 import type { BodyMeshes } from "./anatomy";
 import type { InteriorScene } from "./tissue";
@@ -203,8 +204,9 @@ export function circuitWalls(body: BodyMeshes, graph: VesselGraph, route?: Reado
   const atlas = circuitAtlas(graph, parts);
   for (const branch of atlas.values()) {
     let result: WallSample | null | undefined;
-    branch.section = () => {
-      if (result === undefined) result = fitWall(body, graph, branch.id) ?? null;
+    branch.section = (portal = false) => {
+      if (branch.id === portalVeinId && !portal) return;
+      if (result === undefined) result = fitWall(body, graph, branch.id, portal) ?? null;
       return result ?? undefined;
     };
   }

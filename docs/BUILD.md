@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Tap through the opened artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000&live=1&back=body&still=1&phase=.5&full=1) · [PR 1095](https://github.com/vulbsti/BioSim/pull/1095). Close the wall, select the outer coat, clear it, then open the wall and tap the gold-rimmed cell. A tap made while the viewer is painting the new cut now reaches the cell.
+**Current work.** [Ride with insulin](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&signalWall=FJ1853&live=1&still=1) · [PR 1096](https://github.com/vulbsti/BioSim/pull/1096). Choose Go inside on the portal vein. Open the cut and tap the teal protein to see how it travels among the red cells. Ride with it, then return to the same vessel on the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From the body, follow insulin release into a named blood vessel. The lit route and labels show where it passes, but most highlighted vessels still have no way to look inside. Connect a magnified section to the held route and its destination, starting with the portal vein. Keep estimates distinct from activity measured in a vessel.
+**Next visible work.** Make the route into the portal vein visible without having to guess what the crosshair does. Follow insulin from that vein into a liver channel and through its lining. Bring the visitor back to the same cut, local replay, route and meal time.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Reproduced a stale outer-coat hit before the fix. Tested a slider change during a real tap, a second tap on the exposed cell, both neighbouring coats and the return to the artery. Checked the moving fold at the end of uptake, the jump to the portal vein, restoration of the camera and the first backward scrub on desktop and touch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. All 40 checks in the assembled body group passed, including a broken trunk, closed wall, changing signal and picking the tracked insulin at 17 positions. Tested the paused cut, selection, ride, link reload and return on desktop and two touch widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Open the hepatic portal vein on the insulin route · [PR 1096](https://github.com/vulbsti/BioSim/pull/1096)
+
+Fit the existing atlas surface across the continuous portal trunk and keep its tributaries out of the cut. Use the same vessel and enlarged fold for the opening and moving camera. Vary the smaller examples with simulated portal insulin. Resolve the vessel before showing the first paused frame.
 
 ### 30 December · Hit the part shown at the requested cut and replay position · [PR 1095](https://github.com/vulbsti/BioSim/pull/1095)
 
