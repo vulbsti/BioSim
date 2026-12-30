@@ -867,13 +867,22 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const flank = named && h < 410 && w > 450;
       const low = flank ? 19 : 54;
       const tail = flank ? (site ? 35 : 99) : site ? (h < 245 ? 63 : 112) : w < 450 ? 134 : 155;
+      // On a phone the lobe labels can leave just one thumb-width
+      // above the breath slider. Reuse its flow label in that gap.
+      // In a wide, shallow window the cutaway fits beside the labels.
+      const beside = family && h < 410 && w > 2.4 * h;
+      const compact = surface && !beside && w < 645 && h < 445;
+      if (family) el.toggleAttribute("data-compact", compact);
+      const lobeTail = compact || beside ? (window.innerHeight <= 645 ? 101 : 114) : 127;
       const base = named
         ? low
         : site
           ? 24
-          : surface
-            ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46
-            : 12;
+          : beside
+            ? 24
+            : surface
+              ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + (compact ? 25 : 46)
+              : 12;
       const size = Math.round(
         landmark
           ? Math.min(w * 0.292, 254, h * 0.43, h < 220 ? h - 81 : h - 143)
@@ -884,7 +893,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                 ? Math.min(376, w * 0.34, h * 0.64, h - (h < 220 ? 91 : 120))
                 : Math.min(271, w * 0.313, h * 0.392, h - 98)
               : airway
-                ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
+                ? Math.min(276, w * 0.317, h * 0.36, h - base - lobeTail)
                 : sample
                   ? Math.min(238, w * 0.294, h * 0.358)
                   : Math.min(175, w * 0.275, h * 0.322),
@@ -916,7 +925,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             : airway
               ? Math.max(
                   base,
-                  Math.min(h - size - (named ? tail : 127), h * (surface ? 0.62 : 0.51) - size * 0.5),
+                  Math.min(h - size - (named ? tail : lobeTail), h * (surface ? 0.62 : 0.51) - size * 0.5),
                 )
               : Math.min(27, h * 0.048),
       );
