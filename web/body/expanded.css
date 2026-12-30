@@ -8331,6 +8331,45 @@ dialog.circuitList {
   }
 }
 
+/* Keep the meal clock above the food and the wave below it. On a
+   phone the last views used to be clipped off the right side. */
+.lab.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed > .depthTop {
+  &.mealTools button.primaryVisit,
+  & button.mixMinutes,
+  & .swallowZoom button.primaryVisit {
+    color: #062b2d;
+    background: #94e9d4;
+    border-color: #b7f4df;
+  }
+  @media (max-width: 595px) and (min-height: 560px) {
+    &.mealTools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: safe center;
+      height: auto;
+      max-height: 106px;
+      gap: 4px;
+      &:has(> button:nth-of-type(6)) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & > button {
+          white-space: normal;
+          line-height: 1.1;
+          padding: 3px 2px;
+          height: 100%;
+          min-width: 0;
+        }
+      }
+      & > button {
+        flex: 1 0 auto;
+        padding-inline: 6px;
+        font-size: 12px;
+        min-height: 32px;
+      }
+    }
+  }
+}
+
 /* At the last fold the fourth action changes from the ducts to the
    wet villus. Keep it and the return path in sight at the same time. */
 .lab.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed > .depthTop.bendTools {

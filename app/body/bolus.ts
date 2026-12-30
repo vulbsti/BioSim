@@ -579,6 +579,18 @@ ${
          vec2 p=posLocal.xz;
          float pulse=sin(t-.084*p.x+.09*p.y);
          vec2 stir=p${inside ? "+" : "-"}vec2(3.4*sin(t+.07*p.y),2.6*cos(t+.135*p.x));
+          ${
+            surface && !inside
+              ? `
+          // A held squeeze still leaves the observer able to compare
+          // different minutes. Twist the fine suspension with the
+          // same breakdown signal that separates the larger pieces.
+          float loosen=mixture.y;
+          vec2 driftOfMeal=vec2(sin(.092*p.y+2.4*loosen),cos(.081*p.x+.061*p.y+2.*loosen));
+          stir+=loosen*(4.35*driftOfMeal+1.37*vec2(pulse,sway));
+          `
+              : ""
+          }
           // The visible juice has just run down the fold. Pull meal
           // pigment forward in its wake and push the two banks aside.
           // Each track records the lip, midpoint and front on this sheet.
@@ -639,7 +651,20 @@ slurry+=fibres*vec3(.65,.42,.206);
 diffuseColor.rgb=mix(diffuseColor.rgb,slurry*shade,.64*softMeal*(1.-breaking));
 roughnessFactor+=.137+.117*film+.108*softMeal;
 bumpHeight+=.52*film+.38*fibres+.17*fleck;
-diffuseColor.rgb+=vec3(.04,.022,.014)*fibres;
+// Keep the suspended pulp visible in the glancing reflection of
+// the wall. Pale fibres and dark grains advect with this surface.
+vec3 swept=vec3(.83*stir.x,.96*stir.y,.29*pulse)+vec3(.51*fine,.83*stain,.62*fleck);
+float pulp=tissueField(swept);
+float grit=tissueField(swept*3.09+.92*pulp);
+float clump=.51*pulp+.32*grit+.17*fleck;
+float flakesInFilm=smoothstep(.67,.81,clump);
+float dark=(1.-smoothstep(.19,.39,clump));
+float density=smoothstep(.015,.59,loosen);
+float wetEdge=(1.-.78*breaking)*shade;
+diffuseColor.rgb*=1.-(.18+.49*density)*dark+.14*(grit-.5);
+diffuseColor.rgb+=vec3(.74,.41,.18)*wetEdge*(.13*fibres+(.27+.89*density)*flakesInFilm);
+bumpHeight+=.11*pulp+.069*grit+.32*flakesInFilm;
+roughnessFactor+=.087*grit;
 
 `
     : ""

@@ -43449,4 +43449,132 @@ async function inspectMovingTissue(
     await p.locator('[data-liquid-line="edge"]').waitFor();
     assert.equal(await path.inputValue(), "1000");
   }
+  {
+    // Continue from the last bite. A paused wall should still allow
+    // the meal to change and stopping the meal preserves the camera.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&food=mixed&filling=300&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=85&full=1&still=1",
+    );
+    await ready();
+    await click("Full meal");
+    await click("Digestion at 0:00 →");
+    const inside = p.locator("canvas[data-extent=gastric-cavity][data-camera]");
+    await inside.waitFor();
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      time = p.getByLabel("Experiment time");
+    const toMix = p.getByRole("button", { name: "Mix to 12:00", exact: true });
+    await toMix.waitFor();
+    await p.waitForTimeout(421);
+    const position = await inside.getAttribute("data-camera");
+    assert.equal(await time.inputValue(), "0");
+    await toMix.click();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')?.value) >= 2,
+    );
+    await click("Freeze motion");
+    await p.getByRole("button", { name: "Play contraction" }).waitFor();
+    await p.waitForTimeout(214);
+    const after = Number(await time.inputValue()),
+      held = await wave.inputValue();
+    assert.ok(Number(held) > 0, "the contraction started");
+    await p.waitForFunction(
+      (n) => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')?.value) > n,
+      after,
+    );
+    await click("Pause meal");
+    await toMix.waitFor();
+    assert.equal(await wave.inputValue(), held);
+    const partial = Number(await time.inputValue());
+    await p.waitForTimeout(425);
+    assert.equal(Number(await time.inputValue()), partial);
+    await toMix.click();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')?.value === "24",
+    );
+    await p.getByRole("button", { name: "Play timeline" }).waitFor();
+    assert.equal(await inside.getAttribute("data-camera"), position);
+    assert.equal(await toMix.count(), 0);
+    await click("Watch food split");
+    await p.locator("canvas[data-extent=meal-current]").waitFor();
+    await click("Ride flake");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    await click("Reach the duct opening");
+    await click("Face the ducts");
+    await p.locator("canvas[data-extent=face-ducts][data-target=papilla]").waitFor();
+    assert.equal(await time.inputValue(), "24");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&food=mixed&filling=213&fillFrom=route&view=swallow~surface!esophagus!body~bite-7&pose=0,0,1,0,0,0&angle=inside-filling&cut=85&full=1&still=1",
+    );
+    await ready();
+    await click("Digestion at 0:00 →");
+    const view = p.locator("canvas[data-extent=gastric-cavity][data-target=bite-7]");
+    await view.waitFor();
+    await p.waitForTimeout(413);
+    const time = p.getByLabel("Experiment time"),
+      pose = await view.getAttribute("data-camera");
+    await click("Mix to 12:00");
+    await click("Pause meal");
+    await time.fill("8");
+    await p.waitForTimeout(450);
+    assert.equal(await time.inputValue(), "8");
+    for (const name of [
+      "Mix to 12:00",
+      "What gets through?",
+      "Follow this bite",
+      "Under surface",
+      "One gland",
+    ]) {
+      assert.ok(
+        await p.getByRole("button", { name, exact: true }).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            r.x >= 0 &&
+            r.right <= innerWidth + 1 &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        name,
+      );
+    }
+    await click("Mix to 12:00");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')?.value === "24",
+    );
+    await p.getByRole("button", { name: "Play timeline" }).waitFor();
+    assert.equal(await view.getAttribute("data-camera"), pose);
+    await click("What gets through?");
+    await p.locator("canvas[data-extent=pylorus][data-target=sorting]").waitFor();
+    await click("Back to Bite 7");
+    await view.waitFor();
+    assert.equal(await time.inputValue(), "24");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&organ=stomach&view=cutaway~cutaway~~pool&pose=0,0,1,0,0,0&angle=gastric-cavity&cut=85&phase=0&full=1&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=gastric-cavity][data-camera]").waitFor();
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      time = p.getByLabel("Experiment time");
+    await wave.fill("39");
+    await p.waitForTimeout(352);
+    const phase = await wave.inputValue();
+    assert.equal(phase, "39");
+    await click("Mix to 12:00");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')?.value) > 3,
+    );
+    assert.notEqual(await wave.inputValue(), phase);
+    await p.getByRole("button", { name: "Watch food split" }).waitFor();
+    await p.waitForTimeout(532);
+    assert.equal(await time.inputValue(), "24");
+    assert.equal(await wave.inputValue(), phase);
+  }
 }
