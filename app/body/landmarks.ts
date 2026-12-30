@@ -98,6 +98,19 @@ export function glandSignal(key: Region, experiment: Case) {
       ? ({ label: "Aldosterone", release: "aldoRelease", blood: "aldo" } as const)
       : ({ label: "Adrenaline", release: "epinephrineRelease", blood: "adrenaline" } as const);
 }
+export const groupedLandmarks = {
+  thyroid: { hint: "Tap a lobe", role: "The two lobes use the same blood signal." },
+  parathyroids: { hint: "Tap a gland", role: "All four glands sense calcium in blood." },
+  adrenals: { hint: "Tap a gland", role: "The graph covers both adrenal glands." },
+  thymus: { hint: "Tap a lobe", role: "Follow a T cell in this lobe." },
+} as const;
+
+export function groupAt(key?: Region | null) {
+  return key === "thyroid" || key === "parathyroids" || key === "adrenals" || key === "thymus"
+    ? groupedLandmarks[key]
+    : undefined;
+}
+
 export const nearby = {
   pineal: ["brain", "pituitary"],
   pituitary: ["brain", "pineal"],

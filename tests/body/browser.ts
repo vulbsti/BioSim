@@ -40522,4 +40522,64 @@ async function inspectTissueConnections(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.deepEqual(await signal.allTextContents(), ["0.67×", "0.87×"]);
   }
+  {
+    // Choose a side in the magnifier with the same ray and camera
+    // as the rendered organ. Travelling inside takes a second action.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=parathyroids&scope=body&live=1&still=1");
+    await ready();
+    const lens = p.locator(".referenceLens[data-rect]"),
+      label = lens.locator("b"),
+      picker = p.getByLabel("Change anatomy", { exact: true }),
+      cv = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    await lens.waitFor();
+    await p.waitForTimeout(490);
+    const initial = await cv.getAttribute("data-camera"),
+      frame = await cv.boundingBox();
+    const held = async () => {
+      assert.equal(await cv.getAttribute("data-camera"), initial);
+      assert.deepEqual(await cv.boundingBox(), frame);
+      assert.equal(await time.inputValue(), "48");
+    };
+    const pick = async (u: number, v: number, expect: string) => {
+      await lens.waitFor();
+      await p.waitForTimeout(340);
+      const r = (await lens.boundingBox())!,
+        x = r.x + u * r.width,
+        y = r.y + v * r.height;
+      if (p.viewportSize()!.width > 710) await p.mouse.click(x, y);
+      else await p.touchscreen.tap(x, y);
+      await p.waitForTimeout(480);
+      assert.equal(await label.innerText(), expect);
+      await held();
+    };
+    await pick(0.18, 0.318, "Right upper parathyroid");
+    await pick(0.794, 0.674, "Left lower parathyroid");
+    await click("Calcium response · Left lower parathyroid");
+    await p.locator("canvas[data-tissue=parathyroid][data-target=lower-left]").waitFor();
+    await p.locator(".neckView").filter({ hasText: "Neck from behind" }).waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    await p.waitForTimeout(640);
+    assert.equal(await label.innerText(), "Left lower parathyroid");
+    await held();
+    await pick(0.794, 0.674, "Behind the thyroid");
+    await picker.selectOption("adrenals");
+    await p.locator("canvas[data-preview=adrenals]").waitFor();
+    await pick(0.19, 0.55, "Right adrenal gland");
+    await pick(0.77, 0.378, "Left adrenal gland");
+    await p.getByLabel("Adrenaline relative to rest").waitFor();
+    assert.deepEqual(await p.locator(".glandRates strong").allTextContents(), ["2.92×", "3.02×"]);
+    await lens.locator("button").click();
+    await p.locator("canvas[data-tissue=adrenal]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    await p.waitForTimeout(620);
+    assert.equal(await label.innerText(), "Left adrenal gland");
+    await held();
+    await picker.selectOption("thyroid");
+    await pick(0.31, 0.58, "Right thyroid lobe");
+    await picker.selectOption("thymus");
+    await pick(0.398, 0.59, "Right thymic lobe");
+  }
 }

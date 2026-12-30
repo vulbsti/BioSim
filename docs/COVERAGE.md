@@ -549,7 +549,7 @@ Whole-body atlas of selected nerve paths with a toe-to-cortex signal and an open
 
 ## Glands and lymphatic organs
 
-**[Where is the gland and what leaves it?](TOURS.md#hormones-and-feedback)** In the large body view select the pituitary, pineal, thyroid, parathyroids, adrenals, thymus, gallbladder or spleen. The round view follows the same surface with neighboring tissue in grey. Open the indicated activity or choose **Enter** to look at the whole organ. Check the side relative to the body after rotating. A paired graph compares the pituitary or adrenal signal at release and in arterial blood. For other organs without a local signal, the graph still describes the experiment.
+**[Where is the gland and what leaves it?](TOURS.md#hormones-and-feedback)** In the large body view select the pituitary, pineal, thyroid, parathyroids, adrenals, thymus, gallbladder or spleen. The round view follows the same surface with neighboring tissue in grey. Open the indicated activity or choose **Enter** to look at the whole organ. Pick one of the four parathyroids, either adrenal or a lobe of the thyroid or thymus directly in the circle. This keeps the same pose and clock. The parathyroid study looks from behind, with the viewing direction indicated above the glands. Surface relief is illustrative. A paired graph compares the pituitary or adrenal signal at release and in arterial blood. For other organs without a local signal, the graph still describes the experiment.
 
 **[What does the receiving tissue do?](TOURS.md#hormones-and-feedback)** Choose a gland, identify what leaves it and find the target. Check one downstream change before adding another signal.
 

@@ -1485,6 +1485,8 @@ In **Explore** choose **Eyes**. **Examples** opens a prepared view. To keep a le
 
 ## Hormones and feedback
 
+[Pick one of four glands](http://localhost:3016/body/?case=run&dose=60&t=48&organ=parathyroids&scope=body&live=1&still=1) · Tap the gold gland at the top left of the magnifier. It sits on the body’s right. Try the opposite lower gland. Choose **Calcium response** to see the same gland from behind the thyroid, then **One gland** to see its cells. **Body** returns to the held step. Try the same gesture on an adrenal, a thyroid lobe or a thymic lobe. Tapping a selected part again clears the selection.
+
 [When the adrenal glands slow down](http://localhost:3016/body/?case=run&dose=60&t=124&organ=adrenals&scope=body&live=1&still=1) · Compare **Effort** and **Recovery** on the clock. At 20:40 in this example the release rate has fallen to 1.05 times its resting value. Arterial blood still carries 2.67 times its resting concentration. Look at **Gland layers → Medulla**. **Body** returns to the same glands at the same time.
 
 [What happens after a drink?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=pituitary&scope=body&live=1&still=1&wide=1&angle=surface&pose=0,0,1,0,0,0) Look for the small pituitary under the brain. Both readings use the same clock. Select **ADH release** in the round window to see where the hormone enters blood. Change anatomy to the **Thyroid** or **Parathyroid glands** to see their relationship to the windpipe. Rotate the body, then use **Frame neck** for a closer view.

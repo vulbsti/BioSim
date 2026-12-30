@@ -720,6 +720,35 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         return true;
       };
     },
+    // A hit belongs to the magnified copy of the whole atlas organ,
+    // including faded neighbours. Use its last drawn camera, even when
+    // the body is walking or has been turned away from the front.
+    hitReference(el: HTMLElement, e: PointerEvent, surface: T.Mesh, ray: T.Raycaster) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width) return;
+      const half = rect.width / 2,
+        x = e.clientX - rect.x - half,
+        y = rect.y + half - e.clientY;
+      if (x * x + y * y > half * half) return;
+      const pt = new T.Vector2();
+      const hit = (dx: number, dy: number) => {
+        ray.setFromCamera(pt.set((x + dx) / half, (y + dy) / half), magnifier);
+        return ray.intersectObject(surface, false)[0]?.faceIndex;
+      };
+      const index = hit(0, 0);
+      if (index != null) return index;
+      // The smallest parathyroid is narrower than a fingertip.
+      if (e.pointerType === "touch")
+        for (const r of [3, 7]) {
+          for (let j = 0; j < 8; j++) {
+            const a = (j * Math.PI) / 4,
+              candidate = hit(Math.cos(a) * r, Math.sin(a) * r);
+            if (candidate != null) return candidate;
+          }
+        }
+      // A miss in the circle must not select anything behind it.
+      return null;
+    },
     hitSection(x: number, y: number, ray: T.Raycaster) {
       if (!diameter) return false;
       const point = new T.Vector2(x - center.x, center.y - y).multiplyScalar(2 / diameter);
@@ -759,7 +788,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       airway = false,
       site?: T.Vector3,
       sample?: Pick<InteriorScene, "group"> & { acinar?: boolean },
-      around?: { surfaces: BodyMeshes; keys: readonly string[] },
+      around?: { surfaces: BodyMeshes; keys: readonly string[]; selected?: T.Mesh },
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -924,7 +953,21 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           // Always expose the selection through the dimmer surroundings.
           renderer.clearDepth();
         }
-        renderer.render(sample?.group ?? part, magnifier);
+        // At body scale muted siblings use a very faint contextual
+        // surface. Retain that lighting but make them easier to select.
+        const nearby =
+          around?.selected && (part as T.Mesh<T.BufferGeometry, T.ShaderMaterial>).material.uniforms.nearby;
+        const previousNearby = nearby?.value;
+        if (nearby) nearby.value = 0.69;
+        try {
+          renderer.render(sample?.group ?? part, magnifier);
+        } finally {
+          if (nearby) nearby.value = previousNearby;
+        }
+        if (around?.selected) {
+          renderer.clearDepth();
+          renderer.render(around.selected, magnifier);
+        }
         renderer.setRenderTarget(null);
         renderer.setViewport(x, h - y - size, size, size);
         renderer.autoClear = false;
