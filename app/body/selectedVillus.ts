@@ -291,7 +291,9 @@ export function villusNetwork() {
     length,
     start,
     below,
-    spacing: 0.194,
+    // The small loop joins a wider drain. Express the change in
+    // terms of the same distance as the traveller and neighbouring cells.
+    inDrain: (s: number) => smooth(junction, junction + 0.085, s),
     distance: (phase: number) => entry + ((phase - 0.685) * (length - entry)) / 0.315,
     point: (s: number, out = v3()) =>
       s < junction
@@ -467,7 +469,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
   disc.computeVertexNormals();
   const red = scene.add(
     "selectedVillus",
-    new T.InstancedMesh(disc, atWall ? spot(0xff4826, 0.37) : spot(0xed3623, 0.16), 96),
+    new T.InstancedMesh(disc, atWall ? spot(0xff4826, 0.37) : spot(0xed3623, 0.16), atWall ? 96 : 232),
   );
   red.renderOrder = 3;
   red.userData.form = "erythrocyte";
@@ -485,6 +487,8 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     core.add(mesh);
   }
   const at = v3();
+  const redPaint = red.material.color.clone(),
+    bloodCell = new T.Color(0xd51738);
   const materials = [artery, cap, vein, milk, red.material, droplets.material, receiver] as T.Material[];
   const opacity = materials.map((m) => m.opacity);
   const conduits = core.children.filter(
@@ -512,7 +516,8 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
       hits.some(
         (h) =>
           h.object.userData.entry &&
-          (h.object as T.Mesh<T.BufferGeometry, T.Material>).material.opacity > 0.6,
+          (h.object.userData.poreContact ||
+            (h.object as T.Mesh<T.BufferGeometry, T.Material>).material.opacity > 0.6),
       )
     )
       return "entry";
@@ -549,22 +554,43 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
   };
   // Share the entire bend with neighbouring red cells. The marker
   // represents plasma cargo, so it sits in the space between discs.
-  const ahead = v3();
+  // The local centre line stretches differently along and across each
+  // villus. Measure the spacing along its rendered curve, in units of
+  // the local disc size. Keep half an interval clear on either side of
+  // the sample, including when it rounds the bend or time runs backwards.
+  const route = paths.blood,
+    end = route.length + 0.39;
+  const steps = 320,
+    step = end / steps;
+  const segments = Array.from({ length: steps }, (_, i) =>
+    route.point((i + 1) * step).sub(route.point(i * step)),
+  );
+  const along = new Float32Array(steps + 1),
+    linear = new T.Matrix3(),
+    delta = v3(),
+    ahead = v3();
   function alongSample(phase: number) {
-    const route = paths.blood;
-    const position = route.distance(phase),
-      spacing = route.spacing;
-    const start = Math.floor(-position / spacing);
-    for (let i = start; i < start + 16; i++) {
-      const s = position + (i + 0.5) * spacing;
-      const end = route.length + 0.39;
-      if (s < 0 || s > end) continue;
+    linear.setFromMatrix4(core.matrix);
+    for (let j = 0; j < steps; j++) {
+      const length = delta.copy(segments[j]).applyMatrix3(linear).length();
+      const pitch = unit * (0.105 + 0.122 * route.inDrain((j + 0.5) * step));
+      along[j + 1] = along[j] + length / pitch;
+    }
+    const pos = route.distance(phase) / step,
+      k = Math.max(0, Math.floor(pos));
+    const centre = along[k] + (pos - k) * (along[k + 1] - along[k]);
+    let j = 0;
+    for (let i = Math.ceil(-centre - 0.5); count < red.instanceMatrix.count; i++) {
+      const u = centre + i + 0.5;
+      if (u >= along[steps]) break;
+      while (along[j + 1] < u) j++;
+      const s = (j + (u - along[j]) / (along[j + 1] - along[j])) * step;
       route.point(s, at);
       tangent
         .copy(route.point(s + 0.002, ahead))
         .sub(at)
         .transformDirection(core.matrix);
-      const r = 0.022 + 0.026 * smooth(route.junction, route.junction + 0.085, s);
+      const r = 0.022 + 0.026 * route.inDrain(s);
       place(s, i, r * smooth(0, 0.05, s) * smooth(end, end - 0.17, s));
     }
   }
@@ -597,6 +623,8 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     milk.color.setHex(inLymph ? 0x38e4c1 : 0x72dbb5);
     milk.emissiveIntensity = inLymph ? 0.295 : atWall ? 0.32 : 0.085;
     const receiving = tracing && flow === "blood" && phase !== undefined ? smooth(0.49, 0.68, phase) : 0;
+    red.material.color.copy(redPaint).lerp(bloodCell, receiving);
+    red.material.emissive.copy(red.material.color);
     receiver.color.setHex(0xc83146).lerp(artery.color, receiving * 0.58);
     receiver.emissiveIntensity = 0.085 + 0.2 * receiving;
     vein.emissiveIntensity = 0.085 + 0.105 * receiving;
@@ -607,6 +635,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
       const fade = dim || tracing;
       paint.opacity =
         (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
+      if (paint === red.material && throughBlood && !dim) paint.opacity += 0.21 * receiving;
       if (paint === cap || paint === artery) paint.opacity *= 1 - 0.57 * receiving;
       if (part && part !== flow) paint.opacity *= 0.31;
       if (moving && paint.transparent !== fade) {

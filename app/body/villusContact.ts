@@ -504,8 +504,10 @@ export function washContact(
     // molecules round and inside the opening even on a leaning fold.
     const unit = Math.min(...[0, 1, 2].map((i) => radial.setFromMatrixColumn(m, i).length()));
     const crossing = smooth(0.515, 0.618, t);
-    const intoVein = smooth(0.76, 0.87, t);
-    const limit = unit * (0.012 + 0.004 * smooth(0.667, 0.738, t) + 0.019 * intoVein);
+    // The sample fits inside the narrow loop until it actually meets
+    // the wider vein. Share the transition with its two red neighbours.
+    const intoVein = paths.blood.inDrain(paths.blood.distance(t));
+    const limit = unit * (0.012 + 0.008 * smooth(0.657, 0.739, t) + 0.015 * intoVein);
     const fit = (wanted: number, r: number) => wanted + crossing * (Math.min(wanted, limit / r) - wanted);
     sugar.scale.setScalar(fit(size + (inSection - size) * inCell, sugarRadius));
     sugar.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);

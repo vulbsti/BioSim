@@ -29231,10 +29231,12 @@ async function traceMaterialsAcrossScales(
         (await cv.screenshot()).toString("base64"),
       );
     };
-    for (const t of [21, 33, 45, 73, 95]) {
+    for (const t of [21, 33, 45, 73, 74, 84, 95]) {
       const counts = await frame(t);
       assert.ok(counts.yellow > 27, JSON.stringify({ t, counts }));
       if (t === 73) assert.ok(counts.red > 2200, JSON.stringify(counts));
+      // Both neighbours used to vanish a frame later on this tall fold.
+      if (t === 74 || t === 84) assert.ok(counts.red > 1000, JSON.stringify({ t, counts }));
     }
     await p.getByLabel("Follow at the lining").selectOption("fat");
     const lymph = await frame(73);

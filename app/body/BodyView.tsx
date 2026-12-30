@@ -11655,6 +11655,12 @@ export function BodyView(props: Props) {
         const atEntry =
           T.MathUtils.smoothstep(t, 0.52, 0.625) * (1 - T.MathUtils.smoothstep(t, 0.678, 0.829));
         lensZoom *= 1 + (depth?.transfer === "fat" ? 0.175 : 0.94) * atEntry;
+        // Hold the narrow loop in sight as the route turns sideways.
+        // Enlarge the view, not the solute beyond its vessel.
+        if (depth?.transfer !== "fat" && mode === "tunnel") {
+          lensZoom *=
+            1 + 0.33 * T.MathUtils.smoothstep(t, 0.762, 0.877) * (1 - T.MathUtils.smoothstep(t, 0.935, 0.98));
+        }
         // The long fold fits to width on a phone. Keep the sample in
         // sight after the pore, when the field widens to show the vein.
         // This changes only the lens, never molecule or vessel size.

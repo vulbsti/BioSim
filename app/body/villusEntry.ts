@@ -82,10 +82,20 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
       focus === "entry" || focus === "blood" || focus === "lymph"
         ? 1
         : 0.21 + 0.79 * T.MathUtils.smoothstep(phase, 0.434, 0.561);
+    // On a leaning villus the near lip can line up with the far one.
+    // Thin the tint while the sample is in the opening. Selecting the
+    // rim itself restores its full contrast.
+    const throughPore =
+      !fat && !focus
+        ? T.MathUtils.smoothstep(phase, 0.593, 0.627) * (1 - T.MathUtils.smoothstep(phase, 0.656, 0.691))
+        : 0;
     for (const mesh of meshes) {
       const material = mesh.material;
+      mesh.userData.poreContact = throughPore > 0;
       material.opacity =
-        exposure * (muted ? 0.23 : 1) * (rim(mesh) ? 0.86 : focus === "entry" ? 0.21 : fat ? 0.41 : 0.34);
+        exposure *
+        (muted ? 0.23 : 1) *
+        (rim(mesh) ? 0.86 - 0.59 * throughPore : focus === "entry" ? 0.21 : fat ? 0.41 : 0.34);
       if (rim(mesh))
         material.emissiveIntensity = fat
           ? focus === "entry"
