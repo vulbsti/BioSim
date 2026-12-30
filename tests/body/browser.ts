@@ -7487,11 +7487,12 @@ try {
     await heading("Air pocket 17");
     await p.getByLabel("Open alveolar duct").fill("74");
     assert.equal(await pose(), home);
+    const narrow = p.getByLabel("Airway diameter loss");
     await click("At rim");
     await p.locator("canvas[data-extent=at-rim-side-17]").waitFor();
+    assert.equal(await narrow.inputValue(), "40");
     const flow = (s: string) => p.locator('.airwayFlow[data-phase="0.45"][data-flow="' + s + '"]').waitFor();
     await flow("in");
-    const narrow = p.getByLabel("Airway diameter loss");
     await p.waitForTimeout(400);
     const inlet = await cv.screenshot();
     await narrow.fill("0");
@@ -7523,10 +7524,12 @@ try {
     }
     await click("Link to this view");
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("narrow"), "40");
     await p.goto(link);
     await ready();
     await p.locator("canvas[data-extent=at-rim-end-17]").waitFor();
     assert.equal(await picker.inputValue(), "pocket-17");
+    await flow("in");
     await click("Back out");
     await p.locator("canvas[data-extent=down-duct]").waitFor();
   }

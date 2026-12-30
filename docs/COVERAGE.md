@@ -374,6 +374,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Keep the same airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0).** When an alveolar duct opens without a named branch, its example stays independent. Select a pocket and open **At rim**. At 45% of the breath, the narrowed sample still fills while the open one empties. Check **Air sac** and back, then reopen a saved view. A named branch or terminal sample should keep its own setting across the same steps.
+
 **[Can one breath hide a difference?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~belt&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.42&full=1)** The two bands follow fictional regional impedance readings. Tap a side or scrub the graph to see the timing at the same chest level. **Whole only** removes both readings and colors without moving the camera or changing the model volume. The branch restriction below is a separate experiment.
 
 **[From the air space onto a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453%7Eoxygen&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0)** Air leaves one sample and enters the other. Both show the same gas exchange. Follow one crossing, select the receiving red cell and inspect hemoglobin. The label stays with the moving sample. Step back to the pair and choose CO₂ to see the opposite crossing.
