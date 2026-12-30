@@ -2,7 +2,8 @@ import { branchKey } from "./circuitNetwork";
 import type { Study, Site } from "./depth";
 import type { Frame } from "./model";
 import { bloodLoad } from "./micro";
-import { passagePhase } from "./oxygenCarrier";
+import { cellId, passagePhase, progressOfCell } from "./oxygenCarrier";
+import { unpackStudy } from "./studyAddress";
 import type { Moment } from "./replaySteps";
 
 // One display clock for the location, cell, exchange and text. These are
@@ -69,8 +70,51 @@ export function circuitAt(t: number) {
 // The enlarged trip follows a path through successive blood samples.
 // At the right heart the sample switches to the mixed venous pool,
 // exactly as it does in the air-sac and pulmonary trunk views.
+const capillaryEnd = 0.82;
 export function lungProgress(part: number) {
-  return Math.min(1, Math.max(0, part / 0.82));
+  return Math.min(1, Math.max(0, part / capillaryEnd));
+}
+
+// The enlarged sac numbers its own cells. Carry the moving sample's
+// progress into the lung leg of the circuit, independent of which cell
+// is shown. Both views read oxygen from the same bloodLoad curve.
+export function tripAtCell(cell: number, phase: number) {
+  return course[1].start * capillaryEnd * progressOfCell(cell, phase);
+}
+
+// Preserve the original breath separately from the circuit clock, which
+// keeps changing as the visitor goes on to the heart or the muscle.
+export function holdSac(
+  view: string,
+  phase: number,
+  cut: number,
+  wall: boolean,
+  gas: boolean,
+  pair: boolean,
+) {
+  const lens = wall ? "wall" : pair ? "pair" : "sac";
+  return view + "~ride-" + Math.round(1e7 * phase) + "-" + Math.round(cut) + "-" + lens + (gas ? "-gas" : "");
+}
+export function heldSac(origin: string) {
+  if (!origin.startsWith("air-sac~")) return;
+  const hit = /^(.+)~ride-(\d{1,8})-(\d{1,3})-(wall|pair|sac)(-gas)?$/.exec(origin);
+  if (!hit) return;
+  const view = hit[1],
+    cell = cellId(unpackStudy(view).target),
+    phase = +hit[2] / 1e7,
+    cut = +hit[3];
+  if (!cell || phase > 1 || cut > 100) return;
+  return { view, cell, phase, cut, wall: hit[4] === "wall", pair: hit[4] === "pair", gas: !!hit[5] };
+}
+// A stop inside another organ can still be saved and reopened. Resolve
+// the local airway settings against the branch that started the trip.
+export function circuitSource(view: string) {
+  if (!view.includes("~") || !view.includes("air-sac") || !view.includes("ride-")) return;
+  while (view) {
+    const { name, parent } = unpackStudy(view);
+    if (name === "oxygen-loop" && parent.startsWith("air-sac~")) return heldSac(parent);
+    view = parent;
+  }
 }
 export function runSample(f: Frame, t: number) {
   const at = circuitAt(t);
@@ -196,7 +240,9 @@ export function rideStudy(parent: string, target: string, carbon?: Study): Study
 }
 export function circuitStudy(parent: string, target: string): Study {
   const site = circuitSites.find((s) => s.id === target);
-  const from = parent.startsWith("delivery") ? parent : parent === "exercise" ? "exercise" : "oxygen-map";
+  const origin = heldSac(parent);
+  const from =
+    origin || parent.startsWith("delivery") ? parent : parent === "exercise" ? "exercise" : "oxygen-map";
   return {
     kind: "oxygen-loop",
     parent: from,
@@ -205,8 +251,13 @@ export function circuitStudy(parent: string, target: string): Study {
     metrics: ["delivery", "content", "muscleUse"],
     title: site?.name ?? "Lung to thigh and back",
     scope: "Exercise · lung to thigh and back",
-    back:
-      from === "exercise" ? "Back to exercise" : from === "oxygen-map" ? "Back to oxygen" : "Back to route",
+    back: origin
+      ? "Back to air sac"
+      : from === "exercise"
+        ? "Back to exercise"
+        : from === "oxygen-map"
+          ? "Back to oxygen"
+          : "Back to route",
     note:
       site?.note ??
       "Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to isolate it. Choose Ride cell to travel with the blood, or tap the circle to enter this organ.",

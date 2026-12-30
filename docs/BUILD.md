@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Enter the liver from a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 1083](https://github.com/vulbsti/BioSim/pull/1083). Tap the upper surface of the liver and choose **Ride with blood → Channel lining → Through a pore**. Return to the body. Try **Protein** at another minute and compare what crosses. **Fat** leads to lymph.
+**Current work.** [From a lung capillary to the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac~activity!FJ2454!spot-109!tips-109~red-10~received&pose=0,0,1,0,0,0&angle=aboard-sac-10&cut=100&phase=0.7592182&fibreAt=0.512&full=1&still=1) · [PR 1084](https://github.com/vulbsti/BioSim/pull/1084). Choose **To muscle**. The circle on the chest picks up the moving sample’s oxygen reading, even before it is fully loaded. Move to the left heart, then to the thigh. Open the circle and return via **Trip → Back to air sac**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From a lung branch, follow the oxygen-receiving red cell into the lung-to-thigh circuit. It currently stops at the capillary. Match the oxygen reading on entry, keep the example local and check the return trip to the held branch. Review the two expanded layouts flagged in the browser walk.
+**Next visible work.** Restore wide desktop controls around the tissue. A hidden loading indicator is treated as a second pane after the study opens. Check the smell receptor explanation and branch menu, then recheck the stomach camera at the first fully drawn frame. Verify this shared desktop change across other organs.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The 1082 browser walk passed the saved breath. Two expanded layouts need review. The smell contact has 441 px of canvas at 1366 × 768. The branch menu and breath slider are now on separate rows. The walk resumed after those cases. Full checks are running again. Fifteen related checks passed. Rehearsed selection, entry, the wall crossing and return on a mixed meal at 24 and 36 minutes. Compared the glucose and amino acid routes and checked that fat leads to the lymph duct. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The 1082 walk resumed after the two wide layouts and two early stomach camera readings. Those checks still need a replay in the next build. Nine related checks passed, including oxygen content across all eleven cell positions under both example hemoglobin settings. Tested the local comparison, oxygen crossing, passage to the heart and muscle, saved link and return at 1366 and 390 pixels. Checked the small layout and the return to the same patch at 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Carry the selected air sac sample into the oxygen trip · [PR 1084](https://github.com/vulbsti/BioSim/pull/1084)
+
+Enter the existing lung-to-thigh circuit from a red cell. Map its position in the lung capillary onto the same oxygen loading curve. Retain the supplying patch, local comparison, breath and point of view through a visit or a saved link inside the muscle. The circuit illustrates blood samples. Transit timing and cell numbers are local to each illustration.
 
 ### 30 December · From the liver on the body to the meal in a vessel · [PR 1083](https://github.com/vulbsti/BioSim/pull/1083)
 

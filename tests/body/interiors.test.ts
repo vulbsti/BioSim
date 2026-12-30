@@ -19846,8 +19846,44 @@ test("One oxygen circuit reversibly tracks regional and mixed samples and respon
 });
 
 import { heldCircuit, visitStop } from "../../app/body/circuitStops";
-import { lungProgress } from "../../app/body/circuitStudy";
+import { lungProgress, tripAtCell, circuitSource, holdSac, heldSac } from "../../app/body/circuitStudy";
 import { passagePhase as phaseInLung } from "../../app/body/oxygenCarrier";
+test("A selected capillary sample enters the oxygen trip at the same oxygen content", () => {
+  const normal = timeline("run", 60)[48],
+    low = timeline("run", 60, false, "hemoglobin")[48];
+  for (const f of [normal, low]) {
+    for (let cell = 1; cell <= 11; cell++) {
+      for (const fraction of [0, 0.11, 0.48, 0.59, 0.815, 1]) {
+        const phase = phaseInLung(cell, fraction),
+          at = tripAtCell(cell, phase);
+        const sample = runSample(f, at);
+        assert.equal(sample.id, "lung");
+        assert.ok(Math.abs(lungProgress(sample.part) - fraction) < 1e-7);
+        assert.ok(Math.abs(sample.content - oxygenLoad(f, false, cellTransit(cell, phase)).content) < 1e-6);
+      }
+    }
+  }
+  const view = address("air-sac", "activity~FJ2454~spot-109~tips-109", "red-10") + "~received";
+  const origin = holdSac(view, 0.086018, 74, false, true, true);
+  const route = address("oxygen-loop", origin);
+  const d = studyFor("vessels", route, "run")!;
+  assert.equal(d.back, "Back to air sac");
+  assert.deepEqual(heldSac(d.parent), {
+    cell: 10,
+    view,
+    phase: 0.086018,
+    cut: 74,
+    wall: false,
+    pair: true,
+    gas: true,
+  });
+  for (const step of oxygenCourse)
+    assert.deepEqual(circuitSource(visitStop(d, step.at, false).view), heldSac(origin));
+  assert.equal(heldSac(holdSac("air-sac~activity~carbon", 0.5, 70, false, true, false)), undefined);
+  assert.equal(heldSac(origin.replace("red-10", "red-99")), undefined);
+  assert.equal(heldSac(origin.replace("-74-", "-105-")), undefined);
+  assert.equal(studyFor("vessels", route, "meal"), null);
+});
 test("Oxygen trip restores the chosen wall and clock from all seven interiors", () => {
   const trip = studyFor("vessels", "oxygen-loop~oxygen-map~vein", "run")!;
   const actual = visitStop(trip, 0.086313, true);
