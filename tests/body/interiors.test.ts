@@ -12154,7 +12154,7 @@ test("The tracer enters a visible absorptive cell and reaches the correct side o
     for (const [phase, y] of [
       [0.21, 1],
       [0.33, 0],
-      [0.45, -1],
+      [material === "fat" ? fatRelease : leaveCell, -1],
       [0.21, 1],
     ]) {
       passage.update(water ? drink : mixed, 0, 0, d.target, 0.29, phase, false, d);
@@ -18916,7 +18916,13 @@ test("A fat package reaches the tissue face after docking and crosses the open l
   const net = villusNetwork();
   const centre = net.lymph.getPointAt(lymphStart),
     tangent = net.lymph.getTangentAt(lymphStart);
-  assert.ok(onward(net, "fat", leaveCell).distanceTo(cellExit()) > 0.001);
+  const midpoint = onward(net, "glucose", 0.33);
+  const duringPacking = onward(net, "fat", leaveCell);
+  // Still within the basal half of the column, not beyond either face.
+  const distance = midpoint.distanceTo(cellExit());
+  assert.ok(duringPacking.distanceTo(cellExit()) > 0.001);
+  assert.ok(duringPacking.distanceTo(midpoint) < distance);
+  assert.ok(duringPacking.distanceTo(cellExit()) < distance);
   assert.ok(onward(net, "glucose", leaveCell).distanceTo(cellExit()) < 1e-6);
   assert.ok(onward(net, "fat", fatRelease).distanceTo(cellExit()) < 1e-6);
   const radial = onward(net, "fat", lactealEntry).sub(centre).projectOnPlane(tangent);
@@ -21668,7 +21674,7 @@ test("The column stays round and holds both faces on a leaning wet villus during
         for (const [t, h] of [
           [0.21, 1],
           [0.33, 0],
-          [0.45, -1],
+          [kind === "fat" ? fatRelease : leaveCell, -1],
           [0.73, NaN],
         ]) {
           gut.update(frame, 0, 0, d.target, 1, t, false, d);

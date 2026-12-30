@@ -143,9 +143,10 @@ export function onward(paths: Network, k: Crossing, t: number) {
   const pickup = cellExit();
   const exit = fat ? fatRelease : leaveCell;
   if (t < exit) {
-    // The small section shares the same entrance up to the first
-    // package. Allow extra time for transport to the tissue side.
-    const progress = fat ? t - (fatRelease - leaveCell) * smooth(0.31, fatRelease, t) : t;
+    // Keep the brush-to-middle leg common to all materials. From
+    // the midpoint the package takes longer to reach the tissue face.
+    const midpoint = (0.21 + leaveCell) / 2;
+    const progress = fat ? t - (fatRelease - leaveCell) * smooth(midpoint, fatRelease, t) : t;
     return portalPoint().lerp(pickup, smooth(0.21, leaveCell, progress));
   }
   if (t < joinVessel) {

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Choose a tube in the lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&view=surface~BP3D3-FMA7333) · [PR 1103](https://github.com/vulbsti/BioSim/pull/1103). Hold or point near the upper blue fork, then tap. Use **Show lobe** to return and try the lower branch. The body and breath stay put. The button below the cutaway offers the next view.
+**Current work.** [Trace one sample on a wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1) · [PR 1104](https://github.com/vulbsti/BioSim/pull/1104). Follow fat and glucose in the same cell at 33%, 45% and 51%. At 45% glucose reaches the tissue face. The package is still inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Finish verifying the selected villus. Two earlier position checks still expect a fat package at the tissue face with glucose. Preserve entry and midpoint on both straight and leaning cells. Check that the later release still meets the lymph opening.
+**Next visible work.** The wet villus still shows the gold package forming without the structures that do the work. Bring the ER, Golgi and carrier into this same moving section. Make them selectable without changing the villus, local clock or camera.
 
-**Verification so far.** The browser walk passed in sections on 1086. The uninterrupted 1102 walk is running. All 20 Pulse checks passed on 1102. The last Body run passed 726 of 728 checks. The two remaining failures concern the timing of fat release in a selected villus. Checked the three right upper branches and a miss at a fixed breath, all five lobe captions and the transition into the branch list at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The long walk on 1102 is running. The two failing Body position checks passed with nine related cases. All 20 Pulse checks passed. A complete Body rerun on the updated trajectory is under way. Scrubbed the same site through entry into lymph and back at 1366, 390 and 320 pixels. Rechecked the body window, the open cell and rapid return to the body. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Hold the common midpoint before the fat package leaves · [PR 1104](https://github.com/vulbsti/BioSim/pull/1104)
+
+Delay the fat package only after the midpoint. Keep the same spatial tolerance at entry, middle and exit on upright and leaning villi. Test the basal half at the glucose exit, the separate release instant for fat and the onward crossing into lymph.
 
 ### 30 December · Choose an airway in the visible lobe · [PR 1103](https://github.com/vulbsti/BioSim/pull/1103)
 
