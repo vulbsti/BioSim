@@ -132,6 +132,7 @@ import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
 import { sampleReading, strandNumber, strandsPresent } from "./colonStudy";
 import { ColonLocator, useWaterPlayback } from "./ColonPlayer";
+import { flakeLens, flakeMoment, flakeOrigin } from "./flakeStarch";
 import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
@@ -4904,6 +4905,7 @@ export function BodyView(props: Props) {
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
+    let starchChain: InteriorScene | undefined;
     let arrival: ReturnType<typeof urinaryArrival> | undefined;
     let tubeWall: ReturnType<typeof livingUreter> | undefined;
     let skullBase: ReturnType<typeof cranialBase> | undefined;
@@ -12078,6 +12080,25 @@ export function BodyView(props: Props) {
           }
         }
       }
+      if (mode === "bend" && zone === "in-bend" && target === "flake") {
+        const pane = board.querySelector<HTMLElement>('[data-loupe="starch"]');
+        if (pane) {
+          const step = flakeMoment(elapsedPart(lastWave));
+          const spec =
+            step && flakeLens(details.get(mode)!.group, camera, canvas.clientWidth, canvas.clientHeight);
+          pane.hidden = !spec;
+          if (spec && step) {
+            const label = pane.querySelector<HTMLElement>("[data-sugars]")!;
+            const status = step.phase < 0.45 ? "5 linked" : step.phase < 0.51 ? "Cutting" : "3 + 2";
+            if (label.textContent !== status) label.textContent = status;
+            pane.dataset.phase = String(step.phase);
+            starchChain ??= specimens["pan-amylase"]();
+            starchChain.update(f, 0, 0, "", 1, step.phase);
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [spec], () => starchChain!);
+          }
+        }
+      }
       const proteinPortion =
         mode === "gland" && zone === "food-level" ? portionNumber(target) : depth?.biteProtein;
       if (proteinPortion && mode && f.stomachProtein > 0.025) {
@@ -13240,6 +13261,7 @@ export function BodyView(props: Props) {
       sugarOverview.current = null;
       loupes?.dispose();
       oneCoil?.dispose();
+      starchChain?.dispose();
       arteries.current?.dispose();
       arteries.current = null;
       details.forEach((d) => d.dispose());
@@ -13420,6 +13442,33 @@ export function BodyView(props: Props) {
               );
             }}
           />
+        )}
+      {depth?.kind === "bend" &&
+        canFollowPortion &&
+        props.id === "meal" &&
+        bendSeat === "in-bend" &&
+        depth.target === "flake" &&
+        state === "ready" && (
+          <div className="liveTissue sampleGlass" data-loupe="starch">
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              aria-label="Inspect starch at the flake"
+              onClick={() => {
+                const step = flakeMoment(elapsedPart(gastricTime.current));
+                if (!step) return;
+                props.freeze();
+                live.current.moving = false;
+                study(address("pan-amylase", variant(depth, "starch-" + step.mark, "flake")), step.phase);
+              }}
+            >
+              <span className="insideGlass">
+                <span>
+                  Starch · <b data-sugars="" /> ↗
+                </span>
+              </span>
+            </button>
+          </div>
         )}
       {wallVillus && !depth.atTip && opening === 0 && tipNutrients.length > 0 && (
         <WetEdge
@@ -14259,6 +14308,18 @@ export function BodyView(props: Props) {
                     }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
+                    if (depth.kind === "pan-amylase") {
+                      const trip = flakeOrigin(depth.parent);
+                      if (trip) {
+                        live.current.moving = false;
+                        props.freeze();
+                        props.clip?.pause();
+                        gastricTime.current = (trip.mark / 1e6) * portionSeconds;
+                        seeBend("in-bend");
+                        study(address("bend", unpackStudy(depth.parent).parent, "flake"));
+                        return;
+                      }
+                    }
                     if (depth.wetOrigin && depth.portionPhase !== undefined) {
                       props.freeze();
                       live.current.moving = false;
@@ -17366,6 +17427,16 @@ export function BodyView(props: Props) {
                   </button>
                 )
               ))}
+            {depth.kind === "pan-amylase" && flakeOrigin(depth.parent) && maximized && (
+              <button
+                className={depth.blocked ? "depthBack" : "depthBack primaryVisit"}
+                disabled={depth.blocked}
+                title={depth.blocked ? "Turn cutting on to produce maltose" : undefined}
+                onClick={props.follow}
+              >
+                Follow maltose
+              </button>
+            )}
             {(depth.kind === "amylase" || depth.kind === "pan-amylase") && (
               <button className="depthBack" onClick={() => study(enzymeAddress(depth, !depth.blocked))}>
                 {depth.blocked ? "Turn cutting on" : "Turn cutting off"}

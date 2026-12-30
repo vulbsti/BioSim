@@ -12988,6 +12988,45 @@ test("Above the lining, gastric juice reaches food. pH changes pepsin, not liqui
 import { glandCell, glandSeats } from "../../app/body/glandCells";
 import { chiefEvent } from "../../app/body/chiefStudy";
 import { chiefScene } from "../../app/body/chief";
+import { flakeOrigin, flakeMoment, flakeLens } from "../../app/body/flakeStarch";
+import { ductPhase } from "../../app/body/outletPortion";
+test("Starch at the flake keeps a chain of five through the duct and a pair and triplet at the folds", () => {
+  const feed = address("bend", address("antrum", "cutaway", "flake"), "flake");
+  const d = studyFor("gut", feed, "meal", true)!;
+  const view = bendScene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const phone = new T.PerspectiveCamera(passageEye.fov, 390 / 743, 0.024, 500);
+  phone.position.z = passageEye.radius;
+  phone.updateMatrixWorld(true);
+  try {
+    assert.equal(flakeOrigin(feed + "~starch-1000001"), undefined);
+    assert.equal(flakeOrigin(feed + "~starch-1000"), undefined);
+    assert.equal(flakeOrigin("tunnel~~flake~starch-1000000"), undefined);
+    assert.equal(flakeMoment((ductPhase * squeezeSeconds) / portionSeconds - 0.001), undefined);
+    for (const t of [ductPhase * squeezeSeconds, 0.78 * portionSeconds, portionSeconds]) {
+      const now = flakeMoment(t / portionSeconds)!;
+      const source = variant(d, "starch-" + now.mark, "flake");
+      assert.deepEqual(flakeOrigin(source), now);
+      const example = studyFor("gut", address("pan-amylase", source), "meal", true)!;
+      assert.equal(example.replay!.start, now.phase);
+      assert.equal(example.back, "Back to flake");
+      assert.equal(example.parent, source);
+      assert.deepEqual(starchAt(now.phase).chains, t === portionSeconds ? [3, 2] : [5]);
+      view.update(frame, 0, 0, d.target, 1, t, false, { ...d, lumen: true, followPortion: true });
+      view.group.updateMatrixWorld(true);
+      const origin = flakeLens(view.group, phone, 390, 743)!;
+      const actual = view.group.getObjectByName("flake")!.getWorldPosition(new T.Vector3());
+      assert.deepEqual(origin.point, actual.toArray());
+      const screen = actual.project(phone);
+      assert.ok((1 + screen.x) * 195 < origin.slot.cx - origin.slot.side / 2);
+    }
+    phone.rotation.y = Math.PI;
+    phone.updateMatrixWorld(true);
+    assert.equal(flakeLens(view.group, phone, 390, 743), undefined);
+  } finally {
+    view.dispose();
+  }
+});
 test("A gastric chief cell can dock a full granule without opening it or releasing its cargo", () => {
   const parent = address("gland", address("antrum", "cutaway", "pit-8"), "chief-193");
   const get = (view: string) => studyFor("stomach", view, "meal", true)!;

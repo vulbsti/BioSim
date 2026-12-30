@@ -41542,4 +41542,65 @@ async function inspectTissueConnections(
     assert.equal(await gland.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=bend][data-target=flake]");
+    const bar = p.getByLabel("Follow one portion");
+    const field = p.locator('[data-loupe="starch"]');
+    const starch = p.getByRole("button", { name: "Inspect starch at the flake" });
+    await cv.waitFor();
+    await starch.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    assert.match(await field.innerText(), /3 \+ 2/);
+    await click("Cross the pylorus");
+    await starch.waitFor({ state: "hidden" });
+    await click("Reach the duct opening");
+    await starch.waitFor();
+    assert.match(await field.innerText(), /5 linked/);
+    await bar.fill("915");
+    await p.locator('[data-loupe="starch"][data-phase="0.73"]').waitFor();
+    assert.match(await starch.innerText(), /3 \+ 2/);
+    await starch.click();
+    const enzyme = p.locator("canvas[data-tissue=pan-amylase]");
+    await enzyme.waitFor();
+    const phase = p.getByLabel("Scrub starch digestion");
+    assert.equal(await phase.inputValue(), "73");
+    const held = await enzyme.getAttribute("data-camera");
+    await click("Turn cutting off");
+    await p.locator("canvas[data-amylase=off]").waitFor();
+    assert.ok(await p.getByRole("button", { name: "Follow maltose", exact: true }).isDisabled());
+    assert.equal(await phase.inputValue(), "73");
+    assert.equal(await enzyme.getAttribute("data-camera"), held);
+    await click("Turn cutting on");
+    await click("Follow maltose");
+    await p.locator("canvas[data-tissue=brush]").waitFor();
+    await p.getByLabel("Scrub glucose entry").fill("52");
+    await click("Back to amylase");
+    await enzyme.waitFor();
+    assert.equal(await phase.inputValue(), "73");
+    await click("Back to flake");
+    await starch.waitFor();
+    await cv.waitFor();
+    assert.equal(await bar.inputValue(), "915");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await starch.click();
+    await enzyme.waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await enzyme.waitFor();
+    await click("Back to flake");
+    await starch.waitFor();
+    assert.equal(await bar.inputValue(), "915");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Reach the downstream folds");
+    await click("Meet the lining");
+    await p.locator("canvas[data-target^=leaf-]").waitFor();
+    assert.equal(await starch.count(), 0);
+  }
 }
