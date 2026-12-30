@@ -446,6 +446,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[Keep the cords attached](TOURS.md#heart-and-blood-vessels)** · Opening the heart keeps both inlet valves, their cords and the five supporting heads together through the beat. Staging a dissection sacrifices an exact flat slice here. A tap on the wall within four screen pixels of a visible strand can catch it. Direct hits on flaps and red cells still win. The cord paths are illustrative.
+
 **[Open the wall and watch the valve](TOURS.md#heart-and-blood-vessels).** Start on the outside and open the wall fully. Each of the four labels should follow its chamber as it contracts and relaxes. Select a chamber, then scrub the beat. A line connects the valve to a view from the upstream side. Smaller screens show the valve state in the same spot. Choose the valve, enter it, and return to the same section and time.
 
 **[What lines the pumping chambers?](TOURS.md#heart-and-blood-vessels)** In **Muscle tip**, select a ridge. The section marks the tip on the same beating heart. The other tip is one tap away at the same instant. Compare the two networks of muscle, then check the blood volume in each chamber when full and after pumping. A change of viewing direction does not change the volume.

@@ -596,6 +596,21 @@ test("In a chamber the closest visible support only wins over a wall on its own 
   }
 });
 
+test("The cutaway keeps cells and valve flaps selectable beside a fine cord", () => {
+  const tile = new Uint8Array(5 * 5 * 4);
+  const middle = 12 * 4;
+  tile[middle - 4] = partId("tricuspid-front");
+  tile[middle + 8] = partId("mitral-inner");
+  for (const wall of ["wall", "rv", "lv"] as const) {
+    tile[middle] = partId(wall);
+    assert.equal(supportHit(tile, 2, 0), partId("tricuspid-front"));
+  }
+  for (const id of [0, partId("mitral"), partId("tricuspid"), chamberPartId("rv-cell"), partId("la")]) {
+    tile[middle] = id;
+    assert.equal(supportHit(tile, 2, 0), id);
+  }
+});
+
 test("A nearby visible cord wins only over background muscle in the valve view", () => {
   const square = new Uint8Array(7 * 7 * 4);
   const center = (3 * 7 + 3) * 4;

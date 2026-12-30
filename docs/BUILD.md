@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Hold the abdominal aorta at the meal minute](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalWall=FJ1932&signalPickAt=683&full=1&pose=0,.0963377,.3494934,0,.0910953,0&angle=insulin) · [PR 1032](https://github.com/vulbsti/BioSim/pull/1032). Clear it and select a bright wall directly. **Follow here** enters the illustrated route at that wall.
+**Current work.** [Hold a cord in the open heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.26&still=1&cut=94&full=1) · [PR 1033](https://github.com/vulbsti/BioSim/pull/1033). Tap the pale fan at the right of the image and scrub the beat. The flap, cords and supporting muscle stay connected.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the heart section in motion, especially the pale valve cords where the cut crosses the supporting muscles. Check ordinary filling and ejection before choosing what to change. Keep the clinical and illustrative limits visible.
+**Next visible work.** Check the ordinary path from exercise through the whole body to these structures. Look for where the first visitor loses what is moving, what to touch or how to return. Check the same progression in the chest.
 
-**Verification so far.** The full 1030 rerun passed 695 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Picked and cleared the abdominal aorta, shared it, checked the held pose and station and went inside the fork. Checked portal and hepatic selections and held tissue windows in landscape. Replayed the round trip on wide and narrow screens, including 320 pixels. Checked selection against the assembled flow geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1030 rerun passed 695 Body and 19 Pulse checks. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Checked eight opening and orbit views, several heartbeat phases and the isolated support. Tapped a mitral cord at 26% of the beat, held pose and opening into filling on desktop and two phone widths. Twenty Pulse checks and its browser walkthrough passed on the candidate. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Preserve the moving attachments in the heart section · [PR 1033](https://github.com/vulbsti/BioSim/pull/1033)
+
+Open the heart around both inlet valves. Retain their connected cords and supporting muscles even where a flat cut would sever them. Use the lining texture on the intact tissue and resolve taps against the visible moving geometry. The cut face still follows the wall. Explain this dissection and the illustrative paths.
 
 ### 30 December · Select insulin-carrying vessels from the whole body · [PR 1032](https://github.com/vulbsti/BioSim/pull/1032)
 

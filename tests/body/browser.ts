@@ -42457,4 +42457,37 @@ async function inspectTissueConnections(
     await click("Go inside");
     await p.locator('canvas[data-tissue="iliac"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.26&still=1&cut=94&full=1");
+    await ready();
+    const cv = p.locator("canvas[data-tissue=chambers][data-camera]");
+    await cv.waitFor();
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    await p.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    const pose = () => cv.getAttribute("data-camera"),
+      start = await pose(),
+      box = (await cv.boundingBox())!,
+      scale = Math.min(box.height, 1.06 * box.width);
+    // The deep cut used to sever this fan above head A during contraction.
+    const px = box.x + box.width / 2 + 0.167 * scale,
+      py = box.y + box.height / 2 - 0.023 * scale;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(px, py);
+    else await p.mouse.click(px, py);
+    await p.locator('canvas[data-target="mitral-inner"]').waitFor();
+    const menu = p.getByLabel("Inspect a heart structure"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      cut = p.getByLabel("Open the heart wall");
+    assert.equal(await menu.inputValue(), "mitral-inner");
+    assert.equal(await beat.inputValue(), "260");
+    assert.equal(await cut.inputValue(), "94");
+    assert.equal(await pose(), start);
+    await beat.fill("775");
+    await p.waitForTimeout(360);
+    assert.equal(await menu.inputValue(), "mitral-inner");
+    assert.equal(await cut.inputValue(), "94");
+    assert.equal(await pose(), start);
+  }
 }
