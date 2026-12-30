@@ -424,6 +424,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Find a branch on the chest](TOURS.md#lungs-and-oxygen)** · Hover on a visible airway, or hold it with one finger. Its name, matching label and pointer light together. Tap the dot to select the branch in place. Turn the chest around to separate nearby branches in depth.
+
 **[Cut through one breathing patch](TOURS.md#lungs-and-oxygen)** The feeding tube and pockets open together in the round view. The wall setting follows the selected tip through a visit to its airway or a shared link. The tiny surface pattern illustrates the tissue and carries no local flow measurement.
 
 **[One patch, two routes to the same breath](TOURS.md#lungs-and-oxygen)** Enter **Air sac** directly from a named branch or from the duct it supplies. Maintain that site's local timing and comparison. In the paired views, read each region's filling relative to its own open breath alongside whether it is filling or emptying. The oxygen rate still belongs to both lungs.

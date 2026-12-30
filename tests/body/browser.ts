@@ -6158,76 +6158,7 @@ try {
     await click("Back to muscles");
     await heading("Lateral head of right gastrocnemius");
   }
-  {
-    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&scope=body");
-    await ready();
-    const cv = p.locator(".bodyScene canvas[data-camera]");
-    await cv.waitFor();
-    const bar = p.getByLabel("Scrub one breath");
-    await bar.fill("17");
-    await p.waitForTimeout(220);
-    const initial = await cv.getAttribute("data-camera");
-    assert.ok(
-      Math.abs(Number(initial!.split(",")[0])) < 0.001,
-      "An unposed inspection link opens straight ahead",
-    );
-    async function lungHit(dx: number, dy: number, id: string) {
-      const b = (await cv.boundingBox())!,
-        x = b.x + 0.5 * b.width + dx * b.height,
-        y = b.y + dy * b.height;
-      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
-      else await p.mouse.click(x, y);
-      await p.locator('canvas[data-part="' + id + '"]').waitFor();
-    }
-    await lungHit(-0.033, 0.231, "surface~BP3D3-FMA7333");
-    await heading("Right upper lobe");
-    await lungHit(0.038, 0.237, "surface~BP3D3-FMA7370");
-    await heading("Left upper lobe");
-    assert.equal(await cv.getAttribute("data-camera"), initial);
-    await click("Frame chest");
-    await p.locator("canvas[data-extent=chest]").waitFor();
-    await p.waitForTimeout(220);
-    const chest = await cv.getAttribute("data-camera");
-    assert.notEqual(chest, initial);
-    await lungHit(-0.105, 0.286, "surface~BP3D3-FMA7333");
-    await click("Branches");
-    await heading("Right upper airways");
-    await lungHit(-0.13, 0.306, "FJ2454");
-    await heading("Right apical");
-    await lungHit(0.134, 0.32, "FJ2447");
-    await heading("Left posterior");
-    assert.equal(await cv.getAttribute("data-camera"), chest);
-    assert.equal(await bar.inputValue(), "17");
-    const name = p.getByLabel("Choose an airway");
-    await bar.fill("71");
-    await p.waitForTimeout(170);
-    assert.match((await bar.getAttribute("aria-valuetext"))!, /Exhale/);
-    await click("Enter lungs");
-    await p.locator("canvas[data-extent=breath][data-part=FJ2447]").waitFor();
-    assert.equal(await bar.inputValue(), "71");
-    await click("Back to body");
-    await name.waitFor();
-    await p.locator("canvas[data-extent=chest]").waitFor();
-    assert.equal(await name.inputValue(), "FJ2447");
-    assert.equal(await cv.getAttribute("data-camera"), chest);
-    await click("Show lobe");
-    await heading("Left upper lobe");
-    await click("Step back");
-    await p.locator("canvas[data-extent=surface]").waitFor();
-    assert.equal(await cv.getAttribute("data-camera"), initial);
-    await click("Frame chest");
-    await p.locator("canvas[data-extent=chest]").waitFor();
-    await click("Link to this view");
-    const linked = await p.getByLabel("View link", { exact: true }).inputValue();
-    await p.goto(linked);
-    await ready();
-    await p.locator('canvas[data-part="surface~BP3D3-FMA7370"][data-extent=chest]').waitFor();
-    assert.equal(await bar.inputValue(), "71");
-    await heading("Left upper lobe");
-    await p.locator(".lungWindow").getByRole("button", { name: "Full body", exact: true }).click();
-    await p.locator("canvas[data-extent=surface]").waitFor();
-    await heading("Where does the blood go");
-  }
+  await inspectNamedAirways(p, click, ready, heading);
   {
     // An explicit pose still wins, and selecting parts keeps that orientation.
     await p.goto(
@@ -13892,6 +13823,119 @@ try {
   console.log("Organ readings available without WebGL.");
 } finally {
   await fallback.close();
+}
+
+async function inspectNamedAirways(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
+  await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&scope=body");
+  await ready();
+  const cv = p.locator(".bodyScene canvas[data-camera]");
+  await cv.waitFor();
+  const bar = p.getByLabel("Scrub one breath");
+  await bar.fill("17");
+  await p.waitForTimeout(220);
+  const initial = await cv.getAttribute("data-camera");
+  assert.ok(
+    Math.abs(Number(initial!.split(",")[0])) < 0.001,
+    "An unposed inspection link opens straight ahead",
+  );
+  async function lungHit(dx: number, dy: number, id: string) {
+    const b = (await cv.boundingBox())!,
+      x = b.x + 0.5 * b.width + dx * b.height,
+      y = b.y + dy * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part="' + id + '"]').waitFor();
+  }
+  await lungHit(-0.033, 0.231, "surface~BP3D3-FMA7333");
+  await heading("Right upper lobe");
+  await lungHit(0.038, 0.237, "surface~BP3D3-FMA7370");
+  await heading("Left upper lobe");
+  assert.equal(await cv.getAttribute("data-camera"), initial);
+  await click("Frame chest");
+  await p.locator("canvas[data-extent=chest]").waitFor();
+  await p.waitForTimeout(220);
+  const chest = await cv.getAttribute("data-camera");
+  assert.notEqual(chest, initial);
+  await lungHit(-0.105, 0.286, "surface~BP3D3-FMA7333");
+  await click("Branches");
+  await heading("Right upper airways");
+  async function airwayDot(id: string) {
+    const line = p.locator('.lungGuide button[data-lung="' + id + '"] i');
+    await line.waitFor();
+    // Use the drawn end of the moving leader. The bronchial trees
+    // overlap. A nearby point on a different tree should still pick it.
+    return line.evaluate((mark) => {
+      const box = mark.getBoundingClientRect();
+      const m = new DOMMatrix(getComputedStyle(mark).transform);
+      return { x: m.a < 0 ? box.left : box.right, y: m.b < 0 ? box.top : box.bottom };
+    });
+  }
+  const phone = await p.evaluate(() => navigator.maxTouchPoints > 0);
+  const front = await airwayDot("FJ2453");
+  if (phone) await p.touchscreen.tap(front.x, front.y);
+  else await p.mouse.click(front.x, front.y);
+  await heading("Right anterior");
+  const { x, y } = await airwayDot("FJ2454");
+  const top = p.locator(".lungGuide [data-lung=FJ2454]");
+  const hint = p.locator(".pointName span");
+  if (phone) {
+    const client = await p.context().newCDPSession(p);
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+    await hint.waitFor();
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await client.detach();
+  } else {
+    await p.mouse.move(x, y);
+    await hint.waitFor();
+  }
+  assert.match(await hint.innerText(), /Right apical/);
+  assert.ok(await top.evaluate((e) => e.hasAttribute("data-pointed")));
+  assert.equal(await cv.getAttribute("data-part"), "FJ2453");
+  if (phone) await p.touchscreen.tap(x, y);
+  else await p.mouse.click(x, y);
+  await p.locator('canvas[data-part="FJ2454"]').waitFor();
+  await hint.waitFor({ state: "hidden" });
+  assert.equal(await top.getAttribute("data-pointed"), null);
+  await heading("Right apical");
+  // The left tree has no markers yet. Pick the branch itself.
+  await lungHit(0.134, 0.32, "FJ2447");
+  await heading("Left posterior");
+  assert.equal(await cv.getAttribute("data-camera"), chest);
+  assert.equal(await bar.inputValue(), "17");
+  const name = p.getByLabel("Choose an airway");
+  await bar.fill("71");
+  await p.waitForTimeout(170);
+  assert.match((await bar.getAttribute("aria-valuetext"))!, /Exhale/);
+  await click("Enter lungs");
+  await p.locator("canvas[data-extent=breath][data-part=FJ2447]").waitFor();
+  assert.equal(await bar.inputValue(), "71");
+  await click("Back to body");
+  await name.waitFor();
+  await p.locator("canvas[data-extent=chest]").waitFor();
+  assert.equal(await name.inputValue(), "FJ2447");
+  assert.equal(await cv.getAttribute("data-camera"), chest);
+  await click("Show lobe");
+  await heading("Left upper lobe");
+  await click("Step back");
+  await p.locator("canvas[data-extent=surface]").waitFor();
+  assert.equal(await cv.getAttribute("data-camera"), initial);
+  await click("Frame chest");
+  await p.locator("canvas[data-extent=chest]").waitFor();
+  await click("Link to this view");
+  const linked = await p.getByLabel("View link", { exact: true }).inputValue();
+  await p.goto(linked);
+  await ready();
+  await p.locator('canvas[data-part="surface~BP3D3-FMA7370"][data-extent=chest]').waitFor();
+  assert.equal(await bar.inputValue(), "71");
+  await heading("Left upper lobe");
+  await p.locator(".lungWindow").getByRole("button", { name: "Full body", exact: true }).click();
+  await p.locator("canvas[data-extent=surface]").waitFor();
+  await heading("Where does the blood go");
 }
 
 async function inspectSharedControls(

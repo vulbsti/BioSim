@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From muscle fuel to a working motor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip~mito-1&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1057](https://github.com/vulbsti/BioSim/pull/1057). Pick an orange section, open a fold and remove the gradient at the motor. Restore it, follow ATP to a pull and return to the same part of the fibre.
+**Current work.** [Select a branch on the chest](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~tree-7333&still=1&phase=.17&angle=chest&pose=0,.015,1,0,0,0) · [PR 1058](https://github.com/vulbsti/BioSim/pull/1058). Hover or hold over the dots for Front and Top, then tap. Turn the chest around. The labels now point to distinct sites on each side of the airway tree.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Resolve the right apical airway tap in the whole-body walkthrough. Compare the drawn airway with its label and the actual pick at chest scale, then recheck on a phone and a desktop.
+**Next visible work.** Follow an absorbed nutrient through the liver in a mixed meal. Check whether it is clear which material enters the liver cells, what leaves and how to get back to the intestine at the same minute.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A continuous 1053 run stopped at a right upper airway tap. The remaining cases are running on 1056 while that target is checked separately. Nine focused tests passed, including hits on all 24 sections. A browser picked one on the mesh, opened the motor, removed and restored the gradient, followed ATP to a pull, checked the opening on return and came back to the same fibre and blood route at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. The continuous 1053 walkthrough stopped at an airway tap. That scenario passed separately on 1058. The remaining scenarios resumed on 1056. The front and rear tests picked all 20 named branches at two breath phases on 320 and 1366 pixel screens. Checked preview without selection, direct branch picks, camera, held breath, entry, return and link restoration at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Separate the branch markers on the moving chest · [PR 1058](https://github.com/vulbsti/BioSim/pull/1058)
+
+Two rear pointers on the left upper tree almost coincided on a short phone. Space their anchors across vertices of the same branches, order the labels separately from behind and light the matching label on hover or hold. The walkthrough now touches actual markers on the right before picking the unmarked left branch. Kept the cases in their original order and extracted the chest scenario so the TypeScript checker can follow it.
 
 ### 30 December · Inspect the mitochondria between the stripes of a muscle fibre · [PR 1057](https://github.com/vulbsti/BioSim/pull/1057)
 

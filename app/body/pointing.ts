@@ -1,7 +1,7 @@
 // One hit test serves a tap, a paused mouse and a stationary finger.
 // Deferring the action keeps naming a part separate from selecting it.
-export function choice(name: string, select: () => void) {
-  return { name, select };
+export function choice(name: string, select: () => void, label?: HTMLElement) {
+  return { name, select, label };
 }
 export type PointChoice = ReturnType<typeof choice>;
 
@@ -20,8 +20,11 @@ export function pointAtBody(
     drag = false,
     held = false;
   let timer: number | undefined;
+  let label: HTMLElement | undefined;
   const hide = () => {
     window.clearTimeout(timer);
+    label?.removeAttribute("data-pointed");
+    label = undefined;
     marker.hidden = true;
     delete canvas.dataset.pointing;
   };
@@ -51,6 +54,8 @@ export function pointAtBody(
         const left = Math.max(box.left, 4),
           right = Math.min(box.right, window.innerWidth - 4);
         caption.textContent = hit.name;
+        label = hit.label;
+        label?.setAttribute("data-pointed", "");
         marker.style.left = e.clientX - panel.left + "px";
         marker.style.top = e.clientY - panel.top + "px";
         marker.hidden = false;
