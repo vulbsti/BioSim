@@ -643,7 +643,13 @@ type Props = {
   bodySection?: Study;
   selectionViews?: ReactNode;
   landmarkEntry?: { label: string; open: () => void };
-  selectionInfo?: { title: string; note: string; scope?: string; protein?: number };
+  selectionInfo?: {
+    title: string;
+    note: string;
+    scope?: string;
+    protein?: number;
+    tubeOrigin?: ReturnType<typeof branchCue>;
+  };
   activeSample?: NonNullable<ReturnType<typeof activitySample>> & {
     pick: (target: string) => void;
     enter: () => void;
@@ -13687,7 +13693,13 @@ export function BodyView(props: Props) {
               <summary
                 aria-label={"About " + props.selectionInfo.title}
                 className={
-                  exchange ? "oxygenTitle" : actionCue ? "muscleTitle" : regionCue ? "branchTitle" : undefined
+                  exchange
+                    ? "oxygenTitle"
+                    : actionCue
+                      ? "muscleTitle"
+                      : regionCue || props.selectionInfo.tubeOrigin
+                        ? "branchTitle"
+                        : undefined
                 }
               >
                 {exchange ? (
@@ -13726,9 +13738,19 @@ export function BodyView(props: Props) {
                 <span aria-hidden="true">ⓘ</span>
                 {!exchange && actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
                 {regionCue && <small>{regionCue.region}</small>}
+                {props.selectionInfo.tubeOrigin && (
+                  <small>
+                    {props.selectionInfo.tubeOrigin.name} · {props.selectionInfo.tubeOrigin.region}
+                  </small>
+                )}
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
+                {props.selectionInfo.tubeOrigin && (
+                  <small>
+                    Example from {props.selectionInfo.tubeOrigin.where}. Diameter changes stay in this sample.
+                  </small>
+                )}
                 {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
                   {ridgeSide
@@ -23397,8 +23419,9 @@ export function BodyView(props: Props) {
             const chosen = findPatch.current();
             if (chosen < 0) return;
             scrubBreath(betweenPeaks(chamber(props.frame.breaths, 40)));
-            props.airwayTip?.set(40);
-            study(patchView(view, chosen));
+            const target = patchView(view, chosen);
+            props.airwayTip?.set(40, target);
+            study(target);
           }}
         />
       )}

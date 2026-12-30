@@ -3,40 +3,38 @@ import { useMemo, useState, type RefObject } from "react";
 import { PassageTravel } from "./PassageTravel";
 import { lumen, outer } from "./bronchiole";
 import { chamber, limitNarrowing, inspiration, type Airway } from "../simulation/smallAirway";
-import { airwayOrigin } from "./bronchialRoutes";
+import { airwaySample } from "./bronchialRoutes";
 
 export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number, view: string) {
-  // The sample belongs to one named tree. Keep its setting through
-  // entry and return, never transfer it to the neighbouring bronchus.
-  const site = airwayOrigin(view);
-  const [selected, sample] = useState(() => (params.get("tip") === "1" ? site : ""));
-  const here = !!site && selected === site;
-  const showing = here && view.startsWith("activity~");
-  const [tight, constrict] = useState(() => {
+  // Keep the local comparison independent of both its neighbours and the
+  // unnamed teaching example. A link carries only the sample being visited.
+  const { id, key } = airwaySample(view);
+  type Setting = { loss: number; tip: boolean };
+  const [settings, update] = useState<Record<string, Setting>>(() => {
     const n = Number(params.get("narrow"));
-    return Number.isFinite(n) && n >= 0 && n <= limitNarrowing ? n : 0;
+    const loss = Number.isFinite(n) && n >= 0 && n <= limitNarrowing ? n : 0;
+    return { [key]: { loss, tip: !!id && params.get("tip") === "1" } };
   });
-  const enabled = active || showing;
-  const loss = selected && !here ? 0 : tight;
+  const { loss = 0, tip = false } = settings[key] ?? {};
+  const tree = view.startsWith("activity~");
+  const enabled = active || (tree && tip);
   const unit = useMemo(() => (enabled ? chamber(rate, loss) : undefined), [enabled, rate, loss]);
-  const change = (n: number) => {
-    if (selected && !here) sample("");
-    constrict(n);
-  };
+  function set(loss: number, tip: boolean, destination = key) {
+    update((old) => ({ ...old, [destination]: { loss, tip } }));
+  }
   return {
+    id,
     unit,
-    constrict: change,
+    constrict: (n: number) => set(n, tip),
     tip:
-      site && (view.startsWith("activity~") || (active && here))
+      id && (tree || (active && tip))
         ? {
-            unit: here ? unit : undefined,
-            set: (n: number | undefined) => {
-              sample(n === undefined ? "" : site);
-              constrict(n ?? 0);
-            },
+            unit: tip ? unit : undefined,
+            set: (n: number | undefined, target?: string) =>
+              set(n ?? 0, n !== undefined, target ? airwaySample(target).key : key),
           }
         : undefined,
-    query: (here ? "&tip=1" : "") + ((enabled || here) && loss ? "&narrow=" + loss : ""),
+    query: (tip ? "&tip=1" : "") + ((enabled || id) && loss ? "&narrow=" + loss : ""),
   };
 }
 export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => void }) {

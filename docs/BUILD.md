@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Food at the duct opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.642&still=1&cut=100&full=1) · [PR 1010](https://github.com/vulbsti/BioSim/pull/1010). Drag **Food** toward **Folds**. The window follows a starch example on the flake. Open it when the rings separate, switch cutting off and on, and follow the pair to the lining. Return to the same point on the moving surface.
+**Current work.** [Which branch changed?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455&still=1&full=1&phase=.45&narrow=36&angle=bore&pose=0,0,1,0,0,0) · [PR 1011](https://github.com/vulbsti/BioSim/pull/1011). At the turn of a breath the smaller airway in the right lower lobe still fills. Choose **Branch**, **Right upper · Anterior**, then **Small airway**. This one starts open. Adjust its diameter and come back to the lower branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to Exercise and select a visible lung branch in the chest. Check what a visitor can tell about the part at each scale. Compare the selected branch with an open one. Improve the visible connection from one airway to the alveoli and the blood it supplies.
+**Next visible work.** See the narrowed airway in the context of the lungs again. Preserve the local direction of flow in the outside lens. Make it possible to locate the current branch from the map after travelling to another lobe.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Ten related model and geometry checks passed. At 320, 390 and 1366 px checked the outlet, duct, splitting and lining, the held enzyme, restored camera and phase, a copied link and the next villus. The chemistry is an illustrative encounter. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Seven airway and duct checks passed. Switched between two diameter settings, compared local directions and reloaded a duct link at 320, 390 and 1366 px. At 390 and 1366 px checked that the chest and patch delay controls, rendered inlet colour, in-place camera and return still work. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep a diameter change in one named branch · [PR 1011](https://github.com/vulbsti/BioSim/pull/1011)
+
+Dragging the diameter slider used to narrow every airway reached through the bronchial map. Each named branch and tip patch now has a separate setting. The small airway and duct show their source. A copied link keeps just the example in view. The whole breathing calculation is unchanged.
 
 ### 30 December · Keep the chemistry beside the flake · [PR 1010](https://github.com/vulbsti/BioSim/pull/1010)
 
