@@ -74,10 +74,16 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     if (phase === undefined) return;
     move(phase);
     const muted = focus && focus !== (fat ? "lymph" : "blood") && focus !== "entry";
+    // A loop can pass directly in front of the open cell on a leaning
+    // fold. Let the section show through until the cargo leaves the cell.
+    const exposure =
+      focus === "entry" || focus === "blood" || focus === "lymph"
+        ? 1
+        : 0.21 + 0.79 * T.MathUtils.smoothstep(phase, 0.434, 0.561);
     for (const mesh of meshes) {
       const material = mesh.material;
       material.opacity =
-        (muted ? 0.23 : 1) * (rim(mesh) ? 0.9 : focus === "entry" ? 0.17 : fat ? 0.41 : 0.34);
+        exposure * (muted ? 0.23 : 1) * (rim(mesh) ? 0.9 : focus === "entry" ? 0.17 : fat ? 0.41 : 0.34);
       if (rim(mesh)) material.emissiveIntensity = focus === "entry" ? 0.85 : 0.43;
     }
   }

@@ -127,7 +127,7 @@ function cutFace() {
       float dist = abs(2.*surfaceUV.y-1.);
       float ends = abs(2.*surfaceUV.x-1.);
       diffuseColor.a*=.96*(1.-smoothstep(.55,.99,dist))*(1.-smoothstep(.81,.995,ends));
-      diffuseColor.rgb*=.68+.52*medium+.25*speck;
+      diffuseColor.rgb*=(.68+.52*medium+.25*speck)*mix(vec3(.51,.39,.51),vec3(1.),smoothstep(.09,.59,dist));
       #include <roughnessmap_fragment>
     `,
     );
@@ -319,7 +319,10 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   }
   function draw(m: T.Matrix4, t: number, k: Crossing, part?: CrossingPart) {
     columnFrame(group.matrix, m, cell);
-    group.matrixWorldNeedsUpdate = true;
+    // A selected villus can switch from the main current to a film.
+    // The other column can still be mounted, hidden on the same fold.
+    group.updateWorldMatrix(true, false);
+    scene.group.userData.absorbingFrame = group.matrixWorld;
     if (k === "glucose") {
       gates ??= glucoseFaces(add);
       pump ??= intestinalPump(add);
@@ -330,7 +333,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
     const color = k === "water" ? 0x51c8ed : k === "fat" ? 0xffebaa : k === "amino" ? 0xff7c53 : 0xffc754;
     paint.emissive.setHex(color);
-    paint.emissiveIntensity = 0.04 + 0.29 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);
+    paint.emissiveIntensity = 0.04 + 0.125 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);
     highlight.emissive.setHex(color);
     highlight.emissiveIntensity = 0.095 + 0.38 * intake;
     envelope.emissive.setHex(color);

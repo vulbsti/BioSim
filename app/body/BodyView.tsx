@@ -10646,6 +10646,7 @@ export function BodyView(props: Props) {
         tubeOffset = inletTime(inflowSeek.current) - travel;
         inflowSeek.current = null;
       }
+      let cellLimit = Infinity;
       const kidneyFrame =
         mode === "v2" && zone === "adh-action" && replay ? signalFrame(replay.current) : undefined;
       if (mode) {
@@ -10892,12 +10893,31 @@ export function BodyView(props: Props) {
             mode === "bend" && zone === "gut-contact-track-bend" && replay && replay.current < 0.256
               ? details.get(mode)?.group.getObjectByName("absorbing-cell")
               : undefined;
-          const aim =
+          let aim =
             cell && replay
               ? cell
                   .getWorldPosition(arrivalAim)
                   .lerp(follow, 0.492 + 0.508 * T.MathUtils.smoothstep(replay.current, 0.128, 0.256))
               : follow;
+          // A wet cell can sit far below the approaching material. Keep
+          // both in shot, independent of the fold's tilt or the chosen
+          // clock speed. A free orbit still controls the viewing side.
+          if (mode === "tunnel" && zone.startsWith("gut-contact-track") && replay && replay.current < 0.31) {
+            const frame = details.get(mode)?.group.userData.absorbingFrame as T.Matrix4 | undefined;
+            if (frame) {
+              const t = replay.current;
+              const distance = arrivalAim.setFromMatrixPosition(frame).distanceTo(follow);
+              const height = 2 * frame.getMaxScaleOnAxis();
+              const docking = T.MathUtils.smoothstep(t, 0.176, 0.25);
+              const approaching = 1 - T.MathUtils.smoothstep(t, 0.097, 0.222);
+              aim = arrivalAim.lerp(follow, 1 - (0.58 - 0.09 * approaching) * (1 - docking));
+              const span = Math.max(height * 1.93, 1.15 * distance + 1.47 * height + 0.23 * approaching);
+              const viewport =
+                Math.max(0.83, 0.96 / camera.aspect) *
+                Math.min(1, camera.aspect * (1.35 - 0.35 * approaching));
+              cellLimit = viewport / span;
+            }
+          }
           anchor.copy(aim).sub(center);
           center.copy(aim);
           camera.position.add(anchor);
@@ -10980,6 +11000,11 @@ export function BodyView(props: Props) {
         // sight after the pore, when the field widens to show the vein.
         // This changes only the lens, never molecule or vessel size.
         if (mode === "tunnel") {
+          lensZoom = T.MathUtils.lerp(
+            Math.min(lensZoom, cellLimit),
+            lensZoom,
+            T.MathUtils.smoothstep(t, 0.216, 0.31),
+          );
           const short = Math.min(canvas.clientHeight, (canvas.clientWidth * 0.83) / 0.96);
           const more = T.MathUtils.clamp(
             611 / Math.max(1, short) - 1,

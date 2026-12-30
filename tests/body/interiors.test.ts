@@ -20643,6 +20643,42 @@ test("The selected villus carries material around one bend with the returning bl
   }
 });
 
+test("The travelling lens uses the live entry cell when a wet villus switches between pool and film", () => {
+  const gut = intestineScene(true);
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const wet = studyFor("gut", "tunnel~tunnel!!villus-6546!wet-0~villus-6546~glucose", "meal", true)!;
+  const film = studyFor("gut", "tunnel~tunnel!!villus-6546~villus-6546~glucose", "meal", true)!;
+  try {
+    for (const view of [wet, film, wet]) {
+      let initial = 0;
+      for (const t of [0.21, 0.33, 0.45, 0.61]) {
+        gut.update(f, 0, 0, view.target, 1, t, false, view);
+        gut.group.updateMatrixWorld(true);
+        const column = gut.group.userData.absorbingFrame;
+        const visible: T.Object3D[] = [];
+        gut.group.traverseVisible((obj) => {
+          if (obj.name === "absorbing-cell") visible.push(obj);
+        });
+        assert.equal(visible.length, 1);
+        assert.equal(column, visible[0].matrixWorld);
+        if (t <= 0.45) {
+          const aligned = new T.Vector3(0, t === 0.21 ? 1 : t === 0.33 ? 0 : -1, 0).applyMatrix4(column);
+          assert.ok(gut.follow!.distanceTo(aligned) < 1e-6);
+        }
+        const vessel = gut.group.getObjectByName("capillary-entry")!;
+        const skin = vessel.children.find((m) => m instanceof T.Mesh && !m.userData.entry) as T.Mesh<
+          T.BufferGeometry,
+          T.MeshStandardMaterial
+        >;
+        if (t === 0.21) initial = skin.material.opacity;
+        if (t === 0.61) assert.ok(initial > 0 && skin.material.opacity > initial * 3);
+      }
+    }
+  } finally {
+    gut.dispose();
+  }
+});
+
 test("The column stays round and holds both faces on a leaning wet villus during entry and repackaging", () => {
   const gut = intestineScene(true);
   const frame = timeline("meal", 75, false, null, "mixed")[48];

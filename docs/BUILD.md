@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Touch the liquid edge on an opened intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&trace=gut&organ=gut&view=passage~surface!jejunum!activity~uptake&full=1&still=1&phase=.41) · [PR 1027](https://github.com/vulbsti/BioSim/pull/1027). Select **Wet villus**, open the round lens and choose **Follow uptake**.
+**Current work.** [Follow glucose from the pool to a cell and into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=gut&organ=gut&view=tunnel~tunnel!passage%2521surface%252521jejunum%252521activity%2521villus-6546!villus-6546!wet-0~villus-6546~glucose&full=1&still=1&angle=gut-contact-track&phase=.075) · [PR 1028](https://github.com/vulbsti/BioSim/pull/1028). Try **Next replay step** and tap the green carrier.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the glucose crossing, check whether the visitor can identify which part of the villus they have entered, see the carrier and the brush from the surface, and follow the material into a vessel. Review the visual steps and the way back from blood.
+**Next visible work.** Follow a wet villus back out to blood or lymph. Preserve a named jejunum or ileum across the nested views. Keep a representative bend separate and the whole-intestine rate explicit. Check whether the onward connection to the liver is visually clear.
 
-**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked projected cell, lens, absence of uptake and obstruction. Replayed both a moving drink and a held fat crossing at 1366, 390 and 320 pixels. Checked the current, lens, original camera, reading and selection through both returns. Replayed direct taps on the wall. Reviewed glucose, fat and water frames. On the short portrait layout the lens grew from 47 to 105 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Reviewed two tilted villi on desktop and phone. Tested active cell alignment, membrane contacts and vessel transparency. Checked the glucose ring during entry, exit and vessel passage, fat in lymph, direct picks on the brush, nucleus, ring and exit, orbit and return after a material change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the approaching glucose and its receiving cell in the same view · [PR 1028](https://github.com/vulbsti/BioSim/pull/1028)
+
+On leaning villi the green carrier could be off screen as glucose approached it. The tracking view uses the active column’s position and size, frames the approach, then hands the view back to the material for entry and exit. Nearby vessels fade while the cut is open, then return as the material reaches tissue fluid. A smaller ring stays legible against the cut face. A dry film and the actual current can both be mounted without the camera aiming at the hidden one.
 
 ### 30 December · Find one villus where the actual current meets the wall · [PR 1027](https://github.com/vulbsti/BioSim/pull/1027)
 
