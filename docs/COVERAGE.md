@@ -125,6 +125,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Which piece gets through?](TOURS.md#mouth-and-stomach)** Keep the cut wall and both pieces visible at the same time. A tap on either label should leave the other piece identifiable. The smaller piece crosses the ring. Selecting the larger one still lets you switch to the flake for the trip to the intestine. Close the wall to hide the two markers.
+
 **[Which bite lost this scrap?](TOURS.md#mouth-and-stomach)** Tap a loose edge beside a cluster of food and follow that bite. Compare **Together**, **Splitting** and **Apart**. The smaller pieces should travel with the liquid while the cluster turns. Reverse time to check the original sample. In the Water experiment there should be no food.
 
 **[Where the stream lands](TOURS.md#mouth-and-stomach)** The **Juice mixes** marker appears over one spread of fluid at the pool. Tap to isolate the source in place. Compare the same numbered pit at **By folds**. Check the angle, height and clock on the return from **Follow juice**, including a short portrait viewport. This picks one of ten example sites on the visible bank.

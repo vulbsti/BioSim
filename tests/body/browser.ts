@@ -40744,4 +40744,61 @@ async function inspectTissueConnections(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await time.inputValue(), "24");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=24&organ=gut&view=bend~cutaway!cutaway!bite-7!pool~sorting&pose=-0.1957776,-0.0587333,0.9788879,0,0,0&angle=pylorus&cut=100&phase=0&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="pylorus"][data-camera]');
+    await cv.waitFor({ timeout: 60000 });
+    const pair = p.getByRole("group", { name: "Food at the outlet" });
+    const large = pair.getByRole("button", { name: "Inspect large piece" }),
+      small = pair.getByRole("button", { name: "Inspect small flake" });
+    const phase = p.getByLabel("Scrub stomach contraction"),
+      wall = p.getByLabel("Open the duodenum");
+    const time = p.getByLabel("Experiment time");
+    await small.filter({ hasText: "In stomach" }).waitFor();
+    await wall.fill("0");
+    await pair.waitFor({ state: "hidden" });
+    await wall.fill("100");
+    await click("The small flake crosses the outlet");
+    await small.filter({ hasText: "Crossing" }).waitFor();
+    await large.filter({ hasText: "Held back" }).waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await large.click();
+    await p.locator('canvas[data-target="coarse"]').waitFor();
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("The coarse piece rolls back");
+    await small.filter({ hasText: "In intestine" }).waitFor();
+    await large.filter({ hasText: "Turns back" }).waitFor();
+    for (const tag of [large, small]) {
+      const rect = (await tag.boundingBox())!;
+      assert.ok(rect.x >= 0 && rect.x + rect.width <= p.viewportSize()!.width + 1);
+      assert.ok(
+        await tag.evaluate((el) =>
+          Array.from(el.children).every(
+            (child) =>
+              child.getBoundingClientRect().left >= 0 &&
+              child.getBoundingClientRect().right <= innerWidth + 1,
+          ),
+        ),
+      );
+    }
+    await small.click();
+    await p.locator('canvas[data-target="flake"]').waitFor();
+    assert.equal(await phase.inputValue(), "92");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await large.click();
+    await click("Follow flake");
+    await p.locator('canvas[data-target="flake"][data-extent="one-portion"]').waitFor();
+    await click("Reach the downstream folds");
+    await small.filter({ hasText: "At the folds" }).waitFor();
+    assert.equal(await large.count(), 0);
+    await click("Step inside");
+    await p.locator('canvas[data-extent="in-bend"]').waitFor();
+    await pair.waitFor({ state: "hidden" });
+    assert.equal(await time.inputValue(), "24");
+  }
 }
