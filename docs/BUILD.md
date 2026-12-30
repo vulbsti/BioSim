@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Touch the heart at one instant](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725) · [PR 1044](https://github.com/vulbsti/BioSim/pull/1044). Tap an upper room, then the lower one. Watch volume and pressure change while the beat holds still. Touch the pale cords to see the tricuspid pressure gap. Open **Chambers** and return at the same instant.
+**Current work.** [Touch a pink tip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454&still=1&phase=.12) · [PR 1045](https://github.com/vulbsti/BioSim/pull/1045). Choose one in the circle or select **Patch 109** from the airway menu. Use **See delay** and compare its direction with **Both lungs**. Open the numbered patch and its feeding tube, then return. **Enter branch** below the unselected circle follows the named duct.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start from the whole-body lung view in exercise. Pick a lobe and a named branch without moving the camera. Check whether someone can tell which tissue it supplies and reach a working air sac and come back without losing that branch, breath or experiment time. Continue the split walkthrough.
+**Next visible work.** Follow the patch to its working air spaces. Inspect the visual boundary between the supplying tube, the small cutaway, the pockets and gas exchange. Improve the detail and continuity where the interior is still hard to read. Continue the broad walkthrough and review the next uncued whole-body route.
 
-**Verification so far.** The 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the later split Body walkthrough we corrected and retested the duodenum route and the whole-body heart inset. The subsequent routes resumed on a pinned 1042 build. Two focused checks passed. On 1366, 390 and 320 px screens the four rooms, two valves and a papillary muscle were separately selectable. Tested chamber entry, return, link reload, an open-to-closed change and pancreatic and liver insets. The pressure gap belongs to the valve. Cord tension is not measured. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the later split Body walkthrough we corrected and retested the duodenum route and the whole-body heart inset. The subsequent routes resumed on a pinned 1042 build. Seven focused checks passed. Real hits on 1366, 390 and 320 px selected patch 109 from the magnifier. Tested delay, saved link, tube entry, return, independent neighbours, reopening and clearing. Rechecked the separate branch entry, lung wall, front and rear tips on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect a branch tip before going inside the lung · [PR 1045](https://github.com/vulbsti/BioSim/pull/1045)
+
+The whole magnifier used to be a single travel button. Cast through its actual camera to select moving tissue, make the same patches available by keyboard, and carry the selected patch and local narrowing through the shared view and back out of the supplying airway. Keep the travel button explicit. The whole-body volume and local filling fraction remain separate.
 
 ### 30 December · Follow chamber and valve selection from the body · [PR 1044](https://github.com/vulbsti/BioSim/pull/1044)
 

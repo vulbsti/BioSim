@@ -404,6 +404,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Touch a branch tip while you can still see the whole body](TOURS.md#lungs-and-oxygen)** The round branch view uses its own camera to pick the actual moving pink clusters. The airway menu offers the same patches. **Enter branch** still follows the named tube. Each patch has its own local example. Return to the body to compare it with the complete breath.
+
 **[Hold a view from behind](TOURS.md#lungs-and-oxygen)** · Look at a particular patch from the chest, then move closer. Keep that side facing you. Changing patches or clearing the selection leaves a local adjustment attached to its original site. A shared link includes only the selected site’s setting.
 
 **[Pick from both lungs](TOURS.md#lungs-and-oxygen)** · At the open end of the lung slider, the visible pink tips in all 19 segments are selectable. A foreground airway can hide a more distant cluster. Rotate to reveal it or choose its branch. The pink tissue is a simplified model attached to generated branch ends. Fine extensions reach into the thinner tissue near the diaphragm. The small branches and the patch sizes are illustrative. The source trees and the outer lobes come from different fits. Some branches still end abruptly, especially near the outer lower rim and the tongue-shaped part of the left upper lobe. A visible gap in this view has no clinical meaning.

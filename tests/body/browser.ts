@@ -26776,7 +26776,7 @@ async function traceMaterialsAcrossScales(
     await p.locator(".branchLens[data-flow=Still]").waitFor();
     await bar.fill("72");
     await p.locator('.branchLens[data-flow="Air out"]').waitFor();
-    await glass.click();
+    await glass.locator("button.enterBranch").click();
     const route = p.getByLabel("Travel to a lung branch");
     await route.waitFor();
     assert.equal(await route.inputValue(), "FJ2458");
@@ -28695,7 +28695,7 @@ async function traceMaterialsAcrossScales(
     await p.locator('.branchLens[data-flow="Air out"]').waitFor();
     assert.ok((await lens.boundingBox())!.x > box.x + box.width / 2);
     assert.ok((await lens.locator("span").boundingBox())!.y + 24 < (await bar.boundingBox())!.y);
-    await lens.click();
+    await lens.locator("button.enterBranch").click();
     await p.locator("canvas[data-extent=air-inside]").waitFor();
     assert.equal(await p.getByLabel("Travel to a lung branch").inputValue(), "FJ2458");
     assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "72");
@@ -42942,5 +42942,68 @@ async function inspectMovingTissue(
     await click("Release");
     await bar.waitFor();
     assert.equal(await extra.getAttribute("aria-pressed"), "false");
+  }
+  {
+    // A cluster in the magnified copy is part of the same moving lung.
+    // The chip under the circle still enters the supplying branch.
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454&still=1&phase=.12",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      select = p.getByLabel("Choose an airway", { exact: true }),
+      window = p.locator(".branchLens[data-segment=FJ2454][data-rect]"),
+      slider = p.getByLabel("Scrub one breath");
+    await window.waitFor();
+    await p.waitForTimeout(360);
+    const before = await canvas.getAttribute("data-camera");
+    const rect = (await window.boundingBox())!;
+    const x = rect.x + rect.width * 0.51,
+      y = rect.y + rect.height * 0.54;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await window.getByRole("button", { name: "Inspect patch 109" }).waitFor();
+    assert.equal(await select.inputValue(), "patch-108");
+    assert.equal(await slider.inputValue(), "12");
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    await click("See delay");
+    await window.locator("small", { hasText: "Filling" }).waitFor();
+    await p.locator(".lungPhase strong", { hasText: "Exhale" }).waitFor();
+    const reading = await window.locator("small").innerText();
+    const phase = await slider.inputValue();
+    assert.match(reading, /Filling · \d+%/);
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("view"), "activity~FJ2454~spot-109");
+    assert.equal(new URL(link).searchParams.get("narrow"), "40");
+    await p.goto(link);
+    await ready();
+    await window.waitFor();
+    assert.equal(await window.locator("small").innerText(), reading);
+    const restored = await canvas.getAttribute("data-camera");
+    await click("Inspect patch 109");
+    assert.equal(await p.getByLabel("Inspect a tissue patch").inputValue(), "108");
+    await click("Inspect the airway feeding this patch");
+    await p.locator('canvas[data-tissue="bronchiole"]').waitFor();
+    await click("Back to body");
+    await window.waitFor();
+    await p.waitForTimeout(300);
+    assert.equal(await window.locator("small").innerText(), reading);
+    assert.equal(await select.inputValue(), "patch-108");
+    assert.equal(await slider.inputValue(), phase);
+    assert.equal(await canvas.getAttribute("data-camera"), restored);
+    await select.selectOption("patch-1");
+    await window.getByRole("button", { name: "Inspect patch 2" }).waitFor();
+    await window.locator("small", { hasText: "Emptying" }).waitFor();
+    await select.selectOption("patch-108");
+    await window.locator("small", { hasText: "Filling" }).waitFor();
+    await click("Reopen");
+    await window.locator("small", { hasText: "Emptying" }).waitFor();
+    await click("Clear patch");
+    await p.locator(".branchLens[data-pick-tips]").waitFor();
+    assert.equal(await select.inputValue(), "FJ2454");
+    assert.equal(await canvas.getAttribute("data-camera"), restored);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

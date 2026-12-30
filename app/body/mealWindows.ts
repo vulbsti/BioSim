@@ -747,6 +747,20 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         return true;
       };
     },
+    // The branch in the circle is drawn from a different camera than
+    // the chest. Cast through its last rendered frame, including its
+    // rotation. Return a screen-space allowance for the small tissue tips.
+    branchRay(el: HTMLElement, e: PointerEvent, ray: T.Raycaster) {
+      const rect = el.getBoundingClientRect();
+      const half = rect.width * 0.5;
+      if (half <= 0) return;
+      const x = (e.clientX - rect.x) / half - 1,
+        y = 1 - (e.clientY - rect.y) / half;
+      if (x * x + y * y > 1) return;
+      ray.setFromCamera(new T.Vector2(x, y), magnifier);
+      const px = e.pointerType === "touch" ? 5 : 2;
+      return (Math.tan((magnifier.fov * Math.PI) / 360) * px) / half;
+    },
     // A hit belongs to the magnified copy of the whole atlas organ,
     // including faded neighbours. Use its last drawn camera, even when
     // the body is walking or has been turned away from the front.

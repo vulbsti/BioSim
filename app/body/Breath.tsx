@@ -22,6 +22,19 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
   range.value = percent;
   if (range.style.getPropertyValue("--at") !== percent + "%") range.style.setProperty("--at", percent + "%");
 }
+type PatchChoice = { count: number; index: number; choose: (n: number) => void };
+
+function PatchOptions({ count }: { count: number }) {
+  return (
+    <optgroup label="Tissue on this branch">
+      {Array.from({ length: count }, (_, i) => (
+        <option key={i} value={"patch-" + i}>
+          Patch {i + 1}
+        </option>
+      ))}
+    </optgroup>
+  );
+}
 export function BreathControls({
   wall,
   showEnds,
@@ -39,7 +52,7 @@ export function BreathControls({
   wall?: "surface" | "section";
   showEnds?: boolean;
   tips?: (() => void) | true;
-  patches?: { count: number; index: number; choose: (n: number) => void };
+  patches?: PatchChoice;
   target: string;
   parts: Detail[];
   onChoose: (id: string) => void;
@@ -70,15 +83,7 @@ export function BreathControls({
                   {p.name}
                 </option>
               ))}
-              {patches && (
-                <optgroup label="Tissue on this branch">
-                  {Array.from({ length: patches.count }, (_, i) => (
-                    <option key={i} value={"patch-" + i}>
-                      Patch {i + 1}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
+              {patches && <PatchOptions count={patches.count} />}
             </select>
             {tips ? (
               <button
@@ -146,6 +151,7 @@ export function LungVolume({
 }
 /** Switch between a lobe and its conducting airways in body coordinates. */
 export function LungsInPlace({
+  patches,
   panel,
   view,
   branches,
@@ -159,6 +165,7 @@ export function LungsInPlace({
   leave,
 }: {
   panel?: RefObject<HTMLDivElement | null>;
+  patches?: PatchChoice;
   view: string;
   branches: boolean;
   wall?: string;
@@ -184,17 +191,25 @@ export function LungsInPlace({
                   ? "Choose an airway"
                   : "Lobes & windpipe"
           }
-          value={signalView(view) ? "belt" : (wall ?? target)}
+          value={
+            signalView(view)
+              ? "belt"
+              : patches && patches.index >= 0
+                ? "patch-" + patches.index
+                : (wall ?? target)
+          }
           onChange={(e) =>
-            choose(
-              e.target.value === "belt"
-                ? "activity~belt"
-                : wall !== undefined
-                  ? ribView(e.target.value)
-                  : branches
-                    ? breathingView(e.target.value)
-                    : e.target.value,
-            )
+            patches && e.target.value.startsWith("patch-")
+              ? patches.choose(Number(e.target.value.slice(6)))
+              : choose(
+                  e.target.value === "belt"
+                    ? "activity~belt"
+                    : wall !== undefined
+                      ? ribView(e.target.value)
+                      : branches
+                        ? breathingView(e.target.value)
+                        : e.target.value,
+                )
           }
         >
           {sheet ? (
@@ -215,6 +230,7 @@ export function LungsInPlace({
               {part.name}
             </option>
           ))}
+          {patches && <PatchOptions count={patches.count} />}
         </select>
         {wall !== undefined && (
           <button
