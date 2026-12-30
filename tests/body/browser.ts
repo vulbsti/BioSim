@@ -40982,4 +40982,56 @@ async function inspectTissueConnections(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    const portal = p.locator('[data-loupe="portal-unit"][data-rect]');
+    const tree = p.locator('canvas[data-tissue="liver-cut"][data-camera]');
+    const at = p.getByLabel("Experiment time");
+    const pick = p.getByLabel("Inspect liver branch");
+    const inlet = p.getByRole("button", { name: "Portal blood in", exact: true });
+    for (const [source, cargo, inspect, entry] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=liver-cut~sugar-body~portal&pose=-0.1657925,0.1462875,0.9752501,0,0,0&angle=surface&cut=100&full=1&still=1",
+        "glucose",
+        "Inspect glucose at the lobule inlet",
+        "Track glucose",
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=liver-cut~protein-body~portal&pose=-0.1657925,0.1462875,0.9752501,0,0,0&angle=surface&cut=100&full=1&still=1",
+        "amino",
+        "Inspect amino acids at the lobule inlet",
+        "Track amino acid",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + source);
+      await ready();
+      await portal.waitFor({ timeout: 60000 });
+      assert.equal(await portal.getAttribute("data-cargo"), cargo);
+      const stem = portal.locator("i");
+      await stem.waitFor();
+      const camera = await tree.getAttribute("data-camera");
+      const link = await stem.getAttribute("style");
+      await at.fill("0");
+      await portal.getByText("0 from meal").waitFor();
+      await at.fill("48");
+      await portal.getByText("Example lobule").waitFor();
+      await pick.selectOption("FJ3074");
+      await tree.and(p.locator('[data-target="FJ3074"]')).waitFor();
+      await stem.waitFor();
+      assert.notEqual(await stem.getAttribute("style"), link);
+      assert.equal(await tree.getAttribute("data-camera"), camera);
+      await click(inspect);
+      await p.locator('canvas[data-extent="portal-tract"]').waitFor();
+      await inlet.waitFor();
+      assert.match(await inlet.innerText(), cargo === "glucose" ? /73\.6 mg\/dL/ : /Meal amino acids/);
+      await p.getByRole("button", { name: entry, exact: true }).waitFor();
+      await click("Back to section");
+      await portal.waitFor();
+      assert.equal(await pick.inputValue(), "FJ3074");
+      assert.equal(await tree.getAttribute("data-camera"), camera);
+      assert.equal(await at.inputValue(), "48");
+      await pick.selectOption("FJ3075");
+      await portal.waitFor({ state: "hidden" });
+      assert.equal(await tree.getAttribute("data-camera"), camera);
+    }
+  }
 }

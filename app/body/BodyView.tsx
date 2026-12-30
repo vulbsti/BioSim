@@ -346,6 +346,7 @@ import {
   exchangeWindow,
   muscleEntryWindow,
   mealLiverWindow,
+  portalWindow,
   insulinWindows,
   waterWindows,
   oxygenWindows,
@@ -9612,7 +9613,8 @@ export function BodyView(props: Props) {
         (!wallDetail || !!board.querySelector("[data-loupe=" + wallDetail + "][data-read]")) &&
         // A quick close and reopen can mount a new magnifier between two
         // renders at the same wall depth. Position it even when paused.
-        (mode !== "cutaway" || !board.querySelector(".sampleGlass:not([data-rect],[hidden])")) &&
+        ((mode !== "cutaway" && mode !== "liver-cut") ||
+          !board.querySelector(".sampleGlass:not([data-rect],[hidden])")) &&
         (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
@@ -11741,6 +11743,20 @@ export function BodyView(props: Props) {
             Math.abs(h.z) > 1;
           pin.style.left = canvas.offsetLeft + ((h.x + 1) * canvas.clientWidth) / 2 + "px";
           pin.style.top = canvas.offsetTop + ((1 - h.y) * canvas.clientHeight) / 2 + "px";
+        }
+      }
+      if (mode === "liver-cut" && depth?.portalCargo) {
+        const tag = board.querySelector<HTMLElement>("[data-loupe=portal-unit]");
+        if (tag) {
+          const tip = details.get(mode)?.group.userData.portalEnds?.get(depth.target);
+          const lens = tip ? portalWindow(canvas.clientWidth, canvas.clientHeight, tip) : undefined;
+          tag.hidden = !lens;
+          if (lens) {
+            const tissue = responseSection("sinusoids");
+            tissue.update(f, moving ? dt : 0, breath, "portal", 1, undefined, false, depth);
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => tissue);
+          }
         }
       }
       if (mode === "sinusoid-wall" && zone === "blood-channel")
@@ -23617,6 +23633,38 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
+      {depth?.kind === "liver-cut" &&
+        depth.portalCargo &&
+        (depth.targetGroup ?? depth.target) === "portal" &&
+        opening >= 55 &&
+        state === "ready" && (
+          <div className="liveTissue sampleGlass" data-loupe="portal-unit" data-cargo={depth.portalCargo}>
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              type="button"
+              aria-label={
+                depth.portalCargo === "amino"
+                  ? "Inspect amino acids at the lobule inlet"
+                  : "Inspect glucose at the lobule inlet"
+              }
+              onClick={() => {
+                setSector(0);
+                seeTract(true);
+                study(lobuleFromSection(depth, props.view));
+              }}
+            >
+              <span className="insideGlass">
+                <span>{depth.portalCargo === "amino" ? "Amino acids" : "Meal glucose"} ›</span>
+                <small>
+                  {props.frame.mealBlood[depth.portalCargo === "amino" ? "aminoAcids" : "glucose"].portal > 0
+                    ? "Example lobule"
+                    : "0 from meal"}
+                </small>
+              </span>
+            </button>
+          </div>
+        )}
       {depth?.kind === "bend" &&
         depth.targetGroup === "villi" &&
         withinBend(zone) &&

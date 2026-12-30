@@ -22,6 +22,44 @@ const light: Record<Tree, number> = {
   ducts: 0xcee86d,
 };
 
+type Segment = VesselGraph["segments"][number];
+function portalTrunk(graph: VesselGraph, valid: Uint8Array) {
+  return graph.segments.find((s, i) => s.part === "FJ1853" && valid[i] && s.parent === null && !s.away);
+}
+// The two directions meet at the same station. The portal trunk ends
+// here and the lobar branches point away from the split.
+function joinsTrunk(q: Segment, main: Segment) {
+  return (
+    q.parent === null &&
+    q.away &&
+    q.circuit === "portal" &&
+    q.junction === "contact" &&
+    q.points.slice(0, 3).every((x, k) => x === main.points[k])
+  );
+}
+
+// Keep one endpoint through rotation, changes of time and sharing. Prefer
+// a superficial tip on the viewer's right. A named branch can only point
+// to one of its own connected downstream ends.
+export function portalEnds(
+  graph: VesselGraph,
+  valid: Uint8Array,
+  tips: readonly { at: T.Vector3; segment: number }[],
+) {
+  const ends = new Map<string, T.Vector3>(),
+    main = portalTrunk(graph, valid);
+  const front = v3(0.8, -0.55, 1);
+  for (const { at, segment } of [...tips].sort((a, b) => b.at.dot(front) - a.at.dot(front))) {
+    if (!ends.has("portal")) ends.set("portal", at);
+    for (let j: number | null = segment; j !== null && valid[j]; j = graph.segments[j].parent) {
+      const part = graph.segments[j].part;
+      if (!ends.has(part)) ends.set(part, at);
+      if (main && !ends.has(main.part) && joinsTrunk(graph.segments[j], main)) ends.set(main.part, at);
+    }
+  }
+  return ends;
+}
+
 // Trace the actual parents of a selected segment. A neighbouring wall
 // in the same atlas mesh can take a different route at a bifurcation.
 function approach(graph: VesselGraph, valid: Uint8Array, id: string) {
@@ -29,23 +67,13 @@ function approach(graph: VesselGraph, valid: Uint8Array, id: string) {
   const path = new Set<number>();
   if (!id.startsWith("FJ")) return path;
   let portal = false;
-  const main = segments.find((s, i) => s.part === "FJ1853" && valid[i] && s.parent === null && !s.away);
+  const main = portalTrunk(graph, valid);
   for (const [i, s] of segments.entries()) {
     if (!valid[i] || s.part !== id) continue;
     for (let j: number | null = i; j !== null && !path.has(j); j = segments[j].parent) {
       path.add(j);
       const q = segments[j];
-      // The portal trunk ends at the same station as the lobar
-      // roots. Its direction changes from toward to away at the split.
-      if (
-        q.parent === null &&
-        q.away &&
-        q.circuit === "portal" &&
-        q.junction === "contact" &&
-        main &&
-        q.points.slice(0, 3).every((x, k) => x === main.points[k])
-      )
-        portal = true;
+      if (main && joinsTrunk(q, main)) portal = true;
     }
   }
   if (portal && main)

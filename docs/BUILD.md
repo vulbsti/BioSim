@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Meal in place](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 998](https://github.com/vulbsti/BioSim/pull/998). On a phone, tap the intestine, then the liver. The meal remains in place as both portal peaks appear below the graph.
+**Current work.** [A meal reaches the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=liver-cut~sugar-body~portal&pose=-0.1657925,0.1462875,0.9752501,0,0,0&angle=surface&cut=100&full=1&still=1) · [PR 999](https://github.com/vulbsti/BioSim/pull/999). Tap **Meal glucose** on the live circle. Compare the two inlets and follow **Track glucose → Follow glucose**. At the last step choose **Store this sugar**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the same meal through the portal vein. The liver tree has no clear sample on the phone. Connect the small branches to a working lobule and make it clear what the color represents before entering it.
+**Next visible work.** Make the post-meal walking comparison visible in the person. At 30 minutes the app talks about walking and muscle use but still shows a stationary gut. Show where fuel goes, keep the meal-only comparison and make the interval and recovery clear. Check the same minute with no walk, and preserve deliberate visits back into digestion.
 
-**Verification so far.** The full run on 990 passed 670 Body and 18 Pulse checks. The browser walk passed in sections through 986. First visits can take several seconds. Reproduced the framing change and checked a fixed 362 × 439 scene at 390 px. Reran the two-preview interaction at ten viewport sizes and verified the two unobstructed taps, camera, canvas bounds, instant and reachable peak buttons. Checked the timeline down to 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 997 unit run passed 674 Body and 18 Pulse checks. The long browser walk passed in sections through 986. Its repeat covered the first part on 990 and continues on 998 after the liver layout fix. First visits can take several seconds. Ran 39 assembled-body checks and 32 liver and portal checks. Verified the leader attachment against the connected graph. Checked zero and 24 minutes, two branches and both nutrients, opening and returning at 320, 390 and 1366 px. Inspected the phone landscape and tablet layouts, and stepped from the inlet through the wall to glycogen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Look through a connected portal tip into a working lobule · [PR 999](https://github.com/vulbsti/BioSim/pull/999)
+
+Place an example of the receiving inlet beside the actual liver section. Its leader follows a downstream endpoint of the selected portal branch through rotation. It shares its orientation, blood movement and meal tracer with the larger inlet. It names the nutrient or shows zero when none is present. Keep the whole lobule available separately. Neither reading represents local branch flow.
 
 ### 30 December · Keep the meal still when switching organs · [PR 998](https://github.com/vulbsti/BioSim/pull/998)
 
