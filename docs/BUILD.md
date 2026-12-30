@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Trace glucose from a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&angle=meal-route&bloodAt=.094&still=1&full=1) · [PR 1078](https://github.com/vulbsti/BioSim/pull/1078). At 24 minutes, slide the small dial from portal blood to muscle. The share of glucose from the meal goes from 65% to 37%. Compare **Protein** in the mixed meal. Move the meal clock to zero.
+**Current work.** [Choose a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1) · [PR 1079](https://github.com/vulbsti/BioSim/pull/1079). Press **Villi** as soon as the controls appear. Wait for the highlighted projection. Choose **One villus → Follow uptake**. Switch from glucose to fat near the end and then go back to the original projection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Resolve taps made while a study is preparing against its first visible geometry. Try Villi on a cold intestinal view, then repeat after leaving while the graphics driver is still linking. Also check choosing a strand in the colon or a liver cell. Make the test for the stomach current wait until the surface is actually visible before tapping it. Then return to the liver and compare glucose entering a cell with glucose released at an earlier minute.
+**Next visible work.** Show exchange at the cell surfaces beside the narrow blood channels in a liver lobule. Follow the model’s net direction at four and 24 minutes. Make it possible to compare in place and keep the proportion from this meal distinct from exchange of all glucose. Check what happens with neither an interval nor a tracer.
 
-**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. Both suites are running on 1078. The 1076 browser walk stopped at an early Villi selection. Its next section reached the gastric current but tried to tap before the canvas was visible. Eight focused checks passed. The mixed example now reports 73.6 of 113.9 mg/dL at 24 minutes and 83.9 of 117.4 at 30. With slower emptying the latter becomes 20.3 of 68.4. Tested the map, portal samples, source switch, return, early and late readings and direct organ selections on desktop, portrait and sideways phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. Both suites are running on 1078. The browser walk stopped twice on 1076. Both affected journeys now pass separately. On desktop and portrait phone layouts selected a villus while waiting, cancelled by returning to the organ, tried the whole nutrient ride and both stomach currents. Chose an individual strand in the colon and a liver cell during opening. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the first selection when the wall is still opening · [PR 1079](https://github.com/vulbsti/BioSim/pull/1079)
+
+Resolve a choice of villus, fibre strand or nearby liver cell against the first frame of its own view. Cancel a waiting choice when the visitor leaves. Exercise both outcomes with graphics preparation held open. Check the visible stomach current before tapping it and the rendered glucose crossing before measuring a return to the enlarged villus.
 
 ### 30 December · Put the meal and the local blood sample on the same scale · [PR 1078](https://github.com/vulbsti/BioSim/pull/1078)
 

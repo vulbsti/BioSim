@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Choose a part while the view opens](TOURS.md#how-to-explore)** · Villi, a strand of fibre and individual liver cells need a visible location. A choice made before the first frame waits for the current camera. Returning to the organ or picking another view cancels it.
+
 **[Can I leave an opening scene?](TOURS.md#how-to-explore)** Detailed views can take several seconds to prepare. Where supported, the controls stay available while the graphics driver finishes setting up the visible materials. A picture marked **Preview** is an example. It carries no live readings.
 
 **[Where does a meal go when I step back?](TOURS.md#intestines-and-digestion)** · In **Meal → Full body**, the nutrient buttons keep the choice of route next to the whole figure. Follow glucose or amino acids in blood, or fat in lymph. A return to the meal keeps the whole figure. The full-body walking comparison has its own controls. Close the tissue windows to reveal the surrounding landmarks.
