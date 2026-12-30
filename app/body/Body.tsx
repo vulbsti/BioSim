@@ -3,6 +3,7 @@ import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
 import { heldBrush, entryAtCell } from "./brushStudy";
+import { onVillusClock } from "./energy";
 import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -1227,6 +1228,7 @@ export default function Body() {
     focus === "gut" &&
     id === "meal" &&
     ["colon", "colon-path", "flora", "colon-wall", "crista", "synthase"].includes(view.split("~")[0]) &&
+    !onVillusClock(view) &&
     !preview &&
     !step;
   const passage = useColon(
@@ -1500,7 +1502,10 @@ export default function Body() {
   const depth =
     requestedDepth?.kind === "vessel-wall" && branches && !showWall(requestedDepth, branches)
       ? studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
-      : requestedDepth?.cellFuel && !passage.f.breakdown
+      : requestedDepth?.cellFuel &&
+          (requestedDepth.cellFuel.cell
+            ? !inTransit(data.frames[i], requestedDepth.cellFuel.cell.transfer)
+            : !passage.f.breakdown)
         ? studyFor("gut", requestedDepth.cellFuel.source, id, mixed)
         : requestedDepth?.kind === "amino-exchange" && !showsExchange(data.frames[i])
           ? exchangeStudy(requestedDepth.parent, requestedDepth.target, false)
@@ -2127,6 +2132,13 @@ export default function Body() {
       const cell = studyFor("gut", next, id);
       if (cell?.mucusStep) clockFor(replays, cell, false)?.replay();
     }
+    if (depth?.kind === "villus" && depth.crossingPart === "mitochondria" && next.startsWith("crista~")) {
+      const fold = studyFor("gut", next, id, mixed);
+      if (fold?.cellFuel?.cell) {
+        pauseClocks();
+        clockFor(replays, fold, false)?.seek(fold.replay!.start);
+      }
+    }
     if (depth?.fuelStep && (next === depth.parent || next.startsWith("crista~"))) {
       clip?.pause();
       if (next.startsWith("crista~")) {
@@ -2135,9 +2147,25 @@ export default function Body() {
       }
     }
     if (depth?.cellFuel) {
+      if (depth.kind === "synthase" && depth.cellFuel.cell?.pump === next && !depth.noGradient) {
+        // This is an explicit jump to the pump's work stroke.
+        // Back to fold / cell still restores the original phase.
+        const pump = studyFor("gut", next, id, mixed);
+        if (pump?.crossingPart === "sodium") {
+          pauseClocks();
+          clockFor(replays, pump, false)?.seek(0.37);
+          study(next);
+          return;
+        }
+      }
       if (next === depth.parent && depth.kind === "crista") {
         clip?.pause();
-        clockFor(replays, studyFor("gut", next, id), false)?.seek(depth.cellFuel.at);
+        const cell = depth.cellFuel.cell;
+        clockFor(replays, studyFor("gut", cell?.view ?? next, id, mixed), false)?.seek(depth.cellFuel.at);
+        if (cell) {
+          study(cell.view);
+          return;
+        }
       } else if (next.startsWith("synthase~") || next.startsWith("crista~")) clip?.pause();
     }
     if (
@@ -4362,7 +4390,9 @@ export default function Body() {
         : depth?.oilPair
           ? "drops"
           : depth?.cellFuel
-            ? "flora"
+            ? depth.cellFuel.cell
+              ? "villus"
+              : "flora"
             : depth?.waterStep
               ? "crossing"
               : depth?.kind === "tunnel" && depth.transfer === "fat"
@@ -5579,7 +5609,7 @@ export default function Body() {
                 "Right adrenal · illustrated layers"
               ) : depth.kind === "kidney" ? (
                 <KidneyLabel right={depth.kidneySide === "right"} />
-              ) : depth.carbonLoop ? (
+              ) : depth.carbonLoop || depth.cellFuel?.cell ? (
                 depth.scope
               ) : tubeOrigin ? (
                 tubeOrigin.name + " · " + tubeOrigin.region + " · Example"

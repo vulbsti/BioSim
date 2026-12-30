@@ -1,4 +1,6 @@
 import { unpackStudy } from "./studyAddress";
+import { heldFold } from "./brushStudy";
+import { gutUptake, uptakeKinds } from "./absorptionStudy";
 import type { Moment } from "./replaySteps";
 import type { Study, Site } from "./depth";
 import { display } from "./model";
@@ -162,7 +164,7 @@ const acrossFold: Moment[] = [
     start: 0,
     at: 0.073,
     name: "Oxygen arrives",
-    what: "On the left, the purple protein passes electrons to oxygen. Breaking down fuels such as butyrate supplies electrons to the chain.",
+    what: "On the left, the purple protein passes electrons to oxygen. Breaking down fuel supplies electrons to the chain.",
   },
   {
     start: 0.19,
@@ -186,7 +188,7 @@ const acrossFold: Moment[] = [
     start: 0.765,
     at: 0.844,
     name: "ATP leaves",
-    what: "Gold ATP leaves the head. Choose ATP motor to follow one turn up close or remove the force driving it.",
+    what: "Gold ATP leaves the head. Open the motor to follow a turn up close or remove the force driving it.",
   },
 ];
 const oneTurn: Moment[] = [
@@ -232,14 +234,23 @@ const stopped: Moment[] = [
 export function powerSteps(d: Study) {
   return d.kind === "crista" ? acrossFold : d.noGradient ? stopped : oneTurn;
 }
+// The large-intestine example runs hours after the meal, while a
+// motor opened from a villus uses the current absorption frame.
+export function onVillusClock(view: string) {
+  const { name, parent } = unpackStudy(view);
+  return (
+    (name === "crista" || name === "synthase") &&
+    !!heldFold(name === "crista" ? parent : unpackStudy(parent).parent)
+  );
+}
+
 export function cellPower(rotor: boolean, parent: string, target: string, flat: boolean): Study | null {
   const source = rotor ? unpackStudy(parent).parent : parent;
   const origin = unpackStudy(source);
+  const cell = heldFold(source);
   if (
     (rotor && !parent.startsWith("crista~")) ||
-    origin.name !== "flora" ||
-    origin.sample !== "product" ||
-    origin.target !== "mitochondria"
+    (!cell && (origin.name !== "flora" || origin.sample !== "product" || origin.target !== "mitochondria"))
   )
     return null;
   const t = Number(source.split("~")[4]);
@@ -247,19 +258,27 @@ export function cellPower(rotor: boolean, parent: string, target: string, flat: 
   const steps = powerSteps(d);
   return {
     ...d,
-    cellFuel: { source, at: t >= 0.812 && t <= 1 ? t : 0.976 },
+    cellFuel: cell
+      ? { source: cell.view, at: cell.phase, cell }
+      : { source, at: t >= 0.812 && t <= 1 ? t : 0.976 },
     replay: {
       name: "One turn of ATP synthase",
       start: 0.073,
       span: 13,
       label: (q) => steps.findLast((s) => s.start <= q)!.name,
     },
-    scope: "Colon · inside one mitochondrion",
-    back: rotor ? "Back to fold" : "Lining cell",
-    metrics: ["gut"],
-    reading: () =>
-      flat
-        ? "Only this motor is isolated. Reverse activity is omitted. The meal stays at the same hour."
-        : "One turn is shown slowly. The sample tracks fibre breakdown. It does not measure oxygen use or ATP production in this cell.",
+    scope: cell ? "Small intestine · inside one mitochondrion" : "Colon · inside one mitochondrion",
+    back: rotor ? "Back to fold" : cell ? "Back to cell" : "Lining cell",
+    metrics: cell ? [uptakeKinds[cell.transfer].metric] : ["gut"],
+    reading: (f) =>
+      cell
+        ? gutUptake(f, cell.transfer) +
+          " across the whole intestine. " +
+          (flat
+            ? "Only this motor has stopped. The absorption model stays the same."
+            : "The crossing is paused. The motor illustrates one turn, independent of uptake.")
+        : flat
+          ? "Only this motor is isolated. Reverse activity is omitted. The meal stays at the same hour."
+          : "One turn is shown slowly. The sample tracks fibre breakdown. It does not measure oxygen use or ATP production in this cell.",
   };
 }

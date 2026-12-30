@@ -73,7 +73,7 @@ import { peptideStudy } from "./pept1Study";
 import { activationStudy } from "./trypsinActivationStudy";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
-import { brushStudy, heldBrush, exitStudy } from "./brushStudy";
+import { brushStudy, heldBrush, exitStudy, type heldFold } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
 import { contactStudy } from "./smellContactStudy";
 import { relayStudy } from "./olfactoryRelayStudy";
@@ -616,7 +616,7 @@ export type Study = {
   mucusStep?: number;
   byGel?: boolean;
   fuelStep?: boolean;
-  cellFuel?: { source: string; at: number };
+  cellFuel?: { source: string; at: number; cell?: ReturnType<typeof heldFold> };
   followBite?: number;
   biteProtein?: number;
   archPosition?: number;
@@ -1218,8 +1218,13 @@ export function studyFor(
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
     return bandStudy(parent, target);
-  if (focus === "gut" && id === "meal" && (name === "crista" || name === "synthase"))
-    return cellPower(name === "synthase", parent, target, sample === "flat");
+  if (focus === "gut" && (id === "meal" || id === "drink") && (name === "crista" || name === "synthase")) {
+    const power = cellPower(name === "synthase", parent, target, sample === "flat");
+    const cell = power?.cellFuel?.cell;
+    if (!cell) return id === "meal" ? power : null;
+    // Reuse the crossing's own meal and drink checks, including mixed meals.
+    return studyFor("gut", cell.view, id, mixed)?.transfer === cell.transfer ? power : null;
+  }
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inside an absorptive cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~mitochondria~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1091](https://github.com/vulbsti/BioSim/pull/1091). Tap a folded mitochondrion to restore the rest of the section. Pick the nucleus, then the bristles. Compare glucose with a fat package without moving the cell.
+**Current work.** [From an intestinal cell to an ATP motor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~mitochondria~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1092](https://github.com/vulbsti/BioSim/pull/1092). Choose **Make ATP**, then **Open motor**. Remove the gradient, restore it and choose **To pump** for the step where ATP is used. **Back to fold → Back to cell** restores the original crossing instead.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From a selected mitochondrion open an inner fold. Inspect an ATP motor and return to the same cell, same angle and same moment. Separate this example from the colon’s later clock and avoid attributing cellular ATP production to a blood test.
+**Next visible work.** Trace the fat package across the opened cell. Right now the products change shape near the exit without an obvious place of assembly. Connect rebuilding at the endoplasmic reticulum to transport and release. Preserve the rest of the ride and its handoff into lymph.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Eleven focused checks passed. Selected a folded organelle and the surrounding cell at separate points. Replayed the pump, both carriers, the glucose and fat comparison, and the trip from a selected villus and back with mouse and touch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Six focused checks passed. Replayed a saved stopped motor, its pump and its original crossing, including a minute with no uptake. Tested the colon route separately in the same desktop and touch runs. Checked the original angles for water and fat and the next action at seven widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Visit the source and a use of ATP in the same intestinal cell · [PR 1092](https://github.com/vulbsti/BioSim/pull/1092)
+
+An opened villus now leads to the existing inner membrane fold and molecular motor. Hold the meal or drink at the same minute. Keep the carbon source, clock and return path separate from the colon example. From glucose, allow an explicit jump to the sodium pump’s work step. Removing the gradient affects only the motor demonstration. Fit the next action on shorter laptop screens.
 
 ### 30 December · See and select the structures inside an intestinal lining cell · [PR 1091](https://github.com/vulbsti/BioSim/pull/1091)
 
