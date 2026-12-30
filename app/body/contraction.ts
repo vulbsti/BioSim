@@ -78,7 +78,13 @@ export function bandStudy(parent: string, target: string): Study {
     parent: parent || "fibres~~contractile",
     target: site?.id ?? "",
     sites: shown,
-    back: knee ? "Back to knee" : parent.startsWith("synthase") ? "Back to motor" : "Back to fibres",
+    back: knee
+      ? "Back to knee"
+      : parent.startsWith("reserve~")
+        ? "Back to muscle fibre"
+        : parent.startsWith("synthase")
+          ? "Back to motor"
+          : "Back to fibres",
     title: site?.name ?? "How muscle shortens",
     note:
       site?.note ??

@@ -15,6 +15,7 @@ import {
 } from "./tissue";
 import { channel, scatter, smallBall, spot, type Section } from "./cells";
 import { protein } from "./muscleProteins";
+import { stripeId, stripedTissue } from "./striatedSample";
 import { recruitment, glucoseSamples, sampleAtSite, fibreTurn, fibrePhase } from "./recruitment";
 import { sites, granules } from "./glycogen";
 import type { Frame } from "./model";
@@ -68,7 +69,7 @@ function matrix(scene: Section, arrival: boolean) {
 export function fibre(scene: Section, arrival = false) {
   matrix(scene, arrival);
 
-  const strandPaint = tissue(0xbd5448, "muscle", 0.46, 1.7, 0.18);
+  const selectStripe = stripedTissue(scene, surface, !arrival);
   const organelles = scatter(
     scene,
     "tissue",
@@ -83,28 +84,6 @@ export function fibre(scene: Section, arrival = false) {
     tissue(0x9d4e39, "vessel"),
     36 * 5,
   );
-  for (let j = 0; j < 10; j++) {
-    const strip = sheet(336, 15);
-    for (let i = 0; i <= strip.rows; i++) {
-      const u = i / strip.rows,
-        x = (u - 0.5) * 220,
-        warp = 2.7 * sin(7 * u + j * 0.19) + sin(17 * u + 0.36 * j);
-      const y = surface(x) - 5.6 - 6.53 * j + warp * 0.2 * j;
-      const phase = 2 * pi * 20 * u + 0.33 * warp + 0.38 * cos(j * 0.6);
-      const dark = 0.07 * cos(phase * 2) - 0.1 * cos(phase * 3) - 0.19 * cos(phase);
-      for (let k = 0; k <= strip.columns; k++) {
-        const a = pi * ((1.41 * k) / strip.columns - 0.205),
-          idx = i * (strip.columns + 1) + k;
-        const r = 3.51 + 0.16 * sin(phase * 2) + 0.22 * cos(26 * u + 22 * j) + 0.1 * sin(105 * u + 3 * j);
-        const z = 0.64 + 1.1 * cos(21 * u + j * 0.55) + r * sin(a);
-        strip.points.setXYZ(idx, x, y + r * cos(a), z);
-        const lum = (0.6 + dark + 0.095 * noise(i * 51 + j)) * (0.67 + 0.29 * sin(a)) * (1.03 - 0.023 * j);
-        strip.color.setXYZ(idx, lum, lum * 0.88, lum * 0.86);
-      }
-    }
-    strip.finish();
-    scene.add("tissue", new T.Mesh(strip.g, strandPaint));
-  }
   for (let i = 0; i < 36; i++) {
     const x = 202 * (noise(i * 13 + 41) - 0.5),
       y = surface(x) - 10.3 - 6.63 * (i % 8);
@@ -157,6 +136,7 @@ export function fibre(scene: Section, arrival = false) {
     }
   }
   rim.end();
+  return selectStripe;
 }
 const openings = [2, 1, 3, 0, 4, 3, 1, 2, 4, 0].map((index, i) => {
   const p = sites[index],
@@ -172,7 +152,7 @@ export function muscleFuelScene(): InteriorScene {
   const { group, focus, dispose } = scene;
   group.rotation.set(0.13, -0.075, 0.033);
   const blood = channel(scene, "blood", vessel, 13, 18, true);
-  fibre(scene);
+  const selectStripe = fibre(scene)!;
   const fill = granules(scene);
   const purple = spot(0xad79ff, 0.34);
   purple.side = T.DoubleSide;
@@ -192,14 +172,15 @@ export function muscleFuelScene(): InteriorScene {
   });
   function pick(ray: T.Raycaster) {
     const hit = scene.firstHit(ray);
-    if (!entries[0].ring.visible) return hit?.object.name;
+    const part = stripeId(hit) ?? hit?.object.name;
+    if (!entries[0].ring.visible) return part;
     const exact = entries.find((e) => hit?.object === e.gate || hit?.object === e.ring);
     if (exact) return exact.id;
     // The water-filled centre of a carrier is a hole. Count a ray down
     // that pore as a hit on its rim unless nearer tissue hides the site.
     const centre = v3();
     let nearest = hit?.distance ?? Infinity;
-    let picked = hit?.object.name;
+    let picked = part;
     for (const entry of entries) {
       for (const part of [entry.gate, entry.ring]) {
         if (!part.visible || part.scale.x < 0.45) continue;
@@ -222,7 +203,7 @@ export function muscleFuelScene(): InteriorScene {
     lastStore: import("./depth").Study["pairedStore"];
   const update: InteriorScene["update"] = (f, dt, _breath, target, _cut, _elapsed, _delayed, study) => {
     const sample = sampleAtSite(target);
-    focus(target, sample ? entries[sample.index].paints : undefined);
+    focus(selectStripe(target) ? "sarcomere" : target, sample ? entries[sample.index].paints : undefined);
     const arrival = study?.fibreArrival;
     const changedRoute = arrival?.index !== lastArrival?.index || arrival?.phase !== lastArrival?.phase;
     lastArrival = arrival;

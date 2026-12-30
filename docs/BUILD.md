@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare one sugar molecule at the muscle surface](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1055](https://github.com/vulbsti/BioSim/pull/1055). Switch between **Usual** and **Half sensitivity** without moving the patch. Tap the round view to follow the molecule from that instant.
+**Current work.** [Inspect one of the stripes under the carriers](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip~unit-8-11&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1056](https://github.com/vulbsti/BioSim/pull/1056). Choose **One contraction**, then **Relax** and **Pull**. Select **Z discs** to track the ends. Return to the fibre and the blood map at the same meal minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue through the fibre. Make the structure behind the carriers as legible as the transport. Let a visitor start on the stripes at the meal site, inspect a working unit and return to the same meal and view.
+**Next visible work.** Follow the spaces between the threads. Replace the uniform orange ovals with readable mitochondrial structures and let a visitor inspect one, enter a fold, follow ATP use and return to the same place on the meal fibre.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A new continuous 1053 walkthrough is in progress. Checked site and phase agreement in five focused tests. Exercised both sensitivity settings, local playback, a time with no delivery, a return through storage and the older glucose 6 route at 320, 390 and 1366 pixels. Also reviewed tablet and landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A new continuous 1053 walkthrough is in progress. Six focused tests covered the selected triangles, their neighbours and the older transport and contraction paths. Picked the actual stripe, compared its camera and bounds, held a pull and returned to minute 12 and the same blood route at 320, 390 and 1366 pixels. Rechecked the earlier glucose journey. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Each stripe is an addressable part of the fibre · [PR 1056](https://github.com/vulbsti/BioSim/pull/1056)
+
+The banded surface now follows the intervals drawn along ten threads. The chosen unit stays bright on the original geometry. The same contraction appears in its inset and in the explicit enlargement. Stabilized the desktop layout across selections and carried early milligrams into the explanation and tissue windows.
 
 ### 30 December · The actual receiving site, from the blood map to the fibre · [PR 1055](https://github.com/vulbsti/BioSim/pull/1055)
 

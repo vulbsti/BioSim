@@ -14925,11 +14925,11 @@ body:has(.whereAtlas[open]) {
 }
 /* This lens is part of the WebGL image. Keep it inside the visible
    crop even where the tissue beneath would usually fade into a rail. */
-.whole .bodyScene.study.cellular:has(> .fibreArrival) > canvas {
+.whole .bodyScene.study.cellular:has(> .fibreArrival, > [data-loupe="fibre-band"]) > canvas {
   mask-image: none;
 }
 @media (max-width: 710px) and (min-height: 521px) {
-  .whole .bodyScene.study.cellular:not(.maximized):has(> .fibreArrival) {
+  .whole .bodyScene.study.cellular:not(.maximized):has(> .fibreArrival, > [data-loupe="fibre-band"]) {
     height: clamp(407px, 53svh, 510px);
   }
 }
@@ -14944,10 +14944,10 @@ body:has(.whereAtlas[open]) {
     visibility: hidden;
   }
 }
-.liveTissue.sampleGlass[data-loupe="fibre-entry"] .insideGlass {
+.liveTissue.sampleGlass:is([data-loupe="fibre-entry"], [data-loupe="fibre-band"]) .insideGlass {
   padding: 3px 7px;
 }
-.liveTissue.sampleGlass[data-loupe="fibre-entry"] .insideGlass span {
+.liveTissue.sampleGlass:is([data-loupe="fibre-entry"], [data-loupe="fibre-band"]) .insideGlass span {
   font-size: clamp(10px, 1.2vw, 12px);
 }
 .sampleGlass[data-loupe="pylorus"] {
