@@ -1,3 +1,4 @@
+import { skinTint } from "./heatControl";
 import { portraitShade } from "./portraitShade";
 import { strideJointCount } from "./strideRig";
 import boneFits from "./boneFit.json" with { type: "json" };
@@ -2259,7 +2260,7 @@ export function paint(
     if (lens === "Activity" && id === "heat" && (!focus || focus === "skin")) {
       if (r === "skin") {
         ghost = 0.93;
-        const t = Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48));
+        const t = skinTint(f.skinFlow, rest.skinFlow);
         u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
       } else if (obj.visible)
         ghost = heatMap
@@ -3049,9 +3050,7 @@ export function paint(
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
       const patch = activeSkin ? selectedSkin?.point : undefined;
       u.skinHeat.value.set(
-        activeSkin || heatMap || portrait
-          ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48))
-          : -1,
+        activeSkin || heatMap || portrait ? skinTint(f.skinFlow, rest.skinFlow) : -1,
         heatMap ? -2 : selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,
         Math.min(1, f.sweat / 7.5),
       );

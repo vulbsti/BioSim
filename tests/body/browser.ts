@@ -41096,4 +41096,85 @@ async function inspectTissueConnections(
     await muscle.waitFor({ timeout: 60000 });
     assert.equal(await at.inputValue(), "60");
   }
+  {
+    // Air temperature stays fixed. The tint key opens the same section
+    // as the gland. Inspect another capillary without dragging the camera.
+    await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1");
+    await ready();
+    const surface = p.getByLabel("Wetting in the skin window");
+    const key = p.locator(".thermalFlow");
+    const tint = p.getByRole("button", { name: "Open skin blood flow" });
+    const camera = p.locator(".bodyScene canvas[data-camera]");
+    const reading = p.getByLabel("Follow a red cell through the skin");
+    const checkLayout = async () => {
+      const box = (await tint.boundingBox())!,
+        toolbar = (await p.locator(".bodyScene .camera").boundingBox())!;
+      assert.ok(
+        box.height >= 24 &&
+          (box.x >= toolbar.x + toolbar.width - 1 ||
+            box.x + box.width <= toolbar.x ||
+            box.y + box.height <= toolbar.y),
+        JSON.stringify({ box, toolbar }),
+      );
+      assert.ok(
+        await tint.evaluate((e) => {
+          const b = e.getBoundingClientRect();
+          return e.contains(document.elementFromPoint(b.x + b.width * 0.5, b.y + b.height * 0.5));
+        }),
+      );
+    };
+    await surface.waitFor({ timeout: 60000 });
+    await checkLayout();
+    assert.match(await key.innerText(), /37\.10/);
+    await surface.fill("63");
+    await click("Evaporates · 25%");
+    await ready();
+    await key.getByText("37.18 °C").waitFor();
+    assert.match(await tint.innerText(), /0\.37/);
+    const body = await camera.getAttribute("data-camera");
+    await tint.click();
+    await reading.waitFor({ timeout: 60000 });
+    await p.locator('canvas[data-tissue="sweat"][data-target="vessel"]').waitFor();
+    await click("One loop");
+    await p.locator('canvas[data-extent="skin-loop-9"]').waitFor();
+    await p.waitForTimeout(550);
+    const pose = await camera.getAttribute("data-camera");
+    const b = (await camera.boundingBox())!;
+    await p.mouse.click(b.x + b.width * 0.5 + b.height * 0.246, b.y + b.height * 0.288);
+    await p.locator(".skinStream").getByText("Loop 10 · Blood").waitFor();
+    assert.equal(await camera.getAttribute("data-camera"), pose);
+    for (const [n, label] of [
+      [0, "Supply"],
+      [22, "Rising"],
+      [48, "At the bend"],
+      [80, "Returning"],
+      [100, "Drain"],
+    ] as const) {
+      await reading.fill(String(n));
+      await p.locator(".skinStream").getByText(label, { exact: true }).waitFor();
+    }
+    await reading.fill("79");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const params = new URL(link).searchParams;
+    assert.equal(params.get("skinPass"), "0.79");
+    assert.equal(params.get("phase"), "0.63");
+    await p.goto(link);
+    await ready();
+    await p.locator(".skinStream").getByText("Loop 10 · Blood").waitFor({ timeout: 60000 });
+    await p.locator('canvas[data-extent="skin-loop-9"]').waitFor();
+    assert.equal(await reading.inputValue(), "79");
+    assert.equal(await camera.getAttribute("data-camera"), pose);
+    await click("75%");
+    await ready();
+    await click("Full gland");
+    await p.locator("canvas[data-extent=sweat-gland]").waitFor();
+    await click("Back to body");
+    await surface.waitFor({ timeout: 60000 });
+    await key.getByText("37.10 °C").waitFor();
+    assert.equal(await surface.inputValue(), "63");
+    await p.waitForTimeout(480);
+    assert.equal(await camera.getAttribute("data-camera"), body);
+    await checkLayout();
+  }
 }

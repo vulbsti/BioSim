@@ -1331,6 +1331,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Why did the skin turn red?](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) Change **Evaporates** from 75% to 25%. Keep the air at 38 °C and the time at 12 minutes. Check the mist, the two cooling rates and the separate core temperature. Press **Skin flow** to see the small vessels near the surface. Touch a loop and use **One loop**. Move the red cell from **Supply** to **Drain**, then return to the body. [Start at the bend](http://localhost:3016/body/?case=heat&dose=38&t=48&compare=runoff&organ=skin&view=sweat~~vessel~loop-9&still=1&full=1&cut=100&angle=skin-loop-9&skinPass=0.49&live=1&back=body&phase=0.63) to compare with the adjacent loops.
+
 [Pick the blue loop and its red neighbour](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&cut=100) · Tap the thin blue tube going down, the red vessel immediately on its left and the blue tube coming back up. Keep the loop in view while you compare the three jobs. Tap the empty middle to clear the choice.
 
 [How can I be making more urine with less in the bladder?](http://localhost:3016/body/?case=drink&dose=600&t=125&live=1&still=1&compare=filtration&trace=urine&filterAt=.99) · In this 600 mL example choose **Usual peak**, then **70% peak**. The second run starts more slowly. It briefly makes more each minute as the water-conserving signal stays lower. Select **Less held** by the graph and repeat. The bladder started empty and collects urine over time. The gap between the two amounts is still visible. With a smaller drink the two rates can stay in the same order.

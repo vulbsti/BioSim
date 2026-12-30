@@ -943,6 +943,12 @@ The [heat overview](http://localhost:3016/body/?case=heat&dose=36&t=192) separat
 
 Only the evaporated share provides modeled cooling. Multiply the evaporated mL/min by 2,426 J/mL and divide by 60. The remainder runs off. For [36 °C at minute 48](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body), changing the evaporated share from 75% to 25% raises output from 5.19 to 5.64 mL/min but drops cooling from 157 to 57 W. Both shares are assumed. No heat safety or individual response can be inferred.
 
+### Blood beneath the surface
+
+The [skin section](http://localhost:3016/body/?case=heat&dose=38&t=48&compare=runoff&organ=skin&view=sweat~~vessel~loop-9&still=1&full=1&cut=100&angle=skin-loop-9&skinPass=0.49&live=1&back=body&phase=0.63) connects the supply and drainage vessels through individual loops in dermal papillae, below the epidermis. Their arrangement follows the descriptions in [Histology, Skin](https://www.ncbi.nlm.nih.gov/books/NBK537325/) and [the review of cutaneous blood flow and heat exchange](https://pmc.ncbi.nlm.nih.gov/articles/PMC6969866/). The cell geometry, dimensions of the folds and number of loops are illustrative. Each enlarged red cell follows the centreline of its vessel. The middle fifth of the replay shows the bend. The local clock and the sweat replay can be held separately.
+
+The body hue and the indicator beside **Skin flow** use the same change in total skin perfusion relative to the resting reference. The pace of the cells also responds to total skin flow. Neither represents measured speed in a capillary. The air setting and modelled core temperature are separate readings. There is no estimate of skin temperature or local heat transfer.
+
 ### Sweat on the reference skin
 
 A tap on the entered skin records a location on the reference surface. Region names are approximate. In Heat a tap on exposed skin can also start from the whole body. **Activity** reveals the underlying atlas vessels. Color encodes change in whole-skin perfusion relative to rest. The body and [the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23) share the same sweat and evaporation inputs.

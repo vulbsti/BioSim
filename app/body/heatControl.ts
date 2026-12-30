@@ -2,6 +2,12 @@ import { sweatDrive, sweatFate } from "../simulation/thermal";
 import type { Study, Site } from "./depth";
 import type { Frame } from "./model";
 
+// Same scale in the surface shader and the whole-body key. It shows
+// relative perfusion and carries no temperature measurement.
+export function skinTint(flow: number, rest: number) {
+  return Math.min(1, Math.max(0, (flow / Math.max(0.001, rest) - 1) / 0.48));
+}
+
 export function heatControl(f: Pick<Frame, "time" | "air" | "exercise" | "sweat" | "efficiency">) {
   // The first frame is the resting sample. Subsequently the engine sets
   // secretion before stepping core temperature. Recover the actual core

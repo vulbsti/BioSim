@@ -7,20 +7,8 @@ import { beadPresent, evaporates } from "./skinSurface";
 import { glandState } from "./sweat";
 import { ductArrival, glandTravel, liquidSurface, poreArrival, wettingSeconds } from "./poreFilm";
 
-// An enlarged section of skin around a single eccrine pore. A gentle
-// downslope lets the viewer distinguish surface runoff from evaporation.
-const poreX = -14,
-  poreZ = 3;
-function height(x: number, z: number) {
-  return (
-    24 -
-    0.129 * x +
-    1.15 * cos(x * 0.14 + z * 0.1) +
-    0.44 * sin(x * 0.48 + z * 0.21) -
-    0.31 * Math.cos(0.56 * x + 0.17 * z + 0.39 * cos(0.33 * z)) ** 6 -
-    1.5 * Math.exp(-((x - poreX) ** 2 + (z - poreZ) ** 2) / 14)
-  );
-}
+import { skinCapillaries } from "./skinCapillaries";
+import { height, poreX, poreZ, railJoint, supply, drain } from "./dermalLoops";
 function skinTissue(scene: Section) {
   const top = sheet(258, 96),
     bottom = sheet(36, 24),
@@ -130,54 +118,8 @@ function plexus(scene: Section) {
     venous = current(0x673450, 0x9b6177, 6);
   const red: T.BufferGeometry[] = [],
     blue: T.BufferGeometry[] = [];
-  const ridge = (x: number) => height(x, 0) - 19 + 0.75 * sin(x * 0.57);
-  const arterialLine = (x: number, n: number, z: number): Point => [
-    x,
-    ridge(x) - n + 1.4 * sin(x * 0.18 + n * 0.5),
-    z + 1.2 * cos(x * 0.26),
-  ];
-  const fork = (x: number) => {
-    const y = ridge(x);
-    const n = 2.6 + 0.7 * sin(0.34 * x);
-    const crown = y + 6 + sin(x * 0.42);
-    red.push(
-      conduit(
-        [
-          arterialLine(x - 2, 5.8, -3),
-          [x - 0.73, y + 2, -2],
-          [x - 0.3, crown, -1],
-          [x + 0.76, crown + 0.5, -1],
-        ],
-        0.56,
-        12,
-        7,
-      ),
-    );
-    blue.push(
-      conduit(
-        [
-          [x + 0.76, crown + 0.5, -1],
-          [x + n * 0.78, crown - 0.6, -1],
-          [x + n, y - 1, -2],
-          arterialLine(x + n + 1.2, 9, -3.2),
-        ],
-        0.66,
-        12,
-        7,
-      ),
-    );
-  };
-  for (let i = 0; i < 17; i++) {
-    const x = -79 + i * 9.8 + sin(19.83 * i) * 1.5;
-    if (Math.abs(x - poreX) > 5) fork(x);
-  }
-  const branch = (n: number, z: number) =>
-    Array.from({ length: 41 }, (_, i) => {
-      const x = i * 4.33 - 86.6;
-      return arterialLine(x, n, z);
-    });
-  red.push(conduit(branch(5.8, -3), 1.35, 96, 10));
-  blue.push(conduit(branch(9, -3.2).reverse(), 1.74, 96, 10));
+  red.push(conduit(supply, 1.35, 96, 10));
+  blue.push(conduit(drain, 1.74, 96, 10));
   red.push(
     conduit(
       [
@@ -187,21 +129,15 @@ function plexus(scene: Section) {
         [-36, -24, 6],
         [-31, -17, 8],
         [-22, -12, 5],
-        [-16, -5, 1],
+        [-16, -6, 1],
+        railJoint(-13, "supply"),
       ],
       1.53,
     ),
   );
   blue.push(
     conduit(
-      [
-        [17, -7, -2],
-        [19, -18, 3],
-        [6, -35, 0.2],
-        [9, -42, 4],
-        [49, -35, 3],
-        [86, -43, 1],
-      ],
+      [railJoint(17, "drain"), [19, -18, 3], [6, -35, 0.2], [9, -42, 4], [49, -35, 3], [86, -43, 1]],
       2.1,
     ),
   );
@@ -212,23 +148,13 @@ function plexus(scene: Section) {
   ]) {
     red.push(
       conduit(
-        [
-          [x, -45, -3],
-          [x + 0.7, -32, 1],
-          [x + side * 5, -16, 1],
-          [x, ridge(x) - 6, -2],
-        ],
+        [[x, -45, -3], [x + 0.7, -32, 1], [x + side * 5, -16, 1], railJoint(x, "supply")],
         (t) => 1.7 - 0.57 * t,
       ),
     );
     blue.push(
       conduit(
-        [
-          [x + 4, ridge(x) - 8, -3.2],
-          [x + 9, -17, -0.6],
-          [x + 6, -28, -1],
-          [x + 9, -43, 1],
-        ],
+        [railJoint(x + 4, "drain"), [x + 9, -17, -0.6], [x + 6, -28, -1], [x + 9, -43, 1]],
         (t) => 1.17 + 0.9 * t,
       ),
     );
@@ -523,6 +449,8 @@ export function sweatScene(): InteriorScene {
   const scene = diorama(),
     cut = skinTissue(scene);
   fat(scene);
+  const vessels = skinCapillaries(scene);
+  let cellTime = 0.48;
   const circulation = plexus(scene),
     gland = eccrine(scene),
     drops = surfaceSweat(scene);
@@ -537,6 +465,7 @@ export function sweatScene(): InteriorScene {
       // reach the visible liquid, but never look through skin for it.
       const hits = scene.hits(ray);
       const nearest = hits[0]?.object.name;
+      if (nearest === "vessel") return vessels.hit(hits[0]) ?? nearest;
       if (nearest === "mist" && hits.find((hit) => hit.object.name !== "mist")?.object.name === "drop")
         return "drop";
       return nearest;
@@ -544,8 +473,10 @@ export function sweatScene(): InteriorScene {
     update(f, dt, _, target, opening, elapsed, _delay, study) {
       const state = glandState(f);
       cut(opening);
-      scene.focus(target);
       circulation(dt, state.perfusion);
+      cellTime = study?.skinPass ?? (cellTime + dt * (0.11 + 0.147 * state.perfusion)) % 1;
+      vessels.advance(cellTime, state.perfusion, study?.skinLoop, study?.loopClose, opening);
+      scene.focus(target, study?.loopClose && target === "vessel" ? vessels.included : undefined);
       wetTime = elapsed ?? (wetTime + dt / wettingSeconds) % 1;
       gland(wetTime, state.production);
       const i = study?.skinBead;
