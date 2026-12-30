@@ -7060,7 +7060,7 @@ export default function Body() {
           freeze={() => animate(!moving)}
         />
       ) : swallowing ? (
-        <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} />
+        <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} target={depth?.target} />
       ) : swallowSample && replay.sequence ? (
         <footer>
           <FirstMouthful
