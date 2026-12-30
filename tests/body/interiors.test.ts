@@ -11351,6 +11351,41 @@ test("The stomach window describes a delivery only when material crosses its out
     assert.equal(sent, sample === meal[48] || sample === drink[24]);
   }
 });
+test("The body and the open outlet carry the same two pieces. The last delivery stays downstream", () => {
+  const body = bodyBend(),
+    inside = bendScene(),
+    meal = timeline("meal", 75),
+    drink = timeline("drink", 600);
+  const show = (f: (typeof meal)[number], u: number) => {
+    for (const scene of [body, inside]) scene.update(f, 0, 0, "", 1, u * squeezeSeconds);
+  };
+  const flakes = body.group.children.filter((p) => p.name === "flake");
+  try {
+    for (const u of [0.5, 0.68, 0.8, 0.94]) {
+      show(meal[48], u);
+      for (const id of ["coarse", "flake"]) {
+        const visible = body.group.getObjectByName(id)!,
+          reference = inside.group.getObjectByName(id)!;
+        assert.ok(visible.visible && reference.visible);
+        assert.ok(visible.position.distanceTo(reference.position) < 0.001);
+        assert.ok(visible.scale.distanceTo(reference.scale) < 0.001);
+      }
+    }
+    show(meal[48], 0.9999);
+    const beyond = flakes[0].position.clone();
+    show(meal[48], 1.0001);
+    assert.ok(flakes[1].visible && flakes[1].position.distanceTo(beyond) < 0.2);
+    assert.ok(flakes[1].position.distanceTo(portionRing(1).p) < 12);
+    for (const hold of [meal[0], drink[24], drink[240]]) {
+      show(hold, 0.68);
+      assert.ok(!body.group.getObjectByName("coarse")!.visible);
+      assert.ok(flakes.every((p) => !p.visible));
+    }
+  } finally {
+    body.dispose();
+    inside.dispose();
+  }
+});
 test("A portion passes the same gate and moves into the bend on the body", () => {
   const s = bodyBend(),
     meal = timeline("meal", 75, false, null, "mixed"),

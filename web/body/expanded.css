@@ -7147,6 +7147,52 @@ dialog.circuitList {
     }
   }
 }
+/* Keep the same local clock in reach when the stomach window is
+   hidden. A narrow phone shares this row with the downstream action. */
+.whole .bodyScene.maximized .digestivePeek .outletCycle {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  width: 100%;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #fbd1aa;
+  background: #0b1722ec;
+  border: 1px solid #664838;
+  padding: 0 10px;
+  border-radius: 20px;
+  & span {
+    width: 87px;
+    text-align: center;
+  }
+  & input[type="range"] {
+    flex: auto;
+    min-width: 0;
+    width: 0;
+    accent-color: #f5b176;
+    background: linear-gradient(90deg, #775048 46%, #f8c979 56% 80%, #775048 91%) center / 100% 4px no-repeat;
+  }
+}
+@media (max-width: 474px) and (max-height: 704px) {
+  .lab.whole.watchHome .bodyScene.maximized.mealStage.accounting:has(.outletCycle) {
+    & > .camera > button.followBody {
+      right: 0;
+      transform: none;
+      max-width: 126px;
+    }
+    & .digestivePeek .outletCycle {
+      font-size: 10.5px;
+      gap: 3px;
+      padding-inline: 5px;
+      & span {
+        width: 69px;
+      }
+    }
+  }
+}
 /* One scrollable row per choice leaves room to watch a meal or
    a nearby fold as more parts become available. */
 @media (max-width: 740px) and (min-height: 560px),

@@ -1,10 +1,10 @@
 import * as T from "three";
-import { morsel, rollCoarse, flakeAcross, rollFlake, returningAt } from "./outletFragments";
+import { morsel, morselShape, rollCoarse, flakeAcross, rollFlake, returningAt } from "./outletFragments";
 import { crossSection, passing, pylorusAt, type Inlet, type Ring } from "./inlet";
 import { softFlake } from "./flakeWash";
 import { endPhase, followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
-import type { diorama } from "./tissue";
+import { smooth, type diorama } from "./tissue";
 
 export function meniscus(h: ReturnType<typeof passing>, x: number) {
   const base = -0.81 * h.inside + 1.07 * h.fluid;
@@ -47,6 +47,59 @@ export function sortingAt(a: Inlet) {
     turn,
     coarse: crossSection((pylorusAt + motion.distance) / length),
     flake: portionRing(turn),
+  };
+}
+
+// Register the solids to the same moving meniscus at either scale.
+function restOnStream(
+  piece: T.Mesh,
+  r: Ring,
+  a: Inlet,
+  w: number,
+  radius: number,
+  aboard = false,
+  large = false,
+) {
+  const h = passing(r, a);
+  const size = Math.min(radius, h.inside * (aboard && large ? 0.247 : 0.41));
+  const [side, front] = aboard ? meniscus(h, w) : surfaceAt(r.s, a.elapsed, h, w, size);
+  piece.position.copy(r.p).addScaledVector(r.side, side).addScaledVector(r.front, front);
+  return size;
+}
+
+// At body scale the clock repeats a squeeze. Keep the flake from
+// the previous squeeze in the bend while its successor approaches
+// the ring. The full inspection follows one of these pulses farther.
+export function bodyFragments(scene: ReturnType<typeof diorama>) {
+  const large = morselShape(true, 6),
+    small = morselShape(false, 4);
+  const coarse = scene.add("coarse", new T.Mesh(large.g, large.paint));
+  const flakes = Array.from({ length: Math.ceil(endPhase) + 1 }, () =>
+    scene.add("flake", new T.Mesh(small.g, small.paint)),
+  );
+  return (a: Inlet) => {
+    const path = sortingAt(a);
+    coarse.visible = path.visible;
+    if (!path.visible) {
+      for (const flake of flakes) flake.visible = false;
+      return;
+    }
+    const big = restOnStream(
+      coarse,
+      path.coarse,
+      a,
+      -0.16 + 0.56 * path.rebound,
+      3.98 - 0.76 * a.load.broken,
+    );
+    rollCoarse(coarse, path, big);
+    for (let i = 0; i < flakes.length; i++) {
+      const turn = path.turn + i,
+        flake = flakes[i];
+      const r = i ? portionRing(turn) : path.flake;
+      const exposed = smooth(4, 18, r.s) * smooth(length, length - 10, r.s);
+      const size = restOnStream(flake, r, a, flakeAcross(turn), 1.78);
+      rollFlake(flake, turn, size * exposed);
+    }
   };
 }
 
@@ -100,11 +153,7 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
             ? "At the folds"
             : "In intestine";
     function put(piece: T.Mesh, r: Ring, w: number, radius: number) {
-      const h = passing(r, r.s < pylorusAt ? upstream : a);
-      const size = Math.min(radius, h.inside * (aboard && piece === coarse ? 0.247 : 0.41));
-      const [side, front] = aboard ? meniscus(h, w) : surfaceAt(r.s, a.elapsed, h, w, size);
-      piece.position.copy(r.p).addScaledVector(r.side, side).addScaledVector(r.front, front);
-      return size;
+      return restOnStream(piece, r, r.s < pylorusAt ? upstream : a, w, radius, aboard, piece === coarse);
     }
     // The passage camera trails the flake just above the surface.
     // Keep the returning piece on the far bank as it passes the eye.
