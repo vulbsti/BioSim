@@ -4913,6 +4913,72 @@ export function BodyView(props: Props) {
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
   const rateSplit = props.waterBalance === "kidneys";
+  // Following a nutrient from the full figure keeps the whole route in view.
+  const wholeMeal =
+    !props.focus &&
+    !props.preview &&
+    !props.depth &&
+    !props.routeActive &&
+    props.stage < 0 &&
+    wide === "meal" &&
+    props.id === "meal" &&
+    !walkTrial &&
+    !survey;
+  const mealStarts = props.watchingHome && !selectedPlace && !rateSplit && !monitoring && (
+    <div className="mealStarts">
+      <button
+        className="firstReplay"
+        title={props.id === "drink" ? "First sip" : "First bite"}
+        type="button"
+        onClick={() => {
+          setMealCut(100);
+          setFrame("passage");
+          props.firstMouthful();
+        }}
+      >
+        <Play size={13} aria-hidden />
+        {props.id === "drink" ? "First sip" : "First bite"}
+      </button>
+      {props.id === "drink" && (
+        <button
+          type="button"
+          className="routeReplay"
+          data-material="Water"
+          onClick={() => study("body-water~body")}
+        >
+          Body water <ChevronRight size={14} />
+        </button>
+      )}
+      {props.id === "meal" && (
+        <button
+          type="button"
+          className="routeReplay"
+          data-material={portion}
+          title={
+            portion === "Fat" ? "From the gut through lymph" : "From a villus through the heart to muscle"
+          }
+          onClick={
+            portion === "Fat"
+              ? () => {
+                  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) props.freeze();
+                  else props.localMotion.start();
+                  setFrame(undefined);
+                  showAll(wholeMeal ? "meal" : "duct");
+                  props.inspectRoute();
+                  props.trace("lymphFat");
+                }
+              : () => {
+                  startBloodRoute();
+                  if (wholeMeal) showAll("meal");
+                }
+          }
+        >
+          {portion === "Protein" ? "Track amino acids" : portion === "Fat" ? "Track fat" : "Track glucose"}{" "}
+          <ChevronRight size={14} />
+        </button>
+      )}
+    </div>
+  );
   const inspectRate = (rate: WaterRate, phase: number) => {
     live.current.moving = false;
     props.freeze();
@@ -13858,6 +13924,7 @@ export function BodyView(props: Props) {
             live.current.preview === "lungs" ||
             (live.current.preview === "muscle" && !!pair) ||
             !!samples ||
+            (!!pair && !detail && id === "meal" && ["face", "brain", "bladder", "kidneys"].includes(k)) ||
             (k === "heart" &&
               !!overviewPump &&
               !!board.querySelector('[data-loupe="exercise-heart"]:is([data-rect],[data-shortcut])')) ||
@@ -14832,6 +14899,15 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
+      {state === "ready" && wholeMeal && mealStarts && (
+        <div
+          className="mealPeek digestivePeek bodyMealActions"
+          role="group"
+          aria-label="Follow a meal in the whole body"
+        >
+          {mealStarts}
+        </div>
+      )}
       {!bodyTube &&
         (state === "ready" || survey === "passage" || survey === "landing") &&
         (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
@@ -14856,63 +14932,7 @@ export function BodyView(props: Props) {
                 : "mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")
             }
           >
-            {tractOpen && props.watchingHome && !selectedPlace && !rateSplit && !monitoring && (
-              <div className="mealStarts">
-                <button
-                  className="firstReplay"
-                  type="button"
-                  onClick={() => {
-                    setMealCut(100);
-                    setFrame("passage");
-                    props.firstMouthful();
-                  }}
-                >
-                  <Play size={13} aria-hidden />
-                  {props.id === "drink" ? "First sip" : "First bite"}
-                </button>
-                {props.id === "drink" && (
-                  <button
-                    type="button"
-                    className="routeReplay"
-                    data-material="Water"
-                    onClick={() => study("body-water~body")}
-                  >
-                    Body water <ChevronRight size={14} />
-                  </button>
-                )}
-                {props.id === "meal" && (
-                  <button
-                    type="button"
-                    className="routeReplay"
-                    data-material={portion}
-                    title={
-                      portion === "Fat"
-                        ? "From the gut through lymph"
-                        : "From a villus through the heart to muscle"
-                    }
-                    onClick={
-                      portion === "Fat"
-                        ? () => {
-                            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) props.freeze();
-                            else props.localMotion.start();
-                            setFrame(undefined);
-                            showAll("duct");
-                            props.inspectRoute();
-                            props.trace("lymphFat");
-                          }
-                        : startBloodRoute
-                    }
-                  >
-                    {portion === "Protein"
-                      ? "Track amino acids"
-                      : portion === "Fat"
-                        ? "Track fat"
-                        : "Track glucose"}{" "}
-                    <ChevronRight size={14} />
-                  </button>
-                )}
-              </div>
-            )}
+            {tractOpen && mealStarts}
             {maximized && openInPlace && !props.swallow && !together && (
               <label className="outletCycle">
                 <span>{outletAction(entryAt(props.frame, gastricTime.current))}</span>
@@ -26003,7 +26023,7 @@ export function BodyView(props: Props) {
                     className="backToMeal"
                     onClick={() => {
                       trip.close();
-                      showAll(null);
+                      if (wide !== "meal") showAll(null);
                       props.select(null);
                       props.trace(
                         portion === "Fat"

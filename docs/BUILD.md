@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the intestine to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&full=1) · [PR 1073](https://github.com/vulbsti/BioSim/pull/1073). The portal branches now sit inside visible bowel and liver. Choose **Track glucose**, pause and move from the right heart through the lungs to the left heart. Change to **Protein** at the portal branches, then return to minute zero.
+**Current work.** [Follow a mixed meal from outside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&wide=1) · [PR 1074](https://github.com/vulbsti/BioSim/pull/1074). Choose **Track glucose** and pause at the thigh. Go **Back to meal**, choose **Fat** and look for the route to the base of the neck. The whole figure stays in view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From Meal, switch to Full body. The working anatomy is hard to see and the track action disappears. Keep a direct path from the whole figure into the selected nutrient's journey. Compare glucose, protein and fat on a phone, and preserve the uncluttered body when the windows are closed.
+**Next visible work.** At the normal distance the heart section shows the moving leaflets, but the four chambers look almost static around them. Compare peak filling with ejection. Make it possible to identify moving blood on both sides of the valves without covering the cords, removing access to the valves or treating enlarged cells as a count.
 
-**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The resumed Body browser walk, including WebGL fallback, Pulse and oxygen, finished on 1066. The four valve checks passed separately on 1067. Compared the phone portal view and six held route frames with the earlier rendering. Checked amino acids and minute zero on desktop. At 390×844 and 1366×768 the glucose replay visits nine sites, opens the muscle and restores it, switches to amino acids and handles zero and low samples. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The resumed Body browser walk, including WebGL fallback, Pulse and oxygen, finished on 1066. The four valve checks passed separately on 1067. Checked the layout in portrait and landscape, including the history buttons at 320×568. At 1366×768, 390×844 and 320×568 the camera and meal minute hold across the glucose and amino acid routes, a shared link, fat in lymph and the first bite replay. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow a meal without losing the full figure · [PR 1074](https://github.com/vulbsti/BioSim/pull/1074)
+
+Keep First bite and the nutrient action on the full figure in the live Meal view. Start and return from either blood route or lymph with the same wide camera. Quiet the lungs over the digestive organs and set aside unrelated labels while the tissue windows are present. Keep the walk, insulin response, selected structures and individual close-ups separate.
 
 ### 30 December · The tissues around a moving blood sample · [PR 1073](https://github.com/vulbsti/BioSim/pull/1073)
 

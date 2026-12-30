@@ -44421,4 +44421,64 @@ async function inspectMovingTissue(
     await click("Play portion");
     await at("1000", "Duodenum");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      body = p.locator(".bodyScene canvas[data-camera]");
+    const start = p.getByRole("group", { name: "Follow a meal in the whole body" });
+    await click("Full body");
+    await start.waitFor();
+    await p.waitForTimeout(650);
+    let pose = (await body.getAttribute("data-camera"))!;
+    const held = async () => {
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(await body.getAttribute("data-camera"), pose);
+    };
+    await click("Track glucose");
+    await p.getByLabel("Scrub nutrient route").fill("963");
+    await p.locator('canvas[data-blood-at="0.96300"]').waitFor();
+    await held();
+    await click("Back to meal");
+    await start.waitFor();
+    await click("Protein");
+    const track = start.getByRole("button", { name: "Track amino acids" });
+    await track.waitFor();
+    for (const item of [track, start.getByRole("button", { name: "First bite" })]) {
+      const r = (await item.boundingBox())!;
+      assert.ok(r.x >= 0 && r.x + r.width <= p.viewportSize()!.width);
+      await item.click({ trial: true });
+    }
+    await track.click();
+    const dial = p.getByLabel("Scrub nutrient route");
+    await dial.fill("555");
+    await p.locator('canvas[data-blood-at="0.55500"]').waitFor();
+    await held();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("wide"), "1");
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-blood-at="0.55500"]').waitFor();
+    const shared = (await body.getAttribute("data-camera"))!;
+    assert.ok(shared.split(",").every((v, i) => Math.abs(+v - Number(pose.split(",")[i])) < 0.01));
+    pose = shared;
+    await held();
+    await click("Back to meal");
+    await track.waitFor();
+    await held();
+    await click("Fat");
+    await click("Track fat");
+    await p.locator("canvas[data-absorption=selected][data-nutrient=Fat]").waitFor();
+    assert.equal(await dial.count(), 0);
+    await held();
+    await click("Back to meal");
+    await start.waitFor();
+    await held();
+    await click("First bite");
+    await p.getByLabel("First swallow through filling").fill("201");
+    await click("Back to 24:00");
+    await start.waitFor();
+    await held();
+  }
 }

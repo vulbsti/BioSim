@@ -2393,6 +2393,10 @@ export function paint(
       }
       if (id === "meal") {
         if (k === "portal" || k === "mesenteric") obj.visible = true;
+        if (!detail && !walkingMeal && !insulinView && !location && k === "lungs") {
+          ghost = 1;
+          shell = 0.32;
+        }
         if (k === "muscle" && !detail && f.mealMuscle > 0) obj.visible = true;
       }
       if (k === "gut" || (k === "liver" && id === "meal")) {
