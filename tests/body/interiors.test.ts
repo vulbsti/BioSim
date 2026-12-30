@@ -6905,6 +6905,27 @@ test("The enlarged capillary plays reversibly. The initial frame stays relaxed, 
 });
 import { sectionAt, localHeartReading, chamberCut } from "../../app/body/chamberSection";
 import { swing } from "../../app/pulse/valveTiming";
+test("The small heart section measures the supported valve and both ventricular walls at the held beat", async () => {
+  const { headKeys, heads } = await import("../../app/pulse/supports");
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 92, sympathetic: 0.8 });
+  for (const phase of [0, 0.19, 0.5, 0.725, 1]) {
+    for (const id of headKeys) {
+      const valve = heads[id].valve;
+      const reading = localHeartReading(c, phase, id);
+      assert.deepEqual(reading, localHeartReading(c, phase, valve));
+      assert.match(reading.label, /valve$/);
+      assert.match(reading.amount, /mmHg$/);
+    }
+    for (const region of ["wall", "supports", "ridges"]) {
+      const reading = localHeartReading(c, phase, region);
+      assert.equal(reading.label, "Both ventricles");
+      assert.equal(
+        reading.amount,
+        Math.round(beatValue(c.volume.rv, phase) + beatValue(c.volume.lv, phase)) + " mL",
+      );
+    }
+  }
+});
 test("The cut and the reading expose the same solved valve on either side of a beating heart", () => {
   for (const heartRate of [72, 138]) {
     const c = heartCycle({

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare the pancreatic releases](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&still=1&compare=sensitivity&pair=1&trace=release&phase=.52) · [PR 1043](https://github.com/vulbsti/BioSim/pull/1043). Toggle **Extra only**. Touch a teal packet in the lower row to find its beta cell in both examples. Open **Pancreas**, choose **One release**, then **Whole body**. Move the meal clock back to zero to check that the difference disappears.
+**Current work.** [Touch the heart at one instant](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725) · [PR 1044](https://github.com/vulbsti/BioSim/pull/1044). Tap an upper room, then the lower one. Watch volume and pressure change while the beat holds still. Touch the pale cords to see the tricuspid pressure gap. Open **Chambers** and return at the same instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Resolve the anterior papillary muscle versus right ventricle touch in the small whole-body inset. Check the rendered anatomy and actual hits before changing any targets. Test all four chambers, papillary and valve selection, precise entry and return. Continue the wider walkthrough on the pinned build.
+**Next visible work.** Start from the whole-body lung view in exercise. Pick a lobe and a named branch without moving the camera. Check whether someone can tell which tissue it supplies and reach a working air sac and come back without losing that branch, breath or experiment time. Continue the split walkthrough.
 
-**Verification so far.** The full 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the subsequent split Body walkthrough, the duodenum check was corrected and retested. The 1038 continuation reached the heart in the whole-body view, where a tap intended for the right ventricle selected the anterior papillary muscle and its cords. The subsequent routes resumed on 1042. Six focused checks passed. Tested the real teal packet on 1366, 390 and 320 px displays, including matched selection, saved view, glandular cell entry, one release, return, zero difference at rest and switching to muscle. The local replay illustrates rates and caps the number of packets drawn. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the later split Body walkthrough we corrected and retested the duodenum route and the whole-body heart inset. The subsequent routes resumed on a pinned 1042 build. Two focused checks passed. On 1366, 390 and 320 px screens the four rooms, two valves and a papillary muscle were separately selectable. Tested chamber entry, return, link reload, an open-to-closed change and pancreatic and liver insets. The pressure gap belongs to the valve. Cord tension is not measured. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow chamber and valve selection from the body · [PR 1044](https://github.com/vulbsti/BioSim/pull/1044)
+
+A test tap meant for the right ventricle now touched the anterior papillary muscle. Real taps also showed a separate problem. Every selection kept reporting the left ventricle. The beat reader now follows the selected room, or the pressure difference across the valve attached to a leaflet or cord. It uses the same beat sample as Chambers. A shared wall without a side shows combined ventricular volume.
 
 ### 30 December · Make the release step visible in both islets and trace moving packets to their cells · [PR 1043](https://github.com/vulbsti/BioSim/pull/1043)
 

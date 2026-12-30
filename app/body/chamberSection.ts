@@ -240,7 +240,22 @@ export function valvePressure(c: HeartCycle, phase: number, key: Valve) {
   return { before, after, open: !!c.open[key][j], difference: before - after };
 }
 export function localHeartReading(c: HeartCycle, phase: number, target: string) {
-  const key = valveIn(target);
+  // The whole-heart section shows both ventricular walls. With no specific
+  // chamber in view, show the blood held by the pair, never a local muscle
+  // measurement. A viewpoint inside one ventricle supplies that room instead.
+  if (target === "wall" || target === "ridges" || target === "supports") {
+    const left = pumpReading(c, phase, "lv"),
+      right = pumpReading(c, phase, "rv");
+    return {
+      label: "Both ventricles",
+      amount: Math.round(left.value + right.value) + " mL",
+      stage: left.state === right.state ? left.state : "Beating",
+      detail: "total blood",
+    };
+  }
+  // The papillary muscles and their cords support the inlet valve. The
+  // pressure difference belongs to that valve, just as in Chambers.
+  const key = isHead(target) ? heads[target].valve : valveIn(target);
   if (!key) {
     const id = chamberIn(target);
     const info = pumpReading(c, phase, id);
