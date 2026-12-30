@@ -45736,4 +45736,52 @@ async function inspectMovingTissue(
       await p.locator('canvas[data-part="' + shell + '"]').waitFor();
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
+    const inspect = p.getByLabel("Inspect at the lining"),
+      phase = p.getByLabel("Scrub contact");
+    await cv.waitFor();
+    await p.waitForTimeout(430);
+    const frame = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const scale = frame.width > frame.height ? frame.height / 500 : frame.width / 390;
+    const tap = async (dx: number, dy: number, part: string) => {
+      const x = frame.x + frame.width / 2 + dx * scale,
+        y = frame.y + frame.height / 2 + dy * scale;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await cv.and(p.locator('[data-crossing-part="' + part + '"]')).waitFor();
+      assert.equal(await inspect.inputValue(), part);
+      assert.equal(await phase.inputValue(), "45");
+      assert.deepEqual(await cv.boundingBox(), frame);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    // Select the rose stack, then the material, then the peach network.
+    await tap(-25, -31, "packing");
+    const note = p.locator(".stepCaption .currentStep");
+    assert.match(await note.innerText(), /green membrane/);
+    await tap(0, 0, "cargo");
+    if (frame.width > frame.height) await tap(-99, -128, "packing");
+    else await tap(-48, -100, "packing");
+    for (const [at, caption] of [
+      ["38", /Golgi/],
+      ["49", /joins the cell/],
+      ["53", /stays with the cell/],
+      ["73", /lacteal/],
+      ["45", /green membrane/],
+    ] as const) {
+      await phase.fill(at);
+      await note.filter({ hasText: caption }).waitFor();
+      assert.equal(await inspect.inputValue(), "packing");
+    }
+    await p.getByLabel("Follow at the lining").selectOption("glucose");
+    await cv.and(p.locator('[data-crossing=glucose][data-crossing-part=""]')).waitFor();
+    assert.equal(await inspect.locator("option[value=packing]").count(), 0);
+    assert.equal(await phase.inputValue(), "45");
+  }
 }

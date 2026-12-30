@@ -324,6 +324,11 @@ export function ReplayPlayer({
               (kind !== (selected === "packing" ? "packing" : d.transfer) || selected === "sodium") && labels,
           )}
         {atLining &&
+          d.kind !== "villus" &&
+          d.transfer === "fat" &&
+          selected !== "packing" &&
+          villusCaptions.find(({ kind }) => kind === "packing")?.labels}
+        {atLining &&
           d.transfer === "glucose" &&
           (d.kind === "villus"
             ? selected !== "sodium" && uptakeCaptions[1]
@@ -336,7 +341,7 @@ export function ReplayPlayer({
               (part) =>
                 (part !== "sodium" || d.transfer === "glucose") &&
                 (part !== "mitochondria" || d.kind === "villus") &&
-                (part !== "packing" || (d.transfer === "fat" && d.kind === "villus")),
+                (part !== "packing" || d.transfer === "fat"),
             )
             .map((part) => (
               <div
@@ -345,7 +350,7 @@ export function ReplayPlayer({
                 aria-hidden={part !== selected}
               >
                 <strong>
-                  {(part === "sodium" || part === "packing") && d.kind === "villus"
+                  {(part === "sodium" && d.kind === "villus") || part === "packing"
                     ? label
                     : crossingParts[part]}
                 </strong>

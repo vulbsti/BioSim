@@ -244,7 +244,7 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
       name: "Through the brush",
       what: "The green carrier, SGLT1, brings glucose in with sodium. Tap the brush to watch it work.",
     });
-  const assembly = fat && !edge && part === "packing";
+  const assembly = fat && part === "packing";
   return [
     ...approach,
     ...(assembly
@@ -257,7 +257,7 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
             what: fat
               ? !edge
                 ? "The cell makes a gold package called a chylomicron. Choose Pack fat to follow each step from the brush to the exit."
-                : "The cell rebuilds fat and packs it with other lipids and proteins. Watch a new particle with a gold coat form inside. This is a chylomicron."
+                : "The cell builds a gold particle called a chylomicron. Tap the rose folds or choose Pack fat to watch the cell move it to the exit."
               : water
                 ? "This example follows water through a lining cell. Water also moves between cells."
                 : twoFaces
@@ -423,7 +423,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   const edge =
     selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
   const part = edge ? crossingPart(sample?.split("-")[1]) : undefined;
-  if (part === "mitochondria" || part === "packing") return d;
+  if (part === "mitochondria" || (part === "packing" && sample !== "fat-packing")) return d;
   if (part && sample) sample = sample.slice(0, -part.length - 1);
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
@@ -512,38 +512,40 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         ? d.title
         : name + (fat ? " into lymph" : " into blood"),
     note:
-      part === "sodium" && k === "glucose"
-        ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
-        : edge && k === "glucose" && part === "base"
-          ? "Follow the gold ring through blue GLUT2. Step out of the cell and into tissue fluid, then look for the first red vessel."
-          : edge && k === "glucose"
-            ? "Follow the gold ring. Tap the green carrier for entry, the purple pump for sodium, or the blue carrier for exit. Use the arrows to step through."
-            : selectedTip
-              ? "Follow the " +
-                cue +
-                " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
-                (k === "fat"
-                  ? "fat package."
-                  : k === "glucose"
-                    ? "ring."
-                    : k === "water"
-                      ? "cluster."
-                      : "pair.")
-              : edge
-                ? "Track the " +
+      part === "packing" && fat
+        ? "Follow the gold sample from the peach network to the rose stack. Step forward to see how a green vesicle opens at the exit. The open cell is enlarged on this villus."
+        : part === "sodium" && k === "glucose"
+          ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
+          : edge && k === "glucose" && part === "base"
+            ? "Follow the gold ring through blue GLUT2. Step out of the cell and into tissue fluid, then look for the first red vessel."
+            : edge && k === "glucose"
+              ? "Follow the gold ring. Tap the green carrier for entry, the purple pump for sodium, or the blue carrier for exit. Use the arrows to step through."
+              : selectedTip
+                ? "Follow the " +
                   cue +
-                  " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
-                : d.target && d.target !== "uptake"
-                  ? d.note
-                  : d.target === "uptake"
-                    ? fat
-                      ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
-                      : "The " +
+                  " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
+                  (k === "fat"
+                    ? "fat package."
+                    : k === "glucose"
+                      ? "ring."
+                      : k === "water"
+                        ? "cluster."
+                        : "pair.")
+                : edge
+                  ? "Track the " +
+                    cue +
+                    " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
+                  : d.target && d.target !== "uptake"
+                    ? d.note
+                    : d.target === "uptake"
+                      ? fat
+                        ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
+                        : "The " +
+                          cue +
+                          " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
+                      : "Tap the " +
                         cue +
-                        " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
-                    : "Tap the " +
-                      cue +
-                      " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
+                        " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
       gutUptake(f, k) + " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>

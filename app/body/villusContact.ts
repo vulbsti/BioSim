@@ -473,8 +473,8 @@ export function washContact(
       cursor.y += 0.156 * smooth(0, 0.42, d);
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
     close ??= exchangeLens(scene, active, entryCell().pose);
-    close.draw(m, t, k, part);
-    const faded = !!part && part !== "cargo" && part !== "entry";
+    close.draw(m, t, k, cursor, part);
+    const faded = !!part && part !== "cargo" && part !== "entry" && part !== "packing";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
     // The selected carrier and its cargo tell the same story. Keep
     // glucose distinct as it leaves the blue section for tissue fluid.
@@ -545,8 +545,13 @@ export function washContact(
       // at its own release instant, even when scrubbing backward.
       const approach = surface ? productScale : 1.97;
       const packetScale = approach + (productScale - approach) * smooth(0.14, 0.259, u);
-      const desired = radius * packetScale * scale;
-      return desired + smooth(0.512, 0.591, u) * (Math.min(desired, unit * 0.031) - desired);
+      // Keep the enlarged symbol inside its carrier until fusion.
+      const size = radius * packetScale * scale;
+      const carried = size + smooth(0.322, 0.368, u) * (Math.min(size, cellHeight * 0.099) - size);
+      // Blend straight to the size in lymph. Returning to the scale
+      // of the loose fragments would inflate the cargo during exit.
+      const inLymph = Math.min(size, unit * 0.031, cellHeight * 0.205);
+      return carried + smooth(fatRelease, 0.652, u) * (inLymph - carried);
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);

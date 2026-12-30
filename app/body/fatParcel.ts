@@ -112,7 +112,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
     active.getWorldQuaternion(upright).invert();
     const unload = smooth(0.115, 0.205, t),
       rebuild = selectable ? smooth(0.249, 0.304, t) : smooth(0.27, 0.335, t),
-      pack = selectable ? smooth(0.301, 0.373, t) : smooth(0.33, 0.44, t);
+      pack = selectable ? smooth(0.301, 0.373, t) : smooth(0.321, 0.373, t);
     const drift = smooth(0.165, 0.29, t);
     const free = unload * (1 - rebuild);
     salts.visible = t < 0.29;
@@ -146,12 +146,11 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
     if (packet.visible) {
       packet.position.copy(p);
       packet.scale.setScalar(1.17 * r * pack);
-      if (selectable) {
-        // The coat builds up from one side of the particle in the ER.
-        const g = jacket.geometry;
-        const count = g.index?.count ?? g.getAttribute("position").count;
-        g.setDrawRange(0, (count / 112) * Math.round(112 * smooth(0.309, 0.372, t)));
-      }
+      // The coat builds up from one side of the particle in the ER,
+      // including the smaller section on a selected villus.
+      const g = jacket.geometry;
+      const count = g.index?.count ?? g.getAttribute("position").count;
+      g.setDrawRange(0, (count / 112) * Math.round(112 * smooth(0.309, 0.372, t)));
       core.material.opacity = (0.74 + 0.24 * pack) * jacket.material.opacity;
       jacket.rotation.set(-0.32, 6 * t, 0.37);
     }
