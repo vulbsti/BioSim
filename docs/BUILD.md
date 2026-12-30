@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [The same glycogen granule at minute 60](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=mealMuscle&pair=1&compare=sensitivity&site=granule&match=reserve.glycogen) · [PR 983](https://github.com/vulbsti/BioSim/pull/983). Move the meal clock to the start and back. Gold shows the portion built in both cases and blue the extra growth. Open **New stores ⓘ** for the amount across all skeletal muscles. **Carriers** and **Follow sugar** show the difference at the surface of the cell.
+**Current work.** [Water with the kidney selected](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&trace=reclaimed&compare=filtration&organ=kidneys&scope=body&sampleAt=filter&filterAt=.38) · [PR 984](https://github.com/vulbsti/BioSim/pull/984). Use **About** to see the rate returned to blood by both kidneys. Open the kidney tubule. Choose **Urine** and return to the body. The original kidney remains selected, with the new flow and the same minute. Switch the chart from the amount made to the amount in the bladder.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start with the lung selected during Exercise. Switch to Meal, then Water while Meal is preparing. Follow the drink through the kidneys to the bladder. Check what stays attached to the person and whether a first visit explains how to investigate the flow.
+**Next visible work.** Follow water back into the blood. In the loop the blue wash currently spans the space between tubule and returning blood vessel. Make this transfer inspectable at closer range, with a visible start, passage through tissue and arrival in plasma. Preserve the same local replay and keep both-kidney amounts separate.
 
-**Verification so far.** Full 979 passed 661 Body and 18 Pulse checks. The full 982 suite and the remaining long browser walk are in progress. Cold experiment changes can take seconds. Thirteen focused checks passed including growth, zero, unchanged coordinates and leaving the comparison. At 1366, 390 and 320 px verified tapping an extra tip twice, opening the explanation, removing the meal contribution at zero, restoring the link, entering and returning from muscle, then following a carrier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Full 982 passed 663 Body and 18 Pulse checks. The remaining browser walk is still in progress. Initial experiment changes can take seconds. Nineteen targeted kidney and tissue checks passed. Rechecked the older unpinned flow and paired bladder tests. Tested selection, comparison, shared view, clock, entry, changing the rate, returning, selecting the bladder and switching drink sizes at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the chosen water flow when inspecting the kidney · [PR 984](https://github.com/vulbsti/BioSim/pull/984)
+
+Keep the flow comparison available when a visitor taps a kidney or bladder window. Carry the selected rate into the close view, the text, the chart and the return. Preserve the camera, dose comparison and local position. Selecting the alternate urine chart on a pinned sample identifies the corresponding organ. This changes navigation and labelling, with no change to the simulated values.
 
 ### 30 December · See what extra sugar muscle kept from the same meal · [PR 983](https://github.com/vulbsti/BioSim/pull/983)
 

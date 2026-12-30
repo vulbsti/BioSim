@@ -40161,4 +40161,82 @@ async function inspectLocalReplays(
     await p.locator('canvas[data-paired-site="ring-6"]').waitFor();
     assert.equal(await clock.inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    const outside = p.locator("canvas[data-camera][data-together=filter]"),
+      bar = p.getByLabel("Filtrate in the kidney window"),
+      clock = p.getByLabel("Experiment time"),
+      filter = p.getByRole("button", { name: "Select in place · Kidney tubule", exact: true });
+    await outside.waitFor();
+    await click("See kidney flow");
+    await p.waitForTimeout(400);
+    const camera = await outside.getAttribute("data-camera");
+    const check = async (label: string, pos: string) => {
+      await ready();
+      await p.getByRole("button", { name: "Follow · " + label, pressed: true }).waitFor();
+      await p.waitForTimeout(370);
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(await bar.inputValue(), pos);
+      assert.equal(await filter.getAttribute("aria-pressed"), "true");
+      assert.equal(await outside.getAttribute("data-camera"), camera);
+    };
+    await filter.click();
+    await check("Filtered", "0");
+    const note = p.locator("[data-loupe=filter] .sampleCue");
+    assert.match(await note.innerText(), /from blood/);
+    await click("Follow · Back to blood");
+    await click("70% filtration");
+    await p.getByRole("button", { name: "70% filtration", pressed: true }).waitFor();
+    await check("Back to blood", "38");
+    assert.match(await note.innerText(), /to blood/);
+    // Short phones show the value in the strip and its scope under About.
+    assert.equal(await p.locator(".waterSplit .shares [aria-pressed=true] b").innerText(), "84.34");
+    const info = p.locator(".spotInfo");
+    if (!(await info.locator("section").isVisible())) await info.locator("summary").click();
+    assert.match(await info.locator("section").innerText(), /Water returned to blood by both kidneys/);
+    assert.match(await info.locator("section").innerText(), /84\.34 mL\/min/);
+    await info.locator("summary").click();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await check("Back to blood", "38");
+    await click("Enter · Kidney tubule");
+    const local = p.getByLabel("Filtrate along the tubule");
+    assert.equal(await local.inputValue(), "38");
+    await click("Follow · Urine");
+    assert.equal(await local.inputValue(), "99");
+    await click("Back to body");
+    await check("Urine", "99");
+    assert.match(await note.innerText(), /urine/);
+    await click("Chart urine in the bladder");
+    await p.getByRole("button", { name: "Select in place · Bladder", pressed: true }).waitFor();
+    assert.equal(await outside.getAttribute("data-camera"), camera);
+    await click("Chart urine per minute");
+    await check("Urine", "99");
+    await click("Usual filtration");
+    await p.getByRole("button", { name: "Usual filtration", pressed: true }).waitFor();
+    await check("Urine", "99");
+    await filter.click();
+    await p.getByRole("button", { name: "Follow · Urine", pressed: true }).waitFor();
+    await click("Back to this drink");
+    await p.locator('canvas[data-together="mix"]').waitFor();
+    assert.equal(await clock.inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    await click("See kidney flow");
+    await click("Follow · Back to blood");
+    await click("Water (mL) · 300");
+    await ready();
+    await p.getByRole("button", { name: "Follow · Back to blood", pressed: true }).waitFor();
+    assert.equal(await p.getByLabel("Filtrate in the kidney window").inputValue(), "38");
+    await p.waitForURL(/dose=300/);
+    await click("Water (mL) · 600");
+    await ready();
+    await p.waitForURL(/dose=600/);
+    await p.getByRole("button", { name: "Follow · Back to blood", pressed: true }).waitFor();
+  }
 }

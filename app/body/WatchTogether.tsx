@@ -167,7 +167,7 @@ export type LiveSection = ReturnType<typeof liveSections>[number];
 
 // A magnified section and the reading beside it have different scales.
 // Keep the part a visitor picked even when two sections share an organ.
-export function sectionInfo(s: LiveSection) {
+export function sectionInfo(s: LiveSection, metric: Metric = s.metric) {
   const text = {
     air: [
       "This air sac expands with a breath. Oxygen crosses the thin wall into passing blood. Carbon dioxide travels back into the air sac.",
@@ -201,7 +201,11 @@ export function sectionInfo(s: LiveSection) {
     ],
     filter: [
       "A filter passes water and small solutes into this tubule. Much of that water goes back to the blood. The remainder contributes to urine.",
-      "Urine production by both kidneys",
+      metric === "gfr"
+        ? "Water filtered by both kidneys"
+        : metric === "reclaimed"
+          ? "Water returned to blood by both kidneys"
+          : "Urine production by both kidneys",
     ],
     filling: [
       "Look across the bladder floor. Each slit is the end of a ureter, the tube from a kidney. Hold a jet and drag a little further. The opening closes while incoming urine spreads through the stored liquid. This replay keeps the volume fixed.",
@@ -400,14 +404,18 @@ export function LiveReading({
 }
 // A short answer at the selected site. About expands on the process
 // and gives the scope of the reading and the comparison controls.
-export function sectionCue(s: LiveSection, f: Frame) {
+export function sectionCue(s: LiveSection, f: Frame, metric: Metric = s.metric) {
   switch (s.key) {
     case "air":
       return f.uptake > 0 ? "O₂ enters blood. CO₂ leaves it." : "Oxygen can cross the thin wall into blood.";
     case "use":
       return f.exercise > 0 ? "Gold folds show oxygen use." : "Resting fibres still use oxygen.";
     case "filter":
-      return "The tubule returns water to blood.";
+      return metric === "gfr"
+        ? "Water enters the tubule from blood."
+        : metric === "reclaimed"
+          ? "The tubule returns water to blood."
+          : "Water left in the tubule becomes urine.";
     case "filling":
       return f.urine > 0 ? "The kidneys send urine in pulses." : "The bladder holds urine between pulses.";
     case "junction":
@@ -552,7 +560,7 @@ export function LiveSections({
               {(!opening || i < shown) && motion?.(section)}
               {(active || showStep) && (
                 <p className="sampleCue" role={active ? "status" : undefined}>
-                  {crossing || sectionCue(section, frame)}
+                  {crossing || sectionCue(section, frame, metric)}
                 </p>
               )}
             </div>

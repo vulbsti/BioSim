@@ -464,6 +464,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
+In Water choose **Kidney flow**. Press **Back to blood**, then tap the round image of the kidney tubule. The kidney should stay in place with the rates and filter comparison still visible. Open **About** to read the scope. Compare at **70%** and enter the tubule. Trace urine and return to the same selected kidney. Compare production with the volume held in the bladder at this minute. Rates are for both kidneys. The moving tint is a local example.
+
 Pick a pyramid in the section and use **Trace cups** (**Trace** on narrow screens). Follow the moving band through the five stops. Press **Small cup**, **Large cup** and **Pelvis** in turn. The path should hold its position. Tap a selected part again to see the whole route. In the enlarged **Slow exit** choose **In kidney**. Try right pyramid 9, left 3 and 4 which share a small cup, and a start with no chosen pyramid. The last one labels an example. Choose **Follow urine** and come back to the same stage, side and minute.
 
 Tap the gold stream just after it passes the tip into the small cup. Select **Slow exit**. Follow the bright crest past the last cells. Pick **Papilla** and tilt the cut from below to find smaller openings in the tip. Select **Small cup** to locate the receiving wall, then **Full path** to check the same stage against the rest of the tube. This one duct is enlarged. Both kidneys contribute to the displayed rate.

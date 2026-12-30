@@ -979,6 +979,18 @@ export default function Body() {
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
   function trace(m: Metric) {
+    if (renalWindow && (waterRate(m) || m === "bladder")) {
+      // Selecting a rate beside the bladder returns to the nephron.
+      // A chart change keeps both organs at their current body positions.
+      const next = m === "bladder" ? "filling" : "filter";
+      if (next !== selectedSection?.key) {
+        inspect(next === "filter" ? "kidneys" : "bladder", true);
+        pinSection(next);
+      }
+      pick(m);
+      saveMetric(m);
+      return;
+    }
     if (pairMode && !focus) {
       selectPair("");
       setPairLens("");
@@ -1680,17 +1692,18 @@ export default function Body() {
       ? { at: heldBlood, brief: delivery.brief, sample: delivery.sample }
       : undefined;
   const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
+  // A tap on the live kidney or bladder window is still the same investigation.
+  const renalWindow = selectedSection?.key === "filter" || selectedSection?.key === "filling";
   const waterBalance =
     id === "drink" &&
     (maximized || watchHome) &&
     !watch &&
     !step &&
     !transfer &&
-    !focus &&
-    !preview &&
+    ((!focus && !preview) || renalWindow) &&
     stage < 0 &&
     !drinkIntake(wholeMetric) &&
-    (data.trial === null || data.trial === "filtration")
+    (data.trial === null || data.trial === "filtration" || typeof data.trial === "number")
       ? data.trial === "filtration" || waterRate(wholeMetric)
         ? "kidneys"
         : "drink"
@@ -3477,7 +3490,7 @@ export default function Body() {
       : undefined;
   const sampleReading =
     (foldMetric && depth?.metrics.includes(foldMetric) ? foldMetric : undefined) ??
-    selectedSection?.metric ??
+    (selectedSection?.key === "filter" && waterRate(wholeMetric) ? wholeMetric : selectedSection?.metric) ??
     (sample?.study.target ? siteTrace(sample.study) : undefined);
   const k = sampleReading
       ? sampleReading
@@ -5657,7 +5670,10 @@ export default function Body() {
             pinSection(key);
             if (key === "evaporation") pick("cooling");
             enteredPatch.current = "";
-            rememberEntry(waterBalance === "kidneys" || fatWindows ? "body" : region);
+            rememberEntry(
+              (waterBalance === "kidneys" && selectedSection?.key !== key) || fatWindows ? "body" : region,
+            );
+            if (key === "filter" && waterRate(wholeMetric)) pick(wholeMetric);
             if (fatWindows) {
               animate(false);
               const target = address(kind, view) + (kind === "villus" && sample ? "~~fat" : "");
@@ -5944,7 +5960,7 @@ export default function Body() {
             sample?.study.target
               ? { title: sample.study.title, note: sample.study.note, scope: sample.study.scope }
               : selectedSection
-                ? sectionInfo(selectedSection)
+                ? sectionInfo(selectedSection, k)
                 : inspecting || depth
                   ? {
                       title,
@@ -6012,7 +6028,12 @@ export default function Body() {
               choose(null);
               saveMetric(m);
               pick(m);
-            } else if (entered === "body" && depth?.kind === "nephron" && pin === "filter" && waterRate(m)) {
+            } else if (
+              (entered === "body" || entered === "kidneys") &&
+              depth?.kind === "nephron" &&
+              pin === "filter" &&
+              waterRate(m)
+            ) {
               pick(m);
               saveMetric(m);
             } else trace(m);
