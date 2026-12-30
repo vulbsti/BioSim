@@ -13,6 +13,7 @@ import {
   biteId,
   receiving,
   fillingInlet,
+  fillingFilmPhase,
   batches,
   atArrival,
   incomingWater,
@@ -1060,7 +1061,10 @@ export function stomachScene(): InteriorScene {
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
     waterSkin.paint.opacity = lightWater.opacity;
-    const guide = film(load, phase, lastAngle, surface, inside, target, follow);
+    // Move the secretion over the actual rising pool. Contraction
+    // and breakup stay at the beginning of the meal while filling.
+    const release = arrival === undefined ? phase : fillingFilmPhase(arrival);
+    const guide = film(load, release, lastAngle, surface, inside, target, follow);
     poolEdge = guide?.food;
     if (guide) moveThrough(inside, opening, load, false, guide);
   }
@@ -1078,14 +1082,13 @@ export function stomachScene(): InteriorScene {
       return "wet-piece";
     },
     pick(ray) {
-      const hit = bites.pick(ray, (uv) => {
+      return bites.pick(ray, (uv) => {
         if (previousArrival !== undefined || tracked) return;
         const t = (23 + lumen.rows * uv.x) / 12;
         const a = -lastAngle + (pi + 2 * lastAngle) * uv.y;
         const n = foldAt(t, a);
         return n ? "fold-" + n : undefined;
       });
-      return previousArrival !== undefined && hit && cutPit(hit) ? "juice" : hit;
     },
     dispose() {
       base.dispose();

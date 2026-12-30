@@ -165,7 +165,7 @@ import {
   emptyingTarget,
   OutletWindows,
 } from "./GastricCycle";
-import { batches, biteId } from "./receiving";
+import { batches, biteId, fillingFilmPhase } from "./receiving";
 import { biteSight, biteState, biteWindow, findBite } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
@@ -840,7 +840,7 @@ function isReceiving(zone: string | undefined) {
   return zone === "filling" || zone === "inside-filling";
 }
 function wallPit(d?: Study | null) {
-  if (d?.kind === "cutaway") return cutPit(d.target);
+  if (d?.kind === "cutaway" || d?.arrival !== undefined) return cutPit(d.target);
   return d?.kind === "antrum" ? pitNumber(d.target) : 0;
 }
 
@@ -1760,6 +1760,7 @@ export function BodyView(props: Props) {
     }
   }
   const turn = useRef(() => {});
+  const faceJuice = useRef((_pit: number) => {});
   const lungWindow = props.preview === "lungs" && !props.watch?.active;
   const [chest, frameChest] = useState(
     mark?.zone === "chest" ||
@@ -4377,7 +4378,13 @@ export function BodyView(props: Props) {
   };
   const selectedInPassage =
     immersed && depth?.kind === "tunnel" && depth.targetGroup === "villi" && !onTip && !atContact;
-  const Opening = canTrace || (immersed && (inColon || submerged || inAirway)) ? "div" : "label";
+  // The filling view faces the inlet. On a phone even the nearest
+  // stream can be outside the frame. Only this action turns toward it.
+  const aimPit =
+    receivingView && !props.swallow?.follow && depth
+      ? cutPit(depth.target) || (depth.target === "juice" ? 7 : 0)
+      : 0;
+  const Opening = canTrace || aimPit || (immersed && (inColon || submerged || inAirway)) ? "div" : "label";
   useEffect(() => {
     hideTools(false);
   }, [immersed, props.view]);
@@ -7514,6 +7521,19 @@ export function BodyView(props: Props) {
     zoom.current = (n) => {
       if (!n) frame(live.current.focus);
       else camera.position.sub(orbit.target).multiplyScalar(n).add(orbit.target);
+      orbit.update();
+    };
+    faceJuice.current = (n) => {
+      const wall = details.get("cutaway")?.group;
+      const mouth = wall && glandWindow(wall, n);
+      if (!mouth || !live.current.depth?.lumen) return;
+      // Keep the eye, magnification and clock. Look just below the
+      // opening so the descending trail has room in the frame.
+      const back = orbit.target.clone().sub(new T.Vector3().fromArray(mouth.point));
+      const heading = new T.Spherical().setFromVector3(back);
+      heading.radius = orbit.getDistance();
+      heading.phi = Math.max(0.08, heading.phi - 0.31);
+      camera.position.setFromSpherical(heading).add(orbit.target);
       orbit.update();
     };
     travelTo.current = (percent) => {
@@ -12424,7 +12444,11 @@ export function BodyView(props: Props) {
               scene.add(sample.group);
             }
             if (wetSite) sample.update(f, 0, 0, "", wetSite === "lining" ? 1 : 0, t);
-            else sample.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
+            else {
+              const clock =
+                depth.arrival === undefined ? lastWave : fillingFilmPhase(depth.arrival) * squeezeSeconds;
+              sample.update(f, 0, 0, "", 1, clock, false, { ...depth, gastricPit: openingAt });
+            }
             loupes ??= mealWindows(renderer, canvas);
             const source =
               mode === "cutaway" && board.querySelector("[data-loupe=release]")
@@ -21183,7 +21207,11 @@ export function BodyView(props: Props) {
             !(depth.esophagus && !atFolds && insideJunction) && (
               <Opening
                 className={
-                  canTrace ? "opening traceBeat" : nasal || atSac || airDuct ? "opening pinching" : "opening"
+                  canTrace || aimPit
+                    ? "opening traceBeat"
+                    : nasal || atSac || airDuct
+                      ? "opening pinching"
+                      : "opening"
                 }
               >
                 <span>
@@ -21303,6 +21331,11 @@ export function BodyView(props: Props) {
                                                             ? "Veins"
                                                             : "Open"}
                 </span>
+                {!!aimPit && (
+                  <button type="button" onClick={() => faceJuice.current(aimPit)}>
+                    Face pit {aimPit}
+                  </button>
+                )}
                 {canTrace && (
                   <button type="button" className="cordAction" aria-pressed={!!tracing} onClick={traceCell}>
                     {tracing ? "End trace" : "Trace cell"}
@@ -22107,8 +22140,7 @@ export function BodyView(props: Props) {
                         </optgroup>
                       ))}
                     </select>
-                  ) : depth.kind === "cutaway" &&
-                    depth.arrival === undefined &&
+                  ) : (depth.kind === "cutaway" || depth.arrival !== undefined) &&
                     (depth.target === "juice" || pit > 0) &&
                     s.id === "juice" ? (
                     <select
@@ -22118,6 +22150,11 @@ export function BodyView(props: Props) {
                       value={depth.target}
                       onChange={(e) => {
                         const target = e.target.value;
+                        if (depth.arrival !== undefined && props.swallow) {
+                          props.swallow.seek(props.swallow.frame);
+                          study(address("swallow", depth.parent, target));
+                          return;
+                        }
                         if (cutPit(target)) {
                           live.current.moving = false;
                           props.freeze();
@@ -24749,11 +24786,15 @@ export function BodyView(props: Props) {
           <i aria-hidden="true" />
           <button
             className="glass"
-            aria-label={"Open the gland beneath Pit " + pit}
-            onClick={() => study(address("gland", props.view))}
+            aria-label={
+              depth?.arrival === undefined
+                ? "Open the gland beneath Pit " + pit
+                : "See Pit " + pit + " at 0:00"
+            }
+            onClick={depth?.arrival === undefined ? () => study(address("gland", props.view)) : props.follow}
           >
             <span className="insideGlass">
-              <span>Gland ↗</span>
+              <span>Gland{depth?.arrival !== undefined && " · 0:00"} ↗</span>
             </span>
           </button>
         </div>

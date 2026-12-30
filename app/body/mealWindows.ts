@@ -1259,40 +1259,45 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                             ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
                             : compactRail
                               ? inset
-                              : inStomach && w > 740
-                                ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                                : item.besidePit
-                                  ? w - inset
-                                  : opposite
-                                    ? spot.fromArray(item.point).project(camera).x < 0
-                                      ? w - inset
-                                      : inset
-                                    : mealPump
-                                      ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
-                                      : leg
-                                        ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                                        : together
-                                          ? i
-                                            ? w - together.left
-                                            : together.left
-                                          : bite || outlet
-                                            ? inset
-                                            : section
-                                              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                              : overMeal
-                                                ? w * 0.5 +
-                                                  (i ? 1 : -1) *
-                                                    (w * 0.5 - Math.max(side * 0.5 + 20, w * 0.165))
-                                                : item.below
+                              : inStomach &&
+                                  w > 740 &&
+                                  item.key === "gland" &&
+                                  spot.fromArray(item.point).project(camera).x > 0.32
+                                ? Math.max(w * 0.32, 315 + side / 2)
+                                : inStomach && w > 740
+                                  ? w - Math.max(side * 0.5 + 16, w * 0.14)
+                                  : item.besidePit
+                                    ? w - inset
+                                    : opposite
+                                      ? spot.fromArray(item.point).project(camera).x < 0
+                                        ? w - inset
+                                        : inset
+                                      : mealPump
+                                        ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
+                                        : leg
+                                          ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                                          : together
+                                            ? i
+                                              ? w - together.left
+                                              : together.left
+                                            : bite || outlet
+                                              ? inset
+                                              : section
+                                                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                                : overMeal
                                                   ? w * 0.5 +
-                                                    (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                                  : w / 2 +
                                                     (i ? 1 : -1) *
-                                                      (swallow
-                                                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                                        : blood
-                                                          ? w * 0.305
-                                                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                                                      (w * 0.5 - Math.max(side * 0.5 + 20, w * 0.165))
+                                                  : item.below
+                                                    ? w * 0.5 +
+                                                      (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                                    : w / 2 +
+                                                      (i ? 1 : -1) *
+                                                        (swallow
+                                                          ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                                          : blood
+                                                            ? w * 0.305
+                                                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             leaf

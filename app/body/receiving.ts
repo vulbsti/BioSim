@@ -31,6 +31,13 @@ export function fillingInlet(through: number, late = false) {
   return { seconds, phase, travel };
 }
 
+// An illustrative current on the lining, independent of swallowing
+// speed, meal size and the pump. Three passes over the filling replay
+// leave both ends on the same phase as the first frame of digestion.
+export function fillingFilmPhase(progress: number) {
+  return (3 * sat(progress)) % 1;
+}
+
 export function atArrival(initial: Frame, progress: number) {
   const { share } = receiving(progress);
   if (share === 1) return initial;
