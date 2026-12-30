@@ -133,6 +133,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Compare food leaving the outlet and secretion from a pit](TOURS.md#mouth-and-stomach)** On short portrait displays the stomach cutaway keeps its travel controls and tissue choices in two rows each. Check the stomach, bite picker, wall and wave remain in place when selecting a fragment, a fold or a secretory pit.
+
 **[Gastric secretion during filling](TOURS.md#mouth-and-stomach)** · The film starts at ten illustrated openings. Pick a stream to hold its pit and see a gland beneath it. Turn toward that opening on request. Scrubbing shows the film running down the wall and over the current liquid surface. Food, water and folds can hide the openings. Selection respects the frontmost surface. Three example cycles span the filling replay. They do not predict secretion rate or pH.
 
 **[Keep a bite in view](TOURS.md#mouth-and-stomach)** · Touch a mouthful in the filling stomach. Surrounding pieces remain faintly visible and selectable. The close-up stays with that group as the rest of the meal arrives. The readout totals the entire pool. Replay a later bite from the inlet or open the full meal at 0:00.

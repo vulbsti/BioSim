@@ -28371,7 +28371,16 @@ async function traceMaterialsAcrossScales(
       assert.deepEqual(missed, [], "Reach the wall, wave, history, both pieces and clock at " + width);
     };
     await fit(320, 560);
+    const current = p.locator(".bodyScene canvas");
+    const camera = await current.getAttribute("data-camera");
+    const space = await current.boundingBox();
+    const wave = p.getByLabel("Scrub stomach contraction");
+    const position = await wave.boundingBox();
     await piece.click();
+    await fit(320, 560);
+    assert.equal(await current.getAttribute("data-camera"), camera);
+    assert.deepEqual(await current.boundingBox(), space);
+    assert.deepEqual(await wave.boundingBox(), position);
     await fit(667, 375);
     await click("Watch sorting");
     await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
@@ -28382,6 +28391,13 @@ async function traceMaterialsAcrossScales(
     await fit(390, 844);
     assert.equal(await p.getByLabel("Track a bite").inputValue(), "flake");
     assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "68");
+    await fit(320, 560);
+    await click("Gastric juice");
+    await p.locator("canvas[data-target=juice]").waitFor();
+    await fit(320, 560);
+    assert.deepEqual(await current.boundingBox(), space);
+    assert.deepEqual(await wave.boundingBox(), position);
+    await fit(375, 667);
     await p.setViewportSize(size);
   }
   {
