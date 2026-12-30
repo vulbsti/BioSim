@@ -930,7 +930,7 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
-**[Find the back of the left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0)** · Start at a tiny patch near the bottom. Choose **See delay**, then **Patch 45**. Check which tube reaches it, then go back to **Lungs**. The added tissue follows the first five samples in this branch so older links keep their original numbering.
+**[Find the back of the left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0)** · Start at a tiny patch near the bottom. Choose **See delay**, then **Patch 45**. Check which tube reaches it. Switch to **Patch 44** and back to **Patch 45**. Watch the direction of air change without advancing time. **Reopen** reverses the comparison. Go back to **Lungs** to see the same spot from behind.
 
 **[Start with both lungs open](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~~wall&phase=.45&still=1&cut=100&full=1)** · Touch a pink tip. See which branch feeds it while the other branches fade. **Clear patch** shows the rest of that branch. Select **All airways** to see the whole tree again. The breath stays where you stopped it.
 
