@@ -1,11 +1,11 @@
 import type { PerspectiveCamera } from "three";
 import { Vector3 } from "three";
 import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
-import { valveOrigin } from "../pulse/valveSeat";
+import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { tipCentre, type Ventricle } from "./ventricularBlood";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
 import { chamberCenters, fourChamberNormal, viewForValve } from "../pulse/section";
-import { stroke } from "../pulse/model";
+import { viewsInHeart } from "./heartVisit";
 import { pumpSteps } from "./beat";
 import { localHeartReading, chamberCut } from "./chamberSection";
 
@@ -116,7 +116,7 @@ export function ChamberLabels({
         ))}
       </div>
       {valve && (
-        <div className="valveLabel" data-valve={valve} hidden>
+        <div className="valveLabel" data-valve={valve} data-selected={!!selected || undefined} hidden>
           <svg aria-hidden="true">
             <path />
             <circle r="5" />
@@ -125,6 +125,7 @@ export function ChamberLabels({
             type="button"
             aria-pressed={selected === valve}
             aria-label={"Inspect " + valve + " valve"}
+            data-loupe="seated-valve"
             onClick={() => choose(valve)}
           >
             <span>
@@ -168,9 +169,26 @@ function alignValve(
   // On shallow screens the two chamber buttons leave too little room
   // between them. Use the space beyond the column when available.
   const outer = h < 280 && margin >= width + 151;
-  const gap = Math.max(width + 4, margin - (outer ? 147 : 0));
+  const anteriorAngle = !!offset && face < 0.92 && -eye.dot(anterior) > 0.958;
+  const tall = w < h * 0.96;
+  const freeSide = margin > 304;
+  const side = panel.hasAttribute("data-selected")
+    ? Math.floor(
+        Math.min(
+          188,
+          tall ? w * 0.205 : Math.max(0, margin - 10),
+          freeSide ? h * 0.32 : tall ? h * 0.33 : h * 0.41 - 106,
+        ),
+      )
+    : 0;
+  const loupe = side >= 69;
+  // Use the outer rail on wide screens. In portrait the opening
+  // and the reading sit between the atrial and ventricular labels.
+  const gap = loupe
+    ? side + Math.max(6, Math.min(48, (margin - side) * 0.42))
+    : Math.max(width + 4, margin - (outer ? 147 : 0));
   const edge = right ? w - gap : gap;
-  const fromFront = offset && (id === "pulmonary" || id === "aortic") && -eye.dot(anterior) > 0.958;
+  const fromFront = anteriorAngle;
   if (
     (!fromFront && face < 0.92) ||
     h < 150 ||
@@ -187,7 +205,8 @@ function alignValve(
   panel.style.top = canvas.offsetTop + "px";
   panel.style.width = w + "px";
   panel.style.height = h + "px";
-  panel.dataset.small = String(width < 104);
+  panel.dataset.small = String((loupe ? side : width) < 104);
+  panel.toggleAttribute("data-window", loupe);
   panel.dataset.tight = String(!outer && h < 256);
   const live = !!cycle.open[id][Math.floor(t * cycle.samples) % cycle.samples];
   panel.dataset.open = String(live);
@@ -195,16 +214,40 @@ function alignValve(
   const tag = button.querySelector("small")!;
   const text = live ? "Open" : "Closed";
   if (tag.textContent !== text) tag.textContent = text;
-  const startY = 0.502 * h;
-  button.style.width = width + "px";
-  button.style.left = (right ? edge : edge - width) + "px";
-  button.style.top = startY + "px";
+  const startY = Math.round(h * (anteriorAngle && !tall ? 0.561 : 0.502) - (loupe ? 15 : 0));
+  const space = loupe ? side : width;
+  button.style.width = space + "px";
+  button.style.left = Math.round(right ? edge : edge - space) + "px";
+  button.style.top = (loupe ? Math.round(startY - side / 2) : startY) + "px";
   const end = panel.querySelector("circle")!;
   end.setAttribute("cx", String(x));
   end.setAttribute("cy", String(y));
   panel
     .querySelector("path")!
     .setAttribute("d", `M ${edge} ${startY} H ${0.68 * edge + 0.32 * x} L ${x} ${y}`);
+  if (!loupe) return;
+  // Look through the opening from upstream, even when the section
+  // only exposes the edge of the moving leaflet.
+  const from = id === "mitral" ? "la" : id === "tricuspid" ? "ra" : id === "aortic" ? "lv" : "rv";
+  const seat = viewsInHeart.find((v) => v.to === id && v.from === from)!;
+  // A view all the way from the middle of the left ventricle
+  // looks through the incoming mitral stream. Place the small
+  // camera just below the moving aortic root instead.
+  const outlet = id === "aortic";
+  const fov = outlet ? 82 : seat.fov;
+  return {
+    key: "seated-valve",
+    kind: "chambers",
+    slot: { cx: edge + ((right ? 1 : -1) * side) / 2, cy: startY, side },
+    from,
+    id,
+    fov,
+    point: [0, 0, 0],
+    axis: outlet ? valveNormal(id).negate() : seat.axis,
+    center: outlet ? inMovingHeart(valveOrigin(id), cycle, t) : seat.center,
+    scale: outlet ? 34 : 2 * seat.radius * Math.tan((fov * Math.PI) / 360),
+    posed: true,
+  } as const;
 }
 
 // Use the centre of each cast near the plane through the four rooms.
@@ -285,7 +328,7 @@ export function alignChambers(
   const reference = (h * 161) / size;
   const margin = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
   // A portrait screen has room for the labels above and below the cast.
-  alignValve(board, canvas, camera, cycle, t, face, margin, size, offset);
+  const insetValve = alignValve(board, canvas, camera, cycle, t, face, margin, size, offset);
   const corners = margin < 85 && h >= 238 && reference <= w * 1.2 && (size * w) / h < 194;
   const edge = corners ? Math.min(w * (h < 335 ? 0.244 : 0.32), 121) : margin;
   const inset = corners ? w * 0.13 : edge + 6;
@@ -299,17 +342,16 @@ export function alignChambers(
     (size > 232 && !corners)
   ) {
     panel.hidden = true;
-    return;
+    return insetValve;
   }
-  const height = chamberCut(100 - opening),
-    lift = (1 - stroke(cycle, t)) / 0.61;
+  const height = chamberCut(100 - opening);
   const full = Math.max(...Object.values(cycle.summary.endDiastolic));
   const labelWidth = Math.min(139, edge - 7);
   const positions = CHAMBERS.map((id) => {
     const left = id.startsWith("l"),
       vent = id.endsWith("v");
-    anchor.copy(chamberCenters[id]);
-    anchor.y += (vent ? 8 : 4) * lift;
+    // Use the same shortening and twist as the exposed blood.
+    inMovingHeart(anchor.copy(chamberCenters[id]), cycle, t);
     anchor.addScaledVector(fourChamberNormal, height - anchor.dot(fourChamberNormal));
     if (offset) anchor.add(offset);
     anchor.project(camera);
@@ -325,11 +367,11 @@ export function alignChambers(
         y < 10 ||
         y > h - 10 ||
         (left ? x < w * 0.5 : x > w * 0.5) ||
-        (vent ? y < h * 0.48 : y > h * (fromSurface ? 0.58 : 0.53)),
+        (vent ? y < h * (fromSurface ? 0.43 : 0.48) : y > h * (fromSurface ? 0.67 : 0.53)),
     )
   ) {
     panel.hidden = true;
-    return;
+    return insetValve;
   }
   panel.hidden = false;
   panel.style.left = canvas.offsetLeft + "px";
@@ -387,4 +429,5 @@ export function alignChambers(
     dot.setAttribute("cx", String(x));
     dot.setAttribute("cy", String(y));
   }
+  return insetValve;
 }

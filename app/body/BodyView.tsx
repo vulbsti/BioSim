@@ -11585,16 +11585,18 @@ export function BodyView(props: Props) {
         );
       if ((zone === "in-aorta" || zone === "coronary-root") && oldCycle)
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
-      if (mode === "chambers" && oldCycle)
-        alignChambers(
-          board,
-          canvas,
-          camera,
-          oldCycle,
-          oldBeat,
-          live.current.opening,
-          live.current.openOnSurface ? heartOrigin : undefined,
-        );
+      const insetValve =
+        mode === "chambers" && oldCycle && showWall
+          ? alignChambers(
+              board,
+              canvas,
+              camera,
+              oldCycle,
+              oldBeat,
+              live.current.opening,
+              live.current.openOnSurface ? heartOrigin : undefined,
+            )
+          : undefined;
       if (mode === "reserve") alignFibreSite(board, canvas, camera, details.get(mode)!.group);
       if (mode === "capacity") alignSamples(board, canvas, camera);
       if (mode === "bronchiole" && zone === "bore")
@@ -12023,7 +12025,20 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
-      if (locatingCell && depth && beatCycle.current) {
+      if (insetValve && depth && beatCycle.current) {
+        const cycle = beatCycle.current;
+        pumpLens ??= mealWindows(renderer, canvas);
+        pumpLens.draw(camera, board, f, 0, null, [insetValve], () => {
+          const q = (locatorHeart ??= specimens.chambers(meshes));
+          q.update(f, 0, breath, "", 0.93, oldBeat, false, {
+            ...depth,
+            surfaceWall: false,
+            inRoom: insetValve.from,
+            pulse: cycle,
+          });
+          return q;
+        });
+      } else if (locatingCell && depth && beatCycle.current) {
         const cycle = beatCycle.current;
         const panel = {
           ...cellSection(cycle, locatingCell, oldBeat, !!locatingTip),

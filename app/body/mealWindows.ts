@@ -1009,6 +1009,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         below?: boolean;
         overMeal?: boolean;
         mark?: readonly number[];
+        slot?: { cx: number; cy: number; side: number; shortcut?: undefined };
         context?: (draw: () => void) => void;
         saveLens?: T.PerspectiveCamera;
       }[],
@@ -1022,11 +1023,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         h = canvas.clientHeight;
       const sideways = matchMedia(widePhone).matches && !!canvas.closest(".watchHome");
       const locating = items[0]?.key === "cell-section";
-      const heart = locating
-        ? cellLayout(w, h, container.classList.contains("maximized"))
-        : items[0]?.key === "exercise-heart"
-          ? heartLayout(w, h, window.innerWidth < 1120, sideways)
-          : undefined;
+      const heart =
+        items[0]?.slot ??
+        (locating
+          ? cellLayout(w, h, container.classList.contains("maximized"))
+          : items[0]?.key === "exercise-heart"
+            ? heartLayout(w, h, window.innerWidth < 1120, sideways)
+            : undefined);
       if (heart && !locating && heart.side < 63) {
         const el = container.querySelector<HTMLElement>('[data-loupe="exercise-heart"]');
         if (el && el.dataset.shortcut !== (heart.shortcut ?? "corner"))
@@ -1340,9 +1343,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
-        positionLens(el, left, top, x, y, side, h, i, !!together);
+        if (!item.slot) positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
-        if (!locating) pointToSite(link, spot, dx, dy, side);
+        if (!locating && !item.slot) pointToSite(link, spot, dx, dy, side);
         if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);

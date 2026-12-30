@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Stand in a ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~ridges&beat=.775&still=1&angle=in-lv-apex&cut=93&full=1) · [PR 991](https://github.com/vulbsti/BioSim/pull/991). The gold ring locates the region on a section of the beating heart. Compare **Full** and **After pumping**. Tap **Right tip** to compare the other chamber at the same instant. Tap a red cell and then the muscle under it.
+**Current work.** [Open the heart from its surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · [PR 992](https://github.com/vulbsti/BioSim/pull/992). Slide to **Open**, tap **Left ventricle** and scrub the beat. See the mitral valve move where its line meets the section. Tap the valve and **Enter**, then go **Back to section**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the heart slowly from its exterior. Check whether the wall surface and the chambers stay connected at intermediate cuts, and whether a first-time visitor can see a valve opening and get to the moving structures from there.
+**Next visible work.** Start on a fresh body. Switch to Meal and try following the food into the stomach and on to absorption using only the controls you see. Check the quality and continuity of that first experience on a phone and desktop.
 
-**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Compared both ventricular tips at 1366, 390 and 320 px. Checked the projection of the regional marker through the beat, exact phase and camera on return, the two destinations, and the legend bounds. Ran the direct blood and ridge picking tests and both cell rides at all three widths. Checked the closed muscle geometry and valve supports. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Compared filling and ejection for all four valves. Tested an exterior opening through eight phases, selecting a chamber, the change in the actual mitral view, entering and returning at 1366, 390 and 320 px. The smallest layout uses the name and state. Rechecked the earlier section and outflow journeys at the same widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the working valves within reach when opening the heart · [PR 992](https://github.com/vulbsti/BioSim/pull/992)
+
+Follow the four chambers through the surface cut and the beat. Link the exposed seat to a close view from upstream, with a direct camera below the aortic root. A small phone can use the name and state to open the same valve. Preserve the camera, wall position and beat when selecting and returning.
 
 ### 30 December · Compare muscle and retained blood at the two ventricular tips · [PR 991](https://github.com/vulbsti/BioSim/pull/991)
 

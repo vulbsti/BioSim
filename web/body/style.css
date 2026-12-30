@@ -17171,6 +17171,44 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .valveLabel[data-window] {
+  & button {
+    aspect-ratio: 1;
+    height: auto;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--flow);
+    transform: none;
+    min-height: 0;
+    padding: 0;
+    box-shadow: 0 1px 16px #050a12aa;
+  }
+  & button[aria-pressed="true"],
+  & button:hover {
+    background: transparent;
+    outline: 1px solid var(--flow);
+  }
+  & button > span:first-child,
+  & button small {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 7px;
+    border-radius: 9px;
+    border: 1px solid #6e989960;
+    background: #101b24ed;
+    white-space: nowrap;
+  }
+  & button > span:first-child {
+    top: -16px;
+  }
+  & button small {
+    bottom: -17px;
+  }
+  & button > span + span {
+    display: none;
+  }
+}
 .whole .opening.traceBeat {
   display: flex;
   align-items: center;
