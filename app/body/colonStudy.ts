@@ -507,7 +507,7 @@ const uptakeSites: Site[] = [
     id: "goblet",
     name: "Goblet cells",
     color: "#9eddbf",
-    note: "Pale, cup-shaped cells release packets of mucins toward the bowel. The mucins take up water and spread into a protective gel.",
+    note: "Tap one pale cup to hold it in place. These cells release mucins toward the bowel. They take up water and spread into a protective gel.",
   },
   {
     id: "mucus",
@@ -528,13 +528,23 @@ const uptakeSites: Site[] = [
     note: "Loose connective tissue fills the space between glands and surrounds the vessels. The front is cut back so you can see where the blood runs.",
   },
 ];
+// Stable, one-based addresses in this illustrative three-gland field.
+// Each cell keeps its number as the section moves through the tissue.
+export const gobletCount = 220;
+export function gobletNumber(target: string) {
+  if (!/^cup-[1-9]\d{0,2}$/.test(target)) return;
+  const n = Number(target.slice(4));
+  return n <= gobletCount ? n : undefined;
+}
 export function colonWallStudy(parent: string, target: string, waterStep = false): Study {
-  const site = uptakeSites.find((s) => s.id === target);
+  const cup = gobletNumber(target);
+  const site = uptakeSites.find((s) => s.id === (cup ? "goblet" : target));
   return {
     kind: "colon-wall",
     waterStep,
     parent: parent || "colon",
-    target: site?.id ?? "",
+    target: cup ? target : (site?.id ?? ""),
+    targetGroup: cup ? "goblet" : undefined,
     sites: uptakeSites,
     back: waterStep
       ? "Glands"
@@ -544,8 +554,12 @@ export function colonWallStudy(parent: string, target: string, waterStep = false
           ? "Inside colon"
           : "Colon",
     opening: waterStep ? "Trace water across the lining" : "Open colon glands",
-    title: site?.name ?? (waterStep ? "From the bowel to blood" : "Where does the water go?"),
-    note: site?.note ?? "Look beneath the surface where the lining meets blood.",
+    title: cup
+      ? "One goblet cell"
+      : (site?.name ?? (waterStep ? "From the bowel to blood" : "Where does the water go?")),
+    note: cup
+      ? "The pale cup stores mucins. Watch the patch swell into gel at the open end. The purple nucleus sits at the narrow end. This release is an illustration."
+      : (site?.note ?? "Look beneath the surface where the lining meets blood."),
     scope: "Illustrative colon lining",
     metrics: ["gut"],
     reading: () => "",

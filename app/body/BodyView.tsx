@@ -7665,7 +7665,12 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-          if (d.kind === "colon-path" && d.lumen && target && live.current.colon?.playing)
+          if (
+            ((d.kind === "colon-path" && d.lumen) ||
+              (d.kind === "colon-wall" && target?.startsWith("cup-"))) &&
+            target &&
+            live.current.colon?.playing
+          )
             live.current.colon.seek(live.current.colon.minute);
           if ((d.kind === "villus" && d.transfer && target) || d.renalTrip) live.current.clip?.pause();
           if (d.kind === "swallow" && target && live.current.swallow?.playing)

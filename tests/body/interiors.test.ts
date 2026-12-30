@@ -719,7 +719,7 @@ test("Colon moves the sample into storage and suppresses gas when there is no su
   s.dispose();
 });
 import { floraScene } from "../../app/body/mucus";
-import { atSample } from "../../app/body/colonStudy";
+import { atSample, gobletCount, gobletNumber } from "../../app/body/colonStudy";
 import { plantRemnant } from "../../app/body/plantRemnant";
 import { sampleReading } from "../../app/body/colonStudy";
 test("the torn plant piece keeps its wisps on their edges and changes with the colon sample", () => {
@@ -13898,15 +13898,44 @@ test("The crypt field opens into circulation. Tagged water stops at exit and per
   const pick = (x: number, y: number) =>
     scene.pick(new T.Raycaster(new T.Vector3(x, y, 100), new T.Vector3(0, 0, -1)));
   const open = section(1);
-  assert.equal(pick(12, -4), "goblet");
+  assert.equal(pick(12, -4), "cup-137");
+  assert.equal(pick(12, -9), "cup-143");
   assert.equal(pick(12, 4), "crypt");
-  assert.equal(pick(10, 4), "goblet", "a removed cell must not intercept the cut");
+  assert.equal(pick(10, 4), "cup-136", "a removed cell must not intercept the cut");
   assert.equal(pick(25, 19), "cells");
   assert.notEqual(section(0.89), open);
   assert.equal(pick(-16, -26), "crypt");
-  assert.equal(pick(-16, 16), "goblet");
+  assert.equal(pick(-16, 16), "cup-123");
   assert.equal(section(1), open);
-  assert.equal(pick(10, 4), "goblet");
+  assert.equal(pick(10, 4), "cup-136");
+  const chosen = studyFor("gut", targetAddress(wall, "cup-137"), "meal", true)!;
+  assert.equal(chosen.targetGroup, "goblet");
+  assert.equal(targetAddress(chosen, "cup-137"), view);
+  assert.equal(gobletNumber("cup-" + (gobletCount + 1)), undefined);
+  assert.equal(gobletNumber("cup-0"), undefined);
+  assert.equal(cells("goblet")[0].instanceMatrix.count, gobletCount);
+  const spot = scene.group.children.find((m) => m.userData.release) as T.Mesh;
+  const trace = (key: string, t: number, opening = 1) => {
+    scene.update(frames[48], 0, 0, key, opening, t, false, wall);
+    scene.group.updateMatrixWorld(true);
+    return spot.geometry.getAttribute("position").array.slice();
+  };
+  const start = trace("cup-137", 0);
+  assert.ok(spot.visible);
+  assert.equal(pick(12, -4), "cup-137");
+  assert.equal(pick(12, -9), "cup-143");
+  assert.equal(cells("held-cup")[0].count, 1);
+  const expanded = trace("cup-137", 1.34);
+  assert.notDeepEqual(expanded, start);
+  assert.deepEqual(trace("cup-137", 0), start);
+  const moved = trace("cup-143", 0);
+  assert.ok(moved[1] < start[1] - 4);
+  trace("cup-123", 0);
+  assert.ok(!spot.visible);
+  trace("cup-123", 0, 0.89);
+  assert.equal(pick(-16, 16), "cup-123");
+  trace("", 0);
+  assert.ok(!spot.visible && !showing("held-cup"));
   for (const site of wall.sites) {
     assert.ok(showing(site.id), site.name);
     const selected = studyFor("gut", targetAddress(wall, site.id), "meal", true)!;

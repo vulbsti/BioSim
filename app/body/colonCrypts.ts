@@ -1,5 +1,5 @@
 import * as T from "three";
-import { sectionCells, type LayerCell } from "./glandSlice";
+import { cupPaint, sectionCells, type LayerCell } from "./glandSlice";
 import { smallBall, spot, type Section } from "./cells";
 import { v3, tissue, sheet, sin, cos, pi, noise, smooth } from "./tissue";
 
@@ -22,7 +22,16 @@ function layer(
   const pos = shape.getAttribute("position");
   const cut = new T.Plane(v3(0, 0, -1), 0);
   paint.clippingPlanes = [cut];
-  function put(p: T.Vector3, axis: T.Vector3, r: number, h: number, shade = 1, depth = r, side?: T.Vector3) {
+  function put(
+    p: T.Vector3,
+    axis: T.Vector3,
+    r: number,
+    h: number,
+    shade = 1,
+    depth = r,
+    side?: T.Vector3,
+    cup?: number,
+  ) {
     const rotation = side
       ? new T.Quaternion().setFromRotationMatrix(
           new T.Matrix4().makeBasis(v3().crossVectors(axis, side), axis, side),
@@ -40,7 +49,7 @@ function layer(
       near = Math.max(near, z);
       far = Math.min(far, z);
     }
-    batch.push({ matrix, color: new T.Color().setRGB(tint, tint, tint), near, far });
+    batch.push({ cup, matrix, color: new T.Color().setRGB(tint, tint, tint), near, far });
   }
   function bake() {
     batch.sort((a, b) => a.far - b.far);
@@ -50,13 +59,26 @@ function layer(
       mesh.setColorAt(i, color);
       mesh.setMatrixAt(i, matrix);
     });
-    return (z: number) => {
+    const held =
+      id === "goblet" ? d.add("held-cup", new T.InstancedMesh(shape, cupPaint(paint), 12)) : undefined;
+    if (held) mesh.userData.cupAt = (hit: T.Intersection) => batch[hit.instanceId ?? -1]?.cup;
+    return (z: number, changed: boolean, cup?: number) => {
       cut.constant = z;
       let n = 0;
       while (n < batch.length && batch[n].far < z) n++;
       mesh.count = n;
       mesh.visible = n > 0;
-      face?.(z, n);
+      if (changed) face?.cut(z, n);
+      face?.hold(cup);
+      if (held) {
+        held.count = 0;
+        if (cup)
+          for (let i = 0; i < n; i++)
+            if (batch[i].cup === cup) held.setMatrixAt(held.count++, batch[i].matrix);
+        held.visible = held.count > 0;
+        held.instanceMatrix.needsUpdate = true;
+        held.boundingSphere = null;
+      }
     };
   }
   return { put, bake };
@@ -98,7 +120,7 @@ function columnBody(deep = false) {
 
 // The apical cup is wider than the stem and narrows at the opening.
 function mucusCup() {
-  return new T.LatheGeometry(
+  const g = new T.LatheGeometry(
     [
       [0, -1],
       [0.43, -0.948],
@@ -114,6 +136,8 @@ function mucusCup() {
     ].map(([r, h]) => new T.Vector2(r, h)),
     18,
   );
+  g.userData.mucin = true;
+  return g;
 }
 
 // Curved wet surface on the lumen side of each tubular gland. As the
@@ -163,6 +187,7 @@ export function cryptField(d: Section) {
   const granules = layer(d, "goblet", new T.IcosahedronGeometry(1, 0), spot(0xa2d8c7, 0.03));
   const brush = layer(d, "cells", new T.CapsuleGeometry(1, 1.4, 2, 5), spot(0xffb282, 0.025));
   const openings: T.Vector3[] = [];
+  const locations: { apex: T.Vector3; inward: T.Vector3; len: number; inner: boolean }[] = [];
   let index = 0;
   function cell(apex: T.Vector3, inward: T.Vector3, r: number, len: number, side?: T.Vector3, span = r) {
     const inner = !!side;
@@ -176,9 +201,19 @@ export function cryptField(d: Section) {
     // Keep the two examples of salt uptake on the surface absorptive cells.
     const absorbing = !inner && Math.abs(Math.abs(apex.x) - 26) < 8;
     if (!absorbing && noise(n + 4) < (inner ? 0.31 : 0.21)) {
-      base.put(place(len * 0.5), inward, r, 0.5 * len, haze, span, side);
-      cups.put(place(0.302 * len), inward, r * 0.81, len * 0.342, haze, span * (inner ? 0.52 : 0.86), side);
-      stems.put(place(0.797 * len), inward, 0.43 * r, 0.108 * len, haze, 0.4 * span, side);
+      const cup = locations.push({ apex, inward, len, inner });
+      base.put(place(len * 0.5), inward, r, 0.5 * len, haze, span, side, cup);
+      cups.put(
+        place(0.302 * len),
+        inward,
+        r * 0.81,
+        len * 0.342,
+        haze,
+        span * (inner ? 0.52 : 0.86),
+        side,
+        cup,
+      );
+      stems.put(place(0.797 * len), inward, 0.43 * r, 0.108 * len, haze, 0.4 * span, side, cup);
       if (!inner) openings.push(apex);
       for (let i = 0; i < 12; i++) {
         const a = i * 2.4,
@@ -186,7 +221,7 @@ export function cryptField(d: Section) {
         const p = place(0.1 * rr * rr + noise(n + i) * 0.56)
           .addScaledVector(width, rr * cos(a))
           .addScaledVector(lateral, rr * sin(a));
-        granules.put(p, inward, 0.34, 0.49, haze);
+        granules.put(p, inward, 0.34, 0.49, haze, 0.34, side, cup);
       }
     } else {
       (inner ? gland : column).put(place(0.5 * len), inward, r, 0.5 * len, haze, span, side);
@@ -268,14 +303,17 @@ export function cryptField(d: Section) {
     }
   }
   const batches = [column, gland, nuclei, deep, base, cups, stems, granules, brush].map((b) => b.bake());
-  let last = Infinity;
+  let last = Infinity,
+    selected: number | undefined;
   return {
     openings,
-    cut(z: number) {
-      if (last === z) return;
+    locations,
+    cut(z: number, cup?: number) {
+      if (last === z && selected === cup) return;
+      if (last !== z) for (const open of recesses) open(z);
+      for (const show of batches) show(z, z !== last, cup);
       last = z;
-      for (const open of recesses) open(z);
-      for (const show of batches) show(z);
+      selected = cup;
     },
   };
 }
