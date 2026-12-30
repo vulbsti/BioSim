@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Hold the same patch and breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454~spot-109&still=1&tip=1&narrow=40&phase=.475) · [PR 1046](https://github.com/vulbsti/BioSim/pull/1046). Open **Patch 109**, then **Air sac** and **Compare air**. Here one region is still filling while the other empties. Drag **Diameter loss** to zero without advancing time. Read the oxygen rate for both lungs separately from the local example.
+**Current work.** [Check the outlet on a small phone](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 1047](https://github.com/vulbsti/BioSim/pull/1047). Tap a piece, choose **Watch sorting**, return and inspect **Gastric juice**. A change in the number of actions keeps the stomach and contraction slider in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the tissue and airflow visible in the cutaway at a branch tip. On a small screen the current opening looks like a uniform blue surface. Preserve the working inlet, relative filling, spatial origin and return. Continue checking the wider walkthrough and free exploration.
+**Next visible work.** Return to the airway tip cutaway. Show the openings, recesses and air movement clearly at normal size. Keep local example and whole-lung readings separate and compare identical phases from a held body view. Then check the experience of getting from a fresh meal to a working tissue without a saved link.
 
-**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough covered the corrected duodenum and heart inset routes separately and continued on the pinned 1042 build. Five focused tests passed. Tested the direct branch, local comparison, saved view and return on 1366, 390 and 320 px. The held example showed 98% and 82% of an open breath and opposite directions. Reopening produced 98% on both sides at the same instant. The whole-lung oxygen rate did not move. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Tested all visible controls on the outlet and sorting route at 320 × 560, 375 × 667, 390 × 844 and three landscape sizes. Verified camera and slider positions through selecting a flake. Also checked the empty selection, gastric juice, a pit, fold selector, meal contents, a bite and water at both short portrait sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Use the outlet and secretion controls on a short portrait screen · [PR 1047](https://github.com/vulbsti/BioSim/pull/1047)
+
+A 320 px phone could hide the selected outlet and bite picker beyond the visible row. The wave control extended past the timeline boundary. Keep the four to six travel actions in two rows at a fixed height, expose both rows of structures and leave separate space for the clocks. Preserve the larger cutaway and side-by-side control layout on taller and landscape screens.
 
 ### 30 December · Keep the supplying airway through air sac shortcuts · [PR 1046](https://github.com/vulbsti/BioSim/pull/1046)
 
