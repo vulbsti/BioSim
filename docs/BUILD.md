@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Which cell receives the oxygen?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453%7Eoxygen&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 1013](https://github.com/vulbsti/BioSim/pull/1013). In the comparison choose **One crossing**. Play to the far side. Select the numbered red cell, follow it or open its hemoglobin. Step back and try carbon dioxide.
+**Current work.** [Follow a squeeze into the first bend](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&sampleAt=mix&pose=0,.064,.53,0,.064,.024) · [PR 1014](https://github.com/vulbsti/BioSim/pull/1014). Choose **Follow food** beside **Esophagus**, then **Step inside**. Try [the water example](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&sampleAt=mix) at the same point in a contraction.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the whole-body opening on desktop and phone. Check whether a visitor can see where live tissue comes from, how the blood reaches it and which change follows a change of effort. Review all four initial experiments before choosing the next visible gap.
+**Next visible work.** Review the chambers in motion. Compare the supports of the filling valves across the beat at close range, especially where the cords meet one another, muscle and valve tissue. Preserve picking, the cut plane, the volume traces and forward and reverse views.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six related checks passed, including the match between the oxygen endpoint and the moving cell across four starting phases. At 320, 390 and 1366 px checked matched flow, crossing, the selected cell and its reading through a link, return from hemoglobin and reverse CO₂ passage. Existing gas and paired-surface checks also passed at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Five stomach and outlet checks passed. Tested food, water, entry, the camera and contraction phase on return, saved visits and absent outflow before emptying or after the drink cleared at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Step from the stomach on the body straight to its outlet · [PR 1014](https://github.com/vulbsti/BioSim/pull/1014)
+
+The selected stomach offers a direct route to the flake or stream. The section starts at the current point of the repeating window’s squeeze and lets the portion travel farther. Back to body retains the window, including from a shared link. The action appears only while the example can release material.
 
 ### 30 December · Select the moving red cell at the end of the oxygen passage · [PR 1013](https://github.com/vulbsti/BioSim/pull/1013)
 

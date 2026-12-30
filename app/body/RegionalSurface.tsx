@@ -43,6 +43,7 @@ export function RegionalSurface({
   value,
   choose,
   esophagus,
+  outlet,
   changeFrame,
   landing,
   bites,
@@ -56,6 +57,7 @@ export function RegionalSurface({
   value: string;
   choose: (id: string) => void;
   esophagus?: boolean;
+  outlet?: { name: string; open: () => void };
   changeFrame: () => void;
   landing?: { active: boolean; change: () => void };
   bites?: { selected: number; present: number; trackBite: (name: string) => void };
@@ -87,6 +89,11 @@ export function RegionalSurface({
             Esophagus
           </button>
         )
+      )}
+      {outlet && (
+        <button type="button" className="pastOutlet" onClick={outlet.open}>
+          {outlet.name}
+        </button>
       )}
       {section ? (
         <SectionPicker section={section} choose={choose} />

@@ -685,12 +685,12 @@ export default function Body() {
   // A replay launched from the balance strip starts with no organ selected.
   // Preserve that return point through the outlet and deeper views.
   const [entered, rememberEntry] = useState<Region | "body" | null>(
-    initialFocus &&
-      !preview &&
-      initialStage < 0 &&
-      params.get("live") === "1" &&
-      params.get("back") === "body"
-      ? "body"
+    initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
+      ? params.get("back") === "body"
+        ? "body"
+        : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
+          ? "stomach"
+          : null
       : null,
   );
   const localBrowser = useRef<BrowseHere>(null);
@@ -1277,9 +1277,11 @@ export default function Body() {
     (preview ? "&scope=body" : "") +
     (watchHome || (liveStage && watch)
       ? "&live=1"
-      : liveStage && entered === "body"
-        ? "&live=1&back=body"
-        : "") +
+      : liveStage && entered === "stomach" && focus === "gut" && view.startsWith("bend~cutaway")
+        ? "&live=1&back=stomach" + (pin === "mix" ? "&sampleAt=mix" : "")
+        : liveStage && entered === "body"
+          ? "&live=1&back=body"
+          : "") +
     (selectedSection
       ? "&sampleAt=" + selectedSection.key
       : sample?.pin
