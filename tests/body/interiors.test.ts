@@ -24733,3 +24733,53 @@ test("One fat sample leaves the ER, passes the Golgi and exits a fused vesicle b
     scene.dispose();
   }
 });
+
+test("A selected villus carries a fat package to its own exit and leaves the vesicle there", () => {
+  const frame = timeline("meal", 75, false, null, "mixed")[48];
+  for (const [scene, path] of [
+    [intestineScene(true), "tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat"],
+    [bendScene(), "bend~bend!antrum%21cutaway!leaf-26947!open~leaf-26947~fat-1000000"],
+  ] as const) {
+    try {
+      const read = (route: string) => studyFor("gut", route, "meal", true)!;
+      const selected = read(path),
+        packing = read(inspectCrossing(selected, "packing"));
+      assert.equal(packing.crossingPart, "packing");
+      assert.equal(inspectCrossing(packing), path);
+      assert.equal(packing.replay!.label(0.38), "Through the Golgi");
+      const draw = (t: number, d = packing) => {
+        const view = d.kind === "bend" ? { ...d, lumen: true, followPortion: true } : d;
+        scene.update(frame, 0, 0, d.target, 1, t, false, view);
+        scene.group.updateMatrixWorld(true);
+      };
+      draw(0.43);
+      const parts = new Map<string, T.Object3D>();
+      scene.group.traverseVisible((m) => {
+        if (m.userData.organelle) parts.set(m.userData.organelle, m);
+        if (m.name === "chylomicron") parts.set("cargo", m);
+      });
+      const vesicle = parts.get("vesicle")!,
+        cargo = parts.get("cargo")!;
+      assert.ok(parts.has("ER") && parts.has("Golgi"));
+      const cell = vesicle.parent!.parent!;
+      const position = (o: T.Object3D) => cell.worldToLocal(o.getWorldPosition(new T.Vector3()));
+      for (const t of [0.34, 0.43, 0.45]) {
+        draw(t);
+        assert.ok(cargo.visible && vesicle.visible);
+        assert.ok(position(vesicle).distanceTo(position(cargo)) < 1e-6);
+      }
+      draw(fatRelease);
+      assert.ok(position(cargo).distanceTo(new T.Vector3(0, -1, 0)) < 1e-6);
+      draw(0.53);
+      assert.ok(position(cargo).y < -1 && position(vesicle).y >= -1 - 1e-6);
+      draw(0.73);
+      assert.ok(!vesicle.visible && cargo.visible);
+      draw(0.43);
+      assert.ok(vesicle.visible && position(vesicle).distanceTo(position(cargo)) < 1e-6);
+      draw(0.43, read(path.replace("~fat", "~glucose")));
+      assert.ok(!vesicle.visible && !parts.get("Golgi")!.visible && !parts.get("ER")!.visible);
+    } finally {
+      scene.dispose();
+    }
+  }
+});

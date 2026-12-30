@@ -1,5 +1,6 @@
 import * as T from "three";
 
+import { fatAssembly } from "./fatAssembly";
 import { intestinalPump } from "./intestinalPump";
 import { carrierPose, carrierTrace } from "./cotransport";
 import { transporter } from "./hepaticCrossing";
@@ -292,6 +293,33 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     rim.setMatrixAt(edges++, pose.matrix);
   }
   rim.count = edges;
+  // Reuse the open enterocyte's machinery on the selected villus.
+  // Its long axis points to the brush (+Y) and the cut faces +X.
+  // Keep the lens in column space as the underlying fold leans.
+  const machinery: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
+  const local = v3(),
+    inverse = new T.Matrix4();
+  function mountPackaging() {
+    const inside = new T.Group();
+    group.add(inside);
+    inside.matrixAutoUpdate = false;
+    inside.matrix.makeBasis(v3(0, 0.2, 0), v3(0, 0, 0.5), v3(0.5, 0, 0));
+    const draw = fatAssembly(
+      inside,
+      (mesh, _, holder) => {
+        scene.add("selectedVillus", mesh, holder);
+        mesh.raycast = () => {};
+        machinery.push(mesh);
+        return mesh;
+      },
+      -5,
+    );
+    // Place the stack at the Golgi pause in this shorter section.
+    const stack = machinery.find((m) => m.userData.organelle === "Golgi")!;
+    stack.position.set(-1.45, -0.54, 0);
+    return draw;
+  }
+  let packing: ReturnType<typeof mountPackaging> | undefined;
   let gates: ReturnType<typeof glucoseFaces> | undefined;
   let pump: ReturnType<typeof intestinalPump> | undefined;
   function pick(ray: T.Raycaster): CrossingPart | undefined {
@@ -306,6 +334,12 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
       }
     }
     if (pump?.pick(ray)) return "sodium";
+    for (const m of machinery) {
+      if (!m.visible) continue;
+      if (m instanceof T.InstancedMesh) T.InstancedMesh.prototype.raycast.call(m, ray, hits);
+      else T.Mesh.prototype.raycast.call(m, ray, hits);
+      if (hits.length) return "packing";
+    }
     T.Mesh.prototype.raycast.call(nucleus, ray, hits);
     if (hits.length) return "nucleus";
     T.InstancedMesh.prototype.raycast.call(fringe, ray, hits);
@@ -317,7 +351,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     const y = group.worldToLocal(nearest.point).y;
     return y > 0.8 ? "brush" : y < -0.75 ? "base" : "cell";
   }
-  function draw(m: T.Matrix4, t: number, k: Crossing, part?: CrossingPart) {
+  function draw(m: T.Matrix4, t: number, k: Crossing, cursor: T.Vector3, part?: CrossingPart) {
     columnFrame(group.matrix, m, cell);
     // A selected villus can switch from the main current to a film.
     // The other column can still be mounted, hidden on the same fold.
@@ -326,6 +360,18 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     if (k === "glucose") {
       gates ??= glucoseFaces(add);
       pump ??= intestinalPump(add);
+    }
+    if (k === "fat") packing ??= mountPackaging();
+    packing?.(
+      t,
+      k === "fat" ? local.copy(cursor).applyMatrix4(inverse.copy(group.matrix).invert()) : undefined,
+    );
+    const subdued = !!part && part !== "packing" && part !== "cell";
+    for (const m of machinery) {
+      if (m.visible && m.userData.organelle === "vesicle") m.material.emissiveIntensity += 0.14;
+      m.material.transparent = subdued;
+      m.material.depthWrite = !subdued;
+      m.material.opacity = subdued ? 0.22 : 1;
     }
     pump?.draw(t, k === "glucose", part);
     gates?.update(k === "glucose", t, part === "sodium" && t <= 0.26 ? "brush" : part);

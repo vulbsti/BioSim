@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Trace one sample on a wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1) · [PR 1104](https://github.com/vulbsti/BioSim/pull/1104). Follow fat and glucose in the same cell at 33%, 45% and 51%. At 45% glucose reaches the tissue face. The package is still inside.
+**Current work.** [Inspect a fat package in the selected villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1) · [PR 1105](https://github.com/vulbsti/BioSim/pull/1105). Tap the rose folds or choose **Inspect → Pack fat**. Scrub through 29, 38, 45, 53 and 73%. The green membrane stays on the cell when the gold cargo goes to lymph.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The wet villus still shows the gold package forming without the structures that do the work. Bring the ER, Golgi and carrier into this same moving section. Make them selectable without changing the villus, local clock or camera.
+**Next visible work.** In Travel with it, comparing materials should keep the cell steady. The separate fat and glucose paths now move that camera at the same phase. On small displays the cell also resizes when the choice changes. Verify the common view, departure to different vessels, direct picks and the return to the same fold.
 
-**Verification so far.** The long walk on 1102 is running. The two failing Body position checks passed with nine related cases. All 20 Pulse checks passed. A complete Body rerun on the updated trajectory is under way. Scrubbed the same site through entry into lymph and back at 1366, 390 and 320 pixels. Rechecked the body window, the open cell and rapid return to the body. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 728 Body and 20 Pulse checks passed on 1104. The browser walk on 1102 stopped at a real camera change while comparing materials in the enlarged villus. The later chapters are running separately. Passed 15 targeted checks. Tested taps on the ER, Golgi and moving cargo, rewind, caption changes and a switch to glucose at 1366, 390 and 320 pixels. The particles and column are enlarged illustrations. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the cell package fat on a selected villus · [PR 1105](https://github.com/vulbsti/BioSim/pull/1105)
+
+Put the ER, Golgi, joining lipids and two carrier events in the actual section on the selected villus. The green rim opens into its tissue face. Touch the structures or the gold cargo without moving the scene. Step through packaging and release. Remove the machinery and its choices for other materials.
 
 ### 30 December · Hold the common midpoint before the fat package leaves · [PR 1104](https://github.com/vulbsti/BioSim/pull/1104)
 

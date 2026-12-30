@@ -4,7 +4,11 @@ import { cos, noise, pi, sheet, sin, smooth, tissue, v3 } from "./tissue";
 
 export const vesicleRadius = 0.79;
 export const dockingPhase = 0.457;
-type Add = <M extends T.Mesh>(mesh: M, part: string, parent: T.Group) => M;
+type Add = <M extends T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>(
+  mesh: M,
+  part: string,
+  parent: T.Group,
+) => M;
 
 // The same section as the brush and the nucleus. The open side faces
 // the visitor. The meal is at +X and tissue fluid is at -X.

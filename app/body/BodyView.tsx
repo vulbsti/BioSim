@@ -22926,7 +22926,7 @@ export function BodyView(props: Props) {
                     .filter(
                       ([id]) =>
                         id !== "mitochondria" &&
-                        id !== "packing" &&
+                        (id !== "packing" || depth.transfer === "fat") &&
                         (id !== "sodium" || depth.transfer === "glucose"),
                     )
                     .map(([id, name]) => (
