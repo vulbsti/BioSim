@@ -1,5 +1,5 @@
 import * as T from "three";
-import { absorptionEye, leaveCell } from "./absorptionStudy";
+import { absorptionEye, fatRelease, leaveCell } from "./absorptionStudy";
 import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
 import type { BodyMeshes } from "./anatomy";
@@ -22,7 +22,7 @@ export function frameAbsorption(out: T.Vector3, sample: T.Vector3) {
 export function crossingSpan(t: number, fat: boolean) {
   const { smoothstep, lerp } = T.MathUtils;
   const enter = fat ? smoothstep(t, 0.13, 0.315) : smoothstep(t, 0.045, 0.21);
-  return lerp(fat ? 33 : 31, 16.7, enter * (1 - smoothstep(t, leaveCell, 0.665)));
+  return lerp(fat ? 33 : 31, 16.7, enter * (1 - smoothstep(t, fat ? fatRelease : leaveCell, 0.665)));
 }
 
 // Same live tissue objects as the corresponding detail views. Draw them

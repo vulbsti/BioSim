@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Beside the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.5&still=1&cut=93&full=1&angle=in-lv-aortic) · [PR 1101](https://github.com/vulbsti/BioSim/pull/1101). Look at the three closed cusps, then tap a red cell beside them. Advance the beat to see the volume change. Clear the selection and choose Ejection.
+**Current work.** [Watch fat leave a lining cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&trace=fatDigest&phase=.42&across=.45) · [PR 1102](https://github.com/vulbsti/BioSim/pull/1102). Open Intestinal villus at 45%. The gold package is still inside a green vesicle. Slide to 51% and step back out. The whole body keeps the release. Compare Carbs at 45%.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow fat from the ER through vesicle release to lymph. The generic absorption lens starts to pull back while the second carrier is still closed. Tie the framing and the two mismatched tests to actual packaging and release, then repeat the full suites.
+**Next visible work.** Pick an individual tube in the moving lobe on the body. The small lobe currently behaves as one button despite showing multiple airways. Keep the viewport and breath, show where that branch goes, and separate choosing it from travel.
 
-**Verification so far.** The long browser walk reached the end in sections on 1086, including WebGL fallback, Pulse and the oxygen journey. Changed routes were repeated separately. The 1098 Body run passed 724 of 726 checks. Both failures concern fat location and framing during vesicle transport. Compared seven angles at filling, closure and ejection. Tapped a rendered cell, read chamber volume, reloaded the linked viewpoint, turned to the other valve and returned to section at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The long browser walk finished in sections on 1086, including WebGL fallback, Pulse and the oxygen journey. Changed routes passed focused retests. All 20 Pulse checks passed on 1102. Both earlier fat assertions and 13 related checks passed. The full Body rerun is in progress. Verified entry and immediate return across fat release, the glucose control and the packing sequence from ER to lymph at 1366, 390 and 320 pixels. The fixture illustrates the sequence without measuring individual transit times. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the fat package inside its carrier through release at all three scales · [PR 1102](https://github.com/vulbsti/BioSim/pull/1102)
+
+Keep the lining cell in view until the secretory vesicle opens. Let its green rim show around the gold cargo. Align release in the selected villus and the whole-body window. Retain the last scrub even if Back beats the next frame. Check the cell centre at the Golgi and the field of view at actual release. Keep the spatial tolerances and add a test at the lymph opening.
 
 ### 30 December · See the three aortic cusps from beside the turning blood · [PR 1101](https://github.com/vulbsti/BioSim/pull/1101)
 

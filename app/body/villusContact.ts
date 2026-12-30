@@ -3,7 +3,7 @@ import { fatParcel } from "./fatParcel";
 import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
-import type { Crossing, CrossingPart } from "./absorptionStudy";
+import { type Crossing, type CrossingPart, fatRelease, leaveCell, joinVessel } from "./absorptionStudy";
 import { glucose } from "./glucoseMolecule";
 import { entryCell } from "./villusPatch";
 import { columnFrame, exchangeLens } from "./absorbingCell";
@@ -141,9 +141,20 @@ export function onward(paths: Network, k: Crossing, t: number) {
     { blood } = paths;
   const entry = fat ? paths.lymph.getPointAt(lymphStart) : blood.point(blood.entry);
   const pickup = cellExit();
-  if (t < 0.45) return portalPoint().lerp(pickup, smooth(0.21, 0.45, t));
-  if (t < 0.685) return pickup.lerp(entry, smooth(0.45, 0.685, t));
-  const u = sat((t - 0.685) / 0.315);
+  const exit = fat ? fatRelease : leaveCell;
+  if (t < exit) {
+    // The small section shares the same entrance up to the first
+    // package. Allow extra time for transport to the tissue side.
+    const progress = fat ? t - (fatRelease - leaveCell) * smooth(0.31, fatRelease, t) : t;
+    return portalPoint().lerp(pickup, smooth(0.21, leaveCell, progress));
+  }
+  if (t < joinVessel) {
+    const progress = smooth(exit, joinVessel, t);
+    // The lymph opening lies four fifths of the way to the centreline.
+    // After the later release, ease forward to meet the moving edges.
+    return pickup.lerp(entry, fat ? progress * (1 + (1 - progress) / 3) : progress);
+  }
+  const u = sat((t - joinVessel) / (1 - joinVessel));
   if (fat) return paths.lymph.getPointAt(lymphStart + 0.71 * u);
   return blood.point(blood.distance(t));
 }

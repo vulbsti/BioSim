@@ -6,7 +6,7 @@ import * as T from "three";
 import type { Section } from "./cells";
 import { smooth, v3, sin, cos, pi } from "./tissue";
 import { absorptionCell } from "./villusWall";
-import { type Crossing, leaveCell, joinVessel } from "./absorptionStudy";
+import { type Crossing, fatRelease, leaveCell, joinVessel } from "./absorptionStudy";
 
 // Use the same cell and the same vessel centre lines as the cut surface.
 // Travel time and sizes are chosen to make each step legible.
@@ -43,7 +43,7 @@ export function trajectory(vein: Path, lacteal: Path) {
       ? 3.2 * smooth(0.21, 0.302, t) +
         2.55 * smooth(0.295, 0.391, t) +
         (-0.55 - dockX) * smooth(0.39, dockingPhase, t) +
-        (dockX + 4.85) * smooth(dockingPhase, 0.507, t)
+        (dockX + 4.85) * smooth(dockingPhase, fatRelease, t)
       : 10.05 * smooth(0.21, leaveCell, t);
     const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - distance);
     const drift = 1 - smooth(0, 0.21, t);
@@ -57,7 +57,7 @@ export function trajectory(vein: Path, lacteal: Path) {
     // Hold the sample in the space outside the vessel for the tissue
     // stop. Show the short passage across its wall at the end.
     const through = fat
-      ? 0.31 * smooth(0.505, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
+      ? 0.31 * smooth(fatRelease, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
       : 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.614, joinVessel, t);
     const p = centre.lerp(vessel, through);
     // Clear the red vessel on its far side. Approach the lacteal
@@ -111,7 +111,10 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     };
     // Enlarge the crossing for the whole-villus view. At the cell
     // keep the ports readable even while the marker is in a carrier.
-    const close = s.group.userData.zone === "at-enterocyte";
+    const zone = s.group.userData.zone;
+    const close = zone === "at-enterocyte";
+    const travelling = zone === "with-nutrient",
+      windowed = zone === "window";
     const contact = 1 - smooth(0.013, 0.105, Math.min(Math.abs(t - 0.21), Math.abs(t - leaveCell)));
     // Only the sample is enlarged at cell scale. Ease it back down
     // at the open capillary so the rim and red cells stay legible.
@@ -124,8 +127,6 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     if (k === "glucose") {
       // The circular view comes closer during entry. Leave the carrier
       // visible around the enlarged sample and keep the ring recognizable as it turns.
-      const windowed = s.group.userData.zone === "window";
-      const travelling = s.group.userData.zone === "with-nutrient";
       // On the ride the lens follows a single enlarged molecule at
       // a fixed scale. It must fit between the coils on both faces.
       put(glucose, travelling ? 0.255 : windowed ? w * (1 - 0.47 * contact) : w);
@@ -146,10 +147,11 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
         m.position.add(v3(1.31 * cos(a), 1.22 * sin(a), 0.86 * sin(2 * a)).multiplyScalar(spread));
       });
     } else {
-      // Leave clearance for the vesicle membrane in the two cell views.
-      const ride = s.group.userData.zone === "with-nutrient";
+      // Leave room for the green vesicle around its cargo, including
+      // in the small body window. Enlarge it again in tissue fluid.
       const radius = 2.79 * w;
-      const within = close || ride ? smooth(0.176, 0.266, t) * smooth(0.584, 0.51, t) : 0;
+      const within =
+        close || travelling || windowed ? smooth(0.176, 0.266, t) * smooth(0.584, fatRelease, t) : 0;
       packet(t, p, release, T.MathUtils.lerp(radius, 0.535, within), close ? 2.79 * 0.34 : 2.62);
     }
     // Before entry, bring a gap in the red-cell stream to the crossing.

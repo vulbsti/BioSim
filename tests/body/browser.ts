@@ -45660,4 +45660,33 @@ async function inspectMovingTissue(
     await seat.selectOption("in-la-mitral");
     assert.equal(await other.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&trace=fatDigest&phase=.42&across=.45",
+    );
+    await ready();
+    const cargo = p.getByLabel("Absorption in the villus window"),
+      wave = p.getByLabel("Contraction in the stomach window"),
+      gut = p.locator('[data-loupe="absorb"][data-rect] .glass');
+    await gut.waitFor();
+    // Packaging is still visible at the instant when glucose exits.
+    await cargo.fill("45");
+    await cargo.and(p.locator('[aria-valuetext="Pack inside a cell"]')).waitFor();
+    await click("Enter · Intestinal villus");
+    const release = p.getByLabel("Scrub absorption");
+    await release.and(p.locator('[aria-valuetext="Pack inside a cell"]')).waitFor();
+    assert.equal(await release.inputValue(), "45");
+    await release.fill("51");
+    await release.and(p.locator('[aria-valuetext="Into tissue fluid"]')).waitFor();
+    await click("Back to body");
+    await gut.waitFor();
+    await cargo.and(p.locator('[aria-valuetext="Into tissue fluid"]')).waitFor();
+    assert.equal(await cargo.inputValue(), "51");
+    assert.equal(await wave.inputValue(), "42");
+    await click("Carbs");
+    await cargo.fill("45");
+    await cargo.and(p.locator('[aria-valuetext="Out of the cell"]')).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

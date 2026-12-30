@@ -56,6 +56,9 @@ export function gutUptake(f: Frame, k: Crossing) {
 // Local replay fractions. The illustration reaches the vessel wall
 // just before the handover to flowing blood or lymph.
 export const leaveCell = 0.45;
+// The chylomicron leaves after a second vesicle docks and opens.
+// Use the same handoff for the tissue, the caption and the body window.
+export const fatRelease = 0.507;
 export const lactealEntry = 0.625;
 export const capillaryEntry = 0.64;
 export const joinVessel = 0.685;
@@ -188,7 +191,7 @@ const packingSteps: Moment[] = [
     what: "The vesicle joins the cell surface. Watch its green rim open as the gold particle slips out.",
   },
   {
-    start: 0.513,
+    start: fatRelease,
     at: 0.554,
     name: "Outside the cell",
     what: "The membrane stays with the cell. The chylomicron crosses tissue fluid on its way to lymph.",
@@ -274,7 +277,7 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
               ]
             : []),
           {
-            start: twoFaces ? 0.502 : leaveCell,
+            start: fat ? fatRelease : twoFaces ? 0.502 : leaveCell,
             at: 0.585,
             name: "Into tissue fluid",
             what: fat
