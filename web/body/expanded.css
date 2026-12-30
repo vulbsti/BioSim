@@ -283,6 +283,16 @@
         font-size: 13px;
         text-align: left;
       }
+      /* Keep the next destination visible after selecting a carrier,
+         the pump or a mitochondrion, including on laptop screens. */
+      &.villous:has(> canvas[data-crossing]) > .sites {
+        top: 50%;
+        max-height: calc(100% - 32px);
+        gap: 5px;
+        & > button {
+          padding-block: 7px;
+        }
+      }
       & > .depthTop {
         top: 16px;
         left: calc(var(--wing) + 10px);

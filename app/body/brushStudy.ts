@@ -13,17 +13,48 @@ export function brushEntry(
   wall = false,
   exit = false,
 ) {
-  const pose = cameraOrbit(orbit ?? null);
   return address(
     exit ? "glut2" : "brush",
-    view +
-      (exit ? "~exit-" : "~entry-") +
-      (wall ? "wall-" : "") +
-      (close === "cell" ? "fixed-" : close ? "cell-" : "whole-") +
-      Math.round(phase * 1e7) +
-      (pose ? "_" + pose.join(",") : ""),
+    view + (exit ? "~exit-" : "~entry-") + (wall ? "wall-" : "") + cellPosition(phase, close, orbit),
   );
 }
+function cellPosition(phase: number, close: boolean | "cell", orbit?: string | null) {
+  const pose = cameraOrbit(orbit ?? null);
+  return (
+    (close === "cell" ? "fixed-" : close ? "cell-" : "whole-") +
+    Math.round(phase * 1e7) +
+    (pose ? "_" + pose.join(",") : "")
+  );
+}
+
+// A motor has a separate replay. Preserve the angle and sample in
+// its parent so that a saved motor view can return to the same cell.
+export function villusFold(view: string, phase: number, close: boolean | "cell", orbit?: string | null) {
+  return address("crista", view + "~power-" + cellPosition(phase, close, orbit));
+}
+
+export function heldFold(parent: string) {
+  const stop = /~power-(cell|whole|fixed)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
+  if (!stop || Number(stop[2]) > 1e7) return;
+  const view = parent.slice(0, stop.index),
+    { name, target, sample, parent: wall } = unpackStudy(view);
+  if (
+    name !== "villus" ||
+    target !== "mitochondria" ||
+    (sample !== "glucose" && sample !== "amino" && sample !== "fat" && sample !== "water")
+  )
+    return;
+  return {
+    view,
+    transfer: sample,
+    pump: sample === "glucose" ? address("villus", wall, "sodium") + "~glucose" : undefined,
+    phase: Number(stop[2]) / 1e7,
+    close: stop[1] !== "whole",
+    ...(stop[1] === "fixed" && { framed: true as const }),
+    pose: cameraOrbit(stop[3] ?? null),
+  } as const;
+}
+
 export function heldBrush(parent: string) {
   const stop = /~(?:entry|exit)-(?:wall-)?(cell|whole|fixed)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
   if (!stop || Number(stop[2]) > 1e7) return;

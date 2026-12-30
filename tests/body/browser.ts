@@ -45218,4 +45218,78 @@ async function inspectMovingTissue(
     await cv.and(p.locator('[data-target=""]')).waitFor();
     assert.equal(await bar.inputValue(), "53");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~mitochondria~glucose&phase=.367&angle=at-enterocyte&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene:not([data-preparing]) canvas[data-camera]");
+    const cell = cv.and(
+      p.locator("[data-tissue=villus][data-target=mitochondria][data-extent=at-enterocyte]"),
+    );
+    const crossing = p.getByLabel("Scrub absorption");
+    const motor = p.getByLabel("One turn of ATP synthase", { exact: true });
+    const original = await cell.getAttribute("data-camera");
+    const go = p.getByRole("button", { name: "Make ATP", exact: true });
+    const visible = () =>
+      go.evaluate((b) => {
+        const rect = b.getBoundingClientRect(),
+          group = b.parentElement!.getBoundingClientRect();
+        return rect.bottom <= group.bottom + 1 && rect.top >= group.top - 1;
+      });
+    assert.ok(await visible(), "Make ATP must be visible before scrolling");
+    await go.click();
+    await cv.and(p.locator("[data-tissue=crista]")).waitFor();
+    await motor.fill("82");
+    await click("O₂ → water");
+    await cv.and(p.locator("[data-target=water]")).waitFor();
+    await click("Open motor");
+    await cv.and(p.locator("[data-tissue=synthase][data-gradient=on]")).waitFor();
+    assert.equal(await motor.inputValue(), "82");
+    assert.equal(await p.getByRole("button", { name: "ATP use", exact: true }).count(), 0);
+    await motor.fill("54");
+    await click("Remove gradient");
+    await cv.and(p.locator("[data-gradient=off]")).waitFor();
+    assert.ok(await motor.isDisabled());
+    await click("Rotor");
+    await cv.and(p.locator("[data-gradient=off][data-target=rotor]")).waitFor();
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("t"), "48");
+    assert.equal(link.searchParams.get("later"), null);
+    assert.equal(link.searchParams.get("phase"), "0.54");
+    await p.goto(link.href);
+    await ready();
+    await cv.and(p.locator("[data-gradient=off][data-target=rotor]")).waitFor();
+    await click("Restore gradient");
+    await cv.and(p.locator("[data-gradient=on][data-target=rotor]")).waitFor();
+    assert.equal(await motor.inputValue(), "54");
+    await motor.fill("68");
+    await click("Back to fold");
+    await cv.and(p.locator("[data-tissue=crista][data-target=water]")).waitFor();
+    assert.equal(await motor.inputValue(), "68");
+    await click("Back to cell");
+    await cell.waitFor();
+    assert.equal(await crossing.inputValue(), "37");
+    assert.equal(await cell.getAttribute("data-camera"), original);
+    await go.click();
+    await click("Open motor");
+    await cv.and(p.locator("[data-tissue=synthase]")).waitFor();
+    await click("Remove gradient");
+    await cv.and(p.locator("[data-gradient=off]")).waitFor();
+    const use = p.getByRole("button", { name: "To pump", exact: true });
+    assert.ok(await use.isDisabled());
+    await click("Restore gradient");
+    await use.click();
+    await cv.and(p.locator("[data-tissue=villus][data-extent=at-enterocyte][data-target=sodium]")).waitFor();
+    assert.equal(await crossing.getAttribute("aria-valuetext"), "Power the pump");
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    link.searchParams.set("t", "0");
+    await p.goto(link.href);
+    await ready();
+    await cv.and(p.locator("[data-tissue=villus]")).waitFor();
+    assert.equal(await motor.count(), 0);
+    assert.equal(await crossing.count(), 0);
+  }
 }

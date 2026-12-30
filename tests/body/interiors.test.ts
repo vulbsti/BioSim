@@ -24484,3 +24484,40 @@ test("The cut villus keeps its folded mitochondria in place when the sample chan
     scene.dispose();
   }
 });
+test("A motor on a villus uses the absorption frame and remembers the held cut, independent of the colon", async () => {
+  const { villusFold } = await import("../../app/body/brushStudy");
+  const { onVillusClock } = await import("../../app/body/energy");
+  const { motorAddress } = await import("../../app/body/depth");
+  for (const k of ["glucose", "amino", "fat", "water"]) {
+    const id = k === "water" ? "drink" : "meal";
+    for (const near of [false, true, "cell"] as const) {
+      const origin = "villus~tunnel!!villus-5673~mitochondria~" + k;
+      const fold = villusFold(origin, 0.367, near, "0,0,1,0,0,0");
+      const turn = address("synthase", fold + "~water");
+      const d = studyFor("gut", turn, id, true)!;
+      const held = motorAddress(d, true, "rotor");
+      for (const link of [fold, turn, held]) {
+        const entry = studyFor("gut", link, id, true)!;
+        const stop = entry.cellFuel!.cell!;
+        assert.equal(stop.phase, 0.367);
+        assert.equal(stop.close, !!near);
+        assert.equal(!!stop.framed, near === "cell");
+        assert.deepEqual(stop.pose, [0, 0, 1, 0, 0, 0]);
+        assert.equal(stop.view, origin);
+        assert.equal(stop.transfer, k);
+        assert.equal(entry.metrics[0], studyFor("gut", origin, id, true)!.metrics[0]);
+        assert.equal(onVillusClock(link), true);
+        assert.match(entry.scope!, /Small intestine/);
+        assert.equal(entry.noGradient, link === held);
+        assert.equal(studyFor("gut", link, id === "meal" ? "drink" : "meal", true), null);
+        if (k === "amino" || k === "fat") assert.equal(studyFor("gut", link, id, false), null);
+      }
+    }
+  }
+  const wrong = villusFold("villus~~nucleus~glucose", 0.37, false);
+  assert.equal(studyFor("gut", wrong, "meal", true), null);
+  const colon = address("crista", "flora~flora!colon~mitochondria~product~0.942");
+  assert.equal(onVillusClock(colon), false);
+  assert.equal(studyFor("gut", colon, "meal", true)!.cellFuel!.at, 0.942);
+  assert.equal(studyFor("gut", colon, "drink", true), null);
+});
