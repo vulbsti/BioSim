@@ -286,6 +286,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Pick the first wet villus as you enter](TOURS.md#intestines-and-digestion)** · Choose **Step inside** on the ileum and immediately tap **Find a wet villus**. The passage picks against the lining once it appears. Check for a ring at the liquid edge, then follow fat into lymph and return to the same crossing. If there is no visible contact, the example remains a separate choice.
+
 **[What moves alongside glucose?](TOURS.md#intestines-and-digestion)** · Open a moving fold and stay with the sample through the receiving blood vessel. Two red cells bracket the plasma gap through the turn. The interval follows the rendered vessel as the tissue leans. Check the opening edge-on. Select the edge to restore its full contrast, then switch to fat and look for the pale channel.
 
 **[What leaves the cell with fat?](TOURS.md#intestines-and-digestion)** · Select the rose stack or **Pack fat** on the open cell. Check that the gold coat forms inside, that a membrane opens at the tissue face and that the particle reaches a separate lymph vessel. Scrub backwards from lymph. The cell and clock should stay in place. Switching to glucose removes the fat-specific structures and switches the vehicle and destination.
