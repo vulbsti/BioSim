@@ -24783,3 +24783,31 @@ test("A selected villus carries a fat package to its own exit and leaves the ves
     }
   }
 });
+
+test("The villus ride keeps one cell in view while each material follows its own path", () => {
+  const scene = villusScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  scene.group.userData.zone = "with-nutrient";
+  const read = (kind: string, phase: number) => {
+    const d = studyFor("gut", "villus~~~" + kind, "meal", true)!;
+    scene.update(f, 0, 0, d.target, 1, phase, false, d);
+    const sample = scene.follow!.clone();
+    const aim: T.Vector3 = scene.group.userData.rideAim ?? sample;
+    return { sample, aim: aim.clone() };
+  };
+  try {
+    for (const phase of [0.21, 0.27, 0.33, 0.397, 0.45]) {
+      const sugar = read("glucose", phase),
+        fat = read("fat", phase),
+        amino = read("amino", phase);
+      assert.ok(sugar.aim.distanceTo(fat.aim) < 1e-6 && sugar.aim.distanceTo(amino.aim) < 1e-6);
+      if (phase === 0.33) assert.ok(sugar.sample.distanceTo(fat.sample) > 0.5);
+    }
+    const lymph = read("fat", 0.73),
+      blood = read("glucose", 0.73);
+    assert.ok(lymph.aim.equals(lymph.sample) && blood.aim.equals(blood.sample));
+    assert.ok(blood.aim.distanceTo(lymph.aim) > 1);
+  } finally {
+    scene.dispose();
+  }
+});

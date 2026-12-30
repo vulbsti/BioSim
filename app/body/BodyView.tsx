@@ -11633,6 +11633,7 @@ export function BodyView(props: Props) {
                   .getWorldPosition(arrivalAim)
                   .lerp(follow, 0.492 + 0.508 * T.MathUtils.smoothstep(replay.current, 0.128, 0.256))
               : follow;
+          if (zone === "with-nutrient") aim = details.get("villus")?.group.userData.rideAim ?? aim;
           // At the start leave the moving fluid and the brush together
           // in frame. Settle on the nutrient before it meets the carrier.
           if (zone === "with-nutrient" && replay && replay.current < 0.102) {
@@ -15497,6 +15498,7 @@ export function BodyView(props: Props) {
                         : depth.back
                   }
                   className="depthBack"
+                  data-ride-label={depth.kind === "villus" && depth.transfer ? "‹ Back" : undefined}
                   onClick={() => {
                     if (previousSide) {
                       restoreChamber();
@@ -19642,6 +19644,8 @@ export function BodyView(props: Props) {
                   )}
                   <button
                     className="depthBack"
+                    data-ride-label={ride === "cell" ? "Ride" : "Cell view"}
+                    aria-label={ride === "cell" ? "Travel with it" : "Frame cell"}
                     onClick={() => {
                       passed?.pause();
                       trackNutrient(ride === "cell" ? true : "cell");
@@ -19649,11 +19653,18 @@ export function BodyView(props: Props) {
                   >
                     {ride === "cell" ? "Travel with it" : "Frame cell"}
                   </button>
-                  <button className="depthBack" onClick={() => trackNutrient(!ride)}>
+                  <button
+                    className="depthBack"
+                    data-ride-label={ride ? "Villus" : "Ride"}
+                    aria-label={ride ? "Whole villus" : "Travel with it"}
+                    onClick={() => trackNutrient(!ride)}
+                  >
                     {ride ? "Whole villus" : "Travel with it"}
                   </button>
                   <button
                     className="depthBack"
+                    aria-label="End replay"
+                    data-ride-label="End"
                     onClick={() => {
                       passed?.pause();
                       trackNutrient(false);

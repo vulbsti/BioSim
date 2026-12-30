@@ -205,7 +205,8 @@ export function villusScene(): InteriorScene {
     instancedEnd(lipid, n);
   }
   const exchange = fluidExchange(section, a, v);
-  const follow = v3();
+  const follow = v3(),
+    rideAim = v3();
   const routeOf = trajectory(v, lymphPath);
   const crossing = illustrateCrossing(section, routeOf);
   const entry = lactealWall(section, lymphPath, lymph, routeOf("fat", lactealEntry));
@@ -341,7 +342,18 @@ export function villusScene(): InteriorScene {
     const traced = crossing(route, elapsed, target);
     ringRadius = traced?.ringRadius ?? 0;
     exchange(f, local, cut, !!route, traced?.plasma);
-    if (traced) group.localToWorld(follow.copy(traced.p));
+    group.userData.rideAim = undefined;
+    if (traced) {
+      group.localToWorld(follow.copy(traced.p));
+      // Use the ordinary brush-to-base path as the common camera track.
+      // The fat parcel takes a detour through the ER and Golgi. Follow
+      // that parcel again as it leaves, retaining its real position for picks.
+      if (group.userData.zone === "with-nutrient" && route === "fat" && elapsed > 0.21 && elapsed < 0.565) {
+        const path = routeOf("glucose", elapsed).p;
+        rideAim.copy(path).lerp(traced.p, smooth(0.45, 0.565, elapsed));
+        group.userData.rideAim = group.localToWorld(rideAim);
+      }
+    }
   }
   group.rotation.set(0.005, -0.09, 0);
   return { group, update, pick: hit, dispose, follow };

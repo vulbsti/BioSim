@@ -6525,7 +6525,8 @@ try {
         return !!cam && cam !== v;
       }, prev);
     await changedFrom(full);
-    const atCell = await angle();
+    const atCell = await angle(),
+      cellFrame = await canvas.boundingBox();
     assert.notEqual(full, atCell);
     await phase.fill("92");
     await changedFrom(atCell);
@@ -6540,8 +6541,12 @@ try {
     await phase.fill("33");
     await p.locator('canvas[data-camera="' + atCell + '"]').waitFor();
     assert.equal(await angle(), atCell);
+    assert.deepEqual(await canvas.boundingBox(), cellFrame);
     await material.selectOption("amino");
     await heading("Amino acid into blood");
+    await p.locator('canvas[data-crossing="amino"][data-camera="' + atCell + '"]').waitFor();
+    assert.deepEqual(await canvas.boundingBox(), cellFrame);
+    assert.equal(await phase.inputValue(), "33");
     await click("Whole villus");
     await p.getByRole("button", { name: "Travel with it", exact: true }).waitFor();
     await p.locator('canvas[data-camera="' + full + '"]').waitFor();

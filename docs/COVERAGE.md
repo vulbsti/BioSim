@@ -290,6 +290,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 **[What moves alongside glucose?](TOURS.md#intestines-and-digestion)** · Open a moving fold and stay with the sample through the receiving blood vessel. Two red cells bracket the plasma gap through the turn. The interval follows the rendered vessel as the tissue leans. Check the opening edge-on. Select the edge to restore its full contrast, then switch to fat and look for the pale channel.
 
+**[Compare nutrients at the same cell](TOURS.md#intestines-and-digestion)** · In **Travel with it**, compare glucose, amino acid and food fat at one phase inside the cell. The brush and nucleus should stay in the same place while different samples move. After the exit, the camera follows the sample to blood or lymph. Check the viewing area on short phones and the same cell after returning from a saved link.
+
 **[Packing fat on the selected villus](TOURS.md#intestines-and-digestion)** · Tap the ER, Golgi or green carrier on the villus in contact with food. Inspect the cargo and rewind to the same packing step without losing the location. Verify that the vesicle stays on this cell when the particle leaves, and that switching to glucose removes the packing structures and choices. The open column and moving symbols are enlarged.
 
 On a [tilted villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1), compare glucose and fat at the brush, the middle of the cell and its exit. The illustrated tracks reach the middle together. At 45% fat is still in the cell. At 51% it has passed the tissue face and will enter lymph.
