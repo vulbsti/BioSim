@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [At a window in the intestinal capillary](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend%7Ebend%21antrum%2521cutaway%2521flake%2521crust%21leaf-27321%21open%7Eleaf-27321%7Eglucose-1000000&pose=-0.1085323%2C0.1213589%2C0.9866574%2C0%2C0%2C0&angle=gut-contact-track-bend&cut=100&phase=0.64&full=1&still=1) · [PR 1072](https://github.com/vulbsti/BioSim/pull/1072). Look for the gold ring inside a thin vessel wall. Step back to the tissue side and forward into blood. Tap a neighbouring window to see the fine screen, or switch to Food fat for the lymph route.
+**Current work.** [From the intestine to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&full=1) · [PR 1073](https://github.com/vulbsti/BioSim/pull/1073). The portal branches now sit inside visible bowel and liver. Choose **Track glucose**, pause and move from the right heart through the lungs to the left heart. Change to **Protein** at the portal branches, then return to minute zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Step out through To portal vein and track glucose. In the body, the bright vessels are much easier to see than the organs they serve. Check the liver, bowel and lungs on a small display and make their role readable through the changing route. Keep glucose distinct from oxygen and preserve the return to the cell.
+**Next visible work.** From Meal, switch to Full body. The working anatomy is hard to see and the track action disappears. Keep a direct path from the whole figure into the selected nutrient's journey. Compare glucose, protein and fat on a phone, and preserve the uncluttered body when the windows are closed.
 
-**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The browser walkthrough continues on 1066 after the valve checks passed separately on 1067. Fallback, Pulse and oxygen browser checks last passed on 1046. Nine focused checks include a clear path through the main opening, actual gaps between the strands, rewind and fat controls. At 390×844 and 1366×768 the replay, selection, shared link and return to the wet edge preserve the held sample. A phone tap between strands opens the same inspection without a camera shift. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The resumed Body browser walk, including WebGL fallback, Pulse and oxygen, finished on 1066. The four valve checks passed separately on 1067. Compared the phone portal view and six held route frames with the earlier rendering. Checked amino acids and minute zero on desktop. At 390×844 and 1366×768 the glucose replay visits nine sites, opens the muscle and restores it, switches to amino acids and handles zero and low samples. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · The tissues around a moving blood sample · [PR 1073](https://github.com/vulbsti/BioSim/pull/1073)
+
+Keep the textured bowel and liver visible around the portal vein. During nutrient replay reveal the liver, both sides of the heart and the lungs around the corresponding vessels. The organ emphasis depends on the relevant blood pool and the route dial. It does not represent a local tissue concentration. Glucose and amino acids share the vessel contrast scales used for each tracer. The route dial leaves the meal minute fixed.
 
 ### 30 December · Where a dissolved nutrient enters blood · [PR 1072](https://github.com/vulbsti/BioSim/pull/1072)
 

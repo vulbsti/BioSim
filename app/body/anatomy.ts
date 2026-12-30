@@ -15,7 +15,7 @@ import {
   urinaryTube,
 } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
-import { foodLight } from "./mealBlood";
+import { foodLight, tracerScale } from "./mealBlood";
 import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins, renalContext } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
@@ -426,6 +426,7 @@ uniform vec4 mealPatch;
 #ifdef FACIAL
 varying float facial;
 #endif
+uniform vec2 foodTissue;
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 uniform bool showPortrait, quietPortrait, showPituitary, showInlet;
 #ifdef PULL
@@ -1192,6 +1193,16 @@ vec3 c=illuminate(P,E,rind,color,coat,shadow,0.,-1.);
  #endif
  float activity=transfer.x>.5||air.x>0.?0.:abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
+ if(foodTissue.x>0.){
+  float arrival=foodTissue.y;
+  float alpha=foodTissue.x*(.55+.56*edge+.77*arrival);
+  #ifdef LUNG
+    alpha*=.42+.58*smoothstep(28.,66.,abs(P.x));
+  #endif
+  vec3 color=c*(1.+.14*arrival)+vec3(.093,.038,.02)*arrival;
+  gl_FragColor=vec4(color,clamp(alpha,0.,.93));
+  return;
+ }
  float alpha=shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.);
  float kind=-1.;
  #ifdef SURFACE
@@ -1973,6 +1984,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           : {}),
         ghost: { value: 0 },
         nearby: { value: 0 },
+        foodTissue: { value: new T.Vector2() },
         fuelUse: { value: 0 },
         walkSignal: { value: 0 },
         chestMotion: { value: new T.Vector3() },
@@ -2188,6 +2200,16 @@ export function paint(
   const breathing =
     airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
+  const portalBed =
+    preview === "vessels" &&
+    abdomen &&
+    !focus &&
+    (signalMetric === "taggedPortal" ||
+      signalMetric === "proteinPortal" ||
+      mealLocation(signalMetric) === "portal");
+  const tracerKind = nutrient === "Protein" ? "aminoAcids" : "glucose";
+  const blood = f.mealBlood[tracerKind];
+  const accent = (at: number) => Math.exp(-(((bloodAt - at) / 0.095) ** 2));
   const overview = abdomen && !focus && !preview;
   const tract = overview && detail && !insulinView && !waterResponse;
   const receiving =
@@ -2668,6 +2690,7 @@ export function paint(
       dim = true;
     }
     u.nearby.value = 0;
+    u.foodTissue.value.set(0, 0);
     // A faint abdominal layer keeps the blood route and the two
     // kidneys in context without obscuring vessels behind the bowel.
     if (
@@ -2768,6 +2791,38 @@ export function paint(
         u.nearby.value = k === "gut" ? 0.035 : k === "stomach" || k === "liver" ? 0.26 : 0.085;
       }
     }
+    if (
+      (portalBed || delivery) &&
+      (k === "gut" || k === "liver" || (delivery && (k === "lungs" || k === "heart")))
+    ) {
+      const level =
+        k === "gut" || k === "liver"
+          ? blood.portal
+          : k === "lungs"
+            ? blood.lungs
+            : bloodAt < 0.532
+              ? blood.returning
+              : blood.arterial;
+      const near =
+        bloodAt < 0
+          ? k === "gut" || k === "liver"
+            ? 0.71
+            : 0
+          : k === "gut"
+            ? accent(0.067)
+            : k === "liver"
+              ? accent(0.256)
+              : k === "lungs"
+                ? accent(0.57)
+                : accent(0.43) + accent(0.69);
+      const amount = near * (1 - Math.exp(-level / tracerScale[tracerKind]));
+      u.foodTissue.value.set(k === "gut" ? 0.22 : k === "liver" ? 0.53 : k === "heart" ? 0.57 : 0.41, amount);
+      dim = false;
+      ghost = 1;
+      shell = 1;
+      obj.visible = true;
+      obj.renderOrder = 1;
+    }
     if (delivery) {
       if (k === "vessels" || k === "veins") {
         obj.visible = true;
@@ -2776,23 +2831,10 @@ export function paint(
         shell = 1;
         u.nearby.value = 0;
         obj.renderOrder = 3;
-      } else if (k === "heart" || k === "lungs" || k === "liver" || k === "muscle") {
+      } else if (k === "muscle") {
         obj.visible = true;
         dim = true;
-        u.nearby.value = k === "muscle" ? 0.067 : k === "lungs" ? 0.3 : k === "heart" ? 0.59 : 0.38;
-        if (bloodAt >= 0 && k !== "muscle") {
-          const accent = (at: number) => Math.exp(-(((bloodAt - at) / 0.065) ** 2));
-          const gain =
-            k === "heart" ? accent(0.42) + accent(0.677) : k === "liver" ? accent(0.25) : accent(0.55);
-          const sample = f.mealBlood[nutrient === "Protein" ? "aminoAcids" : "glucose"];
-          const level =
-            k === "liver"
-              ? sample.portal
-              : k === "lungs"
-                ? sample.lungs
-                : Math.max(sample.returning, sample.arterial);
-          u.nearby.value *= 0.66 + 1.28 * gain * (1 - Math.exp(-level / 12));
-        }
+        u.nearby.value = 0.067;
         obj.renderOrder = 1;
       } else if (k === "portal" || k === "hepatic" || k === "mesenteric" || k === "pancreaticV")
         obj.visible = false;
