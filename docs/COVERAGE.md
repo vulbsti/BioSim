@@ -125,6 +125,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Where the stream lands](TOURS.md#mouth-and-stomach)** The **Juice mixes** marker appears over one spread of fluid at the pool. Tap to isolate the source in place. Compare the same numbered pit at **By folds**. Check the angle, height and clock on the return from **Follow juice**, including a short portrait viewport. This picks one of ten example sites on the visible bank.
+
 **[Where the food meets the wall](TOURS.md#mouth-and-stomach)** Ride inside, then look over the pool. Move the contraction backward. The lift at the edge and the wet patch on the lining should follow the moving folds. Compare a drink, an empty example and the cutaway. Only the cavity has a closed wall around the surface. The contact shading and slight rise are illustrative. The liquid level still comes from the modeled stomach contents.
 
 **[Same meal, different timing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach)** Change **Emptying** from **Scan** to **Model**. Compare the food level and open space above it, then compare the villus uptake. Follow **Track glucose**. The four fictional marker readings constrain retention only. Local wave speed, nutrient split, absorption and storage are modeled. In **Inputs → Stomach** remove the scan to restore the usual comparison.
@@ -460,7 +462,7 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
-**Water returning to blood** From the open loop choose **To blood ↗**. Slide from the thin limb on the right through the tissue and into the plasma around red cells on the left. Reverse the slider. The tint and cells should retrace their positions. Tap the tissue without moving the camera. Check a shared view with a partial cut and Red cells selected. Return to the same point in the loop. This magnifies one example of exchange. The number under the chart covers both kidneys.
+**Water returning to blood** Find **vasa recta** in Explore from a meal. Choose **This experiment**, hold the arrival in blood and go back to the loop. Check the meal time and local slider. From the open loop choose **To blood ↗**. Slide from the thin limb on the right through the tissue and into the plasma around red cells on the left. Reverse the slider. The tint and cells should retrace their positions. Tap the tissue without moving the camera. Check a shared view with a partial cut and Red cells selected. Return to the same point in the loop. This magnifies one example of exchange. The number under the chart covers both kidneys.
 
 **Picking narrow structures** In the open nephron, check both blue limbs and the return vessel between the descending side and the blood supply. The camera should stay fixed. A slight miss on the inner side of the loop should still select the tube. The empty centre should clear it.
 

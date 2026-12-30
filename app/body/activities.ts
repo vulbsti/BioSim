@@ -62,6 +62,7 @@ const examples = {
     "At the rim · exercise",
     "case=run&dose=60&t=48&angle=at-rim-side-17&cut=100&phase=.32&pose=0,0,1,0,0,0&still=1",
   ],
+  "loop-return": ["Water · 24 min", "case=drink&dose=600&t=48&trace=reclaimed&cut=100&phase=.335&still=1"],
   "kidney-loop": [
     "Water · 24 min",
     "case=drink&dose=600&t=48&angle=loop-ride&cut=100&phase=.296&pose=0,0,1,0,0,0&still=1",
@@ -1731,6 +1732,15 @@ export const destinations: Destination[] = [
     view: "colon-wall~colon-wall!colon%21%21water~~cross",
     preset: "crossing",
     words: "colon water balance absorption sodium salt epithelium lining blood large intestine",
+  },
+  {
+    subject: "Water & heat",
+    title: "Follow water back into blood",
+    region: "kidneys",
+    view: "loop-return~nephron!kidney",
+    preset: "loop-return",
+    words:
+      "loop of Henle thin descending limb water returns reabsorbed reabsorption plasma red cells ascending vasa recta kidney tubule",
   },
   {
     subject: "Water & heat",

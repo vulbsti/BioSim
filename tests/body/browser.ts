@@ -40304,4 +40304,77 @@ async function inspectLocalReplays(
     await loop.waitFor();
     assert.equal(await loop.inputValue(), "34");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.904&full=1",
+    );
+    await ready();
+    const canvas = p.locator("canvas[data-extent=gastric-cavity]"),
+      clock = p.getByLabel("Experiment time"),
+      mix = p.getByRole("button", { name: "Inspect where gastric juice mixes", exact: true }),
+      source = p.getByRole("button", { name: "Inspect the source of gastric juice", exact: true }),
+      at = p.getByLabel("Travel inside stomach"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await mix.waitFor();
+    await p.waitForTimeout(350);
+    const camera = await canvas.getAttribute("data-camera"),
+      box = await canvas.boundingBox();
+    await click("Hide controls");
+    await mix.waitFor({ state: "hidden" });
+    await click("Show controls");
+    await mix.waitFor();
+    await wave.fill("45");
+    await mix.waitFor({ state: "hidden" });
+    await click("By folds");
+    await source.waitFor();
+    await click("Over pool");
+    await source.waitFor({ state: "hidden" });
+    await wave.fill("92");
+    await mix.waitFor();
+    await p.waitForTimeout(250);
+    const tag = mix.locator("span");
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await tag.tap();
+    else await tag.click();
+    await p.locator("canvas[data-target=pit-8]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
+    assert.deepEqual(await canvas.boundingBox(), box);
+    assert.equal(await at.inputValue(), "95");
+    assert.equal(await clock.inputValue(), "48");
+    const release = p.getByLabel("Scrub gastric secretion");
+    const held = await release.inputValue();
+    assert.ok(Number(held) > 70 && Number(held) < 84);
+    await click("Follow juice");
+    await p.locator("canvas[data-extent=along-pit-8]").waitFor();
+    assert.equal(await release.inputValue(), held);
+    await click("Back inside");
+    await canvas.waitFor();
+    assert.equal(await canvas.getAttribute("data-target"), "pit-8");
+    assert.equal(await release.inputValue(), held);
+    assert.equal(await at.inputValue(), "95");
+    assert.equal(await clock.inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=45&food=mixed&t=78&still=1");
+    await ready();
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("vasa recta");
+    const choice = p.locator('.explorer .destination:has([data-scene="kidneys-loop-return"])');
+    await choice.waitFor();
+    const sample = new URL((await choice.getAttribute("href"))!, url);
+    assert.equal(sample.searchParams.get("view"), "loop-return~nephron!kidney");
+    assert.equal(sample.searchParams.get("case"), "drink");
+    await click("This experiment");
+    await choice.click();
+    await p.locator('canvas[data-tissue="loop-return"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "78");
+    assert.equal(new URL(p.url()).searchParams.get("case"), "meal");
+    assert.equal(await p.getByLabel("Water returning to blood", { exact: true }).inputValue(), "34");
+    await click("In blood");
+    await click("Back to loop");
+    const loop = p.getByLabel("Filtrate around the loop", { exact: true });
+    await loop.waitFor();
+    assert.equal(await loop.inputValue(), "54");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "78");
+  }
 }

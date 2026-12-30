@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Where the meal meets the folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1) · [PR 986](https://github.com/vulbsti/BioSim/pull/986). Move from **Squeeze** to **Close**, then reverse the wave. The thin rim climbs the folds. Compare the [same view with a drink](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1).
+**Current work.** [Catch gastric juice as it meets food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.904&full=1) · [PR 987](https://github.com/vulbsti/BioSim/pull/987). **Juice mixes** selects the source in place. **By folds** looks at that same Pit 8. Use **Follow juice** to move with the release. In **Explore**, search for **vasa recta** to see how water passes out of a kidney tubule.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** When the film of gastric juice meets the meal, let someone identify that stream, hold this moment and trace it to the responsible pit. Keep the click in place and travel deliberate. Check that the contact disappears with the pool and that replay returns to the same spot.
+**Next visible work.** Review the close-up of branch tips in the lung. The illustration currently shows isolated mottled bulbs. Make the branching and air spaces within one selected territory easier to understand. Check attachment to the moving airway and the effect of a slower breath at neighboring sites.
 
-**Verification so far.** The full 985 suite and remaining browser walk are running. The previous walk stopped at the drink rewind comparison. Its isolated check restored identical pixels on both builds. Initial experiment changes can take seconds. 66 focused checks passed. Reviewed the meal during the squeeze, a drink and the empty example on desktop and a narrow screen. Tested the journey from a partly opened wall and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** A missing kidney activity found by the full 985 run now passes the catalog checks. The 987 suite is running. The browser walk was checked in sections across builds, with earlier failing scenarios rerun separately. The final section passed on 986, including WebGL fallback, Pulse and the oxygen journey. A cold switch can still take seconds. Thirty targeted checks passed, including the anatomical catalog, projection and ray picks. Tested holding the point of contact, entering the stream and returning in place. Searched for the new renal entry and returned at the same minute and loop phase on 1366, 390 and 320 px screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Pick a mixing stream in the stomach and find renal exchange in Explore · [PR 987](https://github.com/vulbsti/BioSim/pull/987)
+
+Attach a tap target to the film that spreads over the meal or drink from the same opening marked up on the folds. Keep it off hidden and empty views. Leave room below the top controls on a short phone. Register the missing kidney destination in Explore, and make its local visit return to the right point in the loop even for a first visit from a meal.
 
 ### 30 December · Make the stomach contents meet the moving folds · [PR 986](https://github.com/vulbsti/BioSim/pull/986)
 

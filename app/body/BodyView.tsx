@@ -164,7 +164,16 @@ import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./g
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
-import { foldPit, glandWindow, juiceSource, pitWindow, releaseWindow } from "./glandJuice";
+import {
+  atPool as atGastricPool,
+  stomachLift,
+  foldPit,
+  glandWindow,
+  juiceContact,
+  juiceSource,
+  pitWindow,
+  releaseWindow,
+} from "./glandJuice";
 import {
   cutPit,
   cutSites,
@@ -2786,6 +2795,11 @@ export function BodyView(props: Props) {
             setSampleZoom("track-" + ring.id);
             if (deliveryAt.current < 0.76) deliveryAt.current = crossingStops(ring.id)[0] / 100;
           }
+        } else if (viewpoint === "loop-return") {
+          // Explore can enter at the wall, without opening the nephron first.
+          if (waterAt.current < loopPhase(0) || waterAt.current > loopPhase(1))
+            waterAt.current = loopPhase(0.34);
+          setWaterView("henle");
         } else if (viewpoint === "kidney-loop") {
           if (waterAt.current < 0.25 || waterAt.current > 0.5) waterAt.current = 0.296;
           setWaterView("loop-ride");
@@ -6619,7 +6633,7 @@ export function BodyView(props: Props) {
           canvas.clientHeight,
           0,
           poolView
-            ? Math.min(104, canvas.clientHeight * 0.215)
+            ? stomachLift(canvas.clientHeight)
             : inBowel
               ? Math.min(78, canvas.clientHeight * 0.157)
               : atMouth
@@ -11706,7 +11720,13 @@ export function BodyView(props: Props) {
       if (sourcePin.current) {
         const pin = sourcePin.current;
         const cut = zone === "gastric-cavity" ? details.get("cutaway") : undefined;
-        const p = cut && juiceSource(cut.group, camera, live.current.opening);
+        const p =
+          cut &&
+          (atGastricPool(live.current.opening) ? juiceContact : juiceSource)(
+            cut.group,
+            camera,
+            live.current.opening,
+          );
         pin.hidden = !p;
         if (p) {
           pin.style.left = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5 + "px";
@@ -13077,22 +13097,29 @@ export function BodyView(props: Props) {
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
-      {inStomach && !receivingView && !travelPit && (!depth.target || depth.target === "juice") && (
-        <button
-          ref={sourcePin}
-          className="wetVillus juiceSource"
-          type="button"
-          hidden
-          aria-label="Inspect the source of gastric juice"
-          onClick={() => {
-            live.current.moving = false;
-            props.freeze();
-            study(variant(depth, "inside", "pit-" + foldPit));
-          }}
-        >
-          <span>Juice source</span>
-        </button>
-      )}
+      {inStomach &&
+        !receivingView &&
+        !travelPit &&
+        (!depth.target || (depth.target === "juice" && !atGastricPool(opening))) && (
+          <button
+            ref={sourcePin}
+            className="wetVillus juiceSource"
+            type="button"
+            hidden
+            aria-label={
+              atGastricPool(opening)
+                ? "Inspect where gastric juice mixes"
+                : "Inspect the source of gastric juice"
+            }
+            onClick={() => {
+              live.current.moving = false;
+              props.freeze();
+              study(variant(depth, "inside", "pit-" + foldPit));
+            }}
+          >
+            <span>{atGastricPool(opening) ? "Juice mixes" : "Juice source"}</span>
+          </button>
+        )}
       {depth &&
         ((depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
           (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (

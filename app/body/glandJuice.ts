@@ -105,6 +105,24 @@ export function juiceSource(group: T.Group, camera: T.PerspectiveCamera, travel:
   if (Math.abs(p.x) < 0.83 && p.y > -0.13 && p.y < 0.59 && Math.abs(p.z) <= 1) return p;
 }
 
+// The same source seen up on the folds can be identified where its
+// stream mixes into the pool. Keep its identity through the squeeze,
+// even if another stream is closer to the centre of the screen.
+// Leave room for the return and anatomy controls above the wall on a
+// short phone. Keep the offset fixed while picking or moving along the rail.
+export const stomachLift = (height: number) => Math.min(104, Math.max(12, 0.36 * height - 130));
+export const atPool = (travel: number) => travel >= 84;
+export function juiceContact(group: T.Group, camera: T.PerspectiveCamera, travel: number) {
+  if (!atPool(travel)) return;
+  const stream = group.children.find((o) => o.userData.stream === foldPit);
+  if (!(stream instanceof T.Mesh) || !stream.visible || stream.userData.contactRow === undefined) return;
+  const p = v3()
+    .fromBufferAttribute(stream.geometry.getAttribute("position"), stream.userData.contactRow)
+    .applyMatrix4(stream.matrixWorld)
+    .project(camera);
+  if (Math.abs(p.x) < 0.79 && p.y > -0.17 && p.y < 0.715 && Math.abs(p.z) <= 1) return p;
+}
+
 // A moving scope on the same rim and pool as the parent view.
 // Both landmarks move with the current squeeze. Keep the near wall
 // behind the eye including at the mouths on the opposite side.

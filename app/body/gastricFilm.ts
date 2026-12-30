@@ -247,6 +247,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
       const active = !chosen || i + 1 === chosen;
+      mesh.userData.contactRow = undefined;
       mesh.visible = active || i + 1 === riding;
       const strength = active ? 1 : 0.28;
       const { origin, angle, field, seed, flow } = points[i];
@@ -414,6 +415,10 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
             );
           }
         }
+        // Register a point a short way into the live film. Wait until
+        // it spreads over the pool and retire it as the film thins.
+        if (inside && active && reach > 0.056 && fade > 0.36)
+          mesh.userData.contactRow = (wallRows + 5) * stride + field.columns / 2;
         // At this stage the trail actually lies on the meal. Give the
         // meniscus its two moving endpoints, in the same coordinate space.
         // A hidden stream, an empty stomach and water leave no food wake.

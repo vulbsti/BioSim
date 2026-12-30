@@ -12826,7 +12826,14 @@ test("A held duodenal projection supplies one cell and two different exits durin
     s.dispose();
   }
 });
-import { foldPit, juiceSource, pitWindow, releaseWindow } from "../../app/body/glandJuice";
+import {
+  foldPit,
+  stomachLift,
+  juiceContact,
+  juiceSource,
+  pitWindow,
+  releaseWindow,
+} from "../../app/body/glandJuice";
 test("One pit keeps the phase of its gland, moving rim and meal contact in the paired views", () => {
   const v = gastricVista(),
     g = glandScene();
@@ -21520,6 +21527,56 @@ test("Lung blood on a meal trip takes up oxygen while its meal markers stay on t
   }
 });
 
+test("The pool cue follows the same pit as the fold and only appears on a spread of juice", () => {
+  const scene = stomachScene(),
+    ray = new T.Raycaster();
+  const frames = [timeline("meal", 75, false, null, "mixed")[48], timeline("drink", 600)[48]];
+  const view = studyFor("stomach", "cutaway~cutaway~~inside", "meal", true)!;
+  try {
+    for (const [w, h] of [
+      [1366, 676],
+      [390, 745],
+      [320, 499],
+      [568, 249],
+    ]) {
+      const eye = new T.PerspectiveCamera(passageEye.fov, w / h, 0.024, 500);
+      eye.position.z = passageEye.radius;
+      if (w < 500) eye.setViewOffset(w, h, 0, stomachLift(h), w, h);
+      eye.updateMatrixWorld(true);
+      for (const f of frames) {
+        const at = (phase: number, frame = f) => {
+          scene.update(frame, 0, 0, "", 0.95, phase * squeezeSeconds, false, view);
+          scene.group.updateMatrixWorld(true);
+          return juiceContact(scene.group, eye, 95);
+        };
+        assert.equal(at(0.45), undefined);
+        const p = at(0.904);
+        assert.ok(p);
+        assert.equal(juiceContact(scene.group, eye, 57), undefined);
+        ray.setFromCamera(new T.Vector2(p.x, p.y), eye);
+        assert.equal(scene.pick(ray), "pit-" + foldPit);
+        const later = at(0.97);
+        assert.ok(later && later.distanceTo(p) > 0.01);
+        assert.equal(at(0.18), undefined);
+        assert.deepEqual(at(0.904), p);
+        eye.rotateY(Math.PI);
+        eye.updateMatrixWorld(true);
+        assert.equal(juiceContact(scene.group, eye, 95), undefined);
+        eye.rotateY(-Math.PI);
+        eye.updateMatrixWorld(true);
+      }
+    }
+    const f = timeline("run", 60)[48];
+    scene.update(f, 0, 0, "", 0.95, 0.904 * squeezeSeconds, false, view);
+    assert.equal(
+      scene.group.children.find((m) => m.userData.stream === foldPit)!.userData.contactRow,
+      undefined,
+    );
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("By folds keeps the labelled source on a visible gastric pit for meal and water", () => {
   const s = stomachScene();
   const ray = new T.Raycaster();
@@ -21536,7 +21593,7 @@ test("By folds keeps the labelled source on a visible gastric pit for meal and w
         ]) {
           const eye = new T.PerspectiveCamera(passageEye.fov, w / h, 0.024, 500);
           eye.position.z = passageEye.radius;
-          if (w === 320) eye.setViewOffset(w, h, 0, 104, w, h);
+          if (w === 320) eye.setViewOffset(w, h, 0, stomachLift(h), w, h);
           eye.updateMatrixWorld(true);
           const p = juiceSource(s.group, eye, 57);
           assert.ok(p);
