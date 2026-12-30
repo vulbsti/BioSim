@@ -407,6 +407,9 @@ varying vec3 detail;
  varying vec2 openingUV;
 #endif
 uniform float coat;
+#ifdef ORGAN
+uniform float capsuleScale;
+#endif
 #ifdef EPIDERMIS
 varying float behindEar;
 uniform vec4 skinSpot;
@@ -1048,6 +1051,22 @@ if(atOutlet&&detail.x<14.5)discard;
  float grain=field(P*1.4+.44*field(P*.25));
  color*=.84+.23*surface+.12*grain;
  color+=vec3(.061,.027,.024)*smoothstep(.49,.81,surface);
+// Shallow illustrative relief in atlas millimetres. Filter out the
+// tiny folds before they become moving specks in the body view.
+vec3 rind=N;
+if(capsuleScale>0.){
+  vec3 u=P*capsuleScale;
+  vec3 dx=dFdx(u),dy=dFdy(u),qx=cross(dy,n),qy=cross(n,dx);
+  float weight=1.-smoothstep(.16,.89,length(fwidth(u)));
+  float clusters=field(.97*u+.46*field(.42*u));
+  float grain2=field(3.14*u+.83*clusters);
+  float boundary=abs(clusters-.5+.13*(grain2-.5));
+  float fold=1.-smoothstep(.0,.096,boundary);
+  float det=dot(dx,qx),height=.122*clusters+.031*grain2-.024*fold;
+  rind=normalize(max(1.e-7,abs(det))*n-weight*sign(det)*(dFdx(height)*qx+dFdy(height)*qy));
+  vec3 hue=vec3(1.,.78,.51)*smoothstep(.51,.84,clusters+.21*(grain2-.5));
+  color+=weight*(.098*hue-color*vec3(.065,.19,.18)*fold*(.24+.95*grain2)+color*.28*(grain2-.52));
+}
  #endif
  #ifdef MUSCLE
  vec3 axis=normalize(along);
@@ -1065,6 +1084,8 @@ if(atOutlet&&detail.x<14.5)discard;
  #endif
  #ifdef LUNG
  vec3 c=lungSurface(P,E,N,shadow);
+#elif defined(ORGAN)
+vec3 c=illuminate(P,E,rind,color,coat,shadow,0.,-1.);
  #else
  vec3 c=illuminate(P,E,N,color,coat,shadow,0.,-1.);
  #endif
@@ -1915,6 +1936,24 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
                       : 0.65,
         },
         base: { value: new T.Color(hex).convertLinearToSRGB() },
+        ...(isLandmark(k)
+          ? {
+              capsuleScale: {
+                value:
+                  k === "pituitary" || k === "pineal"
+                    ? 1.62
+                    : k === "parathyroids"
+                      ? 2.63
+                      : k === "thymus"
+                        ? 0.245
+                        : k === "adrenals"
+                          ? 0.32
+                          : k === "thyroid"
+                            ? 0.46
+                            : 0,
+              },
+            }
+          : {}),
         ghost: { value: 0 },
         nearby: { value: 0 },
         fuelUse: { value: 0 },

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch adrenaline after the effort](http://localhost:3016/body/?case=run&dose=60&t=124&organ=adrenals&scope=body&live=1&still=1) · [PR 989](https://github.com/vulbsti/BioSim/pull/989). Compare **Effort** and **Recovery**. Gland release drops faster than the blood level. **Gland layers** shows where the hormone comes from. Try [ADH after drinking water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=pituitary&scope=body&live=1&still=1&wide=1&angle=surface&pose=0,0,1,0,0,0). The round window follows the organ in the body, including during a step.
+**Current work.** [Pick one of the four glands](http://localhost:3016/body/?case=run&dose=60&t=48&organ=parathyroids&scope=body&live=1&still=1) · [PR 990](https://github.com/vulbsti/BioSim/pull/990). Tap the upper gland on your left, then the lower one on your right. Both taps keep the body still. Choose **Calcium response** to see that same gland from behind the thyroid. **Body** restores the view, side and held step. Try the adrenals, thyroid or thymus too.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Use the enlarged organ itself for inspection. Select one of the four parathyroids or an adrenal without losing the other side, moving the body or starting a new experiment. Keep the action for going inside separate. Check the magnified exterior against the section and improve the overly even tissue finish.
+**Next visible work.** The ventricle tips can disappear into the red of the blood. Look from inside each ventricle during filling and contraction. Check whether the ridges and bridges are visible before selection, whether their movement makes sense and whether picking one helps explain the change in the chamber.
 
-**Verification so far.** The full 988 run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986. A cold body or case switch can still take seconds. Checked all eight selected surfaces against the moving atlas at 1366, 390 and 320 px. Verified chart values at recovery, rest and after water. Entered the pituitary and adrenal sections and returned at the same minute. Tested deliberate neck framing and restoration. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 988 run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986. A cold body or case switch can still take seconds. Checked the two sides in all four groups across the desktop and phone runs, including 320 px touch. Selected opposite glands, toggled a selection, entered the linked parathyroid and adrenal studies and returned. Checked the camera, bounds, clock and paired adrenal readings. The other three glands remain visible in the magnifier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Choose a gland or lobe directly in the body magnifier · [PR 990](https://github.com/vulbsti/BioSim/pull/990)
+
+Use the magnifier camera and posed atlas triangles to pick a gland or lobe. Keep the other side translucent and available to select. Reserve travel to the linked study for a separate action. Indicate which side of the neck the calcium study faces and keep the adrenal graph scoped to both glands. Use surface relief at close range only.
 
 ### 30 December · Find eight small organs in place and compare gland release with arterial levels · [PR 989](https://github.com/vulbsti/BioSim/pull/989)
 

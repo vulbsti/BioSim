@@ -4885,7 +4885,39 @@
     overflow-x: clip;
   }
 }
-.whole .bodyScene button.referenceLens:not([hidden]) {
+.whole .bodyScene .referenceLens button {
+  pointer-events: auto;
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 20px;
+}
+.depthTop .neckView {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+  color: #c4d7de;
+  text-shadow: 0 1px 3px #061017;
+  pointer-events: none;
+}
+.referenceLens small {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 7px);
+  white-space: nowrap;
+  font-size: 12px;
+  color: #b7d5d9;
+}
+.referenceLens:is([data-low], [data-tight]) small {
+  display: none;
+}
+.whole .bodyScene .referenceLens:not([hidden]) {
+  pointer-events: none;
   display: block;
   position: absolute;
   padding: 0;
@@ -4941,7 +4973,7 @@
   font-weight: 560;
   font-style: normal;
 }
-.referenceLens:is(:hover, :focus-visible) em {
+.referenceLens button:is(:hover, :focus-visible) em {
   color: #092325;
   background: #96ecdb;
 }

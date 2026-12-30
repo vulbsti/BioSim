@@ -1705,7 +1705,9 @@ export default function Body() {
       ? { at: heldBlood, brief: delivery.brief, sample: delivery.sample }
       : undefined;
   const releaseChart =
-    preview && focus && !view && !watch && !step && !position && !depth ? glandSignal(focus, id) : undefined;
+    preview && focus && (!view || view.startsWith("surface~")) && !watch && !step && !position && !depth
+      ? glandSignal(focus, id)
+      : undefined;
   const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
   // A tap on the live kidney or bladder window is still the same investigation.
   const renalWindow = selectedSection?.key === "filter" || selectedSection?.key === "filling";

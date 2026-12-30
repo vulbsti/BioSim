@@ -569,7 +569,7 @@ import {
   type Detail,
 } from "./explore";
 import { glandTarget, glandView, isolatedGland } from "./glandSurface";
-import { isLandmark, landmarks, locations, role as landmarkRole } from "./landmarks";
+import { groupAt, isLandmark, landmarks, locations, role as landmarkRole } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { additions } from "./recipe";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
@@ -4347,7 +4347,9 @@ export function BodyView(props: Props) {
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
-  const referenceLens = useRef<HTMLButtonElement>(null);
+  const neckView = useRef<HTMLSpanElement>(null);
+  const referenceLens = useRef<HTMLDivElement>(null);
+  const referenceEntry = outside ? props.siteAction : props.landmarkEntry;
   const [nearTorso, showTorso] = useState(false);
   const frameTorso = useRef(() => {});
   const patchLens = useRef<HTMLButtonElement>(null);
@@ -7391,6 +7393,20 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      const glandWindow = referenceLens.current;
+      const active = live.current.preview;
+      if (glandWindow && !glandWindow.hidden && active && isLandmark(active)) {
+        const surface = meshes.get(active);
+        if (surface) {
+          const index = loupes?.hitReference(glandWindow, e, surface, ray);
+          if (index !== undefined) {
+            if (!groupAt(active)) return;
+            const item = index !== null ? picked(surface.geometry, index) : undefined;
+            if (!item?.site) return selection ? path("Clear selection", "") : undefined;
+            return path(title(item), item.id === selection?.id ? "" : item.id);
+          }
+        }
+      }
       // Small vessels and thin tubules can span only a few pixels.
       // Never displace a direct hit. Use a fresh ray so that a miss
       // leaves the original direction available to other structures.
@@ -9785,6 +9801,14 @@ export function BodyView(props: Props) {
       if (inset) canvas.dataset.inset = sampleKey;
       else if (canvas.dataset.inset) delete canvas.dataset.inset;
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
+      if (neckView.current) {
+        // The neck study starts behind the thyroid, reversing the
+        // screen position of a gland selected on the facing body.
+        const back = (camera.position.z - orbit.target.z) / orbit.getDistance();
+        const view =
+          back > 0.59 ? "Neck from behind" : back < -0.59 ? "Neck from the front" : "Neck at an angle";
+        if (neckView.current.textContent !== view) neckView.current.textContent = view;
+      }
       const rider = mode === "air-sac" ? rideId(zone) : 0;
       const onProtein = depth?.lungCell && !depth.sample ? depth.lungCell : 0;
       const crossingLens = mode === "air-sac" && (zone === "cross-wall" || zone === "cross-sac");
@@ -12726,7 +12750,7 @@ export function BodyView(props: Props) {
         // At body scale a pituitary may cover only a few pixels. Show
         // the real surface in the same orientation. Keep the original
         // in place and retain the existing marker on the chosen side.
-        if (referenceLens.current && reference && where && isLandmark(where) && !selection) {
+        if (referenceLens.current && reference && where && isLandmark(where)) {
           if (!reference.geometry.boundingBox) reference.geometry.computeBoundingBox();
           lensBounds.copy(reference.geometry.boundingBox!).applyMatrix4(reference.matrixWorld);
           loupes ??= mealWindows(renderer, canvas);
@@ -12739,7 +12763,11 @@ export function BodyView(props: Props) {
             false,
             p,
             undefined,
-            { surfaces: meshes, keys: landmarks[where].neighbors },
+            {
+              surfaces: meshes,
+              keys: landmarks[where].neighbors,
+              selected: selection?.key === where ? enlarged : undefined,
+            },
           );
         }
         p.project(camera);
@@ -14683,6 +14711,9 @@ export function BodyView(props: Props) {
               >
                 {nightAngle === "clock-head" ? "Whole path" : "Brain close-up"}
               </button>
+            )}
+            {depth.kind === "parathyroid" && parathyroid === "neck-back" && (
+              <span ref={neckView} className="neckView" />
             )}
             {depth.kind === "parathyroid" &&
               (parathyroid === "neck-back" ? (
@@ -22923,36 +22954,42 @@ export function BodyView(props: Props) {
       {maximized &&
         !depth &&
         !survey &&
-        !selection &&
-        !props.view &&
+        (!view || (outside?.key === props.preview && groupAt(props.preview))) &&
         !props.watch?.active &&
         !together &&
         state === "ready" &&
         isLandmark(props.preview) && (
-          <button
-            type="button"
+          <div
             className="referenceLens"
             ref={referenceLens}
             key={props.preview}
-            aria-label={(props.landmarkEntry?.label ?? "Enter") + " · " + organs[props.preview][0]}
-            aria-describedby="landmarkRole"
-            onClick={props.landmarkEntry?.open ?? props.enter}
+            data-pick={groupAt(props.preview) ? "true" : undefined}
           >
             <i aria-hidden="true" />
             <span>
               <span id="landmarkRole">
-                <b>{locations[props.preview][1]}</b>
-                {landmarkRole[props.preview]}
+                <b>{outside?.name ?? locations[props.preview][1]}</b>
+                {outside ? groupAt(props.preview)?.role : landmarkRole[props.preview]}
               </span>
-              <em>
-                {props.landmarkEntry?.label ?? "Enter"}
-                <ChevronRight size={14} aria-hidden />
-              </em>
+              <button
+                type="button"
+                aria-label={
+                  (referenceEntry?.label ?? "Enter") + " · " + (outside?.name ?? organs[props.preview][0])
+                }
+                aria-describedby="landmarkRole"
+                onClick={referenceEntry?.open ?? props.enter}
+              >
+                <em>
+                  {referenceEntry?.label ?? "Enter"}
+                  <ChevronRight size={14} aria-hidden />
+                </em>
+              </button>
             </span>
-          </button>
+            {groupAt(props.preview) && !outside && <small>{groupAt(props.preview)!.hint}</small>}
+          </div>
         )}
       {!lungWindow &&
-        ((selection && !selection.site) || (!survey && !selection && isLandmark(props.preview))) &&
+        ((selection && !selection.site) || (!survey && isLandmark(props.preview))) &&
         !depth &&
         !close && (
           <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
