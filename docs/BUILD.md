@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow a sugar from starch into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 1051](https://github.com/vulbsti/BioSim/pull/1051). Open the **Starch** circle, press **Follow maltose**, then **Follow to blood**. Watch the pair split, follow the gold ring through the cell into a vessel, then choose **To portal vein**. Try removing sodium at the end of the entry step.
+**Current work.** [Watch the streams meet the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~papilla&pose=0,0,1,0,0,0&angle=face-ducts&cut=100&phase=0.642125&full=1&still=1) · [PR 1052](https://github.com/vulbsti/BioSim/pull/1052). Choose **Pancreas** or **Bile duct** to see one stream against the other. Drag the portion to move the wave. Use **Follow food**, then **Folds** on the travel bar and **Meet the lining** to stop at a wet villus.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at the first bend from the height of the meal. Improve the coarse, dark villi, the streaks coming from the ducts and the food surface as the wave reaches the wall. Keep selection tied to the visible tissue and verify the wet tip from the wider journey. Then start from the body and investigate whether a visitor can reach the same sequence and see the downstream response.
+**Next visible work.** Start with the body and a fresh meal. Follow the first bite into the same bend, through absorption and into the receiving tissues. Find out where a visitor loses the story, especially where the meal and the local replay use different clocks. Make the downstream response visible without requiring a saved link.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Checked the starch window, stop and restart, sodium comparison, carrier opening, cell, portal vein and return from a saved link on desktop and phone layouts. Verified stable framing at six widths and 34 related model and geometry tests. Rechecked both earlier routes to the enzymes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Checked the duct view and moving food at several phases. Picked each stream on desktop and phone, returned to the same phase and reached the wet villus. Checked all five controls at 320 and 390 pixels, the short landscape layout, the stream contact geometry and the fixed wall. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · From the moving flake to the two ducts and back · [PR 1052](https://github.com/vulbsti/BioSim/pull/1052)
+
+The camera can turn toward the opening and follow the same flake again. The villi stay anchored while the wave passes, the liquid catches the two streams and the lip hides the tissue behind it. Narrow screens keep the navigation and the opening in view with the explanation available on request.
 
 ### 30 December · Keep one glucose ring in view from the final cut to the vessel · [PR 1051](https://github.com/vulbsti/BioSim/pull/1051)
 

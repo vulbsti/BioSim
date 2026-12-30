@@ -43397,4 +43397,56 @@ async function inspectMovingTissue(
     assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Turn from the moving meal to the shared outlet, isolate either
+    // contributor and return to the same wave at the downstream wall.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    const path = p.getByLabel("Follow one portion");
+    const aboard = p.locator("canvas[data-extent=in-bend][data-target=flake]");
+    await aboard.waitFor();
+    await click("Reach the duct opening");
+    await p.locator('input[aria-label="Follow one portion"][aria-valuetext*="duct"]').waitFor();
+    const near = await path.inputValue();
+    assert.equal(near, "642");
+    await click("Face the ducts");
+    const cv = p.locator("canvas[data-extent=face-ducts][data-camera]");
+    await p.locator("canvas[data-extent=face-ducts][data-target=papilla]").waitFor();
+    await p.waitForTimeout(466);
+    const pose = await cv.getAttribute("data-camera");
+    const info = p.locator(".bodyScene .spotInfo");
+    if (p.viewportSize()!.width < 1024) {
+      assert.equal(await info.getAttribute("open"), null);
+      await info.locator("summary").click();
+      assert.ok(await info.locator("p").first().isVisible());
+      await info.locator("summary").click();
+    }
+    for (const action of ["Back inside stomach", "Follow food", "Split fat", "Ducts"]) {
+      assert.ok(
+        await p.getByRole("button", { name: action, exact: true }).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        action,
+      );
+    }
+    await click("Bile duct");
+    await p.locator("canvas[data-target=bile]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Follow food");
+    await aboard.waitFor();
+    assert.equal(await path.inputValue(), near);
+    await click("Reach the downstream folds");
+    await click("Meet the lining");
+    await p.locator("canvas[data-extent=beside-leaf-27321][data-target=leaf-27321]").waitFor();
+    await p.locator('[data-liquid-line="edge"]').waitFor();
+    assert.equal(await path.inputValue(), "1000");
+  }
 }

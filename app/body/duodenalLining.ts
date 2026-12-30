@@ -7,7 +7,7 @@ import { papillaAt, pylorusAt, type Ring } from "./inlet";
 // A mucosal mound with an elliptical orifice, an overhanging lip
 // and a small downstream fold. The exact shape varies among people.
 export function duodenalPapilla() {
-  const g = sheet(52, 104);
+  const g = sheet(80, 160);
   const c = new T.Color(),
     rose = new T.Color(0xe47e5c),
     rim = new T.Color(0xffb689),
@@ -31,10 +31,10 @@ export function duodenalPapilla() {
         6.7 * t * t +
         0.53 * hood +
         0.58 * flap +
-        0.094 * sin(18 * a - 7 * t) * bump((u - 0.36) / 0.24) +
-        0.036 * cos(33 * a + u * 22) * smooth(0.2, 0.59, u) +
+        0.069 * sin(15 * a - 6 * t + 0.92 * sin(4 * a + 19 * t)) * bump((u - 0.36) / 0.24) +
+        0.019 * cos(33 * a + u * 22 + 2 * sin(7 * a - 16 * t)) * smooth(0.2, 0.59, u) +
         0.77 * wrinkle -
-        0.19 * bump((u - 0.51) / 0.041);
+        0.135 * bump((u - 0.51 + 0.021 * sin(6 * a)) / 0.046);
       const k = i * (g.columns + 1) + j;
       g.points.setXYZ(k, x, y, z);
       c.copy(recess)
@@ -136,6 +136,11 @@ function epithelium(selected?: T.Uniform<number>) {
     diffuseColor.a=max(diffuseColor.a,.92*film);
     `
         : `
+    // Warm the thinner, rounded crown. Keep the valleys dark.
+    float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+    float thin=smoothstep(.14,.96,along);
+    float scatter=pow(1.-min(1.,facing),1.55);
+    totalEmissiveRadiance+=opacity*thin*(.24+.76*scatter)*vec3(.25,.078,.041)*(1.-cap);
     // Recede smoothly when a nearer, unselected tip crosses the lens.
     if(opacity < .99) diffuseColor.a*=mix(.035,1.,smoothstep(.64,1.22,vViewPosition.z));
     `
@@ -186,19 +191,9 @@ type Scene = ReturnType<typeof diorama>;
 // instances to the lit neighbourhood and use stable anatomical seeds.
 export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typeof sheet>) {
   const cols = lining.columns;
-  const leaves = scene.add(
-    "folds",
-    new T.InstancedMesh(
-      projection(7, 10),
-      new T.MeshStandardMaterial({
-        color: 0xffffff,
-        vertexColors: true,
-        side: T.BackSide,
-        roughness: 0.29,
-      }),
-      cols * 132,
-    ),
-  );
+  const far = epithelium();
+  far.side = T.BackSide;
+  const leaves = scene.add("folds", new T.InstancedMesh(projection(8, 11), far, cols * 132));
   leaves.visible = false;
   const p = v3(),
     q = v3(),
@@ -420,7 +415,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
       ndc.applyMatrix4(camera.projectionMatrix);
       if (Math.abs(ndc.x) > 0.92 || Math.abs(ndc.y) > 0.88) continue;
       root.setFromMatrixPosition(basis);
-      const row = Math.floor(id / width);
+      const row = Math.floor(bendRoot(id) / width);
       const { p, front } = rows[row];
       if (radial.copy(root).sub(p).dot(front) > 1.5 + Math.max(bounds[row - 1], bounds[row], bounds[row + 1]))
         continue;
