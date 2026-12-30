@@ -292,6 +292,8 @@ const resumeBeat =
       ].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
     : undefined;
+// The plot and the short replay stop on the same half-minute sample.
+const mixingStop = 12 * 2;
 function Plot({
   samples = false,
   marker,
@@ -563,8 +565,8 @@ function Plot({
               </button>
             </>
           ) : mouthful ? (
-            <button onClick={() => seek(i < 24 ? 24 : i < 90 ? 90 : 2)}>
-              {i < 24 ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
+            <button onClick={() => seek(i < mixingStop ? mixingStop : i < 90 ? 90 : 2)}>
+              {i < mixingStop ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
             </button>
           ) : data.trial === "walk" ? (
             <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
@@ -658,15 +660,23 @@ export default function Body() {
   const [matching, selectPair] = useState(() =>
     paired || (watch && start.id === "meal" && launchMetric === "action") ? (params.get("match") ?? "") : "",
   );
-  const [playback, run] = useState<boolean | { view: string; to: number; ms: number }>(false);
+  const [playback, run] = useState<boolean | { view: string; to: number; ms: number; wave?: boolean }>(false);
   const play = !!playback,
     breakup = typeof playback === "object" ? playback : undefined;
-  const [moving, animate] = useState(
+  const [bodyMoving, animate] = useState(
     !markedView?.frozen &&
       initialSignal === undefined &&
       resumeBeat === undefined &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  function toggleMotion() {
+    if (breakup?.wave !== undefined) {
+      run({ ...breakup, wave: !breakup.wave });
+    } else {
+      if (breakup) run(false);
+      animate(!moving);
+    }
+  }
   const [view, study] = useState(
     initialFocus && initialStage !== 5
       ? (params.get("view") ??
@@ -679,6 +689,10 @@ export default function Body() {
                 : ""))
       : "",
   );
+  // Release the wave on the final sample itself. Waiting until the
+  // playback effect runs can advance one extra animation frame.
+  const moving =
+    breakup && i < breakup.to && breakup.view === view ? (breakup.wave ?? bodyMoving) : bodyMoving;
   const [stage, setStage] = useState(initialStage);
   const [pathTag, setPathTag] = useState<string | null>(() => params.get("path"));
   const markedPath = stage < 0 ? readPath(config.id, config.recipe === "mixed", pathTag) : undefined;
@@ -1638,7 +1652,7 @@ export default function Body() {
             : split(meal) +
               " of the protein left in the stomach is in shorter chains. Try pH 4 to compare at this minute.";
     }
-    if (breakup?.view === view && i < breakup.to)
+    if (depth.kind === "antrum" && breakup?.view === view && i < breakup.to)
       depth.note =
         "Watch the small flakes come free. The meal advances to " +
         timeLabel(data.frames[breakup.to].time) +
@@ -3739,8 +3753,23 @@ export default function Body() {
     id === "meal" &&
     (depth?.kind === "cutaway" || depth?.kind === "antrum") &&
     depth.targetGroup === "meal";
-  const splitTime =
-    selectedBite && depth?.kind === "antrum" && !depth.submerged
+  // At the end of filling the meal is at minute zero. Let the
+  // visitor watch the food separate without changing seats or losing
+  // a selected bite. The local contraction has its own play control.
+  const earlyMeal =
+    id === "meal" &&
+    !pending &&
+    !preview &&
+    i < mixingStop &&
+    (!play || !!breakup) &&
+    ((depth?.kind === "cutaway" &&
+      depth.lumen &&
+      depth.arrival === undefined &&
+      (!depth.target || selectedBite)) ||
+      (depth?.kind === "antrum" && !depth.submerged && !depth.target));
+  const splitTime = earlyMeal
+    ? { from: 0, to: mixingStop, ms: 258 }
+    : selectedBite && depth?.kind === "antrum" && !depth.submerged
       ? breakupInterval(data.frames, depth.target)
       : undefined;
   const moments =
@@ -6366,6 +6395,7 @@ export default function Body() {
           breakup={
             splitTime
               ? {
+                  mixUntil: earlyMeal ? data.frames[splitTime.to].time : undefined,
                   next: breakup?.view === view && i < splitTime.to ? data.frames[i + 1] : undefined,
                   ms: splitTime.ms,
                   end: timeLabel(data.frames[splitTime.to].time),
@@ -6377,7 +6407,12 @@ export default function Body() {
                     }
                     const from = i > splitTime.from && i < splitTime.to ? i : splitTime.from;
                     move(from);
-                    run({ view, to: splitTime.to, ms: splitTime.ms });
+                    run({
+                      view,
+                      to: splitTime.to,
+                      ms: splitTime.ms,
+                      wave: earlyMeal ? !matchMedia("(prefers-reduced-motion: reduce)").matches : undefined,
+                    });
                   },
                 }
               : undefined
@@ -6460,8 +6495,8 @@ export default function Body() {
           }
           rest={data.resting[i]}
           toggleMotion={() => {
-            if (insideBeat || breakup) run(false);
-            animate(!moving);
+            if (insideBeat) run(false);
+            toggleMotion();
           }}
           moving={
             hearing
@@ -7341,10 +7376,7 @@ export default function Body() {
                     ? "Stop the repeating motion without changing the experiment clock"
                     : "See the repeating motion at this time in the experiment"
                 }
-                onClick={() => {
-                  if (breakup) run(false);
-                  animate(!moving);
-                }}
+                onClick={toggleMotion}
               >
                 {moving ? (
                   <Pause size={12} fill="currentColor" aria-hidden />

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch the streams meet the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~papilla&pose=0,0,1,0,0,0&angle=face-ducts&cut=100&phase=0.642125&full=1&still=1) · [PR 1052](https://github.com/vulbsti/BioSim/pull/1052). Choose **Pancreas** or **Bile duct** to see one stream against the other. Drag the portion to move the wave. Use **Follow food**, then **Folds** on the travel bar and **Meet the lining** to stop at a wet villus.
+**Current work.** [Watch the first twelve minutes of the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=0&organ=stomach&view=cutaway~cutaway~~pool&pose=0,0,1,0,0,0&angle=gastric-cavity&cut=85&phase=0&full=1&still=1) · [PR 1053](https://github.com/vulbsti/BioSim/pull/1053). Press **Mix to 12:00**. Freeze the wall to look at the food alone. At the stop choose **Watch food split → Ride flake → Face the ducts**. A selected bite keeps its position and offers **What gets through?**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start with the body and a fresh meal. Follow the first bite into the same bend, through absorption and into the receiving tissues. Find out where a visitor loses the story, especially where the meal and the local replay use different clocks. Make the downstream response visible without requiring a saved link.
+**Next visible work.** Stay with the absorbed sugar after it reaches the portal vein. Check where the route passes through the liver and where it returns to the body. Make it easy to see what the receiving tissue does, then compare the same meal with reduced insulin sensitivity.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Checked the duct view and moving food at several phases. Picked each stream on desktop and phone, returned to the same phase and reached the wet villus. Checked all five controls at 320 and 390 pixels, the short landscape layout, the stream contact geometry and the fixed wall. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Checked filling through the duct, selection and return with bite seven, independent motion and time controls, and the exact ending phase at 320, 390 and 1366 pixels. Rechecked the existing close-up of a separating bite. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · From the last arrival to the first minutes of digestion · [PR 1053](https://github.com/vulbsti/BioSim/pull/1053)
+
+The view over the stomach now offers a meal replay that stops at the mixing marker. Its two illustrative wall cycles end at the starting phase. The food separates and becomes suspended in liquid as the inventory changes. Playback can pause, resume or hold the wall alone. On phones all the nearby views fit above the meal.
 
 ### 30 December · From the moving flake to the two ducts and back · [PR 1052](https://github.com/vulbsti/BioSim/pull/1052)
 

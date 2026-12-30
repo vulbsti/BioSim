@@ -732,7 +732,7 @@ type Props = {
     pending: boolean;
   };
   localMotion: { enabled: boolean; start: () => void };
-  breakup?: { next?: Frame; ms: number; end: string; toggle: () => void };
+  breakup?: { mixUntil?: number; next?: Frame; ms: number; end: string; toggle: () => void };
   freeze: () => void;
   toggleMotion: () => void;
   clip?: SceneClock;
@@ -9112,6 +9112,7 @@ export function BodyView(props: Props) {
     }
     setContext("ready");
     let breakupAt = -1;
+    let mealTurn: { origin: number; until: number } | undefined;
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
       oldReveal = -1,
@@ -9994,11 +9995,29 @@ export function BodyView(props: Props) {
         scene.fog.near = orbit.getDistance() - 14;
         scene.fog.far = scene.fog.near + 108;
       }
-      const softening = mode === "antrum" && zone.startsWith("at-bite-") ? live.current.breakup : undefined;
+      const softening =
+        live.current.breakup?.mixUntil || (mode === "antrum" && zone.startsWith("at-bite-"))
+          ? live.current.breakup
+          : undefined;
       if (!softening?.next) {
         if (breakupAt >= 0) dirty = true;
         breakupAt = -1;
       } else if (previous !== f || breakupAt < 0) breakupAt = now;
+      // Sweep two illustrative waves over the complete mixing preview,
+      // so uninterrupted playback ends at the original viewing phase.
+      // Freezing the wall leaves the meal clock running on its own.
+      const foodFrame = softening?.next
+        ? blendBiteFrames(f, softening.next, (now - breakupAt) / softening.ms)
+        : f;
+      if (softening?.mixUntil && softening.next && moving) {
+        const rate = (2 * squeezeSeconds) / softening.mixUntil;
+        mealTurn ??= { origin: gastricTime.current - f.time * rate, until: softening.mixUntil };
+        gastricTime.current = mealTurn.origin + foodFrame.time * rate;
+      } else if (mealTurn) {
+        if ((mode === "antrum" || mode === "cutaway") && f.time === mealTurn.until)
+          gastricTime.current = mealTurn.origin + 2 * squeezeSeconds;
+        mealTurn = undefined;
+      }
       if (
         !moving &&
         !dirty &&
@@ -10336,7 +10355,12 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-        } else if (mode !== "gastric-fluid" && zone !== "bend-tip" && !depth?.parent.includes("leaf-"))
+        } else if (
+          !mealTurn &&
+          mode !== "gastric-fluid" &&
+          zone !== "bend-tip" &&
+          !depth?.parent.includes("leaf-")
+        )
           gastricTime.current += dt;
         if (rider || gas || onProtein) {
           const transit = gas
@@ -10901,7 +10925,7 @@ export function BodyView(props: Props) {
         if (mode === "antrum" || mode === "bile-pouch" || mode === "vessel-wall")
           details.get(mode)!.group.userData.viewportAspect = camera.aspect;
         details.get(mode)!.update(
-          softening?.next ? blendBiteFrames(f, softening.next, (now - breakupAt) / softening.ms) : f,
+          foodFrame,
           moving ? dt : 0,
           local?.fill ?? breath,
           target,
@@ -14744,6 +14768,7 @@ export function BodyView(props: Props) {
             className={
               "depthTop" +
               (atFold && inStomach ? " foldTools" : "") +
+              (inStomach && props.id === "meal" && (!depth.target || fromBite) ? " mealTools" : "") +
               (depth.kind === "bend" && withinBend(zone) ? " bendTools" : "") +
               (depth.kind === "chew" && !depth.papilla ? " chewingTools" : "") +
               (nasal ||
@@ -16193,6 +16218,25 @@ export function BodyView(props: Props) {
                   </>
                 )}
               </>
+            )}
+            {props.breakup?.mixUntil && !mealLens && (
+              <button
+                type="button"
+                className="depthBack primaryVisit mixMinutes"
+                title={
+                  "Watch the food break into smaller pieces up to " +
+                  props.breakup.end +
+                  " on the meal clock. Freeze motion to hold a contraction while time advances."
+                }
+                onClick={props.breakup.toggle}
+              >
+                {props.breakup.next ? (
+                  <Pause size={12} fill="currentColor" aria-hidden />
+                ) : (
+                  <Play size={12} fill="currentColor" aria-hidden />
+                )}
+                {props.breakup.next ? "Pause meal" : "Mix to " + props.breakup.end}
+              </button>
             )}
             {withBite &&
               !mealLens &&
@@ -19546,17 +19590,23 @@ export function BodyView(props: Props) {
                     Find a bite
                   </button>
                 )}
-                {canSplit && (
+                {canSplit && !(props.breakup?.mixUntil && props.breakup.next) && (
                   <button
-                    className={offerDescent ? "depthBack" : "depthBack primaryVisit"}
+                    className={
+                      offerDescent || props.breakup?.mixUntil ? "depthBack" : "depthBack primaryVisit"
+                    }
                     onClick={watchSplit}
                   >
                     Watch food split
                   </button>
                 )}
-                {canSeeSorting && (
+                {canSeeSorting && !(props.breakup?.mixUntil && props.breakup.next) && (
                   <button
-                    className={cutPiece || fromBite ? "depthBack primaryVisit" : "depthBack"}
+                    className={
+                      cutPiece || (fromBite && !props.breakup?.mixUntil)
+                        ? "depthBack primaryVisit"
+                        : "depthBack"
+                    }
                     onClick={() => {
                       holdFollowedBite();
                       setOpenings((prev) => ({ ...prev, bend: 100 }));
