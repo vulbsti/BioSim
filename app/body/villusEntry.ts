@@ -43,12 +43,14 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     skin.depthWrite = false;
     skin.emissive.setHex(0x12684e);
     skin.emissiveIntensity = 0.42;
+    vesselTint(skin, true);
     move = lactealWall(scene, path, skin, entry, body);
   } else {
     const wall = capillarySleeve(scene, { path, radius: radius / unit }, entry, body);
     wall.wall.color.setHex(0xd42e44);
     wall.wall.emissive.setHex(0xae2037);
     wall.wall.emissiveIntensity = 0.26;
+    vesselTint(wall.wall);
     wall.show(true);
     move = () => {};
   }
@@ -84,4 +86,31 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     for (const mesh of meshes) if (mesh.visible) T.Mesh.prototype.raycast.call(mesh, ray, list);
   }
   return { draw, hits };
+}
+
+function vesselTint(paint: T.MeshStandardMaterial, lymph = false) {
+  // The lacteal is a consistently wound tube drawn in two passes.
+  // Keep the far sheet green against the tissue behind it. The blood
+  // vessel's two halves are wound in opposite directions around a pore.
+  // In the tracking view this same wall can fill the whole image.
+  // Let the outline and cell seams carry its shape. The thin face
+  // directly over the sample tints it gently after the crossing.
+
+  const compile = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => "villus-endothelium-" + lymph;
+  paint.onBeforeCompile = function (shader, renderer) {
+    compile.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+      float side=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+      float border=smoothstep(.19,.92,side);
+      float joint=1.-smoothstep(.024,.094,abs(tissueField(posLocal*vec3(.34,.19,.38)+.14*medium)-.51));
+      diffuseColor.rgb*=.94+.17*medium+.22*border-.37*joint;
+      float coating=.32+.96*border+.18*joint;
+      ${lymph ? "#ifdef FLIP_SIDED\n coating = max(coating,.98);\n #endif" : ""}
+      diffuseColor.a*=coating;
+      bumpHeight+=joint*.32;`,
+    );
+  };
 }
