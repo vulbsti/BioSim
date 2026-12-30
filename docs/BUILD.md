@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Travel with one glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 1088](https://github.com/vulbsti/BioSim/pull/1088). Rewind to see the ring and the brush it is approaching. Step through both carriers, then the window in the blood vessel. Compare fat and its route into lymph. **Frame cell** holds the view still.
+**Current work.** [Two nutrients, same villus and liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealCirculating&sampleAt=lobule&organ=liver&scope=body) · [PR 1089](https://github.com/vulbsti/BioSim/pull/1089). Change **Carbs** to **Protein**. The selected lobule now reports how much of this meal’s amino acids are in the arriving blood. Pin the villus to see the rate across the lining instead. Choose **Fat** for the path into lymph.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From the absorbed meal enter the liver lobule and return. The comparison currently drops out when changing from carbs to protein with the liver still selected. Keep the villus and the same liver site visible across these two tracers. Check the separate fat route too.
+**Next visible work.** On the glucose ride, let people find the sodium pump on the side of the cell. Keep the same crossing, clock and point of view when they inspect it. Improve the brush and internal structure at that scale.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Eight stomach checks passed on 1087. The longer browser walk continues in sections. Eleven focused checks passed. Replayed the two carriers, nucleus, blood pore, lymph flaps and airway taps on desktop and touch. Compared nine positions along the glucose ride and checked picking the fat example during motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Eight stomach checks passed on 1087. The longer browser walk continues in sections. After the liver and stomach returns, four browser sequences passed at desktop and touch widths. Also compared the gut pin, liver pin and fat route at the same minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the liver and villus together while changing nutrient · [PR 1089](https://github.com/vulbsti/BioSim/pull/1089)
+
+When a gut or liver window is selected along the portal route, switch between meal glucose and amino acids without losing the other window. Preserve body position, experiment time and the location on the villus. Leave the pair for fat. Exercise both comparisons after returning from the lobule and wait for the opened stomach and the moving food edge before picking or checking their positions.
 
 ### 30 December · Keep one glucose visible through both sides of the intestinal lining · [PR 1088](https://github.com/vulbsti/BioSim/pull/1088)
 

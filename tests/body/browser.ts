@@ -12843,15 +12843,34 @@ try {
     await click("Full lobule");
     await click("Central vein");
     await p.locator('canvas[data-target="central"]').waitFor();
-    await click("Back to absorption");
+    await click("Back to body");
     await same();
+    // The two tracers have the same receiving site. The liver stays
+    // pinned while the villus changes which material is crossing.
+    const pinned = liver.and(p.locator(".focused"));
+    await pinned.waitFor();
     await click("Protein");
-    await p.locator("canvas[data-nutrient=Protein]").waitFor();
-    await share.click();
-    await liver.waitFor();
+    await liver.filter({ hasText: "Meal amino acids" }).waitFor();
+    await pinned.waitFor();
+    await same();
+    assert.match(await intake.innerText(), /Protein absorbed/);
+    await p
+      .locator(".readout strong")
+      .filter({ hasText: /9\.9 mg\/dL/ })
+      .waitFor();
     assert.equal(await portal.count(), 0);
     assert.match(await liver.innerText(), /9\.9 mg\/dL/);
     assert.match(await intake.innerText(), /0\.10 g\/min/);
+    await click("Carbs");
+    await liver.filter({ hasText: "Meal glucose" }).waitFor();
+    await pinned.waitFor();
+    await pair();
+    await same();
+    await click("Protein");
+    await liver.filter({ hasText: "Meal amino acids" }).waitFor();
+    await share.click();
+    await p.locator("canvas[data-nutrient=Protein][data-meal-place=portal]").waitFor();
+    await same();
     await click("Beyond the liver");
     await p.locator("canvas[data-extent=meal-route]").waitFor();
     assert.equal(await liver.count(), 0);
@@ -12902,7 +12921,8 @@ try {
         Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) < -17,
     );
     await click("Back to lobule");
-    await click("Back to absorption");
+    await click("Back to body");
+    await p.locator('.fieldGlass[data-loupe="lobule"][data-rect]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     await p.goto(
       url +
@@ -13268,7 +13288,9 @@ try {
     const cv = p.locator(".bodyScene canvas");
     const flow = p.getByLabel("Scrub the current");
     await flow.fill("53");
-    await p.waitForTimeout(470);
+    await p
+      .locator(".bodyScene:not([data-preparing]) canvas[data-tissue=gastric-fluid][data-camera]")
+      .waitFor();
     const pose = await cv.getAttribute("data-camera");
     const tap = async (at: number, key: string) => {
       const b = (await cv.boundingBox())!,
@@ -13277,7 +13299,7 @@ try {
         y = b.y + b.height * (0.5 + at * scale);
       if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
       else await p.mouse.click(x, y);
-      await p.waitForTimeout(390);
+      await cv.and(p.locator('[data-target="' + key + '"]')).waitFor();
       assert.equal(await cv.getAttribute("data-target"), key);
       assert.equal(await cv.getAttribute("data-camera"), pose);
     };
@@ -13290,7 +13312,7 @@ try {
     await acid.fill("92");
     await click("Back to juice");
     await cut.waitFor();
-    await p.waitForTimeout(480);
+    await cv.and(p.locator("[data-tissue=gastric-fluid][data-camera][data-target=lining]")).waitFor();
     assert.equal(await flow.inputValue(), "53");
     assert.equal(await cut.inputValue(), "100");
     assert.equal(await cv.getAttribute("data-target"), "lining");
@@ -13306,18 +13328,23 @@ try {
         "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.63&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1",
     );
     await ready();
-    const cv = p.locator(".bodyScene canvas[data-tissue=gastric-fluid]");
+    const cv = p.locator(".bodyScene:not([data-preparing]) canvas[data-tissue=gastric-fluid][data-camera]");
     const flow = p.getByLabel("Scrub the current");
-    await p.waitForTimeout(340);
+    await cv.waitFor();
     const home = await cv.getAttribute("data-camera");
     await click("Loose edge");
-    await p.waitForTimeout(360);
+    await cv.and(p.locator("[data-target=flake]")).waitFor();
     assert.equal(await cv.getAttribute("data-camera"), home);
     await click("Follow edge");
     await p.locator('canvas[data-extent="with-flake"]').waitFor();
     const focus = async (n: number) => {
       await flow.fill(String(n));
-      await p.waitForTimeout(480);
+      await p.waitForFunction((n) => {
+        const x = Number(
+          document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[3],
+        );
+        return n === 11 ? x < 12 && x > 5 : x > 31 && x < 40;
+      }, n);
       const frame = (await cv.getAttribute("data-camera"))!;
       const coords = frame.split(",").map(Number);
       assert.ok(
@@ -13334,12 +13361,15 @@ try {
     await p.getByLabel("One pepsin cut").waitFor();
     await click("Back to juice");
     await cv.waitFor();
-    await p.waitForTimeout(470);
+    await cv.and(p.locator("[data-target=flake][data-extent=with-flake]")).waitFor();
     assert.equal(await flow.inputValue(), "11");
     assert.equal(await cv.getAttribute("data-camera"), before);
     assert.equal(await cv.getAttribute("data-target"), "flake");
     await click("Whole sample");
-    await p.waitForTimeout(420);
+    await p.waitForFunction(
+      (home) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === home,
+      home,
+    );
     assert.equal(await cv.getAttribute("data-camera"), home);
   }
   {
