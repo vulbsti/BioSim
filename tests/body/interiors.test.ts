@@ -15057,7 +15057,7 @@ import { readFileSync as readValveAtlas } from "node:fs";
 import { chamberParts, chamberPartId } from "../../app/pulse/section";
 import { valveParts } from "../../app/pulse/valveParts";
 import { chamberIn, valveIn } from "../../app/body/chamberSection";
-import { chamberSpread, seatFor, inSight, viewsInHeart } from "../../app/body/heartVisit";
+import { chamberSpread, seatFor, inSight, viewsInHeart, pairedValve } from "../../app/body/heartVisit";
 
 test("All eleven sheets keep their atlas identity on either side, with the pressure of the parent valve", () => {
   const atlas = JSON.parse(readValveAtlas("public/models/atlas.json", "utf8")).parts as {
@@ -16050,6 +16050,27 @@ test("Selecting a related organ describes the same nutrient at the same time", (
   assert.ok(bladder.note.includes(drink.urine.toFixed(2) + " mL/min"));
   assert.equal(organNow("drink", "pancreas", drink, "Carbs"), undefined);
 });
+test("Both valve views share one ventricle and face each other’s partner on return", () => {
+  const pairs = viewsInHeart.flatMap((v) => pairedValve(v.zone) ?? []);
+  assert.deepEqual(
+    pairs.map((p) => [p.from, p.facing, p.id]),
+    [
+      ["lv", "mitral", "aortic"],
+      ["lv", "aortic", "mitral"],
+      ["rv", "tricuspid", "pulmonary"],
+      ["rv", "pulmonary", "tricuspid"],
+    ],
+  );
+  for (const p of pairs) {
+    const back = pairedValve(p.zone)!;
+    assert.equal(back.from, p.from);
+    assert.equal(back.id, p.facing);
+    assert.equal(pairedValve(back.zone)?.zone, p.zone);
+  }
+  for (const zone of ["cell-lv", "cell-rv", "in-la-mitral", "in-rv-apex", "cord-left"])
+    assert.equal(pairedValve(zone), undefined);
+});
+
 test("Portrait chamber views recover the sides of the valve without moving the eye", () => {
   for (const s of viewsInHeart) {
     const base = Math.tan((s.fov * Math.PI) / 360);

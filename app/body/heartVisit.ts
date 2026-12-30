@@ -76,6 +76,15 @@ export const viewsInHeart = [
   look("la", "mitral", 86, 3),
   look("ra", "tricuspid", 95, 5.2),
 ];
+// Only a fixed view of one valve has a partner in the same ventricle.
+// Do not replace the section map during a cell ride or a visit to the tip.
+export function pairedValve(zone: string) {
+  const here = viewsInHeart.find((s) => s.zone === zone);
+  if (!here?.to || (here.from !== "lv" && here.from !== "rv")) return;
+  const other = viewsInHeart.find((s) => s.from === here.from && s.to && s.to !== here.to);
+  if (other?.to) return { from: here.from, facing: here.to, id: other.to, zone: other.zone };
+}
+
 // Face across the valve toward the selected muscle and the moving
 // margin of the leaflets. The ordinary inlet views look along the flow.
 function facingCord(id: Head, eye: [number, number, number], aim: [number, number, number], fov: number) {

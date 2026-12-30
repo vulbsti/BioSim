@@ -5,9 +5,9 @@ import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { tipCentre, type Ventricle } from "./ventricularBlood";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
 import { chamberCenters, fourChamberNormal, outletNormal, viewForValve } from "../pulse/section";
-import { viewsInHeart } from "./heartVisit";
-import { pumpSteps } from "./beat";
-import { localHeartReading, chamberCut } from "./chamberSection";
+import { pairedValve, viewsInHeart } from "./heartVisit";
+import { pumpSteps, transport } from "./beat";
+import { localHeartReading, chamberCut, valvePressure } from "./chamberSection";
 
 // Inlet and outlet lie at different depths. Keep a named opening in
 // view while the beat advances, even just after the leaflets close.
@@ -229,6 +229,14 @@ function alignValve(
   // Look through the opening from upstream, even when the section
   // only exposes the edge of the moving leaflet.
   const from = id === "mitral" ? "la" : id === "tricuspid" ? "ra" : id === "aortic" ? "lv" : "rv";
+  return {
+    key: "seated-valve",
+    slot: { cx: edge + ((right ? 1 : -1) * side) / 2, cy: startY, side },
+    ...valveLens(id, from, cycle, t),
+  } as const;
+}
+
+function valveLens(id: Valve, from: Chamber, cycle: HeartCycle, t: number) {
   const seat = viewsInHeart.find((v) => v.to === id && v.from === from)!;
   // A view all the way from the middle of the left ventricle
   // looks through the incoming mitral stream. Place the small
@@ -236,9 +244,7 @@ function alignValve(
   const outlet = id === "aortic";
   const fov = outlet ? 82 : seat.fov;
   return {
-    key: "seated-valve",
     kind: "chambers",
-    slot: { cx: edge + ((right ? 1 : -1) * side) / 2, cy: startY, side },
     from,
     id,
     fov,
@@ -247,6 +253,74 @@ function alignValve(
     center: outlet ? inMovingHeart(valveOrigin(id), cycle, t) : seat.center,
     scale: outlet ? 34 : 2 * seat.radius * Math.tan((fov * Math.PI) / 360),
     posed: true,
+  } as const;
+}
+
+export function ValvePartner({ zone, turn }: { zone: string; turn: (zone: string) => void }) {
+  const pair = pairedValve(zone);
+  if (!pair) return null;
+  const { id } = pair;
+  const role = id === "aortic" || id === "pulmonary" ? "outlet" : "inlet";
+  const action = "Face the " + id + " valve";
+  return (
+    <button
+      type="button"
+      className="pairedValve"
+      data-loupe="paired-valve"
+      data-paired={id}
+      aria-label={action}
+      title={action + " · " + role + " in this ventricle"}
+      onClick={() => turn(pair.zone)}
+    >
+      <span>
+        <strong>{id[0].toUpperCase() + id.slice(1)} ›</strong>
+        <small />
+      </span>
+    </button>
+  );
+}
+
+export function alignPartner(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  zone: string,
+  cycle: HeartCycle,
+  t: number,
+) {
+  const pair = pairedValve(zone);
+  if (!pair) return;
+  const button = board.querySelector<HTMLButtonElement>(".pairedValve");
+  if (!button || button.dataset.paired !== pair.id) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const full = board.classList.contains("maximized");
+  const top = full ? (h < 380 ? 49 : w < 1120 ? 88 : 65) : 8;
+  const side = Math.floor(Math.min(209, w * 0.234, (h - top) * 0.354));
+  button.hidden = side < 63;
+  if (button.hidden) return;
+  // The desktop experiment panel overlaps the outside of the canvas.
+  const inset = !full && window.innerWidth >= 1120 ? 47 : Math.max(16, Math.round(w * 0.026));
+  const x = w - side - inset;
+  button.dataset.tight = String(side < 122);
+  button.style.left = canvas.offsetLeft + x + "px";
+  button.style.top = canvas.offsetTop + top + "px";
+  button.style.width = button.style.height = side + "px";
+  const { id, from, facing } = pair;
+  const { open } = valvePressure(cycle, t, id);
+  const flow = Math.round(transport(cycle, id, t).flux);
+  const closed = !open && !valvePressure(cycle, t, facing).open;
+  const state = open ? "Open" : closed ? "Both closed" : "Closed";
+  const status = state + (open ? " · " + flow + " mL/s" : "");
+  const label = button.querySelector("small")!;
+  if (label.textContent !== status) {
+    label.textContent = status;
+    button.dataset.open = String(open);
+    button.setAttribute("aria-description", status + " at this instant");
+  }
+  return {
+    key: "paired-valve",
+    slot: { cx: x + side / 2, cy: top + side / 2, side },
+    ...valveLens(id, from, cycle, t),
   } as const;
 }
 

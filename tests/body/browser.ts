@@ -45593,4 +45593,58 @@ async function inspectMovingTissue(
     // The shared link serializes the normalized camera direction.
     assert.ok(eye!.split(",").every((v, i) => Math.abs(Number(v) - restored[i]) < 0.01));
   }
+  {
+    // Face either end of the ventricle without losing the instant in the beat.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.268&still=1&cut=93&full=1&angle=in-lv-mitral",
+    );
+    await ready();
+    const seat = p.getByLabel("Heart viewpoint");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const cv = p.locator('canvas[data-tissue="chambers"]');
+    const other = p.locator(".pairedValve");
+    const check = async (valve: string, name: string, state: string) => {
+      await p.waitForFunction(
+        ([at, id, label]) => {
+          const paired = document.querySelector<HTMLElement>(".pairedValve");
+          return (
+            document.querySelector(".chamberDial")?.getAttribute("data-valve") === at &&
+            paired?.dataset.paired === id &&
+            paired.querySelector("small")?.textContent === label
+          );
+        },
+        [valve, name, state],
+      );
+      await other.click({ trial: true });
+      const box = (await other.boundingBox())!,
+        main = (await cv.boundingBox())!;
+      assert.ok(
+        box.width >= 63 && box.x > main.x + main.width / 2 && box.x + box.width <= main.x + main.width,
+      );
+    };
+    await check("mitral", "aortic", "Open · 560 mL/s");
+    const camera = await cv.getAttribute("data-camera");
+    const open = await other.screenshot();
+    await beat.fill("490");
+    await check("mitral", "aortic", "Both closed");
+    assert.ok(!open.equals(await other.screenshot()));
+    await beat.fill("725");
+    await check("mitral", "aortic", "Closed");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Face the aortic valve");
+    await check("aortic", "mitral", "Open · 547 mL/s");
+    assert.equal(await seat.inputValue(), "in-lv-aortic");
+    assert.equal(await beat.inputValue(), "725");
+    await seat.selectOption("in-rv-tricuspid");
+    await beat.fill("268");
+    await check("tricuspid", "pulmonary", "Open · 634 mL/s");
+    await click("Face the pulmonary valve");
+    await check("pulmonary", "tricuspid", "Closed");
+    assert.equal(await beat.inputValue(), "268");
+    await seat.selectOption("in-rv-apex");
+    await other.waitFor({ state: "detached" });
+    await seat.selectOption("in-la-mitral");
+    assert.equal(await other.count(), 0);
+  }
 }

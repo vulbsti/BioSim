@@ -283,6 +283,8 @@ import { ArchLabels, alignArch } from "./ArchLabels";
 import {
   ChamberLabels,
   alignChambers,
+  alignPartner,
+  ValvePartner,
   chamberAtMarker,
   heartSurfaceEye,
   HeartCellLabel,
@@ -12723,7 +12725,8 @@ export function BodyView(props: Props) {
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
       const insetValve =
         mode === "chambers" && oldCycle && showWall
-          ? alignChambers(
+          ? (alignPartner(board, canvas, zone, oldCycle, oldBeat) ??
+            alignChambers(
               board,
               canvas,
               camera,
@@ -12731,7 +12734,7 @@ export function BodyView(props: Props) {
               oldBeat,
               live.current.opening,
               live.current.openOnSurface ? heartOrigin : undefined,
-            )
+            ))
           : undefined;
       const fibreGlass =
         mode === "reserve" ? alignFibreSite(board, canvas, camera, details.get(mode)!.group) : undefined;
@@ -25742,6 +25745,7 @@ export function BodyView(props: Props) {
           choose={(id) => study(targetAddress(depth, id))}
         />
       )}
+      {heartVisit && !quietRoom && <ValvePartner zone={heartVisit.zone} turn={turnInHeart} />}
       {riding && !quietRoom && <CellSection select={locateCell} />}
       {ridgeSide && !quietRoom && (
         <CellSection
