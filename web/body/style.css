@@ -495,6 +495,12 @@
     opacity: 1;
   }
 }
+.whole[data-drawing] .bodyScene {
+  opacity: 0.36;
+}
+.whole[data-drawing] .bodyScene .fieldGlass {
+  visibility: hidden;
+}
 .whole[data-updating="true"]:not([data-switching]) .timeline {
   opacity: 0.32;
 }

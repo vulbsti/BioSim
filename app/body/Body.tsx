@@ -923,6 +923,9 @@ export default function Body() {
   // Keep one complete experiment on screen until its replacement arrives.
   // Otherwise the old body and volumes appear under the new chart labels.
   const [switchTo, requestSwitch] = useState<typeof config.id>();
+  // Finishing the worker request can precede the first body frame.
+  // Keep the previous experiment usable up to that data change.
+  const [presented, notePresented] = useState<typeof config.id>();
   const requested = switchTo
     ? firstView(switchTo)
     : shown.trial === "free-emptying"
@@ -969,6 +972,8 @@ export default function Body() {
     return () => w.terminate();
   }, []);
   const pending = !!switchTo || !matches(calculated);
+  const drawing = presented !== undefined && presented !== id;
+  const preparing = switchTo ?? (drawing ? id : undefined);
   useEffect(() => {
     if (!pending) return;
     const timer = setTimeout(
@@ -5037,8 +5042,9 @@ export default function Body() {
         undefined
       }
       data-experiment={id}
-      data-updating={pending}
-      data-switching={switchTo}
+      data-updating={pending || drawing}
+      data-switching={preparing}
+      data-drawing={drawing || undefined}
       onClickCapture={(e) => {
         // A new action on the current scene supersedes a slow switch.
         if (
@@ -5094,9 +5100,9 @@ export default function Body() {
         anchor.href = url.href;
       }}
     >
-      {switchTo && (
+      {preparing && (
         <div className="changingExperiment" role="status">
-          Preparing {experiments[switchTo].name}…
+          Preparing {experiments[preparing].name}…
         </div>
       )}
       <header>
@@ -5711,6 +5717,8 @@ export default function Body() {
         </section>
         <BodyView
           switchingTo={switchTo}
+          drawing={drawing}
+          presented={notePresented}
           watchingHome={!!watchHome}
           followFinding={
             selectedExample &&

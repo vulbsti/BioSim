@@ -608,6 +608,8 @@ export type InsideView = {
 };
 type Props = {
   switchingTo?: Case;
+  drawing: boolean;
+  presented: (id?: Case) => void;
   watchingHome: boolean;
   followFinding?: { key: import("./inputScenes").Condition; metric: Metric; inspect: () => void };
   maximized: boolean;
@@ -4857,6 +4859,9 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  useEffect(() => {
+    if (state === "error") props.presented();
+  }, [state, props.presented]);
   const stomachLocator =
     inStomach && !receivingView && !travelPit && !depth?.target && state === "ready" ? (
       <StomachLocator load={gastricState(props.frame)} position={opening} move={cut} />
@@ -13343,6 +13348,12 @@ export function BodyView(props: Props) {
           line.style.transform = "rotate(" + Math.atan2(top - ty, x - left) + "rad)";
         });
       }
+      // Publish only after the main scene and its inset views have
+      // been drawn. A slow atlas load can span multiple worker requests.
+      if (canvas.dataset.experiment !== id) {
+        canvas.dataset.experiment = id;
+        live.current.presented(id);
+      }
       dirty = false;
       previous = f;
     });
@@ -13557,6 +13568,8 @@ export function BodyView(props: Props) {
       }
       ref={root}
       data-state={state}
+      inert={props.drawing}
+      aria-busy={props.drawing || undefined}
     >
       {depth?.kind === "bend" &&
         props.id === "meal" &&
