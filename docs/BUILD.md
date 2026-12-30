@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Through the glucose exit](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=glut2~villus!activity!base!glucose!exit-cell-4500000&phase=.5&cut=96&still=1&full=1) · [PR 982](https://github.com/vulbsti/BioSim/pull/982). Step back twice and then advance. The bright glucose ring enters the blue carrier, both sides close and the ring is released into tissue fluid. Keep that step and try **More in tissue**. This reverses the local example. **Back to cell** restores the earlier crossing with the meal unchanged.
+**Current work.** [The same glycogen granule at minute 60](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=mealMuscle&pair=1&compare=sensitivity&site=granule&match=reserve.glycogen) · [PR 983](https://github.com/vulbsti/BioSim/pull/983). Move the meal clock to the start and back. Gold shows the portion built in both cases and blue the extra growth. Open **New stores ⓘ** for the amount across all skeletal muscles. **Carriers** and **Follow sugar** show the difference at the surface of the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Test the response to insulin starting at Meal. Watch the whole-body signal and compare two responses at a fixed time. Look for a place where a visitor has to read labels to tell which tissue received more glucose, then improve the action or connection there.
+**Next visible work.** Start with the lung selected during Exercise. Switch to Meal, then Water while Meal is preparing. Follow the drink through the kidneys to the bladder. Check what stays attached to the person and whether a first visit explains how to investigate the flow.
 
-**Verification so far.** The full 979 suite passed 661 Body and 18 Pulse tests. The multi-hour browser walk continues. A first switch of experiments can take seconds. Four relevant tests passed including reversed transport, access, cut and returns. Checked a tap through the ring, reversal, preserved cut, shared link, time, camera and held villus at 1366, 390 and 320 px. Also looked at the separate entry from a single cell at 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Full 979 passed 661 Body and 18 Pulse checks. The full 982 suite and the remaining long browser walk are in progress. Cold experiment changes can take seconds. Thirteen focused checks passed including growth, zero, unchanged coordinates and leaving the comparison. At 1366, 390 and 320 px verified tapping an extra tip twice, opening the explanation, removing the meal contribution at zero, restoring the link, entering and returning from muscle, then following a carrier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See what extra sugar muscle kept from the same meal · [PR 983](https://github.com/vulbsti/BioSim/pull/983)
+
+Let both growth patterns share a fixed geometry. Colour the excess in blue and offer a deliberate close view of a single matched core. Preserve the comparison during selection, replay, entry, return and sharing. Offer the explanation of any matched structure above the pair, including the two muscle membranes and the pancreas. Only the total mass comes from the two model runs. Branch shapes, granule placement and carrier count illustrate these responses.
 
 ### 30 December · Inspect glucose leaving a cell and reverse the local concentration difference · [PR 982](https://github.com/vulbsti/BioSim/pull/982)
 

@@ -40103,4 +40103,62 @@ async function inspectLocalReplays(
     assert.equal(await at.inputValue(), "45");
     assert.equal(await cell.getAttribute("data-camera"), camera);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=action&compare=sensitivity&pair=1",
+    );
+    await ready();
+    await click("New stores");
+    await click("One granule");
+    const same = p.locator('canvas[data-paired-site="granule"][data-match="reserve.glycogen"]');
+    await same.waitFor();
+    const visible = p.locator('[data-site="granule"] strong');
+    assert.deepEqual(await visible.allTextContents(), ["4.15 g stored", "2.87 g stored"]);
+    assert.equal(await p.locator(".storeExtra").innerText(), "1.28 g more");
+    const info = p.locator(".pairExplanation summary");
+    const name = info.locator(".pairName");
+    assert.ok(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    const menu = p.locator(".spot select").first(),
+      before = await menu.boundingBox();
+    await info.click();
+    assert.deepEqual(await menu.boundingBox(), before);
+    assert.match(
+      await p.locator(".pairExplanation section:visible").innerText(),
+      /glycogen.*Blue.*4\.15 g.*2\.87 g/,
+    );
+    await info.click();
+    const slot = p.locator('[data-site="granule"]').first();
+    const b = (await slot.boundingBox())!;
+    const scale = Math.min(b.width / 47, b.height / 57);
+    // Tap an extra blue tip twice. It clears and restores the match in
+    // both panes. Only the lens control can leave the enlarged view.
+    const tip = () => p.mouse.click(b.x + b.width / 2 + 13 * scale, b.y + b.height / 2 + 7 * scale);
+    await tip();
+    await p.locator('canvas[data-paired-site="granule"][data-match=""]').waitFor();
+    await tip();
+    await same.waitFor();
+    assert.deepEqual(await slot.boundingBox(), b);
+    const clock = p.getByLabel("Experiment time");
+    await clock.fill("0");
+    await p.getByText("No new stores yet", { exact: true }).waitFor();
+    assert.equal(await p.locator(".storeExtra").count(), 0);
+    assert.deepEqual(await visible.allTextContents(), ["0.00 g stored", "0.00 g stored"]);
+    await clock.fill("120");
+    await p.getByText("1.28 g more", { exact: true }).waitFor();
+    await p.waitForURL(/site=granule/);
+    await p.reload();
+    await ready();
+    await same.waitFor();
+    await click("Enter half sensitivity muscle storage");
+    await p.locator("canvas[data-tissue=reserve][data-target=glycogen]").waitFor();
+    await click("Back to insulin route");
+    await same.waitFor();
+    await click("All granules");
+    await p.locator("[data-tissue-slot=islet]").first().waitFor();
+    await click("Carriers");
+    await click("Follow sugar");
+    await p.locator('canvas[data-paired-site="ring-6"]').waitFor();
+    assert.equal(await clock.inputValue(), "120");
+  }
 }

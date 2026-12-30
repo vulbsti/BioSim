@@ -9,7 +9,7 @@ export function usualSensitivity(run: Series): Series {
   return { ...run, trial: null, frames: run.reference, reference: run.frames };
 }
 
-export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
+export function matchNote(match: TissueMatch, usual: Frame, half: Frame, compareGrowth = false) {
   const ring = match.kind === "uptake" ? sampleAtSite(match.id) : undefined;
   if (ring) {
     const a = recruitment(usual, 1),
@@ -30,13 +30,15 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
     const a = display(usual, "mealMuscle"),
       b = display(half, "mealMuscle");
     if (a === "0.00" && b === "0.00")
-      return "The muted cores were here before the meal. Scrub forward to see gold branches grow as muscle stores sugar from this meal.";
+      return "The muted cores were here before the meal. Move the clock forward to see muscle store sugar as branches of glycogen.";
     return (
-      "Muscle links sugar into glycogen. Gold branches represent the amount stored from this meal across all skeletal muscles. Usual sensitivity stores " +
+      "Muscle links sugar into glycogen. " +
+      (compareGrowth ? "Gold shows the amount in both examples. Blue marks any extra growth. " : "") +
+      "All skeletal muscles together store " +
       a +
-      " g and half sensitivity stores " +
+      " g at usual sensitivity and " +
       b +
-      " g."
+      " g at half sensitivity."
     );
   }
   if (match.key === "reserve.action" || match.key === "uptake.carrier") {
@@ -84,6 +86,8 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
     return "Purple carriers help sugar cross into muscle. Watch how many reach the surface as insulin action changes. Gold branches show sugar stored from this meal.";
   if (metric === "release")
     return "Teal packets leave the pancreas. The release rate can fall while insulin is still travelling in blood. Compare release with the signal in the arteries.";
+  if (both && metric === "mealMuscle")
+    return "Muscle links meal sugar into branches of glycogen. Gold shows the amount stored in both examples. Blue marks extra growth. Move the clock to see how the gap changes across all skeletal muscles.";
   if (metric === "mealMuscle")
     return "Gold branches grow as muscle stores sugar from this meal. The reading adds up new stores across all skeletal muscles.";
   if (both) {

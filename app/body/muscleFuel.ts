@@ -215,12 +215,19 @@ export function muscleFuelScene(): InteriorScene {
   }
   let elapsed = 0,
     flow = 0,
-    prev: Frame | undefined;
-  function update(f: Frame, dt: number, _breath: number, target: string) {
+    prev: Frame | undefined,
+    lastStore: import("./depth").Study["pairedStore"];
+  const update: InteriorScene["update"] = (f, dt, _breath, target, _cut, _elapsed, _delayed, study) => {
     const sample = sampleAtSite(target);
     focus(target, sample ? entries[sample.index].paints : undefined);
-    if (!dt && prev === f) return;
-    if (prev !== f) fill(f);
+    const store = study?.pairedStore;
+    const changed =
+      prev !== f ||
+      store?.oneGranule !== lastStore?.oneGranule ||
+      store?.sharedGrams !== lastStore?.sharedGrams;
+    if (!dt && !changed) return;
+    if (changed) fill(f, store);
+    lastStore = store;
     prev = f;
     elapsed += dt;
     flow += dt * (0.063 + 0.19 * sat(f.muscleFlow / 10));
@@ -273,6 +280,6 @@ export function muscleFuelScene(): InteriorScene {
       ring.rotation.set(0.32 * cos(i + 13 * t), 0.56 * cos(i + 8 * t), t * 6 + i, "ZYX");
     }
     source.end();
-  }
+  };
   return { group, update, pick, dispose };
 }

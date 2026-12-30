@@ -76,7 +76,7 @@ import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
 import { drawPairedMeal, pairedRing, type TissuePicker } from "./pairedMeal";
-import { CompareParts, TissueComparison } from "./TissueComparison";
+import { CompareParts, TissueComparison, PairCaption } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { cameraSite, touchZones, touchSignal } from "./touchSignal";
@@ -13378,16 +13378,12 @@ export function BodyView(props: Props) {
               </section>
             </details>
           ) : paired ? (
-            <span className="compareHeading">
-              <b>
-                {pairedDelivery &&
-                props.frame.insulin > props.reference.insulin &&
-                recruitment(props.frame, 1).recruited < recruitment(props.reference, 1).recruited
-                  ? "More insulin, fewer carriers"
-                  : "Same meal, same minute"}
-              </b>
-              {pairedDelivery ? "Illustrative carrier counts" : "Illustrated samples"}
-            </span>
+            <PairCaption
+              match={props.sensitivity?.match}
+              reference={props.reference}
+              frame={props.frame}
+              metric={props.metric}
+            />
           ) : finding ? (
             <FindingLink
               finding={finding}
@@ -24017,6 +24013,7 @@ export function BodyView(props: Props) {
             <>
               {paired ? (
                 <TissueComparison
+                  magnify={props.sensitivity?.magnify}
                   site={props.sensitivity?.site}
                   match={props.sensitivity?.match}
                   inspect={(slot, x, y) => props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y))}

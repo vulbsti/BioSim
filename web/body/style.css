@@ -7902,6 +7902,59 @@
   justify-content: center;
   min-width: 10.6em;
 }
+.whole .pairedInsulin .spot .pairExplanation {
+  max-width: 50%;
+  @media (min-width: 1120px) and (min-height: 600px) {
+    max-width: 460px;
+  }
+  & summary {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+  }
+  & summary span {
+    flex: none;
+  }
+  & summary .pairName {
+    min-width: 0;
+    flex: auto;
+    margin: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    color: inherit;
+  }
+  & summary .compareHeading {
+    margin: 0;
+  }
+  & section {
+    max-height: min(45vh, 360px);
+    overflow: auto;
+    font-size: 14px;
+  }
+}
+.whole .pairedDelivery.granuleLegend {
+  justify-content: center;
+  gap: clamp(6px, 1.7vw, 18px);
+  & small {
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    gap: 4px;
+  }
+  & small.storeShared::before,
+  & small.storeExtra::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffd263;
+  }
+  & small.storeExtra::before {
+    background: #61efff;
+  }
+}
 .pairedDelivery input {
   min-width: 0;
   flex: 1;
