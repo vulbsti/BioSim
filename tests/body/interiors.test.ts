@@ -15696,7 +15696,21 @@ test("a nutrient label always shows this meal in that compartment at the chosen 
   }
 });
 
-import { livePicture, liveSections, sectionCue } from "../../app/body/WatchTogether";
+import { livePicture, liveSections, sectionCue, sectionInfo } from "../../app/body/WatchTogether";
+
+test("The kidney window describes the selected flow and keeps bladder volume separate", () => {
+  const [filter, filling] = liveSections("drink", "Carbs");
+  const f = timeline("drink", 600, false, null)[48];
+  for (const [m, label, cue] of [
+    ["gfr", /filtered/, /from blood/],
+    ["reclaimed", /returned/, /to blood/],
+    ["urine", /Urine production/, /urine/],
+  ] as const) {
+    assert.match(sectionInfo(filter, m).scope, label);
+    assert.match(sectionCue(filter, f, m), cue);
+    assert.equal(sectionInfo(filling, m).scope, "Total volume in the bladder");
+  }
+});
 
 test("live windows link the posed surfaces with their lights and leave the other cuts alone", () => {
   const body = new T.Scene(),
