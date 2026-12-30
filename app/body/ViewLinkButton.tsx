@@ -1,7 +1,8 @@
+import { createPortal } from "react-dom";
 import { useRef, useState } from "react";
 import { Link2, Copy, Check, X } from "lucide-react";
 
-export function ViewLinkButton({ capture }: { capture: () => string }) {
+export function ViewLinkButton({ capture, slot }: { capture: () => string; slot?: HTMLElement | null }) {
   const dialog = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null);
   const [address, setAddress] = useState(""),
@@ -32,20 +33,23 @@ export function ViewLinkButton({ capture }: { capture: () => string }) {
     }
     note(manual);
   }
+  const button = (
+    <button
+      aria-label="Link to this view"
+      title="Link to this view"
+      aria-haspopup="dialog"
+      onClick={() => {
+        setAddress(capture());
+        note("");
+        dialog.current?.showModal();
+      }}
+    >
+      <Link2 />
+    </button>
+  );
   return (
     <>
-      <button
-        aria-label="Link to this view"
-        title="Link to this view"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setAddress(capture());
-          note("");
-          dialog.current?.showModal();
-        }}
-      >
-        <Link2 />
-      </button>
+      {slot ? createPortal(button, slot) : button}
       <dialog
         ref={dialog}
         className="viewUrl"

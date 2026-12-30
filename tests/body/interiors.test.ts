@@ -1448,6 +1448,37 @@ test("A surface patch expands through a smooth neck without changing the vesicle
     assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
   }
 });
+test("The portal window follows the held specimen without taking the oxygen clock", async () => {
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const { portalSection } = await import("../../app/body/insulinRoute");
+  const vein = studyFor("vessels", portalSection, "meal")!;
+  const artery = studyFor("vessels", "vessel-wall~oxygen-loop!exercise!FJ2143!held-450000", "run")!;
+  const clocks = new Map();
+  const portalTime = clockFor(clocks, vein, false)!;
+  const arterialTime = clockFor(clocks, artery, false)!;
+  portalTime.seek(0.74);
+  assert.equal(arterialTime.current, 0.46);
+  assert.equal(clockFor(clocks, studyFor("vessels", portalSection + "~insulin", "meal"), false), portalTime);
+  const pos = [35, 1120, 8];
+  const pair = (stop: "portalInsulin" | "liverInsulin", selected: boolean) =>
+    insulinWindows(
+      "in",
+      undefined,
+      stop,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      selected ? { point: pos } : undefined,
+    );
+  const held = pair("portalInsulin", true);
+  assert.equal(held[0].kind, "vessel-wall");
+  assert.equal(held[0].point, pos);
+  assert.equal(held[1], pair("portalInsulin", false)[1]);
+  assert.equal(pair("portalInsulin", false)[0].kind, "islet");
+  assert.notEqual(pair("liverInsulin", true)[0].kind, "vessel-wall");
+});
+
 test("The portal cut and local insulin replays keep separate positions across a liver pore", async () => {
   const { intoLiver, portalReturn, viaPortalVein } = await import("../../app/body/wallStudy");
   const { portalSection } = await import("../../app/body/insulinRoute");

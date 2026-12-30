@@ -3249,7 +3249,8 @@
   .whole .compareInsulin .camera:has(.torsoFit) .viewHistory button:disabled {
     display: none;
   }
-  .whole .compareInsulin .camera:has(.openSignal) button:not(.openSignal) {
+  .whole .compareInsulin .camera:has(.openSignal) > button:not(.openSignal),
+  .whole .compareInsulin .camera:has(.openSignal) .viewHistory button {
     width: 29px;
     min-width: 29px;
     padding-inline: 4px;

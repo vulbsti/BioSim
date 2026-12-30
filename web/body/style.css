@@ -3720,6 +3720,24 @@
   background: currentColor;
   box-shadow: 0 0 10px currentColor;
 }
+.whole .liveTissue .portalPlay {
+  position: absolute;
+  z-index: 1;
+  bottom: 1%;
+  right: 1%;
+  @media (max-width: 710px) {
+    inset: -4px auto auto -4px;
+  }
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid #abefe4;
+  background: #8ae1d3;
+  color: #123336;
+  border-radius: 50%;
+}
 .liveTissue .glass {
   position: absolute;
   inset: 0;
@@ -3855,6 +3873,18 @@
   padding: 5px 8px 0;
   border-radius: 17px;
   font-variant-numeric: tabular-nums;
+}
+.signalWall .signalActions {
+  display: grid;
+  gap: 4px;
+  flex: none;
+  & button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+.bodyScene .viewUrl[open] {
+  visibility: visible;
 }
 .signalWall {
   display: flex;
@@ -5948,6 +5978,7 @@
 }
 .viewUrl .copyRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;

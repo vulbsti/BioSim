@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the portal vein to a liver receptor](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=76&live=1&still=1) · [PR 1097](https://github.com/vulbsti/BioSim/pull/1097). Select Portal vein on the player, then Go inside → Ride with insulin → Into liver. Move the local slider. Track insulin brings you to the pores. Follow the fold to the binding site, then try Insulin uptake. Step back to the same vessel and meal.
+**Current work.** [Inspect portal blood beside the liver](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&signalWall=FJ1853&live=1&still=1) · [PR 1098](https://github.com/vulbsti/BioSim/pull/1098). Play the blood in the small cut beside the torso. Tap a cell or insulin, then choose Go inside to see the same instant in the full vessel. Return to the liver with the selection and local time intact.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show what happens in the selected portal vein while the body and liver are still visible. The lit trunk under the torso is difficult to read at normal zoom. Keep the same section, insulin amount and cut when entering the enlargement.
+**Next visible work.** Look from inside a pumping ventricle. Blood in the foreground can appear to flow through a closed inlet. Show what the other valve is doing at that same instant, including when both are closed. Keep the current viewpoint until the visitor asks to turn.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked the path and malformed returns, then travelled through the inlet, pore and receptor and back at desktop and two phone widths. Reloaded a receptor link and stepped back to the 95% cut at 78% of its replay. Checked touch and mouse hits near the gastric lining. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked two independent replay clocks, picking, live sample playback, link reload and return at 1366, 390 and 320 pixels. Followed the vein to a receptor and back. Reproduced a lost gastric scrub on desktop and touch, then verified immediate return at 69% before another frame. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Play a selected vein on the body and carry the same frame inside · [PR 1098](https://github.com/vulbsti/BioSim/pull/1098)
+
+Replace the pancreas window with a cut of the selected portal vein while keeping the liver visible. Pick a cell, the lining or insulin in the rendered sample. Reuse the same clock in the cut. Move the link control into the selected vessel card on compact layouts. Save the gastric current from the replay on exit so a quick return between rendered frames also keeps the last scrub.
 
 ### 30 December · Follow insulin from the portal vein into the liver · [PR 1097](https://github.com/vulbsti/BioSim/pull/1097)
 

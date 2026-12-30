@@ -1,4 +1,4 @@
-import { viaPortalVein } from "./wallStudy";
+import { viaPortalVein, wallStudy, showWall } from "./wallStudy";
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
@@ -92,7 +92,6 @@ import { useSmallAirway, UnitCompare } from "./Airway";
 import { regionalSac } from "./bronchialRoutes";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
-import { showWall } from "./wallStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
 import { circuitSource, heldSac, tripAtCell } from "./circuitStudy";
@@ -624,7 +623,17 @@ export default function Body() {
           ) ?? launchMetric),
     );
   const [replays] = useState(() => {
-    const cache = new Map<StudyKind | "bile-path" | "insulin-inflow", SceneClock>();
+    const cache = new Map<StudyKind | "bile-path" | "insulin-inflow" | "portal-insulin", SceneClock>();
+    const sectionTime = params.get("veinPhase");
+    if (
+      !initialFocus &&
+      initialSignal !== undefined &&
+      params.get("signalWall") === portalVeinId &&
+      sectionTime &&
+      /^\d{1,7}$/.test(sectionTime) &&
+      +sectionTime <= 1e6
+    )
+      clockFor(cache, studyFor("vessels", portalSection, "meal"), false)?.seek(+sectionTime / 1e6);
     if (markedView?.moment !== undefined) {
       const scene = studyFor(
         initialFocus,
@@ -955,6 +964,36 @@ export default function Body() {
     params,
     insideSignalVessel,
   );
+  const [veinPart, chooseVeinPart] = useState(() =>
+    params.get("signalWall") === portalVeinId ? (params.get("veinPart") ?? "") : "",
+  );
+  const onVein =
+    signalReplay.active &&
+    signalReplay.wall?.id === portalVeinId &&
+    signalReplay.stage.metric === "portalInsulin";
+  const veinView = veinPart ? address("vessel-wall", portalParent, veinPart) : portalSection;
+  const veinStudy = onVein && !focus && !preview && branches ? wallStudy(portalParent, veinPart) : null;
+  const vein =
+    veinStudy && branches && showWall(veinStudy, branches)
+      ? {
+          study: veinStudy,
+          clock: clockFor(replays, veinStudy, false)!,
+          select: chooseVeinPart,
+          enter: () => navigateStudy(portalSection),
+        }
+      : undefined;
+  const veinClock = vein?.clock;
+  useEffect(() => () => veinClock?.pause(), [veinClock]);
+  useEffect(() => {
+    if (
+      focus === "vessels" &&
+      insideSignalVessel &&
+      view.startsWith(portalSection) &&
+      !unpackStudy(view).sample
+    )
+      chooseVeinPart(unpackStudy(view).target);
+    else if (!onVein && !insideSignalVessel && !signalReplay.restore.current) chooseVeinPart("");
+  }, [onVein, insideSignalVessel, view, focus]);
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   // A glucose picked on the body and its match in the paired
   // membranes are the same site. Keep it when switching runs.
@@ -1736,6 +1775,7 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   if (depth?.kind === "water-crossing") setWaterPath(depth, data.frames[i]);
   const clip = clockFor(replays, depth, moving);
+
   const afterExit =
     depth?.kind === "glut2" && depth.richerSide === "cell" ? heldBrush(depth.parent)?.poreView : undefined;
   // A bookmarked release can be the first view in this tab. Preserve
@@ -2492,9 +2532,9 @@ export default function Body() {
     ) {
       pauseClocks();
       choose("vessels");
-      study(next);
+      study(vein?.study.target ? veinView : next);
       pick("portalInsulin");
-      clockFor(replays, studyFor("vessels", next, id), false)?.seek(0.46);
+      veinClock?.pause();
       return;
     }
     if (!focus && id === "meal" && signalReplay.active && next === insulinSplit(signalReplay.wall?.id)) {
@@ -6249,6 +6289,7 @@ export default function Body() {
                         }
                       : undefined,
                   replay: signalReplay.active ? signalReplay : undefined,
+                  vein,
                   effect: showingEffect,
                   glucose: muscleRing
                     ? {

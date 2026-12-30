@@ -202,7 +202,8 @@ export function useSignalReplay(
   insideSplit: boolean,
 ) {
   const initialWall = params.get("signalWall"),
-    initialSite = params.get("signalSite");
+    initialSite = params.get("signalSite"),
+    veinCut = initialWall === portalVeinId ? params.get("veinCut") : null;
   const [origin, from] = useState(() => {
     if (initial === undefined) return;
     const release = params.get("releaseView");
@@ -296,6 +297,7 @@ export function useSignalReplay(
       selectSite(next === site ? undefined : next);
     },
     wall,
+    veinCut: veinCut && /^\d{1,3}$/.test(veinCut) && +veinCut <= 100 ? +veinCut : undefined,
     wallId: wall?.id || (insideSplit ? restore.current : ""),
     nearest,
     restore,
@@ -411,12 +413,16 @@ export function RouteToggle({ replay, metric }: { replay: SignalReplay; metric: 
 }
 
 export function RoutePlayer({
+  linkSlot,
+  vein,
   replay,
   frame,
   inspect,
   study,
 }: {
   study: (view: string) => void;
+  linkSlot: (el: HTMLDivElement | null) => void;
+  vein?: import("./depth").Study;
   replay: SignalReplay;
   frame: Frame;
   inspect: (r: Region) => void;
@@ -466,17 +472,22 @@ export function RoutePlayer({
       {replay.wall && (
         <div className="signalWall" role="status">
           <div>
-            <strong>{replay.wall.name}</strong>
-            <span>{fork ? "Blood carries insulin toward both legs." : replay.wall.note}</span>
+            <strong>{vein?.target ? vein.title : replay.wall.name}</strong>
+            <span>
+              {fork ? "Blood carries insulin toward both legs." : vein?.target ? vein.note : replay.wall.note}
+            </span>
           </div>
           {inside && (
             <button className="openFork" onClick={() => study(inside)}>
               Go inside <ChevronRight size={14} />
             </button>
           )}
-          <button aria-label="Clear vessel selection" onClick={() => replay.chooseWall()}>
-            <X size={16} />
-          </button>
+          <div className="signalActions">
+            <button aria-label="Clear vessel selection" onClick={() => replay.chooseWall()}>
+              <X size={16} />
+            </button>
+            <div ref={linkSlot} />
+          </div>
         </div>
       )}
       <div className="signalHeadline">

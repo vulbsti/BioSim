@@ -1,6 +1,7 @@
+import { useSyncExternalStore } from "react";
 import { referenceHemoglobin } from "../simulation/transport";
 import { samples } from "../simulation/prepared";
-import { ArrowUpRight, ChevronRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X, Play, Pause } from "lucide-react";
 import { insulinWindows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, mealStoreLabel, type Frame, type Metric } from "./model";
@@ -12,7 +13,14 @@ type BloodChoice = {
   inspect: () => void;
 };
 
+type VeinSample = {
+  study: import("./depth").Study;
+  clock: import("./SceneReplay").SceneClock;
+  select: (id: string) => void;
+  enter: () => void;
+};
 export type WatchResponse = {
+  vein?: VeinSample;
   blood?: BloodChoice;
   active: boolean;
   liver?: "in" | "out";
@@ -38,7 +46,48 @@ export function changeAgainstUsual(value: number, base: number, store = false) {
   const delta = Math.abs(100 * (value / base - 1));
   return (value > base ? "↑ " : "↓ ") + (delta < 1 ? "<1" : Math.round(delta)) + "% vs usual";
 }
+type PickVein = (x: number, y: number) => string | undefined;
+function PortalGlass({ sample, pick, frame }: { sample: VeinSample; pick: PickVein; frame: Frame }) {
+  const { study, clock } = sample;
+  const playing = useSyncExternalStore(clock.watch, () => clock.playing);
+  const part = study.sites.find((s) => s.id === study.target);
+  return (
+    <div data-loupe="portal-cut" data-insulin-window="left" data-picked={study.target} className="liveTissue">
+      <i />
+      <button
+        className="glass"
+        aria-label="Inspect blood in portal vein"
+        title="Pick a red cell, the insulin or the lining"
+        onClick={(e) => {
+          clock.pause();
+          const r = e.currentTarget.getBoundingClientRect();
+          const hit =
+            e.detail === 0
+              ? pick(0, 0)
+              : pick((2 * (e.clientX - r.x)) / r.width - 1, 1 - (2 * (e.clientY - r.y)) / r.height);
+          sample.select(hit && hit !== study.target ? hit : "");
+        }}
+      />
+      <button className="insideGlass" aria-label="Enter portal vein" onClick={sample.enter}>
+        <span>
+          {part?.name ?? "Portal vein"}
+          <ArrowUpRight size={13} />
+        </span>
+        <b>{display(frame, "portalInsulin")}× incoming</b>
+      </button>
+      <button
+        className="portalPlay"
+        aria-label={playing ? "Pause portal blood" : "Play portal blood"}
+        title={playing ? "Pause portal blood" : "Play portal blood"}
+        onClick={clock.toggle}
+      >
+        {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      </button>
+    </div>
+  );
+}
 export function ResponseWindows({
+  pickVein,
   crossing,
   frame,
   reference,
@@ -55,6 +104,7 @@ export function ResponseWindows({
   capture: (follow: boolean) => void;
   atMuscle: (binding: boolean) => void;
   watch: WatchResponse;
+  pickVein: PickVein;
   crossing?: import("react").ReactNode;
 }) {
   const water = watch.signal === "adh";
@@ -69,10 +119,17 @@ export function ResponseWindows({
           watch.effect ? "response" : watch.replay?.stage.metric,
           frame,
           watch.replay?.source,
+          undefined,
+          0,
+          watch.vein?.study.wallSample ? { point: watch.vein.study.wallSample.center.toArray() } : undefined,
         );
   return (
     <>
       {items.map(({ key: id, name, kind }, i) => {
+        if (id === "portal-cut")
+          return watch.vein ? (
+            <PortalGlass key={id} sample={watch.vein} frame={frame} pick={pickVein} />
+          ) : null;
         const binding = id === "muscle-receptor";
         const onMembrane = kind === "uptake" && watch.replay?.stage.metric === "action";
         const site = binding ? "receptor" : "carrier";
