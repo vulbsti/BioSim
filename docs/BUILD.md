@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch the cell pack fat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1093](https://github.com/vulbsti/BioSim/pull/1093). Tap the rose stack or **Pack fat**. Step back to the peach network, then forward to watch a new particle take shape, pass the Golgi and leave through an opening in the cell surface. Choose **Travel with it** to see the particle enter lymph.
+**Current work.** [Travel between red cells after uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 1094](https://github.com/vulbsti/BioSim/pull/1094). Look above and below the glucose ring. Follow it around the turn, then switch to food fat at the same point.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the red vessel in the moving fold as easy to distinguish as the pale lymph vessel. The long walkthrough found marginal contrast near the first bend. Check adjacent moments, the full glucose trip, fat and the return to the meal. Then review where these journeys begin at body scale.
+**Next visible work.** Check that the red cell inside a named artery can be tapped after opening the wall. The longer walkthrough could select the outer coat but lost the cell at the same pixel. Then check the route from the body through insulin release to entry in muscle.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Thirteen focused checks passed. Tapped the Golgi and stepped between both carriers, the fused rim and the lacteal with mouse and touch. Checked rewind, a switch to glucose and the held camera. Compared the release frame by frame and followed the same particle into lymph. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Eleven focused checks passed. Inspected glucose before and after the pore, between adjacent red cells and into the wider vein. The desktop walkthrough checks cell visibility at adjacent stops and switches to fat and back. Replayed the switch and return on narrow touch screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep both sides of the plasma gap visible on a moving fold · [PR 1094](https://github.com/vulbsti/BioSim/pull/1094)
+
+Space red cells along the rendered vessel so a tall villus keeps both neighbours visible. Enlarge the view through the bend and scale the sample with the wider vein at the junction. Ease the tint at the pore during transfer. Check glucose and fat on the same fold without resetting the pose.
 
 ### 30 December · Step through fat assembly and release at an intestinal cell · [PR 1093](https://github.com/vulbsti/BioSim/pull/1093)
 

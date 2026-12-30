@@ -21456,23 +21456,38 @@ test("The selected villus carries material around one bend with the returning bl
     const core = gut.group.getObjectByName("villus-core")!;
     const red = core.children.find((m) => m.userData.form === "erythrocyte") as T.InstancedMesh;
     const d = studyFor("gut", "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose", "meal", true)!;
-    for (const phase of [0.685, 0.77, 0.85, 0.89, 0.92, 0.955, 1, 0.77]) {
+    for (const phase of [0.685, 0.71, 0.73, 0.74, 0.77, 0.85, 0.89, 0.92, 0.94, 0.955, 1, 0.77]) {
       gut.update(f, 0, 0, d.target, 1, phase, false, d);
       gut.group.updateMatrixWorld(true);
-      const gap = blood.spacing / 2,
-        s = blood.distance(phase);
+      const s = blood.distance(phase),
+        scale = new T.Vector3().setFromMatrixScale(core.matrixWorld);
+      const unit = Math.min(scale.x, scale.z);
+      assert.ok(red.count < red.instanceMatrix.count);
       const near = onward(net, "glucose", phase).applyMatrix4(core.matrixWorld);
       assert.ok(near.distanceTo(gut.follow!) < 1e-6);
-      for (const ds of [-gap, gap]) {
-        const p = blood.point(s + ds);
-        const m = new T.Matrix4(),
-          q = new T.Vector3();
-        let found = false;
-        for (let j = 0; j < red.count; j++) {
-          red.getMatrixAt(j, m);
-          if (q.setFromMatrixPosition(m).distanceTo(p) < 1e-5) found = true;
+      // Walk the centre line in the rendered frame. A neighbour must
+      // occupy each side of the plasma gap, even where the tall villus
+      // stretches the vertical path several times more than the bend.
+      const centres = Array.from({ length: red.count }, (_, i) => {
+        const m = new T.Matrix4();
+        red.getMatrixAt(i, m);
+        return new T.Vector3().setFromMatrixPosition(m).applyMatrix4(core.matrixWorld);
+      });
+      for (const sign of [-1, 1]) {
+        const prev = near.clone(),
+          candidate = new T.Vector3();
+        let distance = 0,
+          arc = s;
+        for (let j = 1; j <= 1200 && distance < 0.135; j++) {
+          arc = s + sign * j * 0.0002;
+          blood.point(arc, candidate).applyMatrix4(core.matrixWorld);
+          distance += prev.distanceTo(candidate) / unit;
+          prev.copy(candidate);
+          if (centres.some((p) => candidate.distanceTo(p) < 0.002 * unit)) break;
         }
-        assert.ok(found, "no neighbouring cell at " + phase + " offset " + ds);
+        // The neighbour may be in a narrower part of the join.
+        const expected = 0.0525 + 0.061 * blood.inDrain((s + arc) * 0.5);
+        assert.ok(Math.abs(distance - expected) < 0.016, JSON.stringify({ phase, sign, distance, expected }));
       }
     }
   } finally {
