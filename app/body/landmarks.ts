@@ -1,4 +1,5 @@
 import type { Region } from "./organs";
+import type { Case } from "./model";
 
 // One atlas space, millimetres. Keep the position of each small target
 // when alternating between its neighbors and the isolated surface.
@@ -75,6 +76,28 @@ export const locations = {
 export type MapKey = keyof typeof locations;
 export const locationsList = Object.keys(locations) as MapKey[];
 
+// An anatomical role, never a claim about secretion in this experiment.
+// The action below it uses a study already available on the visitor's clock.
+export const role: Record<Landmark, string> = {
+  pituitary: "Releases ADH to help kidneys save water.",
+  pineal: "Releases melatonin to signal night.",
+  thyroid: "Makes hormones that set the pace of energy use.",
+  parathyroids: "Help raise low blood calcium.",
+  thymus: "Guides T cells as they mature.",
+  adrenals: "Make adrenaline and control salt balance.",
+  gallbladder: "Stores bile to help digest fat.",
+  spleen: "Filters worn red cells out of the blood.",
+};
+
+// Compare secretion with the arterial concentration for that same
+// signal. Both are ratios to their own baselines, never amounts.
+export function glandSignal(key: Region, experiment: Case) {
+  if (key === "pituitary") return { label: "ADH", release: "adhRelease", blood: "adh" } as const;
+  if (key === "adrenals")
+    return experiment === "heat" || experiment === "drink"
+      ? ({ label: "Aldosterone", release: "aldoRelease", blood: "aldo" } as const)
+      : ({ label: "Adrenaline", release: "epinephrineRelease", blood: "adrenaline" } as const);
+}
 export const nearby = {
   pineal: ["brain", "pituitary"],
   pituitary: ["brain", "pineal"],

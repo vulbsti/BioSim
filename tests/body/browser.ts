@@ -40415,4 +40415,111 @@ async function inspectTissueConnections(
     assert.equal(await loop.inputValue(), "54");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "78");
   }
+  {
+    // A walking pose can move a tiny gland completely outside a lens
+    // looking at its resting position. Check the actual rendered surface.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=pituitary&scope=body&live=1&still=1");
+    await ready();
+    const lens = p.locator(".referenceLens[data-rect]"),
+      picker = p.getByLabel("Change anatomy", { exact: true }),
+      cv = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time"),
+      reading = p.locator(".glandRates strong");
+    await lens.waitFor();
+    const initial = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    for (const key of [
+      "pineal",
+      "thyroid",
+      "parathyroids",
+      "thymus",
+      "spleen",
+      "gallbladder",
+      "adrenals",
+      "pituitary",
+    ]) {
+      await picker.selectOption(key);
+      await p.locator("canvas[data-preview=" + key + "]").waitFor();
+      await lens.locator("i").waitFor();
+      await p.waitForTimeout(235);
+      assert.equal(await cv.getAttribute("data-camera"), initial);
+      assert.deepEqual(await cv.boundingBox(), box);
+      const action = await lens.locator("em").boundingBox();
+      assert.ok(action && action.x >= 0 && action.x + action.width <= p.viewportSize()!.width);
+      assert.ok(
+        action.y + action.height <= (await p.locator(".bodyScene .camera").first().boundingBox())!.y + 2,
+      );
+      const covered = await p.evaluate(
+        async (src) => {
+          const bitmap = new Image();
+          bitmap.src = "data:image/png;base64," + src;
+          await bitmap.decode();
+          const canvas = document.createElement("canvas"),
+            ctx = canvas.getContext("2d")!;
+          ctx.drawImage(bitmap, 0, 0, 90, 90);
+          const data = ctx.getImageData(0, 0, 90, 90).data;
+          let tissue = 0;
+          for (let i = 0; i < data.length; i += 4) if (data[i] > 87 && data[i] - data[i + 2] > 29) tissue++;
+          return tissue;
+        },
+        (await lens.screenshot()).toString("base64"),
+      );
+      assert.ok(covered > 50, key + " should be visible against the grey surroundings: " + covered);
+    }
+    assert.equal(await time.inputValue(), "48");
+    assert.deepEqual(await reading.allTextContents(), ["1.40×", "1.13×"]);
+    assert.match((await time.getAttribute("aria-valuetext")) ?? "", /ADH release.*blood level/);
+    await click("ADH release · Pituitary gland");
+    await p.locator("canvas[data-tissue=pituitary]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await picker.inputValue(), "pituitary");
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    await picker.selectOption("adrenals");
+    await time.fill("124");
+    await p.getByLabel("Adrenaline relative to rest").waitFor();
+    // At 20:40 the gland has slowed while blood still carries the surge.
+    assert.deepEqual(await reading.allTextContents(), ["1.05×", "2.67×"]);
+    await click("Gland layers · Adrenal glands");
+    await p.locator("canvas[data-tissue=adrenal]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    await p.waitForTimeout(510);
+    assert.equal(await time.inputValue(), "124");
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    assert.deepEqual(await reading.allTextContents(), ["1.05×", "2.67×"]);
+    await click("Rest before exercise");
+    assert.deepEqual(await reading.allTextContents(), ["1.00×", "1.00×"]);
+    await picker.selectOption("thyroid");
+    await p.locator(".glandRates").waitFor({ state: "detached" });
+    await click("Frame neck");
+    await lens.waitFor({ state: "hidden" });
+    await click("Step back");
+    await lens.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=pituitary&scope=body&live=1&still=1&wide=1&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const lens = p.locator(".referenceLens[data-rect]");
+    await lens.locator("i").waitFor();
+    const signal = p.locator(".glandRates strong");
+    assert.deepEqual(await signal.allTextContents(), ["0.08×", "0.32×"]);
+    const picker = p.getByLabel("Change anatomy", { exact: true });
+    await picker.selectOption("adrenals");
+    await p.getByLabel("Aldosterone relative to rest").waitFor();
+    assert.deepEqual(await signal.allTextContents(), ["0.67×", "0.87×"]);
+    await click("Gland layers · Adrenal glands");
+    await p.locator("canvas[data-tissue=adrenal]").waitFor();
+    assert.match(await p.locator(".readout").innerText(), /Aldosterone release/);
+    await click("Back to body");
+    await lens.locator("i").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.deepEqual(await signal.allTextContents(), ["0.67×", "0.87×"]);
+  }
 }

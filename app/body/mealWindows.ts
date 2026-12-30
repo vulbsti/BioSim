@@ -2,6 +2,8 @@ import * as T from "three";
 import { absorptionEye, leaveCell } from "./absorptionStudy";
 import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
+import type { BodyMeshes } from "./anatomy";
+import type { Piece } from "./explore";
 import { metabolicStudy } from "./metabolism";
 import type { InteriorScene } from "./tissue";
 import { addingMealSugar, type Frame, type Metric } from "./model";
@@ -623,6 +625,38 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
   const target = new T.WebGLRenderTarget(1, 1, { samples: 2, stencilBuffer: true });
   const lens = new T.PerspectiveCamera(27, 1, 0.1, 900);
   const magnifier = new T.PerspectiveCamera(27, 1, 0.1, 4500);
+  // Borrow neighbouring atlas surfaces in their current pose. Their
+  // silhouettes give the tiny glands a location inside the lens too.
+  // Do not change the visibility, shading or depth of the main scene.
+  const context = new T.Mesh(
+    undefined,
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: { centre: { value: 0 }, diameter: { value: 1 } },
+      vertexShader: `
+      varying vec3 N,P;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        P=p.xyz;
+        N=normalMatrix*normal;
+        gl_Position=projectionMatrix*p;
+      }`,
+      fragmentShader: `
+      uniform float centre,diameter;
+      varying vec3 N,P;
+      void main(){
+        float z=(P.z+centre)/diameter;
+        if(abs(z)>1.15)discard;
+        vec3 n=normalize(N);
+        float edge=pow(1.-abs(dot(n,normalize(-P))),1.7);
+        float diffuse=.5+.5*dot(n,normalize(vec3(-.3,.74,.58)));
+        float light=(.2+.52*diffuse+.52*edge)*(1.-.87*smoothstep(.47,1.15,abs(z)));
+        gl_FragColor=vec4(vec3(.105,.161,.201)+vec3(.27,.32,.36)*light,1.);
+      }`,
+    }),
+  );
+  context.matrixAutoUpdate = false;
+  context.frustumCulled = false;
   const plane = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const face = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -725,9 +759,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       airway = false,
       site?: T.Vector3,
       sample?: Pick<InteriorScene, "group"> & { acinar?: boolean },
+      around?: { surfaces: BodyMeshes; keys: readonly string[] },
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const landmark = !!around;
       const family = !!el.dataset.lobe;
       const surface = !!el.dataset.surface;
       // A surface label occupies both banks. Keep the window below
@@ -748,17 +784,19 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46
             : 12;
       const size = Math.round(
-        named
-          ? Math.min(271, w * 0.315, h * 0.366, h - low - tail)
-          : site
-            ? sample?.acinar && w >= 670 && h >= 405
-              ? Math.min(327, w * 0.339, h * 0.527, h - 142)
-              : Math.min(271, w * 0.313, h * 0.392, h - 98)
-            : airway
-              ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
-              : sample
-                ? Math.min(238, w * 0.294, h * 0.358)
-                : Math.min(175, w * 0.275, h * 0.322),
+        landmark
+          ? Math.min(w * 0.292, 254, h * 0.43, h < 220 ? h - 81 : h - 143)
+          : named
+            ? Math.min(271, w * 0.315, h * 0.366, h - low - tail)
+            : site
+              ? sample?.acinar && w >= 670 && h >= 405
+                ? Math.min(327, w * 0.339, h * 0.527, h - 142)
+                : Math.min(271, w * 0.313, h * 0.392, h - 98)
+              : airway
+                ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
+                : sample
+                  ? Math.min(238, w * 0.294, h * 0.358)
+                  : Math.min(175, w * 0.275, h * 0.322),
       );
       if (size < 57 || (family && canvas.dataset.extent === "chest")) {
         el.hidden = true;
@@ -773,21 +811,23 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         el.toggleAttribute("data-short", h < 410);
       }
       const y = Math.round(
-        site
-          ? Math.max(
-              base,
-              Math.min(
-                h - size - (named ? tail : h < 172 ? 48 : 90),
-                h * (w < h * 1.18 ? 0.455 + T.MathUtils.clamp(spot.y * 0.55, -0.165, 0.165) : 0.436) -
-                  size * 0.5,
-              ),
-            )
-          : airway
+        landmark
+          ? Math.max(7, Math.min(h - (h < 220 ? 60 : w < 430 ? 167 : 136) - size, h * 0.39 - size * 0.5))
+          : site
             ? Math.max(
                 base,
-                Math.min(h - size - (named ? tail : 127), h * (surface ? 0.62 : 0.51) - size * 0.5),
+                Math.min(
+                  h - size - (named ? tail : h < 172 ? 48 : 90),
+                  h * (w < h * 1.18 ? 0.455 + T.MathUtils.clamp(spot.y * 0.55, -0.165, 0.165) : 0.436) -
+                    size * 0.5,
+                ),
               )
-            : Math.min(27, h * 0.048),
+            : airway
+              ? Math.max(
+                  base,
+                  Math.min(h - size - (named ? tail : 127), h * (surface ? 0.62 : 0.51) - size * 0.5),
+                )
+              : Math.min(27, h * 0.048),
       );
       const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
       const margin =
@@ -798,11 +838,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ? inspector.offsetLeft + inspector.offsetWidth + 16 - canvas.offsetLeft
           : 0;
       let x = Math.round(
-        airway
-          ? opposite
-            ? w * 0.814 - size * 0.5
-            : w * 0.186 - size * 0.5
-          : Math.max(4, (w - size) * 0.028, margin),
+        landmark
+          ? Math.min(w - size - 12, w * 0.805 - size * 0.5)
+          : airway
+            ? opposite
+              ? w * 0.814 - size * 0.5
+              : w * 0.186 - size * 0.5
+            : Math.max(4, (w - size) * 0.028, margin),
       );
       // In a cropped view an upper arm can lie under its own magnifier.
       // Move the inset, keeping both the camera and the selected part still.
@@ -831,7 +873,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ((1 - spot.y) * h) / 2 - y - size * 0.5,
           size,
         );
-        el.toggleAttribute("data-tight", h < 172);
+        el.toggleAttribute("data-tight", landmark ? h < 220 : h < 172);
+        if (landmark) el.toggleAttribute("data-low", h < 270);
       }
       const r = Math.ceil(size * Math.max(1.65, renderer.getPixelRatio()));
       target.setSize(r, r);
@@ -865,6 +908,22 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         part.frustumCulled = false;
         renderer.setRenderTarget(target);
         renderer.autoClear = true;
+        if (around) {
+          renderer.autoClear = false;
+          renderer.clear();
+          context.material.uniforms.centre.value = range;
+          context.material.uniforms.diameter.value = span;
+          for (const key of around.keys) {
+            const adjacent = around.surfaces.get(key as Piece);
+            if (!adjacent) continue;
+            context.geometry = adjacent.geometry;
+            context.matrix.copy(adjacent.matrixWorld);
+            context.matrixWorldNeedsUpdate = true;
+            renderer.render(context, magnifier);
+          }
+          // Always expose the selection through the dimmer surroundings.
+          renderer.clearDepth();
+        }
         renderer.render(sample?.group ?? part, magnifier);
         renderer.setRenderTarget(null);
         renderer.setViewport(x, h - y - size, size, size);
@@ -1347,6 +1406,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       renderer.autoClear = auto;
     },
     dispose() {
+      context.material.dispose();
       face.geometry.dispose();
       face.material.dispose();
       target.dispose();

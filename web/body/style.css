@@ -3675,7 +3675,7 @@
 .branchLens > i {
   pointer-events: none;
 }
-:is(.liveTissue, .branchLens, .fibrePreview) > i {
+:is(.liveTissue, .branchLens, .fibrePreview, .referenceLens) > i {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -3684,7 +3684,7 @@
   transform-origin: left;
   opacity: 0.9;
 }
-:is(.liveTissue, .branchLens, .fibrePreview) > i:after {
+:is(.liveTissue, .branchLens, .fibrePreview, .referenceLens) > i:after {
   content: "";
   position: absolute;
   right: -3px;
@@ -4883,6 +4883,88 @@
 @media (max-width: 710px) {
   .whole .bodyScene:not(.study) {
     overflow-x: clip;
+  }
+}
+.whole .bodyScene button.referenceLens:not([hidden]) {
+  display: block;
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid #96e8d991;
+  box-shadow: 0 5px 25px #02050752;
+  color: #b8f7ed;
+  z-index: 4;
+}
+.whole .bodyScene .referenceLens:not([data-rect]) {
+  visibility: hidden;
+}
+.referenceLens > i {
+  pointer-events: none;
+}
+.referenceLens > span {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(120px, 31vw, 224px);
+  font-size: 14px;
+  line-height: 1.38;
+  text-align: center;
+  color: #e0ecf1;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px #080f16;
+}
+.referenceLens > span > span {
+  display: block;
+}
+.referenceLens b {
+  display: block;
+  font-size: 12px;
+  color: #a0c4cc;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+.referenceLens em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 33px;
+  background: #14363b;
+  color: #adf4e7;
+  border: 1px solid #5daa9e;
+  border-radius: 30px;
+  padding: 4px 10px;
+  margin-top: 9px;
+  font-weight: 560;
+  font-style: normal;
+}
+.referenceLens:is(:hover, :focus-visible) em {
+  color: #092325;
+  background: #96ecdb;
+}
+.referenceLens[data-low] b,
+.referenceLens[data-tight] > span > span {
+  display: none;
+}
+.referenceLens[data-tight] > span {
+  top: 100%;
+}
+@media (max-width: 710px) {
+  .referenceLens > span {
+    font-size: 12px;
+    line-height: 1.31;
+    width: clamp(98px, 31vw, 156px);
+  }
+  .referenceLens b {
+    font-size: 11px;
+  }
+  .referenceLens em {
+    padding: 3px 5px;
+    margin-top: 6px;
+    gap: 0;
   }
 }
 .glandPin {
@@ -14121,6 +14203,18 @@ body:has(.whereAtlas[open]) {
 .whole .rateKey .toUrine,
 .whole .bodyScene .tag[data-flow-rate="urine"] small {
   color: #ffbf69;
+}
+.whole .rateKey .glandRates b:first-child {
+  color: #ff9479;
+}
+@media (max-width: 449px) {
+  .whole .rateKey .rateLegend.glandRates {
+    display: grid;
+    gap: 1px 9px;
+  }
+  .whole .rateKey .glandRates :is(b, strong) {
+    line-height: 14px;
+  }
 }
 .whole .waterRates .intoBlood,
 .whole .rateKey .intoBlood,
