@@ -215,7 +215,7 @@ export function bronchioleScene(): InteriorScene {
       const arc = study?.lumen ? pi : pi * 0.536;
       const time = cycle?.phase ?? 0.22;
       const current = regionAt(unit, time);
-      const beat = study?.blocked ? 0 : time;
+      const beat = study?.blocked ? (study.ciliaAt ?? 0) : time;
       const travel = filmTravel(beat);
       const chosen = fleckId(target);
       const patch = chosen ? "mucus" : target;

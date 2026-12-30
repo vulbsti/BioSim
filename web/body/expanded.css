@@ -883,6 +883,22 @@
    amount is for this example even when the experiment panel is hidden. */
 @media (min-height: 560px) {
   .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed.ductBranch {
+    /* Keep the clearance actions below both airway controls and let the camera stay fixed. */
+    @media (max-width: 1150px) {
+      & > .dustStudy {
+        top: 96px;
+        z-index: 4;
+      }
+    }
+    @media (max-width: 740px) {
+      & > .dustStudy {
+        position: relative;
+        inset: auto;
+        transform: none;
+        flex: none;
+        order: -1;
+      }
+    }
     & > .depthTop select,
     & > .sites select {
       background-color: #0c1b29ed;

@@ -44022,4 +44022,94 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-extent=chest]:not([data-air-link])").waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
   }
+  {
+    // Work from a named branch. The inspection title and three distinct
+    // clearance actions must all be operable above the same moving tube.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2455~~to-FJ2455&phase=.16&cut=95&full=1&still=1",
+    );
+    await ready();
+    await click("Small airway");
+    await p.locator("canvas[data-extent=bore][data-camera]").waitFor();
+    const smallTravel = p.getByLabel("Travel through the small airway");
+    await smallTravel.fill("53");
+    await click("Cilia");
+    await p.locator("canvas[data-extent=bore][data-target=cilia]").waitFor();
+    const actions = p.locator(
+      ".ductBranch .dustStudy button, .ductBranch .depthTop button, .ductBranch .depthTop select, .ductBranch .spot summary, .ductBranch .spot select",
+    );
+    const exposed = async () => {
+      await p.waitForTimeout(240);
+      const hidden = await actions.evaluateAll((ns) =>
+        ns
+          .filter((n) => n.clientWidth)
+          .filter((n) => {
+            const r = n.getBoundingClientRect();
+            return !n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          })
+          .map((n) => n.getAttribute("aria-label") || n.textContent),
+      );
+      assert.deepEqual(hidden, []);
+    };
+    await exposed();
+    const label = p.getByLabel("About Cilia", { exact: true });
+    if (!(await p.locator(".spotInfo[open]").count())) await label.click();
+    await p.locator(".spotInfo[open] section").waitFor();
+    await label.click();
+    await click("Side view");
+    const cut = p.locator("canvas[data-extent=film-33][data-target=cilia]");
+    await cut.waitFor();
+    const phase = p.getByLabel("Airway breath phase");
+    await phase.fill("72");
+    await exposed();
+    const image = async () => {
+      await p.mouse.move(1, 1);
+      await p.waitForTimeout(370);
+      const r = (await cut.boundingBox())!;
+      return p.screenshot({
+        clip: {
+          x: r.x + r.width * 0.1,
+          y: r.y + r.height * 0.31,
+          width: r.width * 0.8,
+          height: r.height * 0.38,
+        },
+      });
+    };
+    const instant = await image();
+    await click("Stop cilia");
+    await p.getByRole("button", { name: "Restart cilia" }).waitFor();
+    assert.ok(instant.equals(await image()), "no rewind when stopping the wave");
+    await phase.fill("34");
+    await p.locator(".airwayFlow[data-flow=in]").waitFor();
+    assert.ok(instant.equals(await image()), "air changes direction without carrying the fleck back");
+    await click("Ride dust");
+    const ride = p.locator("canvas[data-extent=dust-33][data-target=dust-33]");
+    await ride.waitFor();
+    await exposed();
+    await click("Link to this view");
+    const saved = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.ok(saved.searchParams.get("view")?.endsWith("~dust-33~still-720000"));
+    assert.equal(saved.searchParams.get("branchAt"), "95");
+    assert.equal(saved.searchParams.get("airwayAt"), "53");
+    await p.goto(saved.href);
+    await ready();
+    await ride.waitFor();
+    assert.equal(await phase.inputValue(), "34");
+    await click("Side view");
+    await p.locator("canvas[data-extent=film-33]").waitFor();
+    await click("Cilia");
+    await cut.waitFor();
+    assert.ok(
+      !(await frameChanged(instant, await image())),
+      "same cilia and grain when returning from the ride",
+    );
+    await click("Restart cilia");
+    assert.ok(!instant.equals(await image()), "brush moves to the current breath");
+    await p.getByLabel("Airway viewpoint").selectOption("bore");
+    assert.equal(await smallTravel.inputValue(), "53");
+    await click("Back to branch");
+    assert.equal(await p.getByLabel("Travel along the bronchus").inputValue(), "95");
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "34");
+  }
 }

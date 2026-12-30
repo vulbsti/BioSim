@@ -83,7 +83,7 @@ import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { HeatOutput } from "./SweatSignal";
 import { carrierId } from "./fibreExchange";
-import { pocketId } from "./airwayStudy";
+import { pocketId, ciliaSetting } from "./airwayStudy";
 import { branchCue } from "./LungGuide";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { regionalSac } from "./bronchialRoutes";
@@ -3962,7 +3962,7 @@ export default function Body() {
       if (branch) {
         const target = d.preset === "riding-dust" ? "dust-33" : "";
         const tube = local
-          ? variant(local, local.blocked ? "still" : "", target)
+          ? variant(local, ciliaSetting(local.ciliaAt), target)
           : address("bronchiole", branch, target);
         if (d.view.startsWith("bronchiole")) return tube;
         const from = local ? source : tube;

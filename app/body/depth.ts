@@ -102,7 +102,7 @@ import { touchStudy } from "./touchStudy";
 import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
-import { airwayStudy, ductStudy } from "./airwayStudy";
+import { airwayStudy, ductStudy, ciliaSetting } from "./airwayStudy";
 import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { arrivalStudy } from "./insulinArrivalStudy";
@@ -596,6 +596,7 @@ export type Study = {
   atLining?: boolean;
   ridingDust?: number;
   filmAt?: number;
+  ciliaAt?: number;
   pairedFilling?: boolean;
   lumen?: boolean;
   cheek?: boolean;
@@ -880,7 +881,7 @@ export function targetAddress(d: Study, target: string) {
     target === d.targetGroup
   )
     target = d.target;
-  if (d.kind === "bronchiole") return variant(d, d.blocked ? "still" : "", d.target === target ? "" : target);
+  if (d.kind === "bronchiole") return variant(d, ciliaSetting(d.ciliaAt), d.target === target ? "" : target);
   if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.foot) return variant(d, d.foot + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
@@ -1231,7 +1232,7 @@ export function studyFor(
   }
   if (focus === "lungs" && name === "pleura") return pleuralStudy(parent, target);
   if (focus === "lungs" && name === "pleural-film") return pleuralFilmStudy(parent, target);
-  if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target, sample === "still");
+  if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target, sample);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")
     return tearStudy(parent.startsWith("surface~face-") ? parent : "", target, sample === "blocked");

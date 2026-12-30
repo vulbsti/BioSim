@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Where does this breath go?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.16&view=surface~BP3D3-FMA7337&angle=chest&pose=0,0.0149983,0.9998875,0,0,0) · [PR 1063](https://github.com/vulbsti/BioSim/pull/1063). A selected lobe keeps its airway visibly connected to the windpipe. Touch an exposed branch directly and reverse the breath with the camera still.
+**Current work.** [Pause the cilia mid-stroke](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~cilia&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.72&branchAt=95&full=1&still=1) · [PR 1064](https://github.com/vulbsti/BioSim/pull/1064). Reverse the air while keeping a grain of dust fixed in its mucus film. Reopen a saved ride and return to the same locations in both branches.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a named branch into its small airway. Selecting Cilia on a phone puts the three clearance actions on top of the anatomy and selection controls. Keep the action row and the selected branch readable without moving the airway, including Side view, Ride dust, the shared link and return.
+**Next visible work.** Stand at the cut edge of the airway lining. At phone scale a row of uniform cells and a few pale strokes make it hard to tell which cell drives the film. Show the working tuft attached to its cell, select it in place and make the working and return strokes distinguishable. Revisit the broader body experience after this section.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Checked the five open lobes and all twenty named routes on the rotated atlas. A tap on each of two branches through the right lower lobe opened the expected region, kept breath and pose, and returned on exhalation. Checked those contacts, switching lungs and clearing the selection at 320, 360, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Five airway checks passed. Tested controls, frozen and moving frames, a shared ride and the return to 53% and 95% at 320, 390, 768 and 1366 pixels. Rechecked the previous dust selection and ride on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Hold a ciliary stroke separately from the breath · [PR 1064](https://github.com/vulbsti/BioSim/pull/1064)
+
+Stop cilia keeps the current shape of the brush, film and suspended dust. Restart rejoins the current breath. A ride or cut lacking its own travel slider now restores the feeding branch and small airway independently. In the tube the clearance controls leave the airway name, details and viewpoint reachable on narrow screens.
 
 ### 30 December · Touch a visible branch through a lobe and trace its inlet · [PR 1063](https://github.com/vulbsti/BioSim/pull/1063)
 

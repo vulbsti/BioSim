@@ -1921,7 +1921,7 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
   }
   const scene = bronchioleScene(),
     dust = scene.group.getObjectByName("mucus") as T.InstancedMesh;
-  const render = (phase: number, stopped = false, riding = false) => {
+  const render = (phase: number, stopped = false, riding = false, ciliaAt?: number) => {
     scene.update(
       f,
       0,
@@ -1930,7 +1930,7 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
       1,
       0,
       false,
-      { ...d, branch: unit, atLining: true, blocked: stopped, ridingDust: riding ? 33 : 0 },
+      { ...d, branch: unit, atLining: true, blocked: stopped, ciliaAt, ridingDust: riding ? 33 : 0 },
       breathAt(f, phase),
     );
     scene.group.updateMatrixWorld();
@@ -1956,6 +1956,14 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
   assert.notEqual(a.volume, b.volume);
   assert.equal(a.volume, start.volume);
   assert.equal(b.volume, end.volume);
+  const held = studyFor("lungs", path + "~still-810000", "run")!;
+  assert.equal(held.ciliaAt, 0.81);
+  assert.equal(targetAddress(held, "cilia"), "bronchiole~activity!FJ2458~cilia~still-810000");
+  const here = render(0.04, true, false, held.ciliaAt);
+  assert.deepEqual(here.world, end.world);
+  assert.deepEqual(here.brush, end.brush);
+  assert.equal(here.volume, start.volume);
+  assert.equal(studyFor("lungs", path + "~still-1000001", "run")!.blocked, false);
   for (const phase of [0.12, 0.54, 0.83]) assert.ok(render(phase, false, true).world.length() < 1e-5);
   assert.deepEqual(start, render(0.04));
   scene.dispose();

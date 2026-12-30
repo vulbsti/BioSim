@@ -47,7 +47,17 @@ export const fleckId = (value: string) => {
 
 export const filmFleck = (zone: string) => (zone.startsWith("film-") ? fleckId("dust-" + zone.slice(5)) : 0);
 
-export function airwayStudy(parent: string, target: string, stopped = false): Study {
+// Hold the current stroke and its fleck while the air keeps reversing.
+// Older links without a timestamp start at the beginning of the stroke.
+export function ciliaSetting(at?: number) {
+  if (at === undefined) return "";
+  const n = Math.round(at * 1e6);
+  return n ? "still-" + n : "still";
+}
+export function airwayStudy(parent: string, target: string, sample?: string): Study {
+  const held = /^still-([1-9]\d{0,5}|1000000)$/.exec(sample ?? "");
+  const ciliaAt = sample === "still" ? 0 : held ? Number(held[1]) / 1e6 : undefined;
+  const stopped = ciliaAt !== undefined;
   const grain = fleckId(target);
   const arm = target === "upper" || target === "lower";
   const s = parts.find((p) => p.id === target);
@@ -55,6 +65,7 @@ export function airwayStudy(parent: string, target: string, stopped = false): St
     kind: "bronchiole",
     parent: parent || "activity",
     blocked: stopped,
+    ciliaAt,
     target: grain || arm ? target : (s?.id ?? ""),
     targetGroup: grain ? "mucus" : arm ? "sacs" : undefined,
     title: grain
@@ -66,7 +77,7 @@ export function airwayStudy(parent: string, target: string, stopped = false): St
         : (s?.name ?? "Inside a small airway"),
     note:
       stopped && (grain || (!s && !arm) || s?.id === "mucus" || s?.id === "cilia")
-        ? "What if the cilia did not beat? The air still reverses. The dust stays at its starting place because the film has lost its drive. This example leaves out coughing and other ways mucus moves."
+        ? "The cilia are still. The trapped dust and film stay where you stopped them even as the air reverses. Restart the cilia to see their position at the current breath phase. This example leaves out coughing and other ways mucus moves."
         : grain
           ? "This fleck is caught in mucus. Ride with it or choose Side view to watch cilia push the film left toward the throat, even while you breathe in. Stop the cilia to compare the same breath."
           : arm
