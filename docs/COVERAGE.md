@@ -552,6 +552,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[If the inlet is closed, where is the blood going?](TOURS.md#heart-and-blood-vessels)** · Look at the inlet or outlet from inside either ventricle. A smaller live view shows its other valve. Hold the beat and turn between them, or drag through filling, ejection and the two gaps when both are closed. The cell ride and muscle tip keep their own section maps.
+
 **[Where is the blood between the ventricle and the open valve?](TOURS.md#heart-and-blood-vessels)** · Move from **Filling** to **Ejection** in the four-chamber view. The cut tips slightly toward the left ventricle where the aortic root opens, keeping the pool and the outlet in one view. The cells near the tips remain in motion after the valves close. The same two samples are used in **Muscle tip**. Blood-cell size and number are illustrative.
 
 **[Touch the working heart from the body](TOURS.md#heart-and-blood-vessels)** A chamber reports its own volume, pressure and action. A flap, cord or papillary muscle reports the open or closed state and signed pressure difference across its valve. The number belongs to the valve. This model does not estimate tension on individual cords. A shared wall or ridge without a named side reports blood held in both ventricles.

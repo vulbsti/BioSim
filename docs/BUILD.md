@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inspect portal blood beside the liver](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&signalWall=FJ1853&live=1&still=1) · [PR 1098](https://github.com/vulbsti/BioSim/pull/1098). Play the blood in the small cut beside the torso. Tap a cell or insulin, then choose Go inside to see the same instant in the full vessel. Return to the liver with the selection and local time intact.
+**Current work.** [Both valves of one ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.268&still=1&cut=93&full=1&angle=in-lv-mitral) · [PR 1099](https://github.com/vulbsti/BioSim/pull/1099). Look at the shut mitral valve. The aortic outlet in the corner is passing blood on this same beat. Turn toward it. Scrub past closure, then watch the inlet open in the corner.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look from inside a pumping ventricle. Blood in the foreground can appear to flow through a closed inlet. Show what the other valve is doing at that same instant, including when both are closed. Keep the current viewpoint until the visitor asks to turn.
+**Next visible work.** On a quick Step inside from the small intestine, Find a wet villus can report a missing edge before the villi have drawn. Honor the first tap and confirm uptake, drainage and return on both routes. Then improve the sight line to the aortic valve from the ventricle. Incoming blood and crossing cords can hide the opening.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked two independent replay clocks, picking, live sample playback, link reload and return at 1366, 390 and 320 pixels. Followed the vein to a receptor and back. Reproduced a lost gastric scrub on desktop and touch, then verified immediate return at 69% before another frame. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Checked the valve pairs in both directions. Scrubbed through filling, both valves closed and ejection. Tested turning and leaving on desktop, 390 and 320 pixels. Reviewed the three valve states and adjusted the view with the desktop panels open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See both valves at one instant from inside either ventricle · [PR 1099](https://github.com/vulbsti/BioSim/pull/1099)
+
+Pair the main inlet or outlet with a live view of the other valve. Read the same solved beat in both windows. Turn deliberately between them and see when both are shut. Keep the cell and muscle maps on their own views.
 
 ### 30 December · Play a selected vein on the body and carry the same frame inside · [PR 1098](https://github.com/vulbsti/BioSim/pull/1098)
 
