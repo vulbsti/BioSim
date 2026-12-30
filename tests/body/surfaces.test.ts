@@ -6,13 +6,20 @@ import {
 } from "../../app/body/pancreaticJourney";
 import { ductEnds } from "../../app/body/inletGeometry";
 import { followAirway, suppliedLobe, lobeWindow } from "../../app/body/LungGuide";
-import { branchParent, patchView, selectedPatch, filling } from "../../app/body/BranchEnds";
+import {
+  branchParent,
+  patchView,
+  selectedPatch,
+  filling,
+  pinnedPatch,
+  spotView,
+} from "../../app/body/BranchEnds";
 import { terminalCluster } from "../../app/body/terminalCluster";
 import { pickPatch, centreOfPatch, examplePatch } from "../../app/body/branchTissue";
 import { chamber } from "../../app/simulation/smallAirway";
 import { airwayTips } from "../../app/body/arbor";
 import { prepareCast, onBranch, splitStops, bearings } from "../../app/body/bronchialCast";
-import { branches, segmentEntry } from "../../app/body/bronchialRoutes";
+import { branches, segmentEntry, airwaySample } from "../../app/body/bronchialRoutes";
 import { alongAirway } from "../../app/body/insideBreath";
 import { passageEye } from "../../app/body/insideBend";
 import { nasalBreath } from "../../app/body/nasalBreath";
@@ -827,6 +834,8 @@ test("the assembled body retains every selectable range, group and connection", 
       const origin = "surface~BP3D3-FMA7333",
         selected = lungView(lungView(origin), "FJ2458");
       assert.equal(lobeBeforeCut(selected), origin);
+      assert.equal(lobeBeforeCut(spotView(selected, 2)), origin);
+      assert.equal(lobeBeforeCut(spotView(lungView("surface", "FJ2455"), 0)), "surface");
       cuts.update(100, scale, false);
       assert.ok(!cuts.group.visible);
     } finally {
@@ -3920,6 +3929,15 @@ test("the assembled body retains every selectable range, group and connection", 
       }
     }
   }
+  await inspectWorkingSurfaces(t, body);
+});
+
+// Keep the assembled atlas and mocked fetch for the entire walk, but
+// bound the amount of control flow TypeScript has to check in one pass.
+async function inspectWorkingSurfaces(
+  t: import("node:test").TestContext,
+  body: Awaited<ReturnType<typeof loadBody>>,
+) {
   const airway = body.get("bronchi")!.geometry;
   const parts = detailsFor(airway);
   const options = groupBranches(parts);
@@ -4081,6 +4099,22 @@ test("the assembled body retains every selectable range, group and connection", 
         const ray = new T.Raycaster(camera.position, before.point.clone().sub(camera.position).normalize());
         assert.equal(pickPatch(patches, ray, 0), i);
         const base = "activity~" + branch.id + "~wall~BP3D3-FMA" + branch.group.slice(5);
+        const inPlace = spotView(base, i);
+        assert.equal(pinnedPatch(inPlace, n), i);
+        assert.equal(pinnedPatch(spotView(base, n), n), -1);
+        assert.equal(spotView(inPlace, -1), base);
+        const closer = patchView(inPlace, i);
+        assert.equal(branchParent(closer), inPlace);
+        assert.equal(airwaySample(closer).key, airwaySample(inPlace).key);
+        assert.notEqual(airwaySample(spotView(base, j)).key, airwaySample(inPlace).key);
+        assert.notEqual(airwaySample(inPlace).key, airwaySample(base).key);
+        const ends = lens.ends!;
+        ends.updateMatrixWorld(true);
+        assert.equal(ends.geometry, patches.geometry);
+        assert.equal(ends.material, patches.material);
+        assert.equal(pickPatch(ends, ray, 0), i);
+        assert.equal(centreOfPatch(ends, i, near, pose), before.radius);
+        assert.deepEqual(near, before.point);
         const marked = patchView(base, i);
         assert.equal(selectedPatch(marked, n), i);
         assert.equal(branchParent(marked), base);
@@ -6714,7 +6748,8 @@ test("the assembled body retains every selectable range, group and connection", 
   body.releaseField();
   assert.ok(volumeReleased);
   assert.equal(released, true);
-});
+}
+
 test("A prescribed bend keeps the ligament span, while cuff torque depends on the lever arm", () => {
   for (let bend = 0; bend <= flexionLimit; bend++) {
     const k = kneeAt(bend, true);

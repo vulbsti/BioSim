@@ -394,6 +394,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Select breathing tissue without leaving the lungs](TOURS.md#lungs-and-oxygen)** · Each of the 19 named segments can show the illustrative patches around its fitted ends. Tap a pink cluster to get the same moving specimen as the close-up. Only that example responds to its narrowing control. The nearby clusters and the chest continue their original breath. An open sample and a narrowed sample can be selected at the same instant. No regional measurement is implied.
+
 **[Keep the same airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0).** When an alveolar duct opens without a named branch, its example stays independent. Select a pocket and open **At rim**. At 45% of the breath, the narrowed sample still fills while the open one empties. Check **Air sac** and back, then reopen a saved view. A named branch or terminal sample should keep its own setting across the same steps.
 
 **[Can one breath hide a difference?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~belt&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.42&full=1)** The two bands follow fictional regional impedance readings. Tap a side or scrub the graph to see the timing at the same chest level. **Whole only** removes both readings and colors without moving the camera or changing the model volume. The branch restriction below is a separate experiment.

@@ -930,6 +930,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+**[Which tip is still filling?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2455~wall~spot-20&phase=.45&still=1&cut=100&full=1)** Choose **See delay**. The chest reads **Exhale** while the selected sample is still filling. Try **Reopen** without moving the breath slider. Pick a different pink cluster or use the list. Choose **Patch 20** in the lens for a closer look and **Lungs** to go back. The percentage compares the patch’s change in volume with its full change in an open breath. This illustrates a possible delay in one small airway.
+
 [Where and when does each side fill?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42) · Open **Inputs → Lungs**. Compare **Whole breath** with **With belt**. Choose **Show in body**, then **Frame chest**. The shaded bands show relative readings from a single level. Try **Catch the lag**, select a lung, then **Enter**. Switch to **Whole only** before returning to the body. The total stays, and the side readings are gone.
 
 [Compare two sides of a breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.22&full=1) · Select **Compare sides**, then **Catch the lag**. The volume reads end inhale. One belt trace is already falling and the other still rising. Slide on the graph. Touch a lung to isolate it, then use **Whole only**. Which side's timing can you still tell from the combined volume?

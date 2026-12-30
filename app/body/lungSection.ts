@@ -7,13 +7,17 @@ import { contour, section } from "./incision";
 
 // Branches and the activity view use the same atlas identities. Keep the
 // lobe that was being inspected when the visitor closes the wall again.
+function openedLobe(view: string) {
+  const [, id, , lobe] = view.split("~");
+  if (view.startsWith("surface~")) return id;
+  return lobe && !lobe.startsWith("spot-") && !lobe.startsWith("tips") ? lobe : undefined;
+}
 export function lungView(view: string, target = "") {
-  const parts = view.split("~");
-  const lobe = parts[0] === "surface" ? parts[1] : parts[3];
+  const lobe = openedLobe(view);
   return "activity~" + target + "~wall" + (lobe ? "~" + lobe : "");
 }
 export function lobeBeforeCut(view: string) {
-  const id = view.split("~")[3];
+  const id = openedLobe(view);
   return id ? "surface~" + id : "surface";
 }
 
