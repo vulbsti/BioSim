@@ -1,6 +1,14 @@
 import * as T from "three";
 import { ductSize, ductLumen } from "./nephronDuct";
-import { filtrateSeconds, tintAt, tintOn, tintShader } from "./filtrate";
+import {
+  filtrateSeconds,
+  tintAt,
+  tintOn,
+  tintShader,
+  loopSource,
+  tissueTransit,
+  loopPickup,
+} from "./filtrate";
 import { type Point, conduit, current, channelWall } from "./ducts";
 import { type Section, scatter, disc } from "./cells";
 import { v3, pi, sin, cos, tissue, noise, sheet } from "./tissue";
@@ -73,8 +81,6 @@ const hairpin: Point[] = [
   tail[12],
 ];
 const returnAt = (u: number) => 11.08 - 1.47 * u;
-const waterAt = (u: number) => (10.15 + 1.6 * u) / 29;
-const passage = 0.078;
 
 // The illustrated uptake runs between two points on the same duct
 // and two different stretches of the illustrated receiving vessel.
@@ -117,7 +123,7 @@ function receiveWater(
     const strength =
       T.MathUtils.smoothstep(knot, returnAt(1) - 0.1, returnAt(1) + 0.24) *
       (1 - T.MathUtils.smoothstep(carry, 0.6, 1.85));
-    timing.setXYZ(i, tintAt(waterAt(u)) + passage + 0.032 * carry, strength, 1 - u);
+    timing.setXYZ(i, loopPickup(u, 1) + 0.032 * carry, strength, 1 - u);
   }
   const attribute = duct ? "ductReturn" : "returnTime";
   g.setAttribute(attribute, timing);
@@ -291,7 +297,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     totalEmissiveRadiance+=tint*flux*(.38+.68*veins);
     diffuseColor.a*=rim*(.51+.39*waveBand)*smoothstep(0.,.13,crossing)*spread;
     // The tint leaves the lumen at this strip, then crosses the bed.
-    float dtWave=filtratePhase-arrival-${fromDuct ? wallTravel : "0."}-${fromDuct ? (pickup - wallTravel).toFixed(3) : passage}*crossing+.009*(medium-.5)+.003*sin(band*15.);
+    float dtWave=filtratePhase-arrival-${fromDuct ? wallTravel : "0."}-${fromDuct ? (pickup - wallTravel).toFixed(3) : tissueTransit}*crossing+.009*(medium-.5)+.003*sin(band*15.);
     float passing=smoothstep(-.013,.003,dtWave)*(1.-smoothstep(.013,.087,dtWave));
     float amount=passing*rim*sqrt(supply)*smoothstep(.0,.18,crossing)*${site === "descending" || fromDuct ? "1." : "(1.-smoothstep(.83,1.06,crossing+.1*(pores-.5)))"};
     vec3 surge=${fromDuct ? "vec3(.058,.63,.79)" : salt ? "vec3(1.,.58,.04)" : "vec3(.22,.92,1.)"};
@@ -372,7 +378,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     (u) => to(1, 2.09 - 1.42 * u),
     5.43,
   );
-  exchange(7, waterAt, (u) => to(2, returnAt(u)), 3.22, 0, "descending");
+  exchange(7, loopSource, (u) => to(2, returnAt(u)), 3.22, 0, "descending");
   // Thick ascending limb. An amber field disperses into the interstitium
   // between the limbs. There is no water-return strip on this side and no
   // implied salt pipe joining the two lumens.

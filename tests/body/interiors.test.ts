@@ -16730,6 +16730,55 @@ test("the observer travels down the open nephron and faces its actual cells arou
     room.dispose();
   }
 });
+test("The marked stretch of thin limb reaches tissue and then ascending blood on the loop clock", async () => {
+  const { loopPickup, loopSource, tintAt, recoveryStage, loopPhase } =
+    await import("../../app/body/filtrate");
+  const { loopReturnScene } = await import("../../app/body/loopReturn");
+  const { loopReturnStudy } = await import("../../app/body/water");
+  const f = timeline("drink", 600)[48];
+  const parent = "nephron~kidney~descending";
+  const study = loopReturnStudy(parent, "tissue");
+  assert.equal(study.parent, parent);
+  assert.equal(study.target, "tissue");
+  assert.equal(loopReturnStudy(parent, "duct").target, "");
+  for (const u of [0, 0.5, 1]) {
+    assert.equal(loopPickup(u, 0), tintAt(loopSource(u)));
+    assert.ok(loopPickup(u, 0) < loopPickup(u, 0.5));
+    assert.ok(loopPickup(u, 0.5) < loopPickup(u, 1));
+  }
+  assert.deepEqual(
+    [0, 0.2, 0.34, 0.54, 0.9].map((v) => recoveryStage(loopPhase(v))),
+    ["In tubule", "At wall", "In tissue", "In plasma", "Up vessel"],
+  );
+  const room = loopReturnScene();
+  function draw(t: number, opening = 1, target = "") {
+    room.update(f, 0, 0, target, opening, loopPhase(t));
+    room.group.updateMatrixWorld(true);
+    const cells = room.group.children.find((c) => c.name === "cells") as T.InstancedMesh;
+    return Array.from({ length: cells.count }, (_, i) => {
+      const m = new T.Matrix4();
+      cells.getMatrixAt(i, m);
+      return new T.Vector3().setFromMatrixPosition(m);
+    });
+  }
+  const hit = (x: number, y = 0) =>
+    room.pick(new T.Raycaster(new T.Vector3(x, y, 80), new T.Vector3(0, 0, -1)));
+  const left = draw(0.34);
+  assert.equal(hit(13), "tubule");
+  assert.equal(hit(0.5), "tissue");
+  for (const p of left.filter((p) => Math.abs(p.y) < 29)) assert.equal(hit(p.x, p.y), "cells");
+  assert.deepEqual(draw(0.34, 1, "tissue"), left);
+  const right = draw(0.54);
+  for (const [i, p] of left.entries()) {
+    assert.ok(p.x < 0 && right[i].x < 0);
+    if (p.y < 27) assert.ok(right[i].y > p.y);
+  }
+  draw(0.34, 0);
+  assert.equal(hit(-12), "vessel");
+  assert.deepEqual(draw(0.34), left);
+  room.dispose();
+});
+
 test("The filtered band stays in the open tube and reaches the same exchange strips on a backward seek", async () => {
   const { filtrateStage, tintAt, filtratePosition, loopFraction, loopPhase } =
     await import("../../app/body/filtrate");

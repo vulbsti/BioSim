@@ -132,7 +132,14 @@ import { carrierId } from "./fibreExchange";
 import { cellId, spaceId, spaces } from "./oxygenCarrier";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, rateLabel, type Metric, type Frame, type Case } from "./model";
-import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy, waterTravelStudy } from "./water";
+import {
+  bladderStudy,
+  kidneyStudy,
+  nephronStudy,
+  collectingStudy,
+  waterTravelStudy,
+  loopReturnStudy,
+} from "./water";
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
 import { lipaseStudy } from "./lipaseStudy";
@@ -302,6 +309,7 @@ export type StudyKind =
   | "touch"
   | "ureter"
   | "kidney"
+  | "loop-return"
   | "nephron"
   | "water-crossing"
   | "collecting"
@@ -445,6 +453,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   gland: "Stomach body · representative gland",
   glomerulus: "Kidney filter · HRA model",
   proximal: "First coil · enlarged section",
+  "loop-return": "Kidney · water returning to blood",
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
@@ -1483,6 +1492,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);
   if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target, sample);
+  if (focus === "kidneys" && name === "loop-return") return loopReturnStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;

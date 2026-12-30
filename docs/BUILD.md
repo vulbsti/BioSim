@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Water with the kidney selected](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&trace=reclaimed&compare=filtration&organ=kidneys&scope=body&sampleAt=filter&filterAt=.38) · [PR 984](https://github.com/vulbsti/BioSim/pull/984). Use **About** to see the rate returned to blood by both kidneys. Open the kidney tubule. Choose **Urine** and return to the body. The original kidney remains selected, with the new flow and the same minute. Switch the chart from the amount made to the amount in the bladder.
+**Current work.** [Watch water cross back into blood](http://localhost:3016/body/?case=drink&dose=600&t=48&trace=reclaimed&organ=kidneys&view=loop-return~nephron!kidney&still=1&full=1&cut=100&phase=.335) · [PR 985](https://github.com/vulbsti/BioSim/pull/985). Choose **At wall**, **Across** and **In blood**. The two currents pass in opposite directions. Touch the tissue between them, then go back to the loop at this moment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow water back into the blood. In the loop the blue wash currently spans the space between tubule and returning blood vessel. Make this transfer inspectable at closer range, with a visible start, passage through tissue and arrival in plasma. Preserve the same local replay and keep both-kidney amounts separate.
+**Next visible work.** Revisit the meal from the initial body view. Follow the same contents from the surface of the body into the stomach. Check whether the entry, changes inside and route onward are legible to a new visitor before adding more structures.
 
-**Verification so far.** Full 982 passed 663 Body and 18 Pulse checks. The remaining browser walk is still in progress. Initial experiment changes can take seconds. Nineteen targeted kidney and tissue checks passed. Rechecked the older unpinned flow and paired bladder tests. Tested selection, comparison, shared view, clock, entry, changing the rate, returning, selecting the bladder and switching drink sizes at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Full 982 passed 663 Body and 18 Pulse checks. The remaining browser walk is in progress. Initial experiment changes can take seconds. Six focused tests passed. Replayed the return and reviewed the appearance on a phone-sized screen. Tested in-place tissue selection, forward and reverse frame comparisons, a shared cut and selection, and the loop return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Watch water leave a kidney tubule and join blood · [PR 985](https://github.com/vulbsti/BioSim/pull/985)
+
+Open an exchange site from the loop. The close view shows the moving fluid, the two walls, tissue between them and tinted water entering plasma. Open both walls, select any of four parts in place or reverse the transfer. The local clock is shared with the loop. The rate below the scene covers both kidneys. The close view is illustrative.
 
 ### 30 December · Keep the chosen water flow when inspecting the kidney · [PR 984](https://github.com/vulbsti/BioSim/pull/984)
 
