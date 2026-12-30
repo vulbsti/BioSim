@@ -23344,6 +23344,51 @@ test("The pool cue follows the same pit as the fold and only appears on a spread
   }
 });
 
+test("From the folds both the opening and the stream reaching the meal stay in view", () => {
+  const s = stomachScene(),
+    ray = new T.Raycaster();
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const view = studyFor("stomach", "cutaway~cutaway~~inside", "meal", true)!;
+  const film = s.group.children.find((m) => m.userData.stream === foldPit)! as T.Mesh;
+  try {
+    for (const f of [frames[0], frames[48], frames[192], timeline("drink", 600)[48]]) {
+      s.update(f, 0, 0, "", 0.57, 0.904 * squeezeSeconds, false, view);
+      s.group.updateMatrixWorld(true);
+      const k = film.userData.contactRow;
+      assert.ok(typeof k === "number" && film.visible);
+      // Aim within a triangle. A ray exactly through a shared vertex
+      // can miss all its faces after the viewport round trip.
+      const indices = film.geometry.getIndex()!.array,
+        xyz = film.geometry.getAttribute("position");
+      const start = Math.floor(indices.indexOf(k) / 3) * 3;
+      assert.ok(start >= 0);
+      const tip = new T.Triangle()
+        .setFromAttributeAndIndices(xyz, indices[start], indices[start + 1], indices[start + 2])
+        .getMidpoint(new T.Vector3())
+        .applyMatrix4(film.matrixWorld);
+      for (const [w, h] of [
+        [1366, 676],
+        [390, 745],
+        [320, 499],
+      ]) {
+        const eye = new T.PerspectiveCamera(passageEye.fov, w / h, 0.024, 500);
+        eye.position.z = passageEye.radius;
+        if (w < 500) eye.setViewOffset(w, h, 0, stomachLift(h), w, h);
+        eye.updateMatrixWorld(true);
+        const from = juiceSource(s.group, eye, 57),
+          to = tip.clone().project(eye);
+        assert.ok(from);
+        assert.ok(from.y - to.y > 0.34);
+        assert.ok(Math.abs(to.x) < 0.74 && to.y > -0.62 && Math.abs(to.z) <= 1);
+        ray.setFromCamera(new T.Vector2(to.x, to.y), eye);
+        assert.equal(s.pick(ray), "pit-" + foldPit);
+      }
+    }
+  } finally {
+    s.dispose();
+  }
+});
+
 test("By folds keeps the labelled source on a visible gastric pit for meal and water", () => {
   const s = stomachScene();
   const ray = new T.Raycaster();
