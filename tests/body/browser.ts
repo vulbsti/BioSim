@@ -34737,8 +34737,59 @@ async function inspectLocalReplays(
       await click("Back to cell");
       await visit();
       await part.selectOption("base");
+      await at.and(p.locator("[data-crossing-part=base]")).waitFor();
+      await click("Glucose exit");
+      await p.locator("canvas[data-tissue=glut2][data-richer-side=cell]").waitFor();
+      await click("Back to cell");
+      await at.and(p.locator("[data-crossing-part=base]")).waitFor();
+      await p.waitForTimeout(370);
+      assert.equal(await part.inputValue(), "base");
+      assert.equal(await step.inputValue(), "35");
+      assert.equal(await at.getAttribute("data-camera"), camera);
+      assert.deepEqual(await at.boundingBox(), bounds);
+      await click("Glucose exit");
+      const glucose = p.getByLabel("Scrub GLUT2 transport");
+      const side = p.getByLabel("Which side has more glucose in this example?");
+      const onward = p.getByRole("button", { name: "At vessel wall", exact: true });
+      await glucose.fill("91");
+      await onward.waitFor();
+      await side.selectOption("fluid");
+      await onward.waitFor({ state: "hidden" });
+      assert.equal(await glucose.inputValue(), "91");
+      await side.selectOption("cell");
+      if (angle.endsWith("wall")) {
+        await click("Link to this view");
+        const held = await p.getByLabel("View link", { exact: true }).inputValue();
+        await p.goto(held);
+        await ready();
+      }
+      await onward.click();
+      await at.and(p.locator("[data-crossing-part=entry]")).waitFor();
+      assert.equal(await part.inputValue(), "entry");
+      assert.equal(await step.inputValue(), "64");
+      assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+      await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
+      await part.selectOption("blood");
+      await at.and(p.locator("[data-crossing-part=blood]")).waitFor();
       await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
     }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=villus~passage~base~glucose&phase=.45&still=1&full=1",
+    );
+    await ready();
+    await click("Glucose exit");
+    await p.getByLabel("Scrub GLUT2 transport").fill("91");
+    await click("At vessel wall");
+    const rim = p.locator("canvas[data-tissue=villus][data-target=pore][data-extent=with-nutrient]");
+    await rim.waitFor();
+    await click("To portal vein");
+    await p.getByRole("button", { name: "All branches", exact: true }).waitFor();
+    await click("Back to uptake");
+    await rim.waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
   {
     await p.goto(

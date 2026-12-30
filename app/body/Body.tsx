@@ -32,7 +32,7 @@ import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
-import { inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
+import { capillaryEntry, inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
 import { mealRoute, branchView, isDrainage, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
@@ -1627,6 +1627,8 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   if (depth?.kind === "water-crossing") setWaterPath(depth, data.frames[i]);
   const clip = clockFor(replays, depth, moving);
+  const afterExit =
+    depth?.kind === "glut2" && depth.richerSide === "cell" ? heldBrush(depth.parent)?.poreView : undefined;
   // A bookmarked release can be the first view in this tab. Preserve
   // the source day for the return to the eight-week experiment.
   if (depth?.kind === "thyrocyte" && !replays.has("thyroid")) {
@@ -6822,25 +6824,39 @@ export default function Body() {
         <ReplayPlayer
           d={depth}
           clock={clip}
-          followInsulin={
-            id === "meal" && !position && !step && depth.kind === "beta-release" && !depth.blocked
-              ? { open: followFromPancreas, label: "Follow to liver", note: "Insulin is in the blood." }
-              : depth.kind === "insulin-capture" &&
-                  signalReplay.active &&
-                  (signalReplay.stage.metric === "portalInsulin" ||
-                    signalReplay.stage.metric === "liverInsulin")
-                ? {
-                    label: "Follow blood out",
-                    note: frame.insulinBalance
-                      ? "Liver removed " + display(frame, "removedInsulin") + "% of inflow."
-                      : "This insulin stays in the cell.",
-                    open: () => {
-                      clip.pause();
-                      returnToBodyOnOverview();
-                      signalReplay.jump("venousInsulin");
-                    },
-                  }
-                : undefined
+          onRelease={
+            afterExit
+              ? {
+                  label: "At vessel wall",
+                  note: "The ring still has to enter blood.",
+                  open: () => {
+                    clip.pause();
+                    const next = studyFor("gut", afterExit, id, mixed);
+                    const contact = clockFor(replays, next, false);
+                    if (!contact) return;
+                    contact.seek(capillaryEntry);
+                    enterInside.current?.prepare(afterExit, false, "capillary-entry");
+                    study(afterExit);
+                  },
+                }
+              : id === "meal" && !position && !step && depth.kind === "beta-release" && !depth.blocked
+                ? { open: followFromPancreas, label: "Follow to liver", note: "Insulin is in the blood." }
+                : depth.kind === "insulin-capture" &&
+                    signalReplay.active &&
+                    (signalReplay.stage.metric === "portalInsulin" ||
+                      signalReplay.stage.metric === "liverInsulin")
+                  ? {
+                      label: "Follow blood out",
+                      note: frame.insulinBalance
+                        ? "Liver removed " + display(frame, "removedInsulin") + "% of inflow."
+                        : "This insulin stays in the cell.",
+                      open: () => {
+                        clip.pause();
+                        returnToBodyOnOverview();
+                        signalReplay.jump("venousInsulin");
+                      },
+                    }
+                  : undefined
           }
           continueSugar={
             depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)
