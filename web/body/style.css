@@ -7235,6 +7235,16 @@
     min-height: 32px;
     padding: 6px 7px;
   }
+  /* Keep three rows on the smallest phones and two on wider ones.
+     A glucose-only pump must not move the cell when comparing nutrients. */
+  .whole .bodyScene.study.fittedRows.villous:has(canvas[data-crossing]) > .sites {
+    width: min(100%, 552px);
+  }
+  @media (max-width: 378px) {
+    .whole .bodyScene.study.fittedRows.villous:has(canvas[data-crossing]) > .sites {
+      width: min(100%, 304px);
+    }
+  }
   .whole .bodyScene.study.fittedRows > .opening {
     grid-row: 4;
     min-height: 33px;

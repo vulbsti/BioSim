@@ -45158,4 +45158,54 @@ async function inspectMovingTissue(
     await entry.waitFor();
     assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "55");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=at-enterocyte&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(
+      ".bodyScene:not([data-preparing]) canvas[data-tissue=villus][data-extent=at-enterocyte][data-camera]",
+    );
+    const bar = p.getByLabel("Scrub absorption");
+    const material = p.getByLabel("Material to follow");
+    const frame = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const pixel = Math.min(box.width / 15.8, box.height / 10.9);
+    const x = box.x + box.width / 2 - 1.16 * pixel,
+      y = box.y + box.height / 2 - 3.32 * pixel;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const selected = cv.and(p.locator('[data-target="sodium"][data-crossing-part="sodium"]'));
+    await selected.waitFor();
+    const check = async (t: string, name: string) => {
+      await bar.and(p.locator('[aria-valuetext="' + name + '"]')).waitFor();
+      assert.equal(await bar.inputValue(), t);
+      assert.equal(await selected.getAttribute("data-camera"), frame);
+    };
+    await check("33", "Separate paths");
+    await click("Next replay step");
+    await check("37", "Power the pump");
+    await click("Next replay step");
+    await check("44", "Three out");
+    await p.locator(".currentStep").filter({ hasText: "Three sodium" }).waitFor();
+    await click("Next replay step");
+    await check("53", "Two in");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await p.goto(link);
+    await ready();
+    await selected.waitFor();
+    assert.equal(await bar.inputValue(), "53");
+    await material.selectOption("amino");
+    await cv.and(p.locator('[data-crossing=amino][data-target=""]')).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Sodium pump", exact: true }).count(), 0);
+    await material.selectOption("glucose");
+    await click("Sodium pump");
+    await selected.waitFor();
+    await click("Sodium pump");
+    await cv.and(p.locator('[data-target=""]')).waitFor();
+    assert.equal(await bar.inputValue(), "53");
+  }
 }

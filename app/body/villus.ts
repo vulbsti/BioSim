@@ -334,7 +334,7 @@ export function villusScene(): InteriorScene {
       lipid.visible = false;
       column.visible = false;
     }
-    const traced = crossing(route, elapsed);
+    const traced = crossing(route, elapsed, target);
     ringRadius = traced?.ringRadius ?? 0;
     exchange(f, local, cut, !!route, traced?.plasma);
     if (traced) group.localToWorld(follow.copy(traced.p));

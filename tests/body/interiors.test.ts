@@ -24394,3 +24394,54 @@ test("A paired islet hides shared events without moving extra granules or changi
     scene.dispose();
   }
 });
+test("A sodium pump in the villus shares the glucose path and loses its controls for other nutrients", () => {
+  const scene = villusScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  scene.group.userData.zone = "at-enterocyte";
+  const pump = scene.group.getObjectByProperty("name", "sodium");
+  assert.ok(pump instanceof T.Mesh && pump.userData.transport === "NaK");
+  const site = studyFor("gut", "villus~~sodium~glucose", "meal", true)!;
+  const side = new T.Vector3().fromArray(absorptionEye).normalize();
+  const draw = (t: number, d = site) => {
+    scene.update(f, 0, 0, d.target, 1, t, false, d);
+    scene.group.updateMatrixWorld(true);
+    return scene.follow!.clone();
+  };
+  const count = (name: string) =>
+    pump.parent!.children.filter((o) => o.visible && o.userData.ion === name).length;
+  try {
+    assert.equal(site.target, "sodium");
+    assert.equal(site.crossingPart, "sodium");
+    for (const step of stepsOf(site)) assert.equal(site.replay!.label(step.at), step.name);
+    const here = draw(0.37);
+    const gate = pump.getWorldPosition(new T.Vector3());
+    assert.ok(pump.visible && here.distanceTo(gate) > 1);
+    assert.equal(
+      scene.pick(new T.Raycaster(gate.clone().addScaledVector(side, 40), side.clone().negate())),
+      "sodium",
+    );
+    const conformation = pump.morphTargetInfluences!.slice();
+    draw(0.21);
+    assert.equal(count("Na"), 2);
+    assert.equal(count("K"), 0);
+    draw(0.44);
+    assert.equal(count("Na"), 3);
+    assert.equal(count("K"), 2);
+    assert.notDeepEqual(pump.morphTargetInfluences, conformation);
+    assert.deepEqual(pump.getWorldPosition(new T.Vector3()), gate);
+    draw(0.53);
+    assert.equal(count("Na"), 0);
+    assert.equal(count("K"), 2);
+    assert.deepEqual(draw(0.37, studyFor("gut", "villus~~~glucose", "meal", true)!), here);
+    for (const k of ["amino", "fat", "water", ""]) {
+      const d = studyFor("gut", "villus~~sodium~" + k, k === "water" ? "drink" : "meal", true)!;
+      draw(0.37, d);
+      assert.equal(d.target, "");
+      assert.equal(d.crossingPart, undefined);
+      assert.ok(!d.sites.some((s) => s.id === "sodium"));
+      assert.ok(!pump.visible && !count("Na") && !count("K"));
+    }
+  } finally {
+    scene.dispose();
+  }
+});

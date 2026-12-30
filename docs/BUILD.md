@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Two nutrients, same villus and liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealCirculating&sampleAt=lobule&organ=liver&scope=body) · [PR 1089](https://github.com/vulbsti/BioSim/pull/1089). Change **Carbs** to **Protein**. The selected lobule now reports how much of this meal’s amino acids are in the arriving blood. Pin the villus to see the rate across the lining instead. Choose **Fat** for the path into lymph.
+**Current work.** [Follow sodium through the same lining cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1090](https://github.com/vulbsti/BioSim/pull/1090). Tap the purple pump above the gold ring. Step back to **In with glucose**, then forward to **Three out** and **Two in**. The viewport and the local clock stay put as you choose the pump. Tap **Sodium pump** again to keep following glucose.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On the glucose ride, let people find the sodium pump on the side of the cell. Keep the same crossing, clock and point of view when they inspect it. Improve the brush and internal structure at that scale.
+**Next visible work.** Give the lining cell a recognisable brush, membranes and folded mitochondria. Let someone select the source of ATP without losing the glucose crossing. Check that the added detail leaves room for the sugar, fat package and both transporters.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Eight stomach checks passed on 1087. The longer browser walk continues in sections. After the liver and stomach returns, four browser sequences passed at desktop and touch widths. Also compared the gut pin, liver pin and fat route at the same minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Ten focused checks passed. Picked the pump, stepped through ion exchange, reopened a saved view, switched nutrients and checked the original carrier and nucleus picks on desktop and touch. Also checked the change in control layout at 320 and 379 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Trace the sodium that enters with glucose in a single villus · [PR 1090](https://github.com/vulbsti/BioSim/pull/1090)
+
+Reuse the intestinal pump in the cutaway of one villus. Two blue ions part from glucose, meet a third inside and leave through the pump as two potassium ions return. Selection changes the step stops while keeping the clock. The illustration pairs two independent events for comparison. Keep the entry and exit carriers recognisable and hold the canvas size when comparing nutrients on a phone. Limit the pump illustration to the glucose replay.
 
 ### 30 December · Keep the liver and villus together while changing nutrient · [PR 1089](https://github.com/vulbsti/BioSim/pull/1089)
 
