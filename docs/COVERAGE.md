@@ -88,6 +88,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 Following a glucose removes the layers in front of that exact site. The cut shows head groups and paired tails, with a gap for each carrier that actually arrived. A site without a recruited carrier keeps its two layers across the opening. The gold and orange sugar uses a magnified [glucose structure](PHYSIOLOGY_MODEL.md). The same section works in both panes. Return to the overview to see the uncut patch.
 
+**[What changes at this exact spot?](TOURS.md#insulin-and-storage)** In a matched pair, choose a gold ring and enter one membrane. The fixed close-up should keep the same position and replay time across sensitivity changes. The carrier count is illustrative. **Follow sugar** instead tracks the ring as it moves. In either view, try selecting a neighbour first and using **Go to site** second. Only the second action moves the camera. Check the storage link with sugar still outside, after release inside and at minute zero.
+
 In **Insulin response**, the window at the thigh follows a vesicle up to the surface. The gold circle marks the same example in the two runs. Selecting the ring holds it in place. **Enter** opens that site, **Compare both** shows it in both membranes. A selected glucose carries back to the body when leaving the comparison. If either run lacks meal glucose the aid disappears. The experiment time and replay are independent.
 
 **[What changes in a working muscle?](TOURS.md#muscle-and-movement)** Hold part of a stride. Inspect a muscle, its attachments and the calf pump. Compare fibre activity with the blood arriving.

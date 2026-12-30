@@ -16443,6 +16443,37 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .glucoseSiteKey {
+  display: none;
+}
+@media (max-width: 1119px) {
+  .whole .sugarRide .glucoseSiteKey {
+    display: flex;
+    position: absolute;
+    top: calc(var(--ride-top) + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ecdcff;
+    font-size: 12px;
+    white-space: nowrap;
+    align-items: center;
+    gap: 6px;
+    background: #0b1520dc;
+    border-radius: 26px;
+    padding: 4px 9px;
+    pointer-events: none;
+    &::before {
+      content: "";
+      border: 1.5px solid #d899fa;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    &[data-carrier="true"]::before {
+      background: #d899fa;
+    }
+  }
+}
 .whole .sugarRide .sites .storeGlucose {
   color: var(--green);
   border-color: currentColor;
