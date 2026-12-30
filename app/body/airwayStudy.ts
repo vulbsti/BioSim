@@ -1,5 +1,5 @@
 import type { Study, Site } from "./depth";
-import { unpackStudy } from "./studyAddress";
+import { address, unpackStudy } from "./studyAddress";
 import { cellCount } from "./oxygenCarrier";
 const parts: Site[] = [
   {
@@ -134,7 +134,16 @@ export function ductStudy(parent: string, target: string): Study {
   return {
     kind: "alveoli",
     ductArm: arm ?? "upper",
-    parent: parent.split("~")[0] === "bronchiole" ? parent : "bronchiole~activity!FJ2458~sacs",
+    // Direct duct links can start without a named bronchus. Selecting
+    // a pocket must keep that sample's airway setting through the sac.
+    parent:
+      origin.name === "bronchiole"
+        ? parent
+        : address(
+            "bronchiole",
+            origin.name === "activity" || origin.name === "air-entry" ? parent : "activity",
+            "sacs",
+          ),
     target: single ? target : (picked?.id ?? ""),
     targetGroup: single ? "pockets" : undefined,
     sites: passages,

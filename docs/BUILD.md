@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow the response after insulin binds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=muscle&view=uptake~insulin-arrival!iliac%2521arterial-insulin%2521plasma%2521to-right%2521at-720!receptor!at-960&phase=.05&angle=follow-uptake) · [PR 1019](https://github.com/vulbsti/BioSim/pull/1019). Play the small slider. Tap **TBC1D4 changes**, then clear the selection and watch the sac join the surface. **Binding** keeps the camera still. Switch to **Follow signal** and replay at minute zero.
+**Current work.** [Compare airflow at one air pocket](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0) · [PR 1020](https://github.com/vulbsti/BioSim/pull/1020). Select an opening. Choose **At rim**. Move diameter loss from 40% to 0 and back. Compare the directions, enter **Air sac** and return to the same pocket.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the direct alveolar duct link with 40% narrowing. Selecting a pocket currently attaches the unassigned sample to an unrelated named branch. Keep local airflow and settings together from the duct through the air sac, including on reload.
+**Next visible work.** Walk from Meal to the stomach wall on a small screen and on desktop. Review the contrast between the outside wall, the exposed lining and the interior. Keep contents, opening and local motion in agreement. Check the selection of folds against the same anatomy at a second meal time.
 
-**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked camera motion against the working geometry, pause and in-place selection across seven steps, a fixed lens and both entries from a capillary. Checked 320, 390 and 1366 px. The longer browser run found the duct setting issue after the corrected stomach count. Its later cases are running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 27 checks around airways and neighbouring structures passed. Replayed the failing duct case including the direction change, air sac and saved rim at 320, 390 and 1366 px. The 1020 full suite and later browser cases are running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep local narrowing attached to the chosen duct · [PR 1020](https://github.com/vulbsti/BioSim/pull/1020)
+
+A direct link to an unassigned duct inherited a named bronchus when the visitor selected a pocket. That silently replaced the local restriction and reversed the illustrated flow at the held phase. Preserve the unassigned example, a named branch or an individual terminal sample through inspection, entry into an air sac and a saved link.
 
 ### 30 December · Stay with the response inside a muscle cell · [PR 1019](https://github.com/vulbsti/BioSim/pull/1019)
 

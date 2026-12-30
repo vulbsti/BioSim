@@ -7763,6 +7763,14 @@ import { pocketId } from "../../app/body/airwayStudy";
 import { airwayOrigin, airwaySample } from "../../app/body/bronchialRoutes";
 test("A duct, its sac and its red cell retain the current named airway across nested views", () => {
   const origin = "activity~FJ2453";
+  for (const source of ["", origin, origin + "~wall~tips-3", address("air-entry", origin) + "~~to-FJ2458"]) {
+    const view = address("alveoli", source);
+    const study = studyFor("lungs", view, "run")!;
+    const picked = targetAddress(study, "pocket-17");
+    const section = address("air-sac", picked, "red-2");
+    for (const next of [picked, section, study.parent])
+      assert.equal(airwaySample(next).key, airwaySample(view).key);
+  }
   const tube = address("bronchiole", origin, "lower");
   const duct = address("alveoli", tube, "pocket-17-red-2");
   const sac = address("air-sac", duct, "red-2");
