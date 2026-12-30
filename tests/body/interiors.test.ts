@@ -8592,6 +8592,7 @@ test("The atrial reading follows its own change in volume even while the ventric
 });
 import {
   portionRing,
+  portionStage,
   followingAllowed,
   releasePhase,
   endPhase,
@@ -8616,6 +8617,10 @@ test("A portion follows the advancing pulse across the open outlet, the papilla 
       assert.ok(rows[first + j].along.dot(rows[first].along) > 0.98);
     }
   }
+  assert.deepEqual(
+    [0.18, releasePhase, 1, stops[1].at, endPhase].map((t) => portionStage(t * squeezeSeconds)),
+    ["stomach", "outlet", "bend", "ducts", "folds"],
+  );
   assert.ok(Math.abs(portionRing(releasePhase).s - pylorusAt) < 1e-6);
   assert.ok(Math.abs(portionRing(stops[1].at).s - papillaAt) < 1e-6);
   assert.ok(portionRing(endPhase).s > papillaAt + 50);

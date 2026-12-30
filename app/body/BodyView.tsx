@@ -147,6 +147,10 @@ import { flakeLens, flakeMoment, flakeOrigin } from "./flakeStarch";
 import { passageEye, onPortion, withinBend, villusWindow, passageWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
+  portionPlace,
+  portionStage,
+  releasePhase,
+  type PortionStage,
   ductPhase,
   onWave,
   portionSeconds,
@@ -675,6 +679,7 @@ type Props = {
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
+  foodRide: [PortionStage | undefined, (value?: PortionStage) => void];
   atrialWallView: [boolean, (value: boolean) => void];
   returnOrbit?: number[];
   breathDot: { current: SVGCircleElement | null };
@@ -1221,7 +1226,8 @@ export function BodyView(props: Props) {
   const actualPlace = props.swallow
     ? swallowLocation(props.swallow.zone, props.swallow.phase)
     : !props.preview
-      ? viewedAt(depth?.cellFuel ? "flora" : depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
+      ? ((depth?.kind === "bend" ? portionPlace(props.foodRide[0]) : undefined) ??
+        viewedAt(depth?.cellFuel ? "flora" : depth?.elbow?.turn !== undefined ? "palm" : depth?.kind))
       : undefined;
   const nutrients =
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
@@ -2214,6 +2220,38 @@ export function BodyView(props: Props) {
       showWallReplay(local);
       props.localMotion.start();
     }
+  }
+  // A held stop only affects the local replay. Ordinary play traverses
+  // the whole bend. A direct seek or a different view cancels a stop.
+  const followedFlake = useRef(false);
+  useEffect(() => {
+    if (!besideLeaf && !bendTip) followedFlake.current = false;
+  }, [besideLeaf, bendTip]);
+  const stopAt = useRef<number | undefined>(undefined);
+  const rideStage = canFollowPortion && bendSeat === "in-bend" ? props.foodRide[0] : undefined;
+  useEffect(() => {
+    if (!props.moving || !rideStage || depth?.target !== "flake") stopAt.current = undefined;
+  }, [props.moving, !!rideStage, depth?.target]);
+  const rideNext =
+    depth?.target !== "flake" || !rideStage
+      ? undefined
+      : rideStage === "stomach"
+        ? { name: "Watch outlet", time: releasePhase * squeezeSeconds }
+        : rideStage === "bend" || rideStage === "outlet"
+          ? { name: "To the ducts", time: ductPhase * squeezeSeconds }
+          : gastricTime.current < portionSeconds - 0.0001
+            ? { name: "To the folds", time: portionSeconds }
+            : undefined;
+  function playTo(seconds: number) {
+    if (props.moving) {
+      stopAt.current = undefined;
+      live.current.moving = false;
+      props.freeze();
+      return;
+    }
+    if (gastricTime.current >= seconds) return;
+    stopAt.current = seconds;
+    props.localMotion.start();
   }
   const slowSplit = useRef(false);
   const watchSorting = useRef(false);
@@ -8230,7 +8268,9 @@ export function BodyView(props: Props) {
                 !!foldNumber(target ?? "") ||
                 !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
-            (d.kind === "bend" && target?.startsWith("leaf-")) ||
+            (d.kind === "bend" &&
+              (target?.startsWith("leaf-") ||
+                (live.current.zone === "in-bend" && (target === "flake" || target === "coarse")))) ||
             (d.kind === "colon-path" && target?.startsWith("strand-")) ||
             (d.kind === "passage" && target?.startsWith("villus-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
@@ -10420,12 +10460,14 @@ export function BodyView(props: Props) {
         if (live.current.flowOnly) wallFlow.current += dt;
         else if (onPortion(zone) && zone !== "bend-tip") {
           const wave = live.current.slowWave;
-          const end = wave?.end ?? portionSeconds;
+          const hold = zone === "in-bend" && depth?.target === "flake" ? stopAt.current : undefined;
+          const end = wave?.end ?? hold ?? portionSeconds;
           if (gastricTime.current >= end) gastricTime.current = wave?.start ?? 0;
           gastricTime.current = wave
             ? wave.advance(gastricTime.current, dt)
             : Math.min(end, gastricTime.current + dt);
           if (gastricTime.current >= end) {
+            stopAt.current = undefined;
             live.current.moving = false;
             live.current.freeze();
           }
@@ -10552,6 +10594,8 @@ export function BodyView(props: Props) {
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
+      const stepHere = mode === "bend" && zone === "in-bend" ? portionStage(lastWave) : undefined;
+      if (live.current.foodRide[0] !== stepHere) live.current.foodRide[1](stepHere);
       lastMix = mixAt.current;
       lastLowered = live.current.lowered;
       if (mixBar.current) {
@@ -16163,7 +16207,13 @@ export function BodyView(props: Props) {
                           Follow{" "}
                           {props.id === "drink" ? "water" : depth.target === "coarse" ? "flake" : "food"}
                         </option>
-                        <option value="in-bend">Inside the bend</option>
+                        <option value="in-bend">
+                          {portionPlace(rideStage)
+                            ? props.id === "drink"
+                              ? "With the water"
+                              : "With the food"
+                            : "Inside the bend"}
+                        </option>
                         {props.id === "meal" && props.digestion.mixed && (
                           <option value="face-ducts">Face the ducts</option>
                         )}
@@ -16180,7 +16230,9 @@ export function BodyView(props: Props) {
                     onClick={() => {
                       live.current.moving = false;
                       props.freeze();
-                      leaveVillus();
+                      if (followedFlake.current && props.id === "meal" && canFollowPortion)
+                        study(address("bend", depth.parent, "flake"));
+                      else leaveVillus();
                       seeBend("in-bend");
                     }}
                   >
@@ -16232,27 +16284,10 @@ export function BodyView(props: Props) {
                       Split fat
                     </button>
                   )}
-                {wetLanding && wetLanding !== "wet-piece" && bendSeat === "in-bend" && !inspectingBend ? (
+                {rideStage === "ducts" && depth.target === "flake" && props.digestion.mixed && (
                   <button
                     type="button"
-                    className="depthBack primaryVisit"
-                    title="Stay beside a villus where this wave touches the lining"
-                    onClick={() => {
-                      live.current.moving = false;
-                      props.freeze();
-                      study(targetAddress(depth, wetLanding));
-                      seeBend("beside-" + wetLanding);
-                    }}
-                  >
-                    Meet the lining
-                  </button>
-                ) : bendSeat === "in-bend" &&
-                  depth.target === "flake" &&
-                  canFollowPortion &&
-                  props.digestion.mixed ? (
-                  <button
-                    type="button"
-                    className="depthBack primaryVisit"
+                    className="depthBack mixAtDuct"
                     onClick={() => {
                       props.freeze();
                       live.current.moving = false;
@@ -16261,6 +16296,30 @@ export function BodyView(props: Props) {
                     }}
                   >
                     Face the ducts
+                  </button>
+                )}
+                {wetLanding && wetLanding !== "wet-piece" && bendSeat === "in-bend" && !inspectingBend ? (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    title="Stay beside a villus where this wave touches the lining"
+                    onClick={() => {
+                      live.current.moving = false;
+                      props.freeze();
+                      followedFlake.current = depth.target === "flake";
+                      study(targetAddress(depth, wetLanding));
+                      seeBend("beside-" + wetLanding);
+                    }}
+                  >
+                    Meet the lining
+                  </button>
+                ) : rideNext ? (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    onClick={() => playTo(rideNext.time)}
+                  >
+                    {props.moving ? "Pause here" : rideNext.name}
                   </button>
                 ) : inspectingBend && tipNutrients.length > 0 ? (
                   <button className="depthBack membraneEntry" onClick={() => followNutrient(tipNutrients[0])}>
@@ -23269,6 +23328,7 @@ export function BodyView(props: Props) {
           bar={gastricBar}
           playing={props.moving && !flowOnly}
           toggle={() => {
+            stopAt.current = undefined;
             if (!flowOnly) return props.toggleMotion();
             chooseFlowSite(undefined);
             props.localMotion.start();
@@ -23279,6 +23339,7 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             props.freeze();
             if (depth?.targetGroup === "villi" && wallSeat(bendSeat) === undefined) leaveVillus();
+            stopAt.current = undefined;
             gastricTime.current = part * portionSeconds;
           }}
         />

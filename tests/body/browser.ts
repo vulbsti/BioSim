@@ -44358,4 +44358,55 @@ async function inspectMovingTissue(
     assert.equal(await level.inputValue(), "72");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Keep the meal clock fixed while following a flake out of the
+    // stomach. Stop the ride at the two openings before the lining.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Follow one portion");
+    const at = async (position: string, place: string) => {
+      await p.getByRole("button", { name: "Play portion", exact: true }).waitFor();
+      await p.waitForFunction(
+        ([value, name]) =>
+          document.querySelector<HTMLInputElement>('[aria-label="Follow one portion"]')?.value === value &&
+          document.querySelector<HTMLSelectElement>('[aria-label="Change anatomy"]')?.selectedOptions[0]
+            ?.textContent === name,
+        [position, place],
+      );
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await at("69", "Stomach");
+    await click("Watch outlet");
+    await at("263", "Pylorus");
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("To the ducts");
+    await at("642", "Duodenum");
+    await click("Face the ducts");
+    await p.locator("canvas[data-extent=face-ducts][data-target=papilla]").waitFor();
+    await click("Follow food");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    await at("642", "Duodenum");
+    await click("To the folds");
+    await at("1000", "Duodenum");
+    await p.getByRole("button", { name: "Meet the lining", exact: true }).waitFor();
+    const villus = await p.getByLabel("Select the villus touching this wave").getAttribute("data-leaf");
+    assert.match(villus!, /^leaf-\d+$/);
+    await click("Meet the lining");
+    await p.locator("canvas[data-extent=beside-" + villus + "][data-target=" + villus + "]").waitFor();
+    await click("Rejoin flow");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    await bar.fill("85");
+    await at("85", "Stomach");
+    await click("Watch outlet");
+    await p.getByRole("button", { name: "Pause here", exact: true }).click();
+    const before = Number(await bar.inputValue());
+    assert.ok(before >= 85 && before < 263);
+    await bar.fill("823");
+    await at("823", "Duodenum");
+    await click("Play portion");
+    await at("1000", "Duodenum");
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow the flake as it comes loose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1) · [PR 1070](https://github.com/vulbsti/BioSim/pull/1070). The two pieces share a partly torn edge. Tap either side in the moving meal. Roll back to the start to see them together, then advance past the outlet to see which one continues.
+**Current work.** [From a flake to the intestinal wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1) · [PR 1071](https://github.com/vulbsti/BioSim/pull/1071). Choose Watch outlet, To the ducts, To the folds, then Meet the lining. Rejoin flow returns to the flake. Follow uptake tracks a dissolved nutrient into the wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the example through the first bend. The ride still says Duodenum while the food is in the stomach. Give a useful cue at each location, then check whether a newcomer can reach a villus, cell and exit from the food itself.
+**Next visible work.** Follow uptake from the flake to the villus and then into blood. The enlarged vascular window looks detached at steps 5–6. Show where the opening sits in the vessel lining, keep small solutes visible through it and check the separate fat route.
 
-**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. A full run started on 1070. The first 73 scene checks caught an orientation mismatch at the stomach cut. All nine flake and tear checks passed after the correction, including that cross-section check and a seek through the release. At 390×844 and 1366×768, choosing both pieces on each side of Ride flake holds the camera and meal minute. Returning restores 18% of the squeeze at 72% depth. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. A full run started on 1070. Three focused meal checks passed. At 360×800, 390×844 and 1366×768, the guided stops and manual rewind keep the 24-minute meal clock. The visitor can enter the villus actually touching this wave and rejoin the flake. Checked all five actions for overlap and tap access at 320×640. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Stop the ride where something happens · [PR 1071](https://github.com/vulbsti/BioSim/pull/1071)
+
+Name the location from the moving meal. Watch it reach the pylorus, the duct opening and the first folds. Each stop runs the local replay without spending meal time. Visitors can still play continuously, interrupt a stop, inspect either piece and directly scrub the route. Returning from the selected villus restores the flake.
 
 ### 30 December · Carry the tear through Ride flake · [PR 1070](https://github.com/vulbsti/BioSim/pull/1070)
 
