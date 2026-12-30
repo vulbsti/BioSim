@@ -3630,6 +3630,22 @@
   pointer-events: auto;
   white-space: nowrap;
 }
+.whole .entryClock .compareEntry {
+  justify-self: center;
+  min-height: 28px;
+  margin-bottom: 5px;
+  padding: 4px 8px;
+  color: #ffdf9c;
+  border: 1px solid #dcad576e;
+  background: #261f18d9;
+  border-radius: 16px;
+  font: inherit;
+  font-size: clamp(10px, 0.9vw, 12px);
+  font-weight: 570;
+}
+.whole .entryClock .compareEntry:hover {
+  background: #493628;
+}
 .whole .entryClock input[type="range"] {
   appearance: none;
   width: 100%;
@@ -16484,6 +16500,41 @@ body:has(.whereAtlas[open]) {
 }
 /* Follow sugar is an explicit change of scale. Both cameras now
    enclose one matched address and use the full height of the stage. */
+.whole .oneCrossing .trialLabel .carrierHere {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  margin-left: 8px;
+  background: #1e2c37;
+  border-radius: 7px;
+  color: #dce8ee;
+  font-size: 12px;
+  font-weight: 520;
+}
+.whole .oneCrossing .carrierHere:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px dashed #bbc9d5;
+  border-radius: 50%;
+}
+.whole .oneCrossing .trialLabel .carrierHere[data-carrier="true"] {
+  color: #eacfff;
+  background: #332441;
+  &:before {
+    background: #cb8df3;
+    border-color: transparent;
+  }
+}
+@media (max-width: 560px) {
+  .whole .oneCrossing .trialLabel .carrierHere {
+    display: flex;
+    width: max-content;
+    margin: 2px auto;
+    font-size: 11px;
+  }
+}
 .whole .tissueComparison.oneCrossing {
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));

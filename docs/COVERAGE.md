@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Can the same glucose enter both muscles?](TOURS.md#insulin-and-storage)** · **Compare entry** opens the glucose circled over the thigh at the same membrane site in both sensitivity examples. Read whether the local patch has a GLUT4 carrier, watch the same event from both sides and try a second site. The shortcut appears when both samples have meal glucose to follow. **Compare both** still compares the wider tissues.
+
 **[Where are the first stores?](TOURS.md#insulin-and-storage)** · Pick **Stored** over the portal vein. The same meal minute now shows liver and muscle together, with the whole-body sum on the clock. Small meal shares and the two organ readings use milligrams. Each displayed value is rounded separately. The free route releases a preview when you choose a different meal destination. A guided path keeps the active stop.
 
 **[Compare nearby organs](TOURS.md#how-to-explore)** · In the expanded view, change the selected organ and check its name, explanation and way inside. Under 371 px the adjacent button can read **Enter**, leaving the picker wide enough for Stomach and Intestine. Its accessible name still gives the destination.
