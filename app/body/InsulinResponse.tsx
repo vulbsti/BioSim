@@ -1,3 +1,4 @@
+import { betaNumber, extraPackets } from "./isletSites";
 import { recruitment, sampleAtSite } from "./recruitment";
 import type { TissueMatch } from "./pairedMeal";
 import { display, type Frame, type Metric, type Series } from "./model";
@@ -7,6 +8,33 @@ import { display, type Frame, type Metric, type Series } from "./model";
 export function usualSensitivity(run: Series): Series {
   if (run.id !== "meal" || run.trial !== "sensitivity") return run;
   return { ...run, trial: null, frames: run.reference, reference: run.frames };
+}
+
+export function extraReleaseNote(usual: Frame, half: Frame, match?: TissueMatch) {
+  const id = match?.kind === "islet" ? match.id : "";
+  if (match && !betaNumber(id)) return;
+  const more = Math.max(usual.release, half.release),
+    less = Math.min(usual.release, half.release);
+  const n = extraPackets(more, less, id);
+  if (!n)
+    return id
+      ? "There is no extra packet at this cell. Turn off Extra only to see shared releases."
+      : "Both rates give the same number of illustrated packets at this minute. Turn off Extra only to see all releases.";
+  const where = half.release > usual.release ? "at half sensitivity" : "at usual sensitivity";
+  return id
+    ? "This cell shows " +
+        n +
+        " extra " +
+        (n === 1 ? "packet " : "packets ") +
+        where +
+        ". Choose Pancreas, then One release to see a packet open."
+    : "Shared releases are hidden. The " +
+        n +
+        " extra " +
+        (n === 1 ? "packet illustrates" : "packets illustrate") +
+        " the higher release " +
+        where +
+        ". Tap a teal packet to find its cell.";
 }
 
 export function matchNote(match: TissueMatch, usual: Frame, half: Frame, compareGrowth = false) {
@@ -77,13 +105,15 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
   if (metric === "liverInsulin" && !both)
     return "Follow teal insulin towards the centre of the liver sample. Some enters liver cells. The rest passes into veins on the way to the heart.";
   if (metric === "insulin" && !both)
-    return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Effect to see how muscle responds.";
+    return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Response to see how muscle responds.";
   if (both && metric === "action")
     return usual.action <= 1.015 && half.action <= 1.015
       ? "The membranes already have some carriers at rest. Move the meal clock forward to see insulin recruit more."
       : "Move the slider to watch purple carriers reach the surface. When meal glucose arrives, the gold circle tracks one example in both cells. Choose Follow sugar to see it up close.";
   if (metric === "action")
     return "Purple carriers help sugar cross into muscle. Watch how many reach the surface as insulin action changes. Gold branches show sugar stored from this meal.";
+  if (metric === "release" && both)
+    return "Watch teal packets empty from beta cells into blood. Extra only hides releases shared by both examples. The timing and number of packets are illustrative.";
   if (metric === "release")
     return "Teal packets leave the pancreas. The release rate can fall while insulin is still travelling in blood. Compare release with the signal in the arteries.";
   if (both && metric === "mealMuscle")

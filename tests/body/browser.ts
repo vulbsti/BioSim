@@ -42820,4 +42820,104 @@ async function inspectMovingTissue(
     await full.waitFor();
     assert.equal(await full.getAttribute("data-camera"), held);
   }
+  {
+    // Aim at a rendered packet in the half sensitivity record. Follow
+    // it back to the very same beta cell in both pancreatic sections.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&still=1&compare=sensitivity&pair=1&trace=release&phase=.52",
+    );
+    await ready();
+    const bar = p.getByLabel("Scrub both insulin releases");
+    const time = p.getByLabel("Experiment time");
+    await bar.waitFor();
+    const rows = p.locator('[data-tissue-slot="islet"]');
+    const c = rows.last();
+    const cv = p.locator("canvas[data-paired=true]");
+    await cv.waitFor();
+    const extra = p.getByRole("button", { name: "Extra only" });
+    await extra.click();
+    await p.locator('canvas[data-paired-site="extra"]').waitFor();
+    const b = (await c.boundingBox())!;
+    assert.deepEqual(await rows.locator("strong").allTextContents(), ["No extra", "+14 packets"]);
+    const pose = await cv.getAttribute("data-camera");
+    const xy = await p.evaluate(
+      async (base) => {
+        const pic = new Image();
+        pic.src = "data:image/png;base64," + base;
+        await pic.decode();
+        const c = document.createElement("canvas");
+        c.width = pic.width;
+        c.height = pic.height;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(pic, 0, 0);
+        const { width: w, height: h, data } = ctx.getImageData(0, 0, c.width, c.height);
+        let best = 0,
+          result: number[] | null = null;
+        for (let y = Math.ceil(h * 0.22); y < 0.72 * h; y++)
+          for (let x = Math.ceil(0.24 * w); x < 0.76 * w; x++) {
+            const at = (y * w + x) * 4;
+            const val = Math.min(data[at + 1], data[at + 2]) - data[at];
+            if (val > 50 && data[at + 1] > 161) {
+              const score = val * 0.18 - Math.hypot((x - w * 0.5) * 0.6, y - h * 0.5) + 100;
+              if (score > best) {
+                best = score;
+                result = [x + 0.5, y + 0.5];
+              }
+            }
+          }
+        return result;
+      },
+      (await c.screenshot()).toString("base64"),
+    );
+    assert.ok(xy, "Visible extra insulin inside the islet");
+    const x = b.x + xy[0],
+      y = b.y + xy[1];
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-match="islet.beta-5"]').waitFor();
+    assert.deepEqual(await rows.locator("strong").allTextContents(), ["No extra", "+1 packet"]);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await c.boundingBox(), b);
+    await bar.fill("35");
+    const atCell = await c.screenshot();
+    await bar.fill("71");
+    assert.ok(await frameChanged(atCell, await c.screenshot()));
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("site"), "extra");
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-match="islet.beta-5"][data-paired-site=extra]').waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    await click("Enter half sensitivity pancreatic islet");
+    await p.locator("canvas[data-tissue=islet][data-target=beta-5]").waitFor();
+    await click("One release");
+    await p.locator("canvas[data-tissue=beta-release]").waitFor();
+    await click("Whole body");
+    await p.locator('canvas[data-match="islet.beta-5"][data-paired-site=extra]').waitFor();
+    assert.equal(await time.inputValue(), "120");
+    assert.equal(await bar.inputValue(), "71");
+    await time.fill("0");
+    await ready();
+    await rows.last().getByText("No extra", { exact: true }).waitFor();
+    await time.fill("120");
+    await ready();
+    await rows.last().getByText("+1 packet", { exact: true }).waitFor();
+    await click("Play both releases");
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>("[aria-label='Scrub both insulin releases']")?.value !==
+        "71",
+    );
+    await click("Pause both releases");
+    assert.equal(await time.inputValue(), "120");
+    await click("Carriers");
+    await p.getByLabel("Scrub both muscle membranes").waitFor();
+    await click("New stores");
+    await p.getByRole("button", { name: "One granule" }).waitFor();
+    await click("Release");
+    await bar.waitFor();
+    assert.equal(await extra.getAttribute("aria-pressed"), "false");
+  }
 }

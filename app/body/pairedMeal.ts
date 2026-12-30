@@ -11,6 +11,7 @@ import type { Frame, Metric } from "./model";
 import type { InteriorScene } from "./tissue";
 import { metabolicStudy } from "./metabolism";
 import { uptakeStudy } from "./uptakeStudy";
+import { releaseCount } from "./isletSites";
 
 export type Sample = "islet" | "reserve" | "uptake";
 export function pairedStudy(kind: Sample, target = "") {
@@ -48,6 +49,7 @@ function frameSample(
   height: number,
   site = "",
   phase = 0,
+  releasing = false,
 ) {
   const islet = kind === "islet",
     transport = kind === "uptake";
@@ -73,10 +75,14 @@ function frameSample(
   // under the surface for the vesicle. Follow it up with the replay.
   const opened = T.MathUtils.smoothstep(phase, 0.34, 0.795);
   const span = islet
-    ? 87
+    ? releasing
+      ? Math.min(213 / lens.aspect, Math.max(62, 136 / lens.aspect))
+      : 87
     : transport
       ? Math.max(70 - 33 * opened, 80 / lens.aspect)
-      : Math.max(118, 215 / lens.aspect);
+      : releasing
+        ? 104
+        : Math.max(118, 215 / lens.aspect);
   lens.position.set(
     transport ? 1.5 : 0,
     islet ? 0 : transport ? -14 + 11 * opened : -6,
@@ -153,6 +159,13 @@ export function drawPairedMeal(
   renderer.setScissorTest(true);
   const crossing =
     site && sampleAtSite(site) ? { ...uptakeStudy("reserve~inside", site), ridingGlucose: site } : undefined;
+  const source =
+    metric === "release"
+      ? {
+          ...pairedStudy("islet"),
+          releaseFrom: site === "extra" ? releaseCount(Math.min(usual.release, half.release)) : 0,
+        }
+      : undefined;
   const stores =
     metric === "mealMuscle"
       ? {
@@ -179,7 +192,7 @@ export function drawPairedMeal(
         bottom = h - Math.round(area.bottom - bounds.top);
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
-      frameSample(lens, kind, width, height, site, phase);
+      frameSample(lens, kind, width, height, site, phase, !!source);
       if (transport && site) {
         const readout = slot.querySelector("strong");
         const stage = sampleStage(second ? half : usual, phase, site);
@@ -187,24 +200,16 @@ export function drawPairedMeal(
       }
       const visible = detail.group.visible;
       detail.group.visible = true;
-      const highlight = islet
-        ? metric === "release"
-          ? "insulin"
-          : ""
-        : metric === "action"
-          ? "action"
-          : metric === "mealMuscle"
-            ? "glycogen"
-            : "";
+      const highlight = !islet && metric === "mealMuscle" ? "glycogen" : "";
       detail.update(
         second ? half : usual,
         second ? 0 : dt,
         0,
         match ? (match.kind === kind ? match.id : "") : transport ? "" : highlight,
         1,
-        transport ? phase * deliverySeconds : undefined,
+        transport ? phase * deliverySeconds : islet && source ? phase : undefined,
         false,
-        transport ? crossing : islet ? undefined : stores,
+        transport ? crossing : islet ? source : stores,
       );
       renderer.render(detail.group, lens);
       if (transport && !site)
@@ -224,7 +229,7 @@ export function drawPairedMeal(
     const area = slot.getBoundingClientRect();
     const detail = get(kind),
       record = slot.dataset.half === "true" ? half : usual;
-    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site, phase);
+    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site, phase, !!source);
     lens.updateMatrixWorld();
     detail.update(
       record,
@@ -232,9 +237,9 @@ export function drawPairedMeal(
       0,
       match?.kind === kind ? match.id : "",
       1,
-      kind === "uptake" ? phase * deliverySeconds : undefined,
+      kind === "uptake" ? phase * deliverySeconds : kind === "islet" && source ? phase : undefined,
       false,
-      kind === "uptake" ? crossing : kind === "reserve" ? stores : undefined,
+      kind === "uptake" ? crossing : kind === "reserve" ? stores : source,
     );
     detail.group.updateMatrixWorld(true);
     const point = new T.Vector2(

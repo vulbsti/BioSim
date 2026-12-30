@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See the gland behind a stream of gastric juice](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body~juice&pose=0,0,1,0,0,0&angle=inside-filling&cut=55&full=1&still=1) · [PR 1042](https://github.com/vulbsti/BioSim/pull/1042). Choose **Face pit 7**. Tap the opening above the pale film. Scrub **Stomach filling**, follow the close-up to **0:00** and enter the same gland.
+**Current work.** [Compare the pancreatic releases](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&still=1&compare=sensitivity&pair=1&trace=release&phase=.52) · [PR 1043](https://github.com/vulbsti/BioSim/pull/1043). Toggle **Extra only**. Touch a teal packet in the lower row to find its beta cell in both examples. Open **Pancreas**, choose **One release**, then **Whole body**. Move the meal clock back to zero to check that the difference disappears.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the outside of the body and try the insulin comparison from a fresh meal. Check whether hormone release, transport and weaker action on muscle can be distinguished visually, especially on a phone. Prioritise visible changes at the receiving tissue over another route.
+**Next visible work.** Resolve the anterior papillary muscle versus right ventricle touch in the small whole-body inset. Check the rendered anatomy and actual hits before changing any targets. Test all four chambers, papillary and valve selection, precise entry and return. Continue the wider walkthrough on the pinned build.
 
-**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Nineteen focused checks passed, including rays against the actual liquid, a sip crossing an opening, repeatability and agreement at 0:00. The new browser route passed at 1366, 390 and 320 px through a direct pick, rewind, gland entry and return. A fold can block a pit early in filling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the subsequent split Body walkthrough, the duodenum check was corrected and retested. The 1038 continuation reached the heart in the whole-body view, where a tap intended for the right ventricle selected the anterior papillary muscle and its cords. The subsequent routes resumed on 1042. Six focused checks passed. Tested the real teal packet on 1366, 390 and 320 px displays, including matched selection, saved view, glandular cell entry, one release, return, zero difference at rest and switching to muscle. The local replay illustrates rates and caps the number of packets drawn. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Make the release step visible in both islets and trace moving packets to their cells · [PR 1043](https://github.com/vulbsti/BioSim/pull/1043)
+
+Enlarge the two pancreatic capillary sections on the Release step. Play and scrub a shared local burst. Hide the events common to both illustrative rates while retaining the source cell, docking site and delay of every remaining packet. Keep a selected cell, display filter and clock through a shared link, entry, one release and return. Use Response consistently beside blood insulin.
 
 ### 30 December · Follow gastric juice from a selected opening while the stomach fills · [PR 1042](https://github.com/vulbsti/BioSim/pull/1042)
 
