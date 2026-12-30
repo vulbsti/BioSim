@@ -101,6 +101,111 @@ function lining(paths: Paths) {
   geom.setAttribute("sectionId", part);
   return geom;
 }
+// Small undulating sections through the liquid between the red cells.
+// They follow the two cell paths and the same pulsatile displacement.
+// Fade their edges into the blood, and only pick a visible part of a
+// current. There is no separate tube or branch-specific concentration.
+function plasmaCurrents(paths: Paths) {
+  const geometry = new T.BufferGeometry();
+  const material = new T.MeshBasicMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+  });
+  material.forceSinglePass = true;
+  const ribbons = new T.Mesh(geometry, material);
+  ribbons.name = "plasma";
+  ribbons.renderOrder = 2;
+  const vertices: number[] = [],
+    triangles: number[] = [];
+  const rows = 176,
+    across = 8;
+  const lanes: { phase: number; speed: number; shift: number }[] = [];
+  const section = paths.left.section(0);
+  for (let k = 0; k < 8; k++) {
+    const branch = k % 2 ? paths.left : paths.right;
+    const start = pi * (Math.floor(k / 2) * 0.5 + (k % 2) * 0.22);
+    const speed = 0.91 + 0.17 * noise(k + 180);
+    for (let j = 0; j <= rows; j++) {
+      const u = j / rows;
+      const { center, up, across: axis, width } = branch.section(u, section);
+      const a = start + 0.77 * sin(7.4 * u + start) + 0.64 * u;
+      const height = width * (0.72 + 0.2 * sin(11 * u + k));
+      lanes.push({ phase: 2 * pi * (8 * u + noise(k + 6)), speed, shift: k + u * 17 });
+      for (let i = 0; i <= across; i++) {
+        const v = (2 * i) / across - 1;
+        const b = a + 1.19 * v;
+        const r = height * (1 + 0.31 * v * sin(18 * u + k));
+        const pos = center
+          .clone()
+          .addScaledVector(up, sin(b) * r)
+          .addScaledVector(axis, cos(b) * r);
+        const index = vertices.length / 3;
+        vertices.push(pos.x, pos.y, pos.z);
+        if (i && j) {
+          const prev = index - across - 1;
+          triangles.push(prev - 1, prev, index, prev - 1, index, index - 1);
+        }
+      }
+    }
+  }
+  const ink = new T.BufferAttribute(new Float32Array((vertices.length / 3) * 4), 4).setUsage(
+    T.DynamicDrawUsage,
+  );
+  geometry.setIndex(triangles);
+  const position = new T.Float32BufferAttribute(vertices, 3);
+  geometry.setAttribute("position", position);
+  geometry.computeVertexNormals();
+  const normals = geometry.getAttribute("normal");
+  const toEye = v3(),
+    normal = v3();
+  geometry.setAttribute("color", ink);
+  return {
+    ribbons,
+    update(eye: T.Vector3, offset: number, level: number, target: string) {
+      const gain = 1 - Math.exp(-Math.max(0, level) / 3.6);
+      material.opacity = Math.min(1, Math.pow(gain, 0.41) * (target === "plasma" ? 1.23 : target ? 0.19 : 1));
+      let n = 0;
+      for (const { phase, speed, shift } of lanes) {
+        const flow = phase - 16 * pi * offset * speed;
+        const bend = 0.33 * sin(flow + shift);
+        for (let i = 0; i <= across; i++) {
+          // Lose the silhouette at a glancing angle. Otherwise these
+          // sampling surfaces look like another wall inside the vessel.
+          toEye.fromBufferAttribute(position, n).sub(eye);
+          const dist = toEye.length();
+          const angle = Math.abs(toEye.normalize().dot(normal.fromBufferAttribute(normals, n)));
+          const fade = smooth(0.015, 0.32, angle) * smooth(2, 5.8, dist) * (1 - 0.82 * smooth(13, 38, dist));
+          const v = (2 * i) / across - 1,
+            q = v + bend;
+          const core = Math.max(0, 1 - q * q);
+          const plume = 0.5 + 0.5 * cos(flow + v * (1.12 * sin(shift) + v * 1.4));
+          const fringe = 0.5 + 0.5 * cos(3 * flow - 10 * q + shift);
+          const alpha =
+            fade * (1 - v * v) * core * Math.min(1, 0.117 + plume * plume * (0.64 + 0.57 * fringe));
+          ink.setXYZW(n++, 0.003 + 0.09 * fringe * plume, 0.58 + 0.69 * gain, 0.61 + 0.29 * plume, alpha);
+        }
+      }
+      ink.needsUpdate = true;
+    },
+    hit(ray: T.Raycaster, limit: number) {
+      if (!ribbons.visible || material.opacity < 0.15) return false;
+      return ray
+        .intersectObject(ribbons, false)
+        .some(
+          ({ distance, face }) =>
+            face &&
+            distance < limit &&
+            (ink.getW(face.a) + ink.getW(face.b) + ink.getW(face.c)) * material.opacity > 1.05,
+        );
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
 function sceneFor(returning: boolean) {
   const paths = iliacPaths(returning);
   const world = new T.Group();
@@ -173,15 +278,24 @@ function sceneFor(returning: boolean) {
       speed: 0.82 + 0.34 * noise(i + 31),
     };
   });
-  function update(t: number, side: "left" | "right", target: string, drive: number) {
+  let plasma: ReturnType<typeof plasmaCurrents> | undefined;
+  function update(t: number, side: "left" | "right", target: string, drive: number, insulin?: number) {
     const { frame, eye } = paths[side].seat(t);
     world.matrix.copy(frame);
     world.matrixWorldNeedsUpdate = true;
-    focus.value = target === "blood" ? 4 : owners.indexOf(target);
+    focus.value = target === "blood" || target === "plasma" ? 4 : owners.indexOf(target);
     const wave = 2 * pi * (returning ? 4 : 6) * t;
     work.value = (returning ? 0.06 : 0.21) * drive * (0.5 + 0.5 * sin(wave)) ** 3;
     const offset =
       (returning ? -1 : 1) * (1.04 + 0.61 * drive) * (t + sin(wave) * (returning ? 0.002 : 0.005));
+    if (insulin !== undefined) {
+      if (!plasma) {
+        plasma = plasmaCurrents(paths);
+        world.add(plasma.ribbons);
+      }
+      plasma.ribbons.visible = true;
+      plasma.update(eye, offset, insulin, target);
+    } else if (plasma) plasma.ribbons.visible = false;
     const faded = !!target && target !== "blood";
     face.transparent = faded;
     face.opacity = faded ? 0.19 : 1;
@@ -207,6 +321,8 @@ function sceneFor(returning: boolean) {
   function pick(ray: T.Raycaster) {
     const wallHit = ray.intersectObject(wall, false)[0];
     const cell = ray.intersectObject(blood, false)[0];
+    if (plasma?.hit(ray, Math.min(wallHit?.distance ?? Infinity, cell?.distance ?? Infinity)))
+      return "plasma";
     if (cell && (!wallHit || cell.distance < wallHit.distance)) return "blood";
     if (wallHit && wallHit.face) {
       const q = wall.worldToLocal(wallHit.point);
@@ -218,6 +334,7 @@ function sceneFor(returning: boolean) {
     update,
     pick,
     dispose() {
+      plasma?.dispose();
       wall.geometry.dispose();
       paint.dispose();
       blood.dispose();
@@ -255,7 +372,7 @@ export function iliacScene(): InteriorScene {
       }
       scene.world.visible = true;
       const drive = Math.min(1, Math.sqrt(Math.max(0, f.muscleFlow) / 12));
-      scene.update(t, view.side, target, drive);
+      scene.update(t, view.side, target, drive, view.insulin ? f.insulin : undefined);
     },
     pick: (ray) => scene?.pick(ray),
     dispose() {

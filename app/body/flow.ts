@@ -426,6 +426,33 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             if (onPath[i] && (id === selected || group?.includes(id))) onPath[i] += 2;
           }
         }
+        // A held wall still needs its junctions. Only mark a neighbour
+        // across an actual contact carrying this replay, never an inferred
+        // gap, an inactive tributary or another side of the same organ.
+        let picked: Uint8Array | undefined;
+        if (insulin && selected) {
+          const adjoining = new Set<string>();
+          for (const [i, s] of graph.segments.entries()) {
+            const parent = s.parent;
+            if (
+              parent === null ||
+              s.junction !== "contact" ||
+              !sections[i] ||
+              !sections[parent] ||
+              !levels[i] ||
+              !levels[parent]
+            )
+              continue;
+            const p = graph.segments[parent];
+            if (s.circuit !== p.circuit) continue;
+            if (s.part === selected) adjoining.add(p.part);
+            if (p.part === selected) adjoining.add(s.part);
+          }
+          picked = new Uint8Array(valid.length);
+          for (const [i, s] of graph.segments.entries()) {
+            if (sections[i] && levels[i]) picked[i] = s.part === selected ? 2 : +adjoining.has(s.part);
+          }
+        }
         for (const { part, traffic, channel } of walls) {
           for (let i = 0; i < part.length; i++) {
             const segment = part[i];
@@ -433,11 +460,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             // A selected islet can join halfway down a long splenic
             // segment. Keep all upstream vertices dark on this replay.
             const before = via && segment === via.segment && channel.getX(i) < via.mm - 0.001;
-            // In signal mode x only gates positive flow. Reserve the range
-            // above one to mark the picked wall, preserving its route and clock.
-            const here =
-              insulin && selected && graph.segments[segment].part === selected && levels[segment] > 0;
-            traffic.setXY(i, levels[segment] + (here ? 2 : 0), before ? 0 : onPath[segment]);
+            // Positive levels are .32 to 1. Offset the display range only.
+            traffic.setXY(i, levels[segment] + (picked?.[segment] ?? 0), before ? 0 : onPath[segment]);
           }
           traffic.needsUpdate = true;
         }

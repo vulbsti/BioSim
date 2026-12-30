@@ -14311,7 +14311,17 @@ export function BodyView(props: Props) {
                 (depth.kind === "swallow" || depth.kind === "chew" || depth.kind === "body-water")
               ) &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
-              (heldCircuit(depth.parent) ? (
+              (depth.iliac?.insulin ? (
+                !props.returnSignal && (
+                  <button
+                    className="depthBack"
+                    aria-label="Back to insulin route"
+                    onClick={() => study(depth.parent)}
+                  >
+                    ‹ Insulin route
+                  </button>
+                )
+              ) : heldCircuit(depth.parent) ? (
                 <button
                   className="depthBack"
                   aria-label={
@@ -19861,14 +19871,16 @@ export function BodyView(props: Props) {
                     </button>
                   ))}
                 </div>
-                <button
-                  className="depthBack"
-                  onClick={() =>
-                    study(iliacAddress(depth.parent, { ...depth.iliac!, vein: !depth.iliac!.vein }))
-                  }
-                >
-                  {depth.iliac.vein ? "See arteries" : "See veins"}
-                </button>
+                {!depth.iliac.insulin && (
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      study(iliacAddress(depth.parent, { ...depth.iliac!, vein: !depth.iliac!.vein }))
+                    }
+                  >
+                    {depth.iliac.vein ? "See arteries" : "See veins"}
+                  </button>
+                )}
               </>
             ) : cellular && sensitivity ? (
               <div
@@ -25076,7 +25088,12 @@ export function BodyView(props: Props) {
                   </button>
                 </div>
               ) : props.signalReplay?.active ? (
-                <RoutePlayer replay={props.signalReplay} frame={props.frame} inspect={props.inspect} />
+                <RoutePlayer
+                  study={study}
+                  replay={props.signalReplay}
+                  frame={props.frame}
+                  inspect={props.inspect}
+                />
               ) : (
                 <InsulinControls
                   reference={props.series.trial === "sensitivity" ? props.reference : undefined}

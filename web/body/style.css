@@ -3902,6 +3902,17 @@
   font-weight: 600;
   font-size: 13px;
 }
+.whole .signalWall .openFork {
+  align-self: center;
+  width: auto;
+  padding: 0 4px 0 10px;
+  border-radius: 16px;
+  color: #10262b;
+  background: #8ae1d3;
+  white-space: nowrap;
+  font-size: 12px;
+  gap: 1px;
+}
 .whole .signalWall button,
 .whole .signalHeadline .pickSignal {
   flex: none;

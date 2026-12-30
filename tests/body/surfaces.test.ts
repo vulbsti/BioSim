@@ -4831,7 +4831,14 @@ test("the assembled body retains every selectable range, group and connection", 
             traffic.getZ(v) > 0 && Number.isFinite(traffic.getZ(v)),
             "A mapped route retains the atlas radius after a flow update",
           );
-          values.push([channel.getX(v), channel.getY(v), channel.getZ(v), traffic.getY(v), channel.getW(v)]);
+          values.push([
+            channel.getX(v),
+            channel.getY(v),
+            channel.getZ(v),
+            traffic.getY(v),
+            channel.getW(v),
+            traffic.getX(v),
+          ]);
         }
       }
       return values;
@@ -5032,7 +5039,25 @@ test("the assembled body retains every selectable range, group and connection", 
     net.draw(f, 0, 0, 3, "all", "portalInsulin", 0.143, undefined, portalWall?.id);
     assert.equal(circulation.w, -1);
     direction("veins", "FJ1853", 1, -1);
+    const emphasis = (key: "vessels" | "veins", id: string) => {
+      const samples = wall(key, id).filter((x) => x[3] > 0);
+      assert.ok(samples.length, id);
+      return samples.reduce((max, s) => Math.max(max, Math.ceil(s[5]) - 1), 0);
+    };
+    // The portal vein still meets its active tributaries. The left
+    // portal trunk has a recorded contact but no allocated flow.
+    // A separate hepatic return is not the same junction.
+    assert.equal(emphasis("veins", "FJ1853"), 2);
+    assert.equal(emphasis("veins", "FJ3647"), 1);
+    assert.equal(emphasis("veins", "FJ3655"), 1);
+    assert.equal(emphasis("veins", "FJ3102"), 0);
+    assert.equal(emphasis("veins", "FJ3441"), 0);
+    net.draw(f, 0, 0, 3, "all", "insulin", 0.687, undefined, "FJ1932");
+    assert.equal(emphasis("vessels", "FJ1932"), 2);
+    for (const next of ["FJ1931", "FJ3464", "FJ3565"]) assert.equal(emphasis("vessels", next), 1, next);
+    assert.equal(emphasis("vessels", "FJ2074"), 0);
     net.draw(f, 0, 0, 3, "all", "venousInsulin", 0.375);
+    assert.equal(emphasis("vessels", "FJ1932"), 0);
     assert.equal(net.pickSignal(portalRay, 0.002), undefined);
     assert.equal(net.pickSignal()?.id, "FJ3441");
     assert.equal(circulation.w, 0);

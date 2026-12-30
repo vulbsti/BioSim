@@ -122,7 +122,7 @@ import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { wallStudy } from "./wallStudy";
-import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
+import { insulinParent, iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy, rideStudy } from "./circuitStudy";
 import { mealLungStudy } from "./mealLung";
 import { gasCellStudy } from "./carbonCellStudy";
@@ -984,7 +984,14 @@ export function studyFor(
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
   if (focus === "vessels" && id === "run" && name === "vessel-wall") return wallStudy(parent, target, sample);
-  if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
+  if (focus === "vessels" && name === "iliac") {
+    if (parent === insulinParent) {
+      if (id === "meal" && (sample === "to-left" || sample === "to-right"))
+        return iliacStudy(parent, target, sample);
+      return null;
+    }
+    if (id === "run") return iliacStudy(parent, target, sample);
+  }
   if (focus === "vessels" && id === "run" && name === "gas-cell")
     return gasCellStudy(parent, target, sample === "lung");
   if (focus === "lungs" && id === "meal" && name === "meal-lung") return mealLungStudy(parent, target);

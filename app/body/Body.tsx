@@ -1,3 +1,4 @@
+import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
 import { heldBrush } from "./brushStudy";
@@ -881,6 +882,7 @@ export default function Body() {
       ? pairLens
       : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
+  const insideSignalSplit = focus === "vessels" && view.startsWith("iliac~" + insulinParent + "~");
   const signalReplay = useSignalReplay(
     initialSignal,
     watch && config.id === "meal",
@@ -897,6 +899,7 @@ export default function Body() {
     },
     pairMode,
     params,
+    insideSignalSplit,
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   // A glucose picked on the body and its match in the paired
@@ -1258,8 +1261,8 @@ export default function Body() {
             signalReplay.release.phase
           : "") +
         (signalReplay.site ? "&signalSite=" + signalReplay.site : "") +
-        (signalReplay.wall && !focus && !preview
-          ? "&signalWall=" + encodeURIComponent(signalReplay.wall.id)
+        (signalReplay.wallId && !preview && (!focus || insideSignalSplit)
+          ? "&signalWall=" + encodeURIComponent(signalReplay.wallId)
           : "")
       : "") +
     (pairMode ? "&pair=1" : "") +
@@ -2275,6 +2278,19 @@ export default function Body() {
       pick(next.startsWith("lung-loop~leg~") ? "uptake" : "output");
       return;
     }
+    if (!focus && id === "meal" && signalReplay.active && next === insulinSplit(signalReplay.wall?.id)) {
+      pauseClocks();
+      choose("vessels");
+      study(next);
+      pick("insulin");
+      clockFor(replays, studyFor("vessels", next, id), false)?.seek(0.39);
+      return;
+    }
+    if (depth?.iliac?.insulin && next === insulinParent) {
+      clip?.pause();
+      returnToBodyOnOverview();
+      return;
+    }
     if (id === "run" && !focus && next.startsWith("iliac~leg~")) {
       pauseClocks();
       choose("vessels");
@@ -2922,7 +2938,10 @@ export default function Body() {
       else inspectCircuit(true);
       return;
     }
-    if (depth && (heldCircuit(depth.parent) || (depth.iliac && depth.parent === "leg"))) {
+    if (
+      depth &&
+      (heldCircuit(depth.parent) || (depth.iliac && (depth.iliac.insulin || depth.parent === "leg")))
+    ) {
       navigateStudy(depth.parent);
       return;
     }
@@ -4434,8 +4453,8 @@ export default function Body() {
           : depth.target
             ? "Enter " + stopName(depth.target)
             : "Inspect this step"
-        : depth?.iliac && depth.parent === "leg"
-          ? "Back to blood route"
+        : depth?.iliac && (depth.iliac.insulin || depth.parent === "leg")
+          ? depth.back
           : depth && heldCircuit(depth.parent)
             ? "Back to trip"
             : depth?.kind === "juice-path" || depth?.kind === "bile-route"

@@ -18859,7 +18859,69 @@ test("The oxygen circuit belongs to blood vessels and reuses exercise only", () 
 
 import { iliacPaths } from "../../app/body/iliacPath";
 import { iliacScene } from "../../app/body/iliac";
-import { iliacAddress } from "../../app/body/iliacStudy";
+import { insulinSplit, iliacAddress } from "../../app/body/iliacStudy";
+test("Arterial insulin travels in plasma on both sides of the iliac split", () => {
+  for (const id of ["FJ1931", "FJ1853", "FJ3465", "FJ3566"]) assert.equal(insulinSplit(id), undefined);
+  for (const id of ["FJ1932", "FJ3464", "FJ3565"]) {
+    const address = insulinSplit(id)!;
+    const split = studyFor("vessels", address, "meal")!;
+    assert.equal(split.iliac?.side, id === "FJ3565" ? "right" : "left");
+    assert.equal(split.iliac?.insulin, true);
+    assert.equal(studyFor("vessels", address, "run"), null);
+    assert.equal(studyFor("vessels", address.replace("to-", "from-"), "meal"), null);
+    assert.equal(studyFor("vessels", targetAddress(split, "plasma"), "meal")!.target, "plasma");
+  }
+  const scene = iliacScene(),
+    frames = timeline("meal", 75, false, null, "mixed");
+  const fork = studyFor("vessels", insulinSplit("FJ1932")!, "meal")!;
+  const paths = iliacPaths(false);
+  try {
+    const at = (t: number, insulin: number, target = "") => {
+      scene.update({ ...frames[120], insulin }, 0, 0, target, 1, t, false, fork);
+      scene.group.updateMatrixWorld(true);
+    };
+    at(0.39, frames[0].insulin);
+    const flows = scene.group.getObjectByName("plasma") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+    const low = flows.material.opacity;
+    const cells = scene.group.getObjectByName("blood") as T.InstancedMesh;
+    const points = flows.geometry.getAttribute("position");
+    const v = new T.Vector3(),
+      camera = flows.parent!.matrix.clone();
+    const heldCells = cells.instanceMatrix.array.slice();
+    for (let i = 0; i < points.count; i += 7) {
+      v.fromBufferAttribute(points, i);
+      assert.ok(paths.lumen(v) > 0, "plasma must stay within the lumen");
+    }
+    at(0.39, frames[120].insulin);
+    assert.ok(flows.material.opacity > low && low > 0);
+    assert.deepEqual(cells.instanceMatrix.array, heldCells);
+    const show = flows.material.opacity;
+    const ray = new T.Raycaster();
+    const hits = new Set<string>();
+    for (let y = -5; y <= 5; y++)
+      for (let x = -8; x <= 8; x++) {
+        ray.set(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(x * 0.058, y * 0.063, -1).normalize());
+        const id = scene.pick(ray);
+        if (id) hits.add(id);
+      }
+    for (const name of ["blood", "plasma", "ridge"]) assert.ok(hits.has(name), name);
+    at(0.39, frames[120].insulin, "plasma");
+    assert.ok(flows.material.opacity > show);
+    assert.ok(flows.parent!.matrix.equals(camera));
+    const colors = flows.geometry.getAttribute("color");
+    const held = colors.array.slice();
+    at(0.43, frames[120].insulin, "plasma");
+    assert.notDeepEqual(colors.array, held);
+    at(0.39, frames[120].insulin, "plasma");
+    assert.deepEqual(colors.array, held);
+    const d = studyFor("vessels", iliacAddress("leg", { vein: false, side: "left" }), "run")!;
+    scene.update(frames[0], 0, 0, "", 1, 0.39, false, d);
+    assert.equal(flows.visible, false);
+    assert.ok(!d.sites.some((s) => s.id === "plasma"));
+  } finally {
+    scene.dispose();
+  }
+});
 test("Iliac junctions preserve camera and cell clearance through both sides", () => {
   const graph: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
     readCoronaryGraph("public/models/vessel-graph.json", "utf8"),

@@ -4120,7 +4120,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 16);
+    assert.equal(await entries.count(), 17);
+    assert.equal(await entries.filter({ hasText: "How a chief cell releases pepsinogen" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Follow gastric juice over the folds" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Follow acid to the stomach lining" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch acid leave a gastric pit" }).count(), 1);
@@ -41842,5 +41843,65 @@ async function inspectTissueConnections(
     await click("Left anterior");
     await cv.and(p.locator("[data-target=FJ2417]")).waitFor();
     assert.equal(await rates.count(), 2);
+  }
+  {
+    // Follow the arterial signal through a local split, then restore
+    // the wall, the meal minute and the position on the insulin route.
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalAt=687",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene");
+    const rail = p.getByLabel("Follow insulin through blood");
+    const atFork = p.locator('canvas[data-signal-wall="FJ1932"]');
+    const opening = p.locator('canvas[data-tissue="iliac"][data-extent="iliac-to-left"]');
+    const bar = p.getByLabel("Travel through the pelvis");
+    await p.locator('canvas[data-signal-at="0.687"]').waitFor();
+    await click("Zoom to torso");
+    await click("Inspect lit vessel");
+    await atFork.waitFor();
+    const pose = await atFork.getAttribute("data-camera");
+    assert.equal(await p.locator(".signalWall strong").innerText(), "Abdominal aorta");
+    await click("Go inside");
+    await opening.waitFor();
+    assert.equal(await bar.inputValue(), "39");
+    assert.equal(await scene.getByText("See veins", { exact: true }).count(), 0);
+    const from = await opening.getAttribute("data-camera");
+    await click("Plasma");
+    await p.locator('canvas[data-target="plasma"]').waitFor();
+    assert.equal(await opening.getAttribute("data-camera"), from);
+    assert.equal(await bar.inputValue(), "39");
+    await click("Travel to right");
+    const right = p.locator('canvas[data-extent="iliac-to-right"]');
+    await right.waitFor();
+    await bar.fill("79");
+    await click("Red cells");
+    await p.locator('canvas[data-target="blood"]').waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    const params = new URL(share).searchParams;
+    assert.equal(params.get("signalWall"), "FJ1932");
+    assert.equal(params.get("signalFrom"), "687");
+    assert.equal(params.get("t"), "120");
+    assert.equal(params.get("view"), "iliac~arterial-insulin~blood~to-right");
+    await p.keyboard.press("Escape");
+    await click("Back to insulin route");
+    await atFork.waitFor();
+    assert.equal(await atFork.getAttribute("data-camera"), pose);
+    assert.equal(await rail.inputValue(), "687");
+    await p.goto(share);
+    await ready();
+    await right.waitFor();
+    assert.equal(await bar.inputValue(), "79");
+    assert.equal(await right.getAttribute("data-target"), "blood");
+    await click("Back to insulin route");
+    await atFork.waitFor();
+    assert.equal(await rail.inputValue(), "687");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await rail.fill("143");
+    await p.locator(".signalWall").waitFor({ state: "detached" });
+    await click("Inspect lit vessel");
+    await p.locator('canvas[data-signal-wall="FJ1853"]').waitFor();
+    assert.equal(await p.locator(".signalWall .openFork").count(), 0);
   }
 }
