@@ -2306,7 +2306,7 @@ export function BodyView(props: Props) {
     depth?.kind === "gastric-fluid" && props.id === "meal" && gastricState(props.frame).amountVisible;
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
-  const heldCell = depth?.kind === "brush" ? heldBrush(depth.parent) : undefined;
+  const heldCell = depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : undefined;
   const [ride, trackNutrient] = useState<boolean | "cell">(
     mark?.zone === "at-enterocyte" || heldCell?.framed
       ? "cell"
@@ -2464,16 +2464,17 @@ export function BodyView(props: Props) {
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
   const atBrush = depth?.transfer === "glucose" && depth.crossingPart === "brush";
+  const atExit = depth?.transfer === "glucose" && depth.crossingPart === "base";
   const onwardRoute = depth?.transfer && (props.id === "meal" || props.id === "drink") && (
     <button
       className="onwardRoute"
       type="button"
       onClick={
-        atBrush
+        atBrush || atExit
           ? () => {
               props.clip?.pause();
-              setBrushZoom("sglt");
-              setOpenings((prev) => ({ ...prev, brush: 82 }));
+              if (atBrush) setBrushZoom("sglt");
+              setOpenings((prev) => ({ ...prev, [atExit ? "glut2" : "brush"]: atExit ? 96 : 82 }));
               const orbit = new URLSearchParams(props.bookmark.current?.()).get("orbit");
               study(
                 brushEntry(
@@ -2482,19 +2483,22 @@ export function BodyView(props: Props) {
                   atContact ? carry : ride,
                   orbit,
                   atContact && depth.kind === "tunnel" && atLining,
+                  atExit,
                 ),
               );
             }
           : props.follow
       }
     >
-      {atBrush
-        ? "Glucose entry"
-        : props.id === "drink"
-          ? "To gut veins"
-          : depth.transfer === "fat"
-            ? "To lymph"
-            : "To portal vein"}
+      {atExit
+        ? "Glucose exit"
+        : atBrush
+          ? "Glucose entry"
+          : props.id === "drink"
+            ? "To gut veins"
+            : depth.transfer === "fat"
+              ? "To lymph"
+              : "To portal vein"}
       <ChevronRight size={13} aria-hidden />
     </button>
   );
@@ -6110,6 +6114,10 @@ export function BodyView(props: Props) {
         center.set(0, inlet ? -17 : 0, inlet ? -10 : 0);
         size = inlet ? Math.max(49, 69 / camera.aspect) : Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "glut2") {
+        size = Math.max(13.14, 10.3 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.08;
       } else if (mode === "brush") {
         const spot = live.current.zone;
         if (spot === "maltase") {
@@ -6688,6 +6696,7 @@ export function BodyView(props: Props) {
           .set(live.current.zone === "papilla" ? -0.32 : -0.2, -0.06, 1)
           .setLength(distance)
           .add(center);
+      else if (mode === "glut2") camera.position.set(0.045, 0.086, 1).setLength(distance).add(center);
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
@@ -9353,7 +9362,9 @@ export function BodyView(props: Props) {
           restore({ position: new T.Vector3().fromArray(depth.washPosition), target: new T.Vector3() });
         else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
           travelTo.current(78);
-        if (reframe) entryPoint = depth?.kind === "brush" ? heldBrush(depth.parent) : undefined;
+        if (reframe)
+          entryPoint =
+            depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : undefined;
         // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm" || usesHeartbeat(mode))) {
           restore({
@@ -9558,6 +9569,7 @@ export function BodyView(props: Props) {
             oldCycle === beatCycle.current &&
             !!pump &&
             !!pumpBar.current?.dataset.phase)) &&
+        (mode !== "glut2" || canvas.dataset.richerSide === depth?.richerSide) &&
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
@@ -9658,6 +9670,7 @@ export function BodyView(props: Props) {
       canvas.dataset.principal = mode === "principal" ? (oldBlocked ? "stalled" : "ready") : "";
       canvas.dataset.peptide = mode === "pept1" ? (oldBlocked ? "held" : "free") : "";
       canvas.dataset.v2 = mode === "v2" ? (oldBlocked ? "off" : "on") : "";
+      canvas.dataset.richerSide = depth?.richerSide ?? "";
       canvas.dataset.sodium = mode === "brush" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.amylase =
         mode === "amylase" || mode === "pan-amylase" ? (oldBlocked ? "off" : "on") : "";
@@ -11187,6 +11200,7 @@ export function BodyView(props: Props) {
         mode === "acid-gate" ||
         mode === "principal" ||
         mode === "pept1" ||
+        mode === "glut2" ||
         mode === "brush" ||
         mode === "thyroid" ||
         mode === "follicle" ||
@@ -13988,6 +14002,7 @@ export function BodyView(props: Props) {
                                                                             depth.kind === "chromaffin" ||
                                                                             depth.kind === "principal" ||
                                                                             depth.kind === "pept1" ||
+                                                                            depth.kind === "glut2" ||
                                                                             depth.kind === "brush" ||
                                                                             depth.kind === "taste-path" ||
                                                                             depth.kind === "smell-contact" ||
@@ -16456,6 +16471,20 @@ export function BodyView(props: Props) {
                   {atFolds ? (insideJunction ? "Tube" : "Section") : "Wall detail"}
                 </button>
               </>
+            )}
+            {depth.kind === "glut2" && (
+              <select
+                className="microscope"
+                aria-label="Which side has more glucose in this example?"
+                value={depth.richerSide}
+                onChange={(e) => {
+                  passed?.pause();
+                  study(variant(depth, e.target.value === "fluid" ? "reverse" : "", depth.target));
+                }}
+              >
+                <option value="cell">More in cell</option>
+                <option value="fluid">More in tissue</option>
+              </select>
             )}
             {depth.kind === "brush" && (
               <>
@@ -19321,6 +19350,8 @@ export function BodyView(props: Props) {
                 ) : depth.opening ? (
                   atFolds ? (
                     "Spread lining"
+                  ) : depth.kind === "glut2" ? (
+                    "Local example"
                   ) : depth.kind === "brush" ? (
                     "One carrier"
                   ) : (
@@ -21326,7 +21357,7 @@ export function BodyView(props: Props) {
                 <span className="ductShort">Trace</span>
               </button>
             )}
-            {depth.kind === "villus" && (maximized || atBrush) && onwardRoute}
+            {depth.kind === "villus" && (maximized || atBrush || atExit) && onwardRoute}
             {atPits && (
               <select
                 className="airPocketPicker"

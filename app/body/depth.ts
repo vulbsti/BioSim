@@ -71,7 +71,7 @@ import { peptideStudy } from "./pept1Study";
 import { activationStudy } from "./trypsinActivationStudy";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
-import { brushStudy, heldBrush } from "./brushStudy";
+import { brushStudy, heldBrush, exitStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
 import { contactStudy } from "./smellContactStudy";
 import { relayStudy } from "./olfactoryRelayStudy";
@@ -248,6 +248,7 @@ export type StudyKind =
   | "swallow"
   | "amylase"
   | "brush"
+  | "glut2"
   | "pan-amylase"
   | "smell-cells"
   | "smell-contact"
@@ -349,6 +350,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "water-crossing": "Collecting duct · a water molecule",
   pore: "AQP2 · one crossing",
   brush: "Intestinal lining · one transport cycle",
+  glut2: "Intestinal cell · one GLUT2 cycle",
   "pan-amylase": "Duodenum · one starch chain",
   "smell-cells": "Smell lining · enlarged sample",
   "smell-contact": "One synapse",
@@ -510,6 +512,7 @@ export type Study = {
   back: string;
   opening?: string;
   noGradient?: boolean;
+  richerSide?: "cell" | "fluid";
   turn?: Turn;
   motion?: MotionCue;
   earLeft?: boolean;
@@ -904,6 +907,8 @@ export function targetAddress(d: Study, target: string) {
       d.target === target ? "" : target,
     );
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
+  if (d.kind === "glut2")
+    return variant(d, d.richerSide === "fluid" ? "reverse" : "", d.target === target ? "" : target);
   if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "amylase" || d.kind === "pan-amylase")
     return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -1262,8 +1267,16 @@ export function studyFor(
     return hemoglobinStudy(focus, parent, target, sample === "return", sample === "here");
   if (focus === "gut" && name === "pept1" && id === "meal")
     return peptideStudy(parent, target, sample === "locked");
+  if (focus === "gut" && name === "glut2" && id === "meal") {
+    const saved = heldBrush(parent);
+    if (!saved?.exit || (sample && sample !== "reverse")) return null;
+    const site = studyFor("gut", saved.view, id, mixed);
+    if (site?.transfer !== "glucose" || site.crossingPart !== "base") return null;
+    return exitStudy(parent, target, sample === "reverse");
+  }
   if (focus === "gut" && name === "brush" && id === "meal") {
     const saved = heldBrush(parent);
+    if (saved?.exit) return null;
     if (saved) {
       const site = studyFor("gut", saved.view, id, mixed);
       if (site?.transfer !== "glucose" || site.crossingPart !== "brush") return null;

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Exercise to Meal](http://localhost:3016/body/) · [PR 981](https://github.com/vulbsti/BioSim/pull/981). Choose **Meal**, then tap the open coils below the stomach. The cut can prepare during the calculation and the organ gets a frame before the first detailed window is constructed. While waiting you can still select another experiment.
+**Current work.** [Through the glucose exit](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=glut2~villus!activity!base!glucose!exit-cell-4500000&phase=.5&cut=96&still=1&full=1) · [PR 982](https://github.com/vulbsti/BioSim/pull/982). Step back twice and then advance. The bright glucose ring enters the blue carrier, both sides close and the ring is released into tissue fluid. Keep that step and try **More in tissue**. This reverses the local example. **Back to cell** restores the earlier crossing with the meal unchanged.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the glucose leaving an intestinal cell. Look at the blue exit from both sides, inspect its interaction with glucose and get back to the same cell and contact time. Keep the absence of a measured local glucose gradient explicit.
+**Next visible work.** Test the response to insulin starting at Meal. Watch the whole-body signal and compare two responses at a fixed time. Look for a place where a visitor has to read labels to tell which tissue received more glucose, then improve the action or connection there.
 
-**Verification so far.** The full 979 suite passed 661 Body and 18 Pulse tests. The long browser walk continues. A paired fresh-context trial reduced the delay to the animation callback after the first meal draw from 4.3 to 2.4 s. The second close-up went live after 6.5 s compared with 7.8. These vary with load. At 1366 and 390 px, held the meal request, switched to Water, released the older result and returned via Meal, Heat and Exercise. Checked the same camera, correct selections and live close-ups. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 979 suite passed 661 Body and 18 Pulse tests. The multi-hour browser walk continues. A first switch of experiments can take seconds. Four relevant tests passed including reversed transport, access, cut and returns. Checked a tap through the ring, reversal, preserved cut, shared link, time, camera and held villus at 1366, 390 and 320 px. Also looked at the separate entry from a single cell at 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect glucose leaving a cell and reverse the local concentration difference · [PR 982](https://github.com/vulbsti/BioSim/pull/982)
+
+Open a separate GLUT2 section from the first bend, a later villus or the isolated lining cell. Let a visitor change which side has more glucose, section the protein, follow a ring, inspect the surrounding membrane or either pool and return to the held site. The two illustrated halves use a predicted envelope. The pocket, direction, timing and relative number of molecules are local examples. No lab inference or change to the modelled meal.
 
 ### 30 December · Present the working body before building the detailed digestive windows · [PR 981](https://github.com/vulbsti/BioSim/pull/981)
 

@@ -2591,6 +2591,71 @@ import border from "../../app/body/brush.json" with { type: "json" };
 import { brushAt, brushScene } from "../../app/body/brush";
 import { sodiumAddress } from "../../app/body/depth";
 import { brushEntry, heldBrush } from "../../app/body/brushStudy";
+import { glucoseExitAt, glucoseExit } from "../../app/body/glucoseExit";
+test("GLUT2 returns to the same exit on a villus and keeps its gradient local", () => {
+  const bend = "bend~bend!antrum%21cutaway!leaf-27321!open~leaf-27321~glucose-972300-base";
+  const wall = "tunnel~tunnel!!villus-5680!wet-184~villus-5680~glucose-base";
+  const cell = "villus~activity~base~glucose";
+  for (const view of [bend, wall, cell]) {
+    const visit = brushEntry(view, 0.45, view === cell ? "cell" : true, "0,0,1,0,0,0", view === wall, true);
+    const start = studyFor("gut", visit, "meal", true)!;
+    assert.equal(start.kind, "glut2");
+    assert.equal(start.richerSide, "cell");
+    const flipped = studyFor("gut", variant(start, "reverse", ""), "meal", true)!;
+    const pick = studyFor("gut", targetAddress(flipped, "membrane"), "meal", true)!;
+    assert.equal(pick.richerSide, "fluid");
+    assert.equal(pick.target, "membrane");
+    assert.equal(pick.parent, start.parent);
+    assert.match(stepsOf(pick).at(-1)!.name, /Into the cell/);
+    const held = heldBrush(pick.parent)!;
+    assert.equal(held.view, view);
+    assert.equal(held.phase, 0.45);
+    assert.equal(!!held.wall, view === wall);
+    assert.equal(!!held.framed, view === cell);
+    assert.equal(studyFor("gut", held.view, "meal", true)?.crossingPart, "base");
+    assert.equal(studyFor("gut", visit, "drink"), null);
+    assert.equal(studyFor("gut", visit.replace("glucose", "amino"), "meal", true), null);
+    assert.equal(studyFor("gut", visit.replace("base", "brush"), "meal", true), null);
+  }
+});
+test("GLUT2 opens to one side at a time and can carry a sugar in either direction", () => {
+  let y = Infinity;
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100,
+      a = glucoseExitAt(t),
+      b = glucoseExitAt(1 - t, true);
+    assert.ok(a.at.distanceTo(b.at) < 1e-8);
+    assert.ok(a.at.y <= y);
+    y = a.at.y;
+    assert.equal(a.top * a.lower, 0);
+    if (a.at.y > 0.1) assert.equal(a.top, 1);
+    if (a.at.y < -0.1) assert.equal(a.lower, 1);
+  }
+  const mid = glucoseExitAt(0.5);
+  assert.ok(mid.top === 0 && mid.lower === 0 && mid.at.y === 0);
+  assert.ok(glucoseExitAt(0.11).at.y > 3 && glucoseExitAt(0.91).at.y < -3);
+  const f = timeline("meal", 75)[48],
+    before = { ...f };
+  const scene = glucoseExit();
+  const d = studyFor(
+    "gut",
+    brushEntry("villus~activity~base~glucose", 0.45, true, null, false, true),
+    "meal",
+  )!;
+  const ray = new T.Raycaster(new T.Vector3(0, 0, 10), new T.Vector3(0, 0, -1));
+  const at = (t: number, cut: number) => {
+    scene.update(f, 0, 0, "", cut, t, false, d);
+    scene.group.updateMatrixWorld(true);
+    return scene.pick(ray);
+  };
+  assert.equal(at(0.5, 1), "sugar");
+  assert.equal(at(0.5, 0), "carrier");
+  const out = studyFor("gut", variant(d, "reverse", ""), "meal")!;
+  scene.update(f, 0, 0, "", 1, 0.91, false, out);
+  assert.ok(scene.group.getObjectByName("sugar")!.position.y > 3);
+  assert.deepEqual(f, before);
+  scene.dispose();
+});
 test("A brush visit keeps the selected intestinal wall separate from the local sodium comparison", () => {
   const parent = address("tunnel", "tunnel", "villus-6218");
   const view = address("villus", parent, "brush") + "~glucose";

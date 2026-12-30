@@ -40053,4 +40053,54 @@ async function inspectLocalReplays(
     assert.equal(await camera(), body);
     assert.equal(await minute.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1",
+    );
+    await ready();
+    const cell = p.locator("canvas[data-crossing-part=base]");
+    await cell.waitFor();
+    await p.waitForTimeout(360);
+    const camera = await cell.getAttribute("data-camera");
+    const at = p.getByLabel("Scrub contact");
+    assert.equal(await at.inputValue(), "45");
+    await click("Glucose exit");
+    const cv = p.locator("canvas[data-tissue=glut2]");
+    const cycle = p.getByLabel("Scrub GLUT2 transport"),
+      cut = p.getByLabel("Open GLUT2", { exact: true });
+    const gradient = p.getByLabel("Which side has more glucose in this example?");
+    await cv.and(p.locator("[data-richer-side=cell]")).waitFor();
+    assert.equal(await cycle.inputValue(), "50");
+    await p.waitForTimeout(410);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const x = box.x + box.width * 0.5,
+      y = box.y + box.height * 0.5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await cv.and(p.locator("[data-target=sugar]")).waitFor();
+    await cycle.fill("91");
+    await p.waitForTimeout(340);
+    const outside = await cv.screenshot();
+    await gradient.selectOption("fluid");
+    await cv.and(p.locator("[data-richer-side=fluid][data-target=sugar]")).waitFor();
+    assert.equal(await cycle.inputValue(), "91");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.ok(!outside.equals(await cv.screenshot()));
+    await cut.fill("78");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("t"), "48");
+    await p.goto(link);
+    await ready();
+    await cv.and(p.locator("[data-richer-side=fluid][data-target=sugar]")).waitFor();
+    assert.equal(await cycle.inputValue(), "91");
+    assert.equal(await cut.inputValue(), "78");
+    await click("Back to cell");
+    await cell.waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await at.inputValue(), "45");
+    assert.equal(await cell.getAttribute("data-camera"), camera);
+  }
 }
