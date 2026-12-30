@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow meal sugar into muscle at 12 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&angle=meal-route&bloodAt=.99&still=1&full=1) · [PR 1054](https://github.com/vulbsti/BioSim/pull/1054). Choose **Enter muscle**. Keep glucose 2 in place and switch to **Half sensitivity**. [Compare one granule](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&watch=insulin&still=1&compare=sensitivity&pair=1&trace=mealMuscle&site=granule&full=1) as the meal progresses.
+**Current work.** [Compare one sugar molecule at the muscle surface](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1055](https://github.com/vulbsti/BioSim/pull/1055). Switch between **Usual** and **Half sensitivity** without moving the patch. Tap the round view to follow the molecule from that instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the change at the fibre itself visible. Magnify the exact receiving site in context, keep the same glucose and camera when changing sensitivity and let a visitor enter the working transport protein.
+**Next visible work.** Continue through the fibre. Make the structure behind the carriers as legible as the transport. Let a visitor start on the stripes at the meal site, inspect a working unit and return to the same meal and view.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A new continuous 1053 walkthrough is in progress. Checked the first deposits and their display in 19 targeted tests. Compared the same site at minute 12 and both stores at 0, 12 and 60 minutes at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A new continuous 1053 walkthrough is in progress. Checked site and phase agreement in five focused tests. Exercised both sensitivity settings, local playback, a time with no delivery, a return through storage and the older glucose 6 route at 320, 390 and 1366 pixels. Also reviewed tablet and landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · The actual receiving site, from the blood map to the fibre · [PR 1055](https://github.com/vulbsti/BioSim/pull/1055)
+
+Glucose 2 has a crossing in the usual example at 12 minutes. In the comparison the same glucose stays outside. The new magnified section follows that numbered site from the blood route, opens at the same phase, and moves with the local ring. The sensitivity control stays in place. Current readings in the side panel also show the first milligrams.
 
 ### 30 December · The first deposits in liver and muscle · [PR 1054](https://github.com/vulbsti/BioSim/pull/1054)
 

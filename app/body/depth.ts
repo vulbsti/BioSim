@@ -494,6 +494,8 @@ export type Study = {
   lipaseSite?: number;
   ridingLobule?: boolean;
   ridingGlucose?: string;
+  // A single site continues the passage shown on the blood map.
+  fibreArrival?: { index: number; phase: number };
   // First illustrated release to draw in a matched secretion replay.
   // Zero shows the whole group. A positive index omits shared events.
   releaseFrom?: number;

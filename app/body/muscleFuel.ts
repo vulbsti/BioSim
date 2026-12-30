@@ -15,7 +15,7 @@ import {
 } from "./tissue";
 import { channel, scatter, smallBall, spot, type Section } from "./cells";
 import { protein } from "./muscleProteins";
-import { recruitment, glucoseSamples, sampleAtSite } from "./recruitment";
+import { recruitment, glucoseSamples, sampleAtSite, fibreTurn, fibrePhase } from "./recruitment";
 import { sites, granules } from "./glycogen";
 import type { Frame } from "./model";
 
@@ -213,6 +213,9 @@ export function muscleFuelScene(): InteriorScene {
     }
     return picked;
   }
+  const phases = glucoseSamples.map(() => 0);
+  group.userData.fibrePhases = phases;
+  let lastArrival: import("./depth").Study["fibreArrival"];
   let elapsed = 0,
     flow = 0,
     prev: Frame | undefined,
@@ -220,12 +223,15 @@ export function muscleFuelScene(): InteriorScene {
   const update: InteriorScene["update"] = (f, dt, _breath, target, _cut, _elapsed, _delayed, study) => {
     const sample = sampleAtSite(target);
     focus(target, sample ? entries[sample.index].paints : undefined);
+    const arrival = study?.fibreArrival;
+    const changedRoute = arrival?.index !== lastArrival?.index || arrival?.phase !== lastArrival?.phase;
+    lastArrival = arrival;
     const store = study?.pairedStore;
     const changed =
       prev !== f ||
       store?.oneGranule !== lastStore?.oneGranule ||
       store?.sharedGrams !== lastStore?.sharedGrams;
-    if (!dt && !changed) return;
+    if (!dt && !changed && !changedRoute) return;
     if (changed) fill(f, store);
     lastStore = store;
     prev = f;
@@ -260,7 +266,14 @@ export function muscleFuelScene(): InteriorScene {
         y = surface(x);
       // On the initial held frame the sixth sample has just reached the
       // inside in the usual example. None starts in the fade between passes.
-      const t = (elapsed * 0.31 + (i === 5 ? 0.625 : 0.12 + 0.66 * noise(13 + 21 * i))) % 1;
+      const startAt =
+        arrival?.index === i
+          ? fibreTurn(i, arrival.phase)
+          : i === 5
+            ? 0.625
+            : 0.12 + 0.66 * noise(13 + 21 * i);
+      const t = (elapsed * 0.31 + startAt) % 1;
+      phases[i] = fibrePhase(i, t);
       // Each visible glucose ring is aligned with an inserted transporter.
       // The handoff to glycogen compresses several intracellular steps.
       const approach = smooth(0, 0.4, t),

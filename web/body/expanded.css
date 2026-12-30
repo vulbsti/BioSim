@@ -133,6 +133,7 @@
               .wetVillus[data-passage],
               .liveTissue[data-loupe="villus"],
               .liveTissue[data-loupe="entry-cell"],
+              .liveTissue[data-loupe="fibre-entry"],
               .supplyMarks
             )
           )
