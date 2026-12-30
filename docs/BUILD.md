@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Travel between red cells after uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 1094](https://github.com/vulbsti/BioSim/pull/1094). Look above and below the glucose ring. Follow it around the turn, then switch to food fat at the same point.
+**Current work.** [Tap through the opened artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000&live=1&back=body&still=1&phase=.5&full=1) · [PR 1095](https://github.com/vulbsti/BioSim/pull/1095). Close the wall, select the outer coat, clear it, then open the wall and tap the gold-rimmed cell. A tap made while the viewer is painting the new cut now reaches the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check that the red cell inside a named artery can be tapped after opening the wall. The longer walkthrough could select the outer coat but lost the cell at the same pixel. Then check the route from the body through insulin release to entry in muscle.
+**Next visible work.** From the body, follow insulin release into a named blood vessel. The lit route and labels show where it passes, but most highlighted vessels still have no way to look inside. Connect a magnified section to the held route and its destination, starting with the portal vein. Keep estimates distinct from activity measured in a vessel.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Eleven focused checks passed. Inspected glucose before and after the pore, between adjacent red cells and into the wider vein. The desktop walkthrough checks cell visibility at adjacent stops and switches to fat and back. Replayed the switch and return on narrow touch screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Reproduced a stale outer-coat hit before the fix. Tested a slider change during a real tap, a second tap on the exposed cell, both neighbouring coats and the return to the artery. Checked the moving fold at the end of uptake, the jump to the portal vein, restoration of the camera and the first backward scrub on desktop and touch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Hit the part shown at the requested cut and replay position · [PR 1095](https://github.com/vulbsti/BioSim/pull/1095)
+
+Use the viewer’s existing deferred selection for canvas taps as well as the part chooser. A fresh cut and a scrubbed replay must appear before testing the ray. Match the requested camera and clock when checking the return from the portal vein. Exercise an immediate tap during opening and another after presentation.
 
 ### 30 December · Keep both sides of the plasma gap visible on a moving fold · [PR 1094](https://github.com/vulbsti/BioSim/pull/1094)
 

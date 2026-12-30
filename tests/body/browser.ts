@@ -32102,7 +32102,7 @@ async function followEventsFromBody(
       opening = p.getByLabel("Open vessel wall");
     await phase.fill("50");
     await opening.fill("0");
-    await p.waitForTimeout(560);
+    await cv.and(p.locator('[data-opened="0"][data-replay-at="0.5"]')).waitFor();
     const box = (await cv.boundingBox())!,
       pose = (await cv.getAttribute("data-camera"))!;
     const [x, y, z] = pose.split(",").map(Number),
@@ -32119,8 +32119,23 @@ async function followEventsFromBody(
     await tap();
     await p.locator('canvas[data-target="outer"]').waitFor();
     await click("Outer coat");
-    await opening.fill("100");
-    await p.waitForTimeout(330);
+    await cv.and(p.locator('[data-target=""]')).waitFor();
+    // Issue a tap in the same frame as the new cut. The closed wall
+    // previously won this hit even though the control read 100.
+    await opening.evaluate((input) => {
+      window.addEventListener(
+        "pointerup",
+        () => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "100");
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        },
+        { once: true, capture: true },
+      );
+    });
+    await tap();
+    await cv.and(p.locator('[data-opened="100"][data-target="traveller"]')).waitFor();
+    await click("One cell");
+    await cv.and(p.locator('[data-target=""]')).waitFor();
     await tap();
     await p.locator('canvas[data-target="traveller"]').waitFor();
     await click("Muscle layer");
@@ -32258,7 +32273,7 @@ async function followEventsFromBody(
       cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
     await cv.waitFor();
     await phase.fill("100");
-    await p.waitForTimeout(650);
+    await cv.and(p.locator('[data-replay-at="1"]')).waitFor();
     const before = await cv.getAttribute("data-camera");
     if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await cv.tap();
     else await cv.click();
@@ -32274,10 +32289,10 @@ async function followEventsFromBody(
     await click("To portal vein");
     await click("Back to uptake");
     await selected.waitFor();
-    await p.waitForTimeout(650);
+    await selected.and(p.locator('[data-replay-at="1"]')).waitFor();
     await check();
     await phase.fill("84");
-    await p.waitForTimeout(450);
+    await cv.and(p.locator('[data-replay-at="0.84"]')).waitFor();
     assert.notEqual(await cv.getAttribute("data-camera"), before);
   }
   {

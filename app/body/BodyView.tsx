@@ -9283,6 +9283,7 @@ export function BodyView(props: Props) {
       (down) => {
         pressing = down;
       },
+      (select) => whenDrawn.current(select),
       ctl.signal,
     );
     const fail = () => {
@@ -9550,8 +9551,15 @@ export function BodyView(props: Props) {
     let lastView: string | undefined, lastZone: string | undefined;
     let deferred: { view: string; zone: string; pick: () => void } | undefined;
     whenDrawn.current = (pick) => {
-      const { view, zone } = live.current;
-      if (!openingStudy && view === lastView && zone === lastZone) return pick();
+      const { view, zone, opening, clip } = live.current;
+      if (
+        !openingStudy &&
+        view === lastView &&
+        zone === lastZone &&
+        opening === oldOpening &&
+        (!clip || clip.current === oldDrop)
+      )
+        return pick();
       deferred = { view, zone, pick };
       dirty = true;
     };
@@ -14232,6 +14240,13 @@ export function BodyView(props: Props) {
       previous = f;
       lastView = live.current.view;
       lastZone = zone;
+      if (depth) {
+        canvas.dataset.opened = String(oldOpening);
+        canvas.dataset.replayAt = replay ? String(oldDrop) : "";
+      } else if (canvas.dataset.opened !== undefined) {
+        delete canvas.dataset.opened;
+        delete canvas.dataset.replayAt;
+      }
       if (deferred) {
         const { pick } = deferred;
         deferred = undefined;
