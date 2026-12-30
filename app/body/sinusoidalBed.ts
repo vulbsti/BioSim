@@ -9,7 +9,10 @@ export function channelSurface(paths: Flow[]) {
   return cutChannels(paths).geometry;
 }
 export const channelResolution = 6;
-export function cutChannels(paths: Flow[]) {
+// Optional samples for fitting the cut hepatocytes against these same
+// channel walls. Positions are in the local coordinates of the drawing.
+export type Bank = { x: number; y: number; radius: number; portal?: boolean; progress?: number };
+export function cutChannels(paths: Flow[], banks?: Bank[]) {
   const owners: Flow[] = [];
   const scale = channelResolution,
     n = 116 * scale + 1,
@@ -35,6 +38,9 @@ export function cutChannels(paths: Flow[]) {
         y0 = origin + p.y * scale;
       const w =
         f.width * (1 + 0.049 * Math.cos(k * 0.19 + p.x * 0.715) + 0.074 * Math.cos(p.y * 1.35 - p.x * 0.19));
+      if (banks && (k % 2 === 0 || k === points.length - 1)) {
+        banks.push({ x: p.x, y: p.y, radius: 1.1 * w, portal: f.role === "portal", progress: span });
+      }
       const radius = 1.94 * w * scale;
       const x1 = Math.floor(x0 - radius),
         y1 = Math.floor(y0 - radius);

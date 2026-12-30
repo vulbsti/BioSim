@@ -48,7 +48,11 @@ function lightNeighbours(
   for (const part of s.group.children) {
     if (
       !(part instanceof T.Mesh) ||
-      (part.name !== "bile" && !(part.name === "tissue" && part instanceof T.InstancedMesh))
+      (part.name !== "bile" &&
+        !(
+          part.name === "tissue" &&
+          (part instanceof T.InstancedMesh || part.geometry.hasAttribute("contactAt"))
+        ))
     )
       continue;
     const m = part.material as T.MeshStandardMaterial;
