@@ -3361,6 +3361,7 @@ export function BodyView(props: Props) {
   // cell. A new simulation creates new frames, invalidating the pair.
   const [liverPair, setLiverPair] = useState<{ sample: Frame; from: number }>();
   const exchangeReturn = liverPair?.sample === props.frame ? liverPair.from : undefined;
+  const byLiverPores = depth?.lumen && depth.targetGroup === "lining" && !!depth.portalCargo;
   const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride" || !!lobuleOrigin?.beside);
   const returnInlet = lobuleOrigin?.inlet;
   const [sector, setSector] = useState(() =>
@@ -17877,22 +17878,28 @@ export function BodyView(props: Props) {
               )}
             {depth.kind === "sinusoids" && depth.canal === undefined && props.id === "meal" && (
               <button
-                className="depthBack"
+                className={byLiverPores ? "depthBack primaryVisit" : "depthBack"}
                 data-tracer={depth.portalCargo ?? (depth.insulinInflow ? "insulin" : undefined)}
                 onClick={() => {
-                  if (depth.insulinInflow) {
+                  if (byLiverPores && depth.portalCargo) {
+                    const passage = cargoAt(depth.portalCargo, props.frame);
+                    seeWindow(passage.direction === 0 ? "sieve-plate" : "with-solute");
+                    study(address("sinusoid-wall", props.view), passage.direction < 0 ? 0.51 : 0.49);
+                  } else if (depth.insulinInflow) {
                     seeWindow("with-insulin");
                     study(address("sinusoid-wall", props.view), 0.08);
                   } else study(address("sinusoid-wall", props.view));
                 }}
               >
-                {depth.portalCargo === "glucose"
-                  ? "Track glucose"
-                  : depth.portalCargo === "amino"
-                    ? "Track amino acid"
-                    : depth.insulinInflow
-                      ? "Track insulin"
-                      : "Blood channel"}
+                {byLiverPores
+                  ? "Through a pore"
+                  : depth.portalCargo === "glucose"
+                    ? "Track glucose"
+                    : depth.portalCargo === "amino"
+                      ? "Track amino acid"
+                      : depth.insulinInflow
+                        ? "Track insulin"
+                        : "Blood channel"}
               </button>
             )}
             {depth.canal !== undefined && depth.replay ? (
@@ -21211,7 +21218,7 @@ export function BodyView(props: Props) {
                 <i /> {hepaticLabel}
               </button>
             )}
-          {depth.lobularCell && !depth.lumen && rideLobule && depth.portalCargo === "glucose" && (
+          {depth.lobularCell && (depth.lumen || rideLobule) && depth.portalCargo === "glucose" && (
             <LiverExchange
               frame={props.frame}
               frames={props.series.frames}

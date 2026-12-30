@@ -407,6 +407,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[Inside the blood channel](TOURS.md#pancreas-and-liver)** · The view at red cell height shares the inlet and outlet readings and the direction of exchange with the open lobule. Touch the lining to see one crossing in detail. Go back to the same membrane, cell and meal minute.
+
 **[Watch the liver change direction](TOURS.md#pancreas-and-liver)** · Ride beside a red cell with the glucose tracer. Choose a time when the net movement of all glucose across the liver is reversed. The wave at the blood-facing edge changes direction. The meal tracer in the plasma, net glucose transfer and change in glycogen are separate quantities.
 
 **[How much of the glucose here arrived with this meal?](TOURS.md#intestines-and-digestion)** Compare the portal vein, liver outflow and muscle in the blood replay. The filled part of each bar shows the fraction of that nutrient in the local blood sample that came from the meal. The number in mg/dL counts the tagged nutrient alone. Repeat with the amino acids of a mixed meal.

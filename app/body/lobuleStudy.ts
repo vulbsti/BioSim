@@ -299,7 +299,9 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
       id: "lining",
       name: "Channel lining",
       color: "#ecad99",
-      note: "Past the inlet, look for groups of small openings in the thin lining. Water and dissolved substances can pass through them to the space by the liver cells. The openings are enlarged here.",
+      note: inlet
+        ? "Small pores cluster in this lining. Dissolved nutrients fit through. Red cells stay in blood. Choose Through a pore for an enlarged crossing."
+        : "Past the inlet, look for groups of small openings in the thin lining. Water and dissolved substances can pass through them to the space by the liver cells. The openings are enlarged here.",
     },
     {
       id: "side",

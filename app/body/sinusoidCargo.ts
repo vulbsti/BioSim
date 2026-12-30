@@ -17,12 +17,21 @@ export function cargoAt(kind: LiverPass["kind"], f: Frame): LiverPass {
   return { kind, direction: net > 1e-7 ? 1 : net < -1e-7 ? -1 : 0 };
 }
 
-export function exchangeCaption(f: Frame) {
+export function exchangeCaption(f: Frame, inside = false, lining = false) {
   const d = cargoAt("glucose", f).direction;
   if (!d)
     return f.liverFuel
       ? "No net glucose transfer in this interval. The red cell stays in the channel."
       : "Move the meal clock forward to compare uptake and release.";
+  if (inside)
+    return (
+      (d === 1
+        ? "Amber gathers at openings as glucose leaves the blood. "
+        : "Violet spreads from openings as glucose enters the blood. ") +
+      (lining
+        ? "Choose Through a pore to follow one glucose molecule."
+        : "Select the lining to look through a pore.")
+    );
   const net = f.liverFuel!.net;
   return (
     (d === 1

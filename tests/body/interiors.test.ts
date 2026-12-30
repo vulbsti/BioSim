@@ -5232,10 +5232,10 @@ test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", a
   assert.equal(red.targetGroup, "red");
   assert.equal(red.target, "cell-0");
   assert.ok(!at("sinusoids~portal-glucose~blood~inside").lumen);
-  const f = timeline("meal", 75, false, null, "mixed")[48],
+  const meal = timeline("meal", 75, false, null, "mixed"),
     s = liverLobule();
-  const update = (d: typeof wall, u: number) => {
-    s.update(f, 0, 0, d.target, 1, u, false, d);
+  const update = (d: typeof wall, u: number, frame = meal[48]) => {
+    s.update(frame, 0, 0, d.target, 1, u, false, d);
     s.group.updateMatrixWorld(true);
   };
   const ray = (x: number, y: number) =>
@@ -5245,6 +5245,32 @@ test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", a
   assert.equal(s.pick(ray(-0.07, -0.24)), "red");
   update(wall, 0.485);
   assert.equal(s.pick(ray(-0.07, -0.24)), "red");
+  const m = (s.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material;
+  const shader = {
+    uniforms: {} as Record<string, T.IUniform>,
+    vertexShader: T.ShaderLib.standard.vertexShader,
+    fragmentShader: T.ShaderLib.standard.fragmentShader,
+  };
+  m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+  const stream = shader.uniforms.content.value as T.Vector4,
+    pulse = shader.uniforms.wallFlow.value as T.Vector2;
+  const portal = stream.x;
+  assert.ok(portal > stream.y && stream.y > 0 && pulse.x > 0);
+  const time = pulse.y;
+  update(wall, 0.485, meal[8]);
+  assert.ok(pulse.x < 0 && stream.x < portal);
+  assert.equal(pulse.y, time);
+  update(wall, 0.485, meal[0]);
+  assert.equal(pulse.x, 0);
+  assert.equal(stream.x, 0);
+  update(at("sinusoids~portal-glucose~cell-1~lining"), 0.485);
+  assert.ok(stream.x > 0 && stream.x < portal);
+  update(at("sinusoids~portal-amino~cell-0~lining"), 0.485);
+  assert.equal(pulse.x, 0);
+  assert.ok(stream.x > 0);
+  update(at("sinusoids~body~cell-0~lining"), 0.485);
+  assert.equal(stream.w, 0);
+  assert.equal(pulse.x, 0);
   update(red, 0.485);
   assert.equal(s.pick(ray(-0.8, 0.01)), "lining");
   const before = s.group.children.find((o) => o.name === "cell")!;
