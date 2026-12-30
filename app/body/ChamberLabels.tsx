@@ -169,7 +169,7 @@ function alignValve(
   // On shallow screens the two chamber buttons leave too little room
   // between them. Use the space beyond the column when available.
   const outer = h < 280 && margin >= width + 151;
-  const anteriorAngle = !!offset && face < 0.92 && -eye.dot(anterior) > 0.958;
+  const anteriorAngle = !!offset && face < 0.92 && -eye.dot(heartSurfaceEye) > 0.958;
   const tall = w < h * 0.96;
   const freeSide = margin > 304;
   const side = panel.hasAttribute("data-selected")
@@ -256,9 +256,21 @@ function alignValve(
 // The surface slider cuts through the same casts from a more oblique
 // angle. Limit callouts to the neighbourhood of the anterior camera
 // where all four openings remain visible.
-const anterior = new Vector3(0.51, 0.14, 0.87).normalize();
+export const heartSurfaceEye = new Vector3(0.49, 0.83, 1).normalize();
 const anchor = new Vector3(),
   eye = new Vector3();
+// A visible marker belongs to its chamber label, even when a thin
+// supporting cord crosses behind it. Keep the rest of the leader clear.
+export function chamberAtMarker(board: HTMLElement, x: number, y: number) {
+  const panel = board.querySelector<HTMLElement>(".chamberLabels");
+  if (!panel || panel.hidden) return;
+  for (const id of CHAMBERS) {
+    const dot = panel.querySelector<SVGCircleElement>('[data-room="' + id + '"] circle');
+    if (dot && Math.hypot(x - dot.cx.baseVal.value, y - dot.cy.baseVal.value) <= dot.r.baseVal.value + 1)
+      return id;
+  }
+}
+
 export function alignChambers(
   board: HTMLElement,
   canvas: HTMLCanvasElement,
@@ -332,7 +344,8 @@ export function alignChambers(
   const corners = margin < 85 && h >= 238 && reference <= w * 1.2 && (size * w) / h < 194;
   const edge = corners ? Math.min(w * (h < 335 ? 0.244 : 0.32), 121) : margin;
   const inset = corners ? w * 0.13 : edge + 6;
-  const fromSurface = offset && face < 0.92 && face > 0.49 && opening >= 82 && -eye.dot(anterior) > 0.958;
+  const fromSurface =
+    offset && face < 0.92 && face > 0.49 && opening >= 82 && -eye.dot(heartSurfaceEye) > 0.958;
   if (
     opening < 74 ||
     (!fromSurface && face < 0.92) ||

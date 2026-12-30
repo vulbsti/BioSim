@@ -5185,8 +5185,8 @@ try {
     assert.equal(await sel.locator("option").count(), 15);
     for (const [x, y, id] of [
       [-0.012, 0.21, "aortic"],
-      [-0.04, 0.33, "pulmonary"],
-      [0.12, 0.64, "wall"],
+      [-0.011, 0.41, "pulmonary"],
+      [-0.084, 0.63, "wall"],
     ] as const) {
       const xx = box.x + box.width / 2 + x * box.height,
         yy = box.y + y * box.height;
@@ -42489,5 +42489,34 @@ async function inspectTissueConnections(
     assert.equal(await menu.inputValue(), "mitral-inner");
     assert.equal(await cut.inputValue(), "94");
     assert.equal(await pose(), start);
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      wall = p.getByLabel("Open the heart wall"),
+      menu = p.getByLabel("Inspect a heart structure"),
+      rooms = p.getByRole("group", { name: "Blood in the chambers" });
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    await wall.waitFor();
+    await p.waitForTimeout(500);
+    const pose = await cv.getAttribute("data-camera");
+    await wall.fill("100");
+    await rooms.waitFor();
+    // On a small screen a moving cord can lie directly behind the dot.
+    for (const id of ["rv", "lv", "ra", "la"]) {
+      const pin = rooms.locator('[data-room="' + id + '"] circle');
+      await pin.waitFor();
+      const r = (await pin.boundingBox())!,
+        x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await menu.inputValue(), id);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await wall.inputValue(), "100");
+      assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "715");
+    }
   }
 }

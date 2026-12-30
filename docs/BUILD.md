@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Hold a cord in the open heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.26&still=1&cut=94&full=1) · [PR 1033](https://github.com/vulbsti/BioSim/pull/1033). Tap the pale fan at the right of the image and scrub the beat. The flap, cords and supporting muscle stay connected.
+**Current work.** [Peel back the heart wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1) · [PR 1034](https://github.com/vulbsti/BioSim/pull/1034). Look for all four chambers from the same spot as the outer arteries. Tap a marker and follow the volume through the beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the ordinary path from exercise through the whole body to these structures. Look for where the first visitor loses what is moving, what to touch or how to return. Check the same progression in the chest.
+**Next visible work.** Follow a lung branch in the ordinary slider, from a lobe to its air pocket. Check which visible structures change on a breath and what the visitor can infer before reading the controls.
 
-**Verification so far.** The full 1030 rerun passed 695 Body and 19 Pulse checks. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Checked eight opening and orbit views, several heartbeat phases and the isolated support. Tapped a mitral cord at 26% of the beat, held pose and opening into filling on desktop and two phone widths. Twenty Pulse checks and its browser walkthrough passed on the candidate. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Compared five angles on a phone and checked the exterior in the desktop panel. Tapped the aorta, pulmonary artery and wall, held the camera through the slider and tried the four chamber markers at 1366, 390 and 320 px. Replayed the valve, angle return and delayed drag checks at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Give the closed and open heart one usable starting angle · [PR 1034](https://github.com/vulbsti/BioSim/pull/1034)
+
+Set a higher initial line of sight on the heart surface. The atria are visible behind the inlet valves when the wall opens. Keep manual orbits and the explicit Four chambers viewpoint independent of the slider. Give the small dots at the end of the chamber labels the same selection as the labels, leaving the rest of the leader lines clear for tissue picks.
 
 ### 30 December · Preserve the moving attachments in the heart section · [PR 1033](https://github.com/vulbsti/BioSim/pull/1033)
 
