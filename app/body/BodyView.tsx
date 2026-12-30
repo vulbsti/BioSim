@@ -23247,6 +23247,24 @@ export function BodyView(props: Props) {
           organ={props.preview}
           area={localArea}
           esophagus={openInPlace ? !!props.swallow : undefined}
+          outlet={
+            openInPlace && !props.swallow && followingAllowed(entryAt(props.frame, 0))
+              ? {
+                  name: props.id === "drink" ? "Follow water" : "Follow food",
+                  open: () => {
+                    // The window repeats a squeeze. Keep its precise instant on the
+                    // longer journey through the first bend, even after many cycles.
+                    live.current.moving = false;
+                    props.freeze();
+                    gastricTime.current = onWave(gastricTime.current);
+                    props.enter();
+                    setOpenings((prev) => ({ ...prev, bend: 100 }));
+                    seeBend("one-portion");
+                    study(address("bend", "cutaway", props.id === "drink" ? "" : "flake"));
+                  },
+                }
+              : undefined
+          }
           bites={openInPlace && wallAmount > 0 ? props.swallow?.bites : undefined}
           landing={
             localArea === "passage"

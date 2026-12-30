@@ -41748,4 +41748,54 @@ async function inspectTissueConnections(
     await p.locator(".fillingLabels").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const wave = p.getByLabel("Contraction in the stomach window"),
+      trip = p.getByLabel("Follow one portion"),
+      clock = p.getByLabel("Experiment time"),
+      body = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      stomach = p.getByRole("button", { name: "Select in place · Stomach" });
+    for (const drink of [false, true]) {
+      await p.goto(
+        url + (drink ? "?case=drink&dose=600&t=48&live=1&still=1" : "?case=meal&dose=75&t=48&live=1&still=1"),
+      );
+      await ready();
+      if (drink) await p.locator(".shares button").filter({ hasText: "Stomach" }).click();
+      await wave.waitFor();
+      await stomach.click();
+      await wave.fill("68");
+      await p.waitForTimeout(450);
+      const pose = await body.getAttribute("data-camera"),
+        action = drink ? "Follow water" : "Follow food";
+      const go = p.getByRole("button", { name: action, exact: true });
+      await go.click();
+      await body.and(p.locator('canvas[data-extent="one-portion"]')).waitFor();
+      assert.equal(await trip.inputValue(), "263");
+      assert.match((await trip.getAttribute("aria-valuetext"))!, /open pylorus/);
+      assert.equal(await body.getAttribute("data-target"), drink ? "" : "flake");
+      assert.equal(await clock.inputValue(), "48");
+      await click("Step inside");
+      await body.and(p.locator('canvas[data-extent="in-bend"]')).waitFor();
+      await click("Link to this view");
+      const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(new URL(saved).searchParams.get("back"), "stomach");
+      await p.keyboard.press("Escape");
+      await click("Back to body");
+      await wave.waitFor();
+      await p.waitForTimeout(480);
+      assert.equal(await body.getAttribute("data-camera"), pose);
+      assert.equal(await wave.inputValue(), "68");
+      assert.equal(await stomach.getAttribute("aria-pressed"), "true");
+      await p.goto(saved);
+      await ready();
+      await body.and(p.locator('canvas[data-extent="in-bend"]')).waitFor();
+      await click("Back to body");
+      await wave.waitFor();
+      assert.equal(await wave.inputValue(), "68");
+      assert.equal(await stomach.getAttribute("aria-pressed"), "true");
+      assert.equal(await clock.inputValue(), "48");
+      await clock.fill(drink ? "240" : "0");
+      await go.waitFor({ state: "hidden" });
+      assert.equal(await stomach.getAttribute("aria-pressed"), "true");
+    }
+  }
 }

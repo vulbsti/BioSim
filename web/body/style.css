@@ -10199,6 +10199,21 @@
 .whole .regionChoice {
   max-width: 96%;
 }
+.whole .bodyScene .regionChoice .pastOutlet {
+  color: #072721;
+  font-weight: 620;
+  background: #96ebd5;
+}
+.whole .bodyScene .regionChoice .pastOutlet:hover {
+  background: #c5ffee;
+}
+@media (max-width: 390px) {
+  .whole .bodyScene .regionChoice:has(.pastOutlet) button {
+    padding-inline: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
 .whole .bodyScene:has(.regionChoice) .tag i {
   visibility: hidden;
 }
