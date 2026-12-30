@@ -80,11 +80,14 @@ function columnPositions(cut: number) {
   list.push({ ...liningPoint(1, pi), theta: pi, width: 4.55, goblet: false, key: 5212 });
   return list;
 }
+const columnHeight = (key: number) => 4.27 + 0.45 * noise(3 * key);
 // Present one of the actual absorptive cells at the right edge of the cut.
 export function absorptionCell() {
   const anchors = columnPositions(1).filter((mark) => !mark.goblet && mark.p.x > 0);
   const score = (m: Mark) => Math.abs(m.p.y - 16) + 3 * Math.abs(m.p.z);
-  return anchors.reduce((best, m) => (score(m) < score(best) ? m : best));
+  const cell = anchors.reduce((best, m) => (score(m) < score(best) ? m : best));
+  const height = columnHeight(cell.key);
+  return { ...cell, height, base: -0.9 * height };
 }
 export function epithelium(s: Section) {
   const scale = new T.Object3D(),
@@ -178,7 +181,7 @@ export function epithelium(s: Section) {
         row !== Math.floor(selected.key / 120) &&
         row !== previousRow;
       if (near) previousRow = row;
-      const len = 4.27 + 0.45 * noise(3 * key);
+      const len = columnHeight(key);
       const tangent = v3(cos(theta), 0, -sin(theta));
       const across = v3().crossVectors(tangent, n).normalize();
       scale.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tangent, n, across));

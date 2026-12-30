@@ -1,3 +1,4 @@
+import { vesicleRadius, dockingPhase } from "./fatAssembly";
 import { fatParcel } from "./fatParcel";
 import { glucose as glucoseMolecule } from "./glucoseMolecule";
 import { absorptiveCell } from "./absorptiveCell";
@@ -12,6 +13,7 @@ import { type Crossing, leaveCell, joinVessel } from "./absorptionStudy";
 type Path = T.Curve<T.Vector3>;
 export function trajectory(vein: Path, lacteal: Path) {
   const cell = absorptionCell();
+  const dockX = cell.base + vesicleRadius;
   function nearestHeight(path: Path, y: number) {
     let best = 0,
       dy = Infinity;
@@ -35,15 +37,27 @@ export function trajectory(vein: Path, lacteal: Path) {
       entry = fat ? lymphIn : bloodIn;
     const u = T.MathUtils.lerp(entry, fat ? lymphOut : bloodOut, smooth(joinVessel, 1, t));
     const vessel = path.getPointAt(u);
-    const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - 10.05 * smooth(0.21, leaveCell, t));
+    // Pause at the ER and at the Golgi. A second vesicle then reaches
+    // the tissue face, before the package itself crosses the boundary.
+    const distance = fat
+      ? 3.2 * smooth(0.21, 0.302, t) +
+        2.55 * smooth(0.295, 0.391, t) +
+        (-0.55 - dockX) * smooth(0.39, dockingPhase, t) +
+        (dockX + 4.85) * smooth(dockingPhase, 0.507, t)
+      : 10.05 * smooth(0.21, leaveCell, t);
+    const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - distance);
     const drift = 1 - smooth(0, 0.21, t);
     centre.addScaledVector(cell.n, 17 * drift);
     // Curve past the nucleus on the basal side of the open column.
-    centre.y += 3.9 * drift + 0.82 * smooth(0.265, 0.354, t) * smooth(0.448, 0.387, t);
+    centre.y +=
+      3.9 * drift +
+      (fat
+        ? 0.45 * smooth(0.245, 0.316, t) * smooth(0.52, 0.408, t)
+        : 0.82 * smooth(0.265, 0.354, t) * smooth(0.448, 0.387, t));
     // Hold the sample in the space outside the vessel for the tissue
     // stop. Show the short passage across its wall at the end.
     const through = fat
-      ? 0.31 * smooth(leaveCell, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
+      ? 0.31 * smooth(0.505, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
       : 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.614, joinVessel, t);
     const p = centre.lerp(vessel, through);
     // Clear the red vessel on its far side. Approach the lacteal
@@ -82,10 +96,13 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
   return (k: Crossing | undefined, t: number, target = "") => {
     for (const object of pieces) object.visible = false;
-    lining(k ? t : undefined, k === "glucose", target);
     if (k !== "fat") packet(undefined, release, release, 0, 0);
-    if (!k) return;
+    if (!k) {
+      lining();
+      return;
+    }
     const { p, u } = position(k, t);
+    lining(t, k, target, p);
     const put = (m: T.Mesh, r: number, at = p) => {
       if (r < 0.001) return;
       m.visible = true;
@@ -129,7 +146,11 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
         m.position.add(v3(1.31 * cos(a), 1.22 * sin(a), 0.86 * sin(2 * a)).multiplyScalar(spread));
       });
     } else {
-      packet(t, p, release, 2.79 * w, 2.62);
+      // Leave clearance for the vesicle membrane in the two cell views.
+      const ride = s.group.userData.zone === "with-nutrient";
+      const radius = 2.79 * w;
+      const within = close || ride ? smooth(0.176, 0.266, t) * smooth(0.584, 0.51, t) : 0;
+      packet(t, p, release, T.MathUtils.lerp(radius, 0.535, within), close ? 2.79 * 0.34 : 2.62);
     }
     // Before entry, bring a gap in the red-cell stream to the crossing.
     // Afterwards the enlarged solute rides in that same parcel of plasma.

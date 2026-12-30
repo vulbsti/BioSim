@@ -155,6 +155,45 @@ const exitSteps: Moment[] = [
     what: "The gold ring travels in the fluid around the red cells. Blood carries absorbed glucose toward the liver.",
   },
 ];
+// Inspect the same journey at the points where a membrane changes the cargo.
+const packingSteps: Moment[] = [
+  {
+    start: 0.21,
+    at: 0.292,
+    name: "Rebuild fat",
+    what: "The peach network is the endoplasmic reticulum (ER). Enzymes here join the pieces into a triglyceride.",
+  },
+  {
+    start: 0.302,
+    at: 0.34,
+    name: "A new particle",
+    what: "Other lipids join in. A protein called apoB-48 helps hold the new package together. A green vesicle carries it from the ER.",
+  },
+  {
+    start: 0.356,
+    at: 0.379,
+    name: "Through the Golgi",
+    what: "The rose stack is the Golgi. It modifies proteins on the growing particle before the package leaves.",
+  },
+  {
+    start: 0.401,
+    at: 0.432,
+    name: "Secretory vesicle",
+    what: "A fresh green membrane encloses the gold chylomicron. This vesicle takes it to the tissue side.",
+  },
+  {
+    start: 0.454,
+    at: 0.486,
+    name: "Membranes fuse",
+    what: "The vesicle joins the cell surface. Watch its green rim open as the gold particle slips out.",
+  },
+  {
+    start: 0.513,
+    at: 0.554,
+    name: "Outside the cell",
+    what: "The membrane stays with the cell. The chylomicron crosses tissue fluid on its way to lymph.",
+  },
+];
 export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): Moment[] {
   if (k === "glucose" && edge && part === "base") return exitSteps;
   if (k === "glucose" && part === "sodium") return sodiumSteps;
@@ -202,40 +241,47 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
       name: "Through the brush",
       what: "The green carrier, SGLT1, brings glucose in with sodium. Tap the brush to watch it work.",
     });
+  const assembly = fat && !edge && part === "packing";
   return [
     ...approach,
-    {
-      start: twoFaces ? 0.27 : 0.21,
-      at: fat ? 0.397 : twoFaces ? 0.33 : 0.36,
-      name: fat ? "Pack inside a cell" : "Across the lining",
-      what: fat
-        ? "The cell rebuilds fat and packs it with other lipids and proteins. Watch a new particle with a gold coat form inside. This is a chylomicron."
-        : water
-          ? "This example follows water through a lining cell. Water also moves between cells."
-          : twoFaces
-            ? "Glucose heads for the blue exit. Select the purple pump to see where the sodium goes."
-            : "The " +
-              uptakeKinds[k].cue +
-              " passes through the lining cell. Surface transport is condensed here.",
-    },
-    ...(twoFaces
-      ? [
+    ...(assembly
+      ? packingSteps
+      : [
           {
-            start: 0.399,
-            at: leaveCell,
-            name: "Out of the cell",
-            what: "The blue carrier, GLUT2, lets glucose out into tissue fluid. Look for the red vessel beyond it.",
+            start: twoFaces ? 0.27 : 0.21,
+            at: fat ? 0.397 : twoFaces ? 0.33 : 0.36,
+            name: fat ? "Pack inside a cell" : "Across the lining",
+            what: fat
+              ? !edge
+                ? "The cell makes a gold package called a chylomicron. Choose Pack fat to follow each step from the brush to the exit."
+                : "The cell rebuilds fat and packs it with other lipids and proteins. Watch a new particle with a gold coat form inside. This is a chylomicron."
+              : water
+                ? "This example follows water through a lining cell. Water also moves between cells."
+                : twoFaces
+                  ? "Glucose heads for the blue exit. Select the purple pump to see where the sodium goes."
+                  : "The " +
+                    uptakeKinds[k].cue +
+                    " passes through the lining cell. Surface transport is condensed here.",
           },
-        ]
-      : []),
-    {
-      start: twoFaces ? 0.502 : leaveCell,
-      at: 0.585,
-      name: "Into tissue fluid",
-      what: fat
-        ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
-        : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
-    },
+          ...(twoFaces
+            ? [
+                {
+                  start: 0.399,
+                  at: leaveCell,
+                  name: "Out of the cell",
+                  what: "The blue carrier, GLUT2, lets glucose out into tissue fluid. Look for the red vessel beyond it.",
+                },
+              ]
+            : []),
+          {
+            start: twoFaces ? 0.502 : leaveCell,
+            at: 0.585,
+            name: "Into tissue fluid",
+            what: fat
+              ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
+              : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
+          },
+        ]),
     fat
       ? {
           start: 0.595,
@@ -279,6 +325,7 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
 export const crossingParts = {
   brush: "Brush border",
   sodium: "Sodium pump",
+  packing: "Fat packaging",
   cell: "Absorptive cell",
   nucleus: "Nucleus",
   mitochondria: "Mitochondria",
@@ -292,6 +339,7 @@ export type CrossingPart = keyof typeof crossingParts;
 export const liningChoices: Record<CrossingPart, string> = {
   brush: "Brush",
   sodium: "Sodium",
+  packing: "Pack fat",
   cell: "Cell",
   nucleus: "Nucleus",
   mitochondria: "Mitochondria",
@@ -313,6 +361,11 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         : k === "glucose"
           ? "The bristles are microvilli. Green SGLT1 brings glucose and sodium into the cell."
           : "Tiny projections called microvilli give the cell more surface for absorption.";
+    case "packing":
+      return crossingSteps("fat", false, "packing").reduce(
+        (what, step) => (t >= step.start ? step.what : what),
+        "",
+      );
     case "sodium":
       return sodiumSteps.reduce((what, step) => (t >= step.start ? step.what : what), sodiumSteps[0].what);
     case "cell":
@@ -367,7 +420,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   const edge =
     selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
   const part = edge ? crossingPart(sample?.split("-")[1]) : undefined;
-  if (part === "mitochondria") return d;
+  if (part === "mitochondria" || part === "packing") return d;
   if (part && sample) sample = sample.slice(0, -part.length - 1);
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
@@ -375,7 +428,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     return d;
   const { name, metric, cue } = uptakeKinds[k],
     fat = k === "fat",
-    steps = crossingSteps(k, edge, d.kind === "villus" && picked === "sodium" ? "sodium" : part);
+    steps = crossingSteps(k, edge, d.kind === "villus" ? crossingPart(picked) : part);
   // Only the active replay opens a cell. Validate the transfer before
   // accepting a link to its contents or its tissue-facing edge.
   if (d.kind === "villus") {
@@ -401,6 +454,13 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         name: crossingParts.sodium,
         color: "#d1a1ff",
         note: "Find the purple pump on the side of the cell. It uses ATP to keep sodium low inside. Follow the two blue ions from the brush and see where they part from glucose. The carrier and pump run independently.",
+      });
+    if (fat)
+      sites.push({
+        id: "packing",
+        name: liningChoices.packing,
+        color: "#89deda",
+        note: "Follow one long-chain fat sample through the peach network and the rose stack. Use the arrows to see how the cell builds, moves and releases a chylomicron.",
       });
     if (fat)
       sites.push({

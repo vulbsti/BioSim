@@ -249,6 +249,9 @@ export function villusScene(): InteriorScene {
   const edges = group.children.filter((o) => o.name === "junction") as T.Mesh<T.BufferGeometry, T.Material>[];
   const heldCapillary = new Set([...sample, capillary.rim.material]);
   const heldVessel = new Set([...sample, ...edges.map((o) => o.material)]);
+  // Keep the destination recognisable when the carrier opens. A visitor
+  // can stay with the particle without clearing the cell selection.
+  for (const edge of edges) parts.get("packing")?.add(edge.material);
   let showSample = false,
     ringRadius = 0;
   function hit(ray: T.Raycaster) {
@@ -322,6 +325,7 @@ export function villusScene(): InteriorScene {
     // Keep a faint continuous wall behind the selected flaps. They
     // are the edge of the vessel itself, not a separate floating ring.
     if (route === "fat" && target === "junction") lymph.opacity = 0.21;
+    if (route === "fat" && target === "packing") lymph.opacity = 0.05 + 0.48 * smooth(0.495, 0.575, elapsed);
     capillary.show(!!route && route !== "fat");
     if (target === "pore" && capillary.rim.visible) capillary.wall.opacity = 0.18;
     if (route && route !== "fat" && !target) {

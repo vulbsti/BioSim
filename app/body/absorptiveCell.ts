@@ -1,7 +1,8 @@
 import * as T from "three";
 import { cellInterior } from "./enterocyte";
 import { intestinalPump } from "./intestinalPump";
-import { crossingPart } from "./absorptionStudy";
+import { fatAssembly } from "./fatAssembly";
+import { crossingPart, type Crossing } from "./absorptionStudy";
 import { absorptionCell } from "./villusWall";
 import { cellSectionPaint, sectionedColumn, glucoseFaces } from "./absorbingCell";
 import { sin, cos, v3, tissue, noise, smooth } from "./tissue";
@@ -10,7 +11,7 @@ import type { Section } from "./cells";
 // Occupy the lining slot left open by epithelium. In this frame x points
 // toward the meal, y down the wall and z out of the section.
 export function absorptiveCell(scene: Section) {
-  const { p, n, theta, key, width } = absorptionCell();
+  const { p, n, theta, height, base, width } = absorptionCell();
   const tangent = v3(cos(theta), 0, -sin(theta));
   const across = v3().crossVectors(tangent, n).normalize();
   const basis = new T.Matrix4().makeBasis(n, across, tangent.clone().negate());
@@ -24,7 +25,6 @@ export function absorptiveCell(scene: Section) {
     scene.add(kind, m, parent);
     return m;
   }
-  const height = 4.27 + 0.45 * noise(3 * key);
   const paint = cellSectionPaint();
   const membrane = detail(new T.Mesh(sectionedColumn(), paint));
   membrane.position.copy(p);
@@ -68,7 +68,7 @@ export function absorptiveCell(scene: Section) {
   basal.depthWrite = false;
   basal.opacity = 0.33;
   const exit = detail(new T.Mesh(shape, basal), "base");
-  exit.position.copy(point(-height * 0.9, 0, 0));
+  exit.position.copy(point(base, 0, 0));
   exit.scale.set(0.365, 1.54, 1.53);
   exit.quaternion.setFromRotationMatrix(inside.matrix);
   exit.renderOrder = 3;
@@ -128,8 +128,11 @@ export function absorptiveCell(scene: Section) {
   lateral.matrix.copy(cut).multiply(new T.Matrix4().makeRotationY(Math.PI));
   scene.group.add(lateral);
   const pump = intestinalPump((mesh) => detail(mesh, "sodium", lateral));
-  return (phase?: number, glucose = false, target = "") => {
+  const packing = fatAssembly(inside, detail, base);
+  return (phase?: number, k?: Crossing, target = "", position?: T.Vector3) => {
+    const glucose = k === "glucose";
     parts.forEach((m) => (m.visible = phase !== undefined));
+    packing(phase ?? 0, k === "fat" ? position : undefined);
     strands.count = glucose ? clear : total;
     gates.update(phase !== undefined && glucose, phase ?? 0, null);
     pump.draw(

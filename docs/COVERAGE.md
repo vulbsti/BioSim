@@ -282,6 +282,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[What leaves the cell with fat?](TOURS.md#intestines-and-digestion)** · Select the rose stack or **Pack fat** on the open cell. Check that the gold coat forms inside, that a membrane opens at the tissue face and that the particle reaches a separate lymph vessel. Scrub backwards from lymph. The cell and clock should stay in place. Switching to glucose removes the fat-specific structures and switches the vehicle and destination.
+
 **[What powers the cell?](TOURS.md#intestines-and-digestion)** · Choose the folded orange structures beside the nucleus. The other contents fade. Compare glucose, food fat and amino acids. The mitochondria and the brush remain in their places while the route changes. A switch to a minute without uptake should close the magnified crossing. Open **Make ATP** and choose the motor. The fold and motor share a local turn. Removing the proton gradient stops only this example. From the glucose replay, **To pump** jumps to a use of ATP. Going back instead preserves the original instant.
 
 **[Where does the sodium go?](TOURS.md#intestines-and-digestion)** · In the glucose cutaway, tap the purple pump or a blue ion to inspect the pump. Keep the cell and the clock still while the step arrows switch to ion transport. Look for two sodium ions entering with the sugar, a third already inside, then potassium returning. The other material replays omit this illustration.

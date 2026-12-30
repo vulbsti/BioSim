@@ -24521,3 +24521,72 @@ test("A motor on a villus uses the absorption frame and remembers the held cut, 
   assert.equal(studyFor("gut", colon, "meal", true)!.cellFuel!.at, 0.942);
   assert.equal(studyFor("gut", colon, "drink", true), null);
 });
+
+test("One fat sample leaves the ER, passes the Golgi and exits a fused vesicle before reaching lymph", () => {
+  const scene = villusScene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const study = studyFor("gut", "villus~~packing~fat", "meal", true)!;
+  assert.equal(study.crossingPart, "packing");
+  assert.deepEqual(
+    stepsOf(study)
+      .slice(2, 8)
+      .map((s) => s.name),
+    [
+      "Rebuild fat",
+      "A new particle",
+      "Through the Golgi",
+      "Secretory vesicle",
+      "Membranes fuse",
+      "Outside the cell",
+    ],
+  );
+  assert.equal(studyFor("gut", "villus~~packing~glucose", "meal", true)!.target, "");
+  const boxes = new Map<string, T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>();
+  scene.group.traverse((m) => {
+    if (m instanceof T.Mesh && m.userData.organelle) boxes.set(m.userData.organelle, m);
+  });
+  const bag = boxes.get("vesicle")!,
+    golgi = boxes.get("Golgi")!,
+    er = boxes.get("ER")!;
+  const coat = scene.group.getObjectByName("chylomicron")!;
+  const surface = (coat.children[1] as T.Mesh).geometry;
+  scene.group.userData.zone = "at-enterocyte";
+  const at = (t: number, view = study) => {
+    scene.update(frame, 0, 0, view.target, 1, t, false, view);
+    scene.group.updateMatrixWorld(true);
+  };
+  const local = () => bag.parent!.worldToLocal(coat.getWorldPosition(new T.Vector3()));
+  try {
+    at(0.292);
+    assert.ok(
+      er.visible && er.material.emissiveIntensity > golgi.material.emissiveIntensity && !coat.visible,
+    );
+    assert.ok(boxes.get("lipids")!.visible);
+    at(0.34);
+    assert.ok(bag.visible && coat.visible && bag.position.distanceTo(local()) < 1e-4);
+    const partial = surface.drawRange.count;
+    at(0.379);
+    assert.ok(!bag.visible && golgi.material.emissiveIntensity > er.material.emissiveIntensity);
+    assert.ok(partial > 0 && partial < surface.drawRange.count);
+    assert.equal(surface.drawRange.count, surface.index?.count ?? surface.getAttribute("position").count);
+    at(0.432);
+    assert.ok(bag.visible && bag.position.distanceTo(local()) < 1e-4);
+    const closed = bag.geometry.getAttribute("position");
+    assert.ok(Math.abs(closed.getY(0)) < 1e-6);
+    at(0.486);
+    assert.ok(bag.visible && closed.getY(0) > 0.56);
+    const released = local();
+    assert.ok(released.x < bag.position.x - 0.35);
+    const mouth = closed.getX(0) + bag.position.x;
+    at(0.502);
+    assert.ok(Math.abs(mouth - (closed.getX(0) + bag.position.x)) < 1e-5);
+    at(0.554);
+    assert.ok(!bag.visible && local().x < mouth && coat.visible);
+    at(0.486);
+    assert.ok(local().distanceTo(released) < 1e-5 && bag.visible);
+    at(0.34, studyFor("gut", "villus~~~amino", "meal", true)!);
+    assert.ok(Array.from(boxes.values()).every((m) => !m.visible));
+  } finally {
+    scene.dispose();
+  }
+});
