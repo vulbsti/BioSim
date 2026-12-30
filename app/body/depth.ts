@@ -1962,19 +1962,21 @@ function gutStudy(
           ? "Back to branches"
           : villus && parent.startsWith("brush")
             ? "Back to cell"
-            : villus
-              ? parent.startsWith("mixing~")
-                ? "Back to drop"
-                : parent.startsWith("bend")
-                  ? "Back to bend"
-                  : parent.startsWith("tunnel")
-                    ? "Back inside"
-                    : "Back to passage"
-              : inside && parent.startsWith("passage~")
-                ? "Back to cutaway"
-                : parent.startsWith("bend")
-                  ? "Back to bend"
-                  : "Back to intestine",
+            : villus && (parent === "surface" || parent === "activity")
+              ? "Back to intestine"
+              : villus
+                ? parent.startsWith("mixing~")
+                  ? "Back to drop"
+                  : parent.startsWith("bend")
+                    ? "Back to bend"
+                    : parent.startsWith("tunnel")
+                      ? "Back inside"
+                      : "Back to passage"
+                : inside && parent.startsWith("passage~")
+                  ? "Back to cutaway"
+                  : parent.startsWith("bend")
+                    ? "Back to bend"
+                    : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "contents"

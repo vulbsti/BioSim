@@ -40010,4 +40010,47 @@ async function inspectLocalReplays(
     await field.waitFor();
     assert.equal(await cut.inputValue(), "94");
   }
+  {
+    // Start where a new visitor does. Touch the open loops themselves.
+    await p.goto(url);
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    await click("Meal");
+    await p.getByRole("button", { name: "Track glucose", exact: true }).waitFor();
+    await ready();
+    await p.locator("canvas[data-together=mix]").waitFor({ timeout: 30000 });
+    await p.waitForTimeout(490);
+    const camera = () => cv.getAttribute("data-camera"),
+      body = await camera();
+    const box = (await cv.boundingBox())!,
+      x = box.x + box.width * 0.5 + box.height * (p.viewportSize()!.width < 711 ? 0.084 : 0.012),
+      y = box.y + box.height * 0.52;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.getByRole("button", { name: "Enter intestine", exact: true }).waitFor();
+    assert.equal(await camera(), body);
+    await click("Enter intestine");
+    const follow = p.getByRole("button", { name: "Follow glucose", exact: true });
+    await follow.waitFor();
+    await p.waitForTimeout(370);
+    const gut = await camera(),
+      minute = p.getByLabel("Experiment time");
+    assert.notEqual(gut, body);
+    await minute.fill("0");
+    await ready();
+    await follow.waitFor({ state: "detached" });
+    await minute.fill("48");
+    await ready();
+    await follow.click();
+    await p.locator("canvas[data-extent=with-nutrient][data-crossing=glucose]").waitFor();
+    await click("Back to intestine");
+    await follow.waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await camera(), gut);
+    await click("Back to body");
+    await p.getByRole("button", { name: "Enter intestine", exact: true }).waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await camera(), body);
+    assert.equal(await minute.inputValue(), "48");
+  }
 }

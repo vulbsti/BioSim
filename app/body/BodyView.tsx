@@ -3732,6 +3732,14 @@ export function BodyView(props: Props) {
         ? "water"
         : undefined;
   const mixed = props.digestion.mixed;
+  // Let someone opening the whole bowel follow the material they were
+  // watching. This is a representative villus, not a local flux estimate.
+  const bowelSample =
+    smallBowel && !selection
+      ? props.id === "drink" && inTransit(props.frame, "water")
+        ? "water"
+        : material
+      : undefined;
   const intakeStudy = useMemo(
     () => (material ? studyFor("gut", "villus~~~" + material, props.id, mixed) : null),
     [material, mixed, props.id],
@@ -4987,13 +4995,15 @@ export function BodyView(props: Props) {
                 ? zone === "chest"
                   ? 1.14
                   : 1.36
-                : focus === "liver"
-                  ? 1.16
-                  : focus === "heart" && zone === "surface"
-                    ? canvas.clientWidth >= 1100
-                      ? 1.18
-                      : 1.24
-                    : 1.34);
+                : focus === "gut"
+                  ? 1.135
+                  : focus === "liver"
+                    ? 1.16
+                    : focus === "heart" && zone === "surface"
+                      ? canvas.clientWidth >= 1100
+                        ? 1.18
+                        : 1.24
+                      : 1.34);
         if (zone === "ventricles") {
           center.set(-0.65, 1615, -25);
           size = Math.max(124, 139 / camera.aspect);
@@ -22172,13 +22182,19 @@ export function BodyView(props: Props) {
           {showSurface && (
             <SurfacePicker
               sample={
-                faceAction
-                  ? [faceAction.label, faceAction.view]
-                  : organ === "liver" && onActivity && liverMode(view) === "draining"
-                    ? ["To heart", address("caval-return", view)]
-                    : organ === "brain" && onActivity
-                      ? ["Capillary", address("brain-barrier", view)]
-                      : undefined
+                bowelSample
+                  ? [
+                      "Follow " +
+                        (bowelSample === "fat" ? "fat" : uptakeKinds[bowelSample].name.toLowerCase()),
+                      address("villus", view || "surface") + "~~" + bowelSample,
+                    ]
+                  : faceAction
+                    ? [faceAction.label, faceAction.view]
+                    : organ === "liver" && onActivity && liverMode(view) === "draining"
+                      ? ["To heart", address("caval-return", view)]
+                      : organ === "brain" && onActivity
+                        ? ["Capillary", address("brain-barrier", view)]
+                        : undefined
               }
               organ={organ}
               pulse={props.pulse}
@@ -22210,8 +22226,17 @@ export function BodyView(props: Props) {
               }
               near={close}
               reading={
-                onActivity &&
-                (organ === "brain" || organ === "pancreas" || organ === "liver" || organ === "kidneys") ? (
+                bowelSample ? (
+                  <>
+                    {onActivity && active && (
+                      <span>
+                        {readings[active][0]} · {tint}
+                      </span>
+                    )}
+                    <span className="bowelUptake">Absorbing {gutUptake(props.frame, bowelSample)}</span>
+                  </>
+                ) : onActivity &&
+                  (organ === "brain" || organ === "pancreas" || organ === "liver" || organ === "kidneys") ? (
                   <label className="arteryReveal">
                     {organ === "kidneys"
                       ? "Fade kidneys"
@@ -22242,6 +22267,7 @@ export function BodyView(props: Props) {
                 ) : undefined
               }
               choose={(next) => {
+                if (bowelSample && next.startsWith("villus~")) trackNutrient(true);
                 if (!next && tubeDetail) {
                   chooseTube("");
                   return;

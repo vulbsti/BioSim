@@ -498,6 +498,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+**Start from the body.** Choose **Meal** and tap a food-filled loop below the stomach. The other organs fade. Choose **Enter intestine**, then **Follow glucose** beside the section selector. Watch the gold glucose cross the lining. **Frame cell** holds the cell still while the material moves. **Whole villus** shows where that cell sits beside the blood vessels. Use **Back to intestine**, then **Body** to return. Try a mixed meal and select **Fat** on the body before entering to see a different exit.
+
 **[How does glucose get into blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.585&angle=with-nutrient&full=1&still=1).** Find the gold ring between the blue carrier and the red vessel. Tap the opening on the vessel or choose **Blood pore**. Step forward to **Through a pore** and then **Into blood**. Rewind with the opening still selected. Try the amino acid. Switch to food fat to see why this passage is missing on the other route.
 
 **[How does fat enter lymph?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.585&angle=with-nutrient&full=1&still=1).** Tap the green lip beside the package or choose **Entry flaps**. Use **Next replay step** to see the package between the edges. Step once more to see the edges meet again. Rewind to watch where the ends stay attached. Choose **Lacteal** to see the whole vessel. Switch to glucose and check which vessel receives it. This shows one possible route for fat.
