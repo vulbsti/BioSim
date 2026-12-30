@@ -5015,6 +5015,7 @@ export function BodyView(props: Props) {
       const footer = dock ? dock.top - (matchMedia(widePhone).matches ? 3 : 79) : rect.bottom;
       const windows = Array.from(board.querySelectorAll(".liveTissue"), (e) => e.getBoundingClientRect());
       return flow.pickSignal(undefined, 0, {
+        overview: !live.current.signalReplay?.active,
         visible(point) {
           point.project(camera);
           const x = rect.left + (rect.width * (1 + point.x)) / 2,
@@ -7685,11 +7686,13 @@ export function BodyView(props: Props) {
             : undefined;
       }
       const insulin = live.current.signalReplay;
-      if (zone === "insulin" && insulin?.active && !live.current.preview) {
-        const pixels = e.pointerType === "touch" ? 5 : 2;
+      if (zone === "insulin" && insulin && !live.current.preview) {
+        const touch = e.pointerType === "touch";
+        const pixels = insulin.active ? (touch ? 5 : 2) : touch ? 2.5 : 0.8;
         const wall = flow?.pickSignal(
           ray.ray,
           (pixels * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
+          { overview: !insulin.active },
         );
         if (wall) return choice(wall.name, () => insulin.chooseWall(wall));
       }
@@ -9079,7 +9082,8 @@ export function BodyView(props: Props) {
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
-      const journeyAt = routeInsulin ? (live.current.signalReplay?.advance(dt) ?? -1) : -1;
+      const insulinLayer = routeInsulin ? live.current.signalReplay : undefined;
+      const journeyAt = insulinLayer?.advance(dt) ?? -1;
       let beatOnRoute =
         routeClock?.chest && beatCycle.current
           ? signalBeat(beatCycle.current, routeClock.index, routeClock.clock.current)
@@ -9815,7 +9819,7 @@ export function BodyView(props: Props) {
             (!showPair || canvas.dataset.match === (live.current.sensitivity?.match?.key ?? "")) &&
             (!showPair || canvas.dataset.pairedSite === (live.current.sensitivity?.site ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
-            (canvas.dataset.signalWall ?? "") === (routeInsulin ? (routeClock?.wall?.id ?? "") : "") &&
+            (canvas.dataset.signalWall ?? "") === (insulinLayer?.wall?.id ?? "") &&
             (canvas.dataset.signalSite ?? "") === (routeInsulin ? (routeClock?.site ?? "") : "") &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
@@ -11570,7 +11574,7 @@ export function BodyView(props: Props) {
             live.current.metric,
             delivery ? foodAt : journeyAt,
             live.current.legTrace,
-            routeInsulin ? routeClock?.wall?.id : live.current.legSite,
+            routeInsulin ? insulinLayer?.wall?.id : live.current.legSite,
             timing,
             returnTiming,
             outlet,
@@ -11670,17 +11674,21 @@ export function BodyView(props: Props) {
       if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
       else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
-      if (routeClock) routeClock.nearest.current = routeInsulin && flow ? nearestSignal : null;
+      if (insulinLayer) insulinLayer.nearest.current = flow ? nearestSignal : null;
       // A shared link can identify only a wall still on this part of
       // the solved route. Resolve its label from the loaded atlas.
-      if (routeInsulin && flow && routeClock?.restore.current) {
-        const saved = flow.pickSignal(undefined, 0, { id: routeClock.restore.current });
-        routeClock.restore.current = "";
-        if (saved) routeClock.chooseWall(saved);
+      if (flow && insulinLayer?.restore.current) {
+        const saved = flow.pickSignal(undefined, 0, {
+          id: insulinLayer.restore.current,
+          overview: !insulinLayer.active,
+          station: insulinLayer.restoreAt,
+        });
+        insulinLayer.restore.current = "";
+        if (saved) insulinLayer.chooseWall(saved);
       }
       if (routeInsulin && routeClock?.site) canvas.dataset.signalSite = routeClock.site;
       else if (canvas.dataset.signalSite) delete canvas.dataset.signalSite;
-      if (routeInsulin && routeClock?.wall) canvas.dataset.signalWall = routeClock.wall.id;
+      if (insulinLayer?.wall) canvas.dataset.signalWall = insulinLayer.wall.id;
       else if (canvas.dataset.signalWall) delete canvas.dataset.signalWall;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
       else if (canvas.dataset.signalAt) delete canvas.dataset.signalAt;
@@ -25340,6 +25348,7 @@ export function BodyView(props: Props) {
                 />
               ) : (
                 <InsulinControls
+                  replay={props.signalReplay}
                   reference={props.series.trial === "sensitivity" ? props.reference : undefined}
                   s={props.sensitivity}
                   frame={props.frame}
@@ -26191,7 +26200,7 @@ export function BodyView(props: Props) {
                 nextTissue
               ) : props.signalReplay || zone === "oxygen" || zone === "adh" ? (
                 <>
-                  {props.signalReplay && <RouteToggle replay={props.signalReplay} />}
+                  {props.signalReplay && <RouteToggle replay={props.signalReplay} metric={props.metric} />}
                   {!props.preview && (
                     <button
                       className="openSignal torsoFit"

@@ -15,6 +15,7 @@ import {
   insulinSections,
   insulinStep,
   signalStation,
+  signalChannel,
   signalWall,
   veinAt,
   trunkAt,
@@ -179,10 +180,27 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     pickSignal(
       ray?: T.Ray,
       tolerance = 0,
-      options?: { visible?: (point: T.Vector3) => boolean; id?: string },
+      options?: {
+        visible?: (point: T.Vector3) => boolean;
+        id?: string;
+        overview?: boolean;
+        station?: number;
+      },
     ) {
       const now = signalTime.value;
-      if (clock.x !== 3 || now < veinAt - 0.019 || now >= 0.816) return;
+      const overview = !!options?.overview && now < 0;
+      const cue = hormoneLevels.w;
+      if (clock.x !== 3 || (overview ? cue < 1 || cue > 3 : now < veinAt - 0.019 || now >= 0.816)) return;
+      // A keyboard pick has no ray. Prefer a trunk on this stretch. Share
+      // a picked point along its named wall, not a different nearby vessel.
+      const preferred =
+        options?.station !== undefined
+          ? options.station / 1000
+          : cue === 1
+            ? 0.15
+            : cue === 2
+              ? 0.282
+              : 0.687;
       const end = new T.Vector3(),
         onRay = new T.Vector3(),
         onWall = new T.Vector3();
@@ -192,6 +210,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         if (options?.id && id !== options.id) continue;
         for (const { segment, base, sign, from, span, dir } of paths.get(id) ?? []) {
           if (!sections[segment] || !levels[segment]) continue;
+          if (overview && signalChannel(sections[segment]) !== cue) continue;
           const link = graph.segments[segment];
           const start = sign * base;
           const finish = sign * (base + span);
@@ -217,9 +236,19 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             link.circuit === "portal" && source && source.mm < 0 && mm < 0
               ? T.MathUtils.lerp(veinAt, trunkAt, T.MathUtils.clamp(1 - mm / source.mm, 0, 1))
               : signalStation(link, mm);
-          const age = now - at;
-          if (age < -0.075 || age > 0.128) continue;
-          const cost = ray ? distance + (0.43 * Math.abs(age)) / 0.1 : Math.abs(age) + 0.05 / (1 + radius);
+          // A saved station has to lie on the named wall. Restoring
+          // from a span midpoint can change the stop on a long vessel.
+          if (overview && options?.station !== undefined) {
+            const station = (offset: number) => Math.min(815, Math.round(signalStation(link, offset) * 1000));
+            const a = station(start),
+              b = station(finish);
+            if (options.station < Math.min(a, b) || options.station > Math.max(a, b)) continue;
+          }
+          const age = (overview ? preferred : now) - at;
+          if (!overview && (age < -0.075 || age > 0.128)) continue;
+          const cost = ray
+            ? distance + (overview ? 0 : (0.43 * Math.abs(age)) / 0.1)
+            : Math.abs(age) + 0.05 / (1 + radius);
           if (cost >= score) continue;
           if (options?.visible && !options.visible(onWall.copy(from).addScaledVector(dir, span * 0.5)))
             continue;
@@ -227,6 +256,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           if (!name) continue;
           score = cost;
           hit = signalWall(link, name);
+          // The replay hands off to the muscle at 816. Keep even distal
+          // selections on its last artery frame until Follow here is used.
+          if (overview) hit.station = options?.station ?? Math.min(815, Math.round(at * 1000));
         }
       }
       return hit;
@@ -346,7 +378,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       if (returning && mode === 1) viaRight.set(returning.valve, returning.beds, returning.veins);
       else viaRight.x = -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
-      const selected = direction || (mode === 3 && cursor >= 0) ? chosen : "";
+      const selected = direction || mode === 3 ? chosen : "";
       const includeBoth = !!returning && mode === 1 && key === "all" && !direction;
       if (fibre) fibre.value = direction;
       // The explicit single-route view follows the selected vessel

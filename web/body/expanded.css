@@ -3171,7 +3171,8 @@
     > .signalReplay,
   .whole
     .bodyScene.maximized.mealStage.compareInsulin:not(.pairedInsulin):has(
-      .comparisonChain[aria-label="Follow insulin"]
+      .comparisonChain[aria-label="Follow insulin"],
+      > .heldInsulin
     )
     > .liveReadings {
     left: 0;
@@ -7323,6 +7324,7 @@ dialog.circuitList {
   .lab.whole
     .bodyScene.maximized.mealStage.compareInsulin:not(.study):has(
       .comparisonChain[aria-label="Follow insulin"],
+      > .heldInsulin,
       > .signalReplay
     ) {
     & > .liveReadings:not(.signalReplay) {
@@ -7429,7 +7431,8 @@ dialog.circuitList {
 @media (min-width: 961px) and (max-width: 1100px) and (min-height: 560px) {
   .lab.whole
     .bodyScene.maximized.mealStage.compareInsulin:not(.study):has(
-      .comparisonChain[aria-label="Follow insulin"]
+      .comparisonChain[aria-label="Follow insulin"],
+      > .heldInsulin
     )
     > .liveReadings {
     left: 50%;

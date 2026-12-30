@@ -1,6 +1,6 @@
 import { referenceHemoglobin } from "../simulation/transport";
 import { samples } from "../simulation/prepared";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { insulinWindows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, type Frame, type Metric } from "./model";
@@ -338,18 +338,37 @@ export function SensitivityControls({ s, onRoute = false }: { s: SensitivityChoi
   );
 }
 export function InsulinControls({
+  replay,
   reference,
   s,
   frame,
   trace,
   metric,
 }: {
+  replay?: import("./InsulinJourney").SignalReplay;
   s?: SensitivityChoice;
   reference?: Frame;
   frame: Frame;
   metric: Metric;
   trace: (m: Metric) => void;
 }) {
+  if (replay?.wall?.station !== undefined)
+    return (
+      <div className="liveReadings heldInsulin">
+        <div role="status" className="signalWall">
+          <div>
+            <strong>{replay.wall.name}</strong>
+            <span>{replay.wall.note}</span>
+          </div>
+          <button className="openFork" onClick={replay.followWall}>
+            Follow here <ChevronRight size={14} />
+          </button>
+          <button aria-label="Clear vessel selection" onClick={() => replay.chooseWall()}>
+            <X size={16} />
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="liveReadings">
       {s && <SensitivityControls s={s} />}

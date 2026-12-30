@@ -42404,4 +42404,57 @@ async function inspectTissueConnections(
     await travel.waitFor();
     assert.equal(await link.count(), 0);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin");
+    await ready();
+    const cv = p.locator('canvas[data-extent="insulin"][data-highlight="insulin"]');
+    await cv.waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0,
+    );
+    const far = await cv.getAttribute("data-camera");
+    await click("Zoom to torso");
+    await p.waitForFunction(
+      (prev) => document.querySelector("canvas[data-extent=insulin]")?.getAttribute("data-camera") !== prev,
+      far,
+    );
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const touch = p.viewportSize()!.width < 711;
+    const choose = async (x: number, y: number) => {
+      const px = box.x + box.width / 2 + box.height * x,
+        py = box.y + box.height * (0.5 + y);
+      if (touch) await p.touchscreen.tap(px, py);
+      else await p.mouse.click(px, py);
+      await p.waitForTimeout(361);
+    };
+    await choose(0.009, 0.05);
+    const wall = p.locator('canvas[data-signal-wall="FJ1932"]');
+    await wall.waitFor();
+    await p.waitForURL((u) => u.searchParams.has("signalPickAt"));
+    const at = new URL(p.url()).searchParams.get("signalPickAt");
+    assert.ok(Number(at) >= 594 && Number(at) < 816);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cv.getAttribute("data-signal-at"), "-1");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await choose(0.009, 0.05);
+    await wall.waitFor({ state: "hidden" });
+    await choose(0.009, 0.05);
+    await wall.waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+
+    await p.goto(saved);
+    await ready();
+    await wall.waitFor();
+
+    await click("Follow here");
+    const rail = p.getByLabel("Follow insulin through blood");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), at);
+    const after = (await wall.getAttribute("data-camera"))!.split(",").map(Number);
+    assert.ok(pose!.split(",").every((n, j) => Math.abs(Number(n) - after[j]) < 0.01));
+    await click("Go inside");
+    await p.locator('canvas[data-tissue="iliac"]').waitFor();
+  }
 }
