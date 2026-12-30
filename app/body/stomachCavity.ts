@@ -116,7 +116,8 @@ export function cavity(s: Section) {
     const group = s.group;
     if (!inside && group.matrixAutoUpdate) return;
     lamp.visible = dark.visible = inside;
-    lights.forEach((l, i) => (l.intensity = original[i] * (inside ? 0.33 : 1)));
+    const skylight = ride || arriving ? 0.33 : 0.081 + 0.249 * smooth(0.145, 0.28, progress);
+    lights.forEach((l, i) => (l.intensity = original[i] * (inside ? skylight : 1)));
     if (!inside) {
       group.matrixAutoUpdate = true;
       group.updateMatrix();
@@ -137,8 +138,8 @@ export function cavity(s: Section) {
       ? 53 + 29 * smooth(0.06, 0.37, ride.cycle)
       : arriving
         ? 397 - 218 * smooth(0.59, 1, progress) * smooth(0.6, 1, load.fill)
-        : 17 +
-          396 * smooth(0.16, 0.29, progress) -
+        : 56 +
+          357 * smooth(0.16, 0.29, progress) -
           91 * smooth(0.4, 0.57, progress) -
           154 * smooth(0.69, 1, progress);
   };

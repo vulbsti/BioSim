@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open a meal](http://localhost:3016/body/?case=meal&dose=75&live=1&t=48&still=1) and choose **Insulin response** · [PR 1067](https://github.com/vulbsti/BioSim/pull/1067). During the first opening you can still change view while the pancreas and muscle graphics are prepared.
+**Current work.** [Follow one bite through the inlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=9&phase=.34&full=1) · [PR 1068](https://github.com/vulbsti/BioSim/pull/1068). Touch either side of the opening. **Watch a bite enter** looks back from the stomach before minute zero. **At inlet** and **Try late** hold one instant. **Back to inlet** restores the later view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look through the stomach inlet in both directions. Replace the uniform, glittering tube with a smoother folded lining and recognizable transition to the stomach. Keep the swallowed portion and its timing intact. Then follow a bite, a gland and a passenger from the ride itself.
+**Next visible work.** Follow the soft edge of the food through the first squeeze. The two rigid pieces already shed small crumbs but the material between them is difficult to see from a phone. Make the tear readable, then ride the same flake to the absorbing wall.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse checks passed. The long walkthrough reached a valve timing assertion after the airway fix. The valve sequence passed separately on 1067 and the remaining scenarios resumed on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. The production meal → glucose comparison and all four valves passed at 1366×768 and 390×844. A cold 390 px trace on integrated graphics showed a longest blocking task of about 0.85 s during entry, down from 6.7 s. The view still took several seconds to finish. A repeat was much quicker. Checked pictures during the wait and after it, and cancellation under a simulated slow link. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. Reviewed the passage from above and below, including the seam at the transition. Compared the usual and late opening at one frame, watched bite seven and sip seven land and returned to 9% of the ride, the 34% contraction and minute 24. Production browser checks at 390×844 and 1366×768, with an additional narrow touch check at 320×568 on staging. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the stomach inlet from both sides · [PR 1068](https://github.com/vulbsti/BioSim/pull/1068)
+
+Smooth out the glare in the lower esophagus, give it lengthwise folds and vessels and show a wavy boundary with the gastric lining. The open travel path now leads straight to the single swallow replay from the other side. It uses the same timing choices as the esophageal view. Preserve the contraction, position, camera and experiment minute on return.
 
 ### 30 December · Keep navigation available while opening insulin response · [PR 1067](https://github.com/vulbsti/BioSim/pull/1067)
 

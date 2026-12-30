@@ -1,7 +1,7 @@
 import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTiming";
-import { gastricLining, liningCoordinates } from "./gastricLining";
+import { gastricLining, inletLining, liningCoordinates } from "./gastricLining";
 import { fold, foldAt, foldLight, foldAngle, foldNumber } from "./gastricFolds";
 import { cutPit, cutSites } from "./gastricPits";
 import { mealPulp } from "./mealPulp";
@@ -270,7 +270,8 @@ export function stomachScene(): InteriorScene {
   const intestine = sheet(30, 224);
   add("duodenum", new T.Mesh(intestine.g, tissue(0xe08b65, "mucosa", 0.34)));
   const entry = sheet(23, 224);
-  const entryCoat = tissue(0xd68573, "mucosa", 0.4);
+  const entryCoat = inletLining();
+  const entryUV = entry.g.getAttribute("uv");
   add("entry", new T.Mesh(entry.g, entryCoat));
   // Cache the folded section in wall coordinates. Only the plane of
   // the cut changes that shape. The contraction propagates across rows.
@@ -310,11 +311,22 @@ export function stomachScene(): InteriorScene {
               c = cos(a);
             if (grid === lumen)
               rest.setXYZ(k, s.x + s.dx * c * 0.84, s.y + s.dy * c * 0.84, s.z - s.r * z * 0.84);
+            if (grid === entry) entryUV.setXY(k, i / grid.rows, a);
             if (grid === skin) skinUV.setXY(k, s.t / end, (a + pi / 2) / (2 * pi));
             const skinR =
               1 + 0.011 * sin(a * 7 + 0.12 * s.t) * cos(s.t * 4.2 + 2 * a) + 0.01 * cos(3 * a + 2 * s.t);
+            // Broad longitudinal creases relax into the gastric folds.
             const pleat =
-              s.inlet * (0.5 + 0.5 * cos(7 * a + 0.32 * sin(3 * a + 1.17 * s.t) + 0.3 * s.t)) ** 2;
+              s.t > 2.7
+                ? 0
+                : (1 - smooth(1.88, 2.7, s.t)) *
+                  (0.73 + 1.07 * s.inlet + 1.52 * smooth(1.5, 2.08, s.t) + 0.59 * cos(2 * a + 0.69 * s.t)) *
+                  (0.5 +
+                    0.5 *
+                      cos(
+                        6 * a + 0.66 * sin(3 * a + 1.24 * s.t) + 0.51 * cos(5 * a - 2.18 * s.t) + 0.52 * s.t,
+                      )) **
+                    1.55;
             const f = fold(s.t, a, s.stomach) + pleat;
             const fraction = edge ? j / grid.columns : cap ? i / grid.rows : grid === skin ? 0 : 1;
             shape[offset] = s.dx * c;
@@ -355,6 +367,7 @@ export function stomachScene(): InteriorScene {
     }
     if (rebuild) {
       skinUV.needsUpdate = true;
+      entryUV.needsUpdate = true;
       rest.needsUpdate = true;
       mask.needsUpdate = true;
     }
@@ -932,7 +945,7 @@ export function stomachScene(): InteriorScene {
     )
       return;
     travelling = inside;
-    entryCoat.roughness = inside ? 0.535 : 0.4;
+    entryCoat.roughness = inside ? 0.49 : 0.4;
     tracked = follow;
     previousArrival = arrival;
     previousDelay = _late;
