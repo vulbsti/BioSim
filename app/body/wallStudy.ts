@@ -1,8 +1,8 @@
-import { portalParent, portalVeinId } from "./insulinRoute";
+import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import type { Moment } from "./replaySteps";
 import type { Site, Study } from "./depth";
 import { heldCircuit } from "./circuitStops";
-import { unpackStudy } from "./studyAddress";
+import { address, unpackStudy } from "./studyAddress";
 import { branchKey, type CircuitAtlas } from "./circuitNetwork";
 
 const sites: Site[] = [
@@ -73,6 +73,37 @@ export const portalSteps: Moment[] = [
     what: "The portal vein divides inside the liver. Some insulin will reach receptors on liver cells.",
   },
 ];
+// A lobule is a local enlargement, so its replay must not replace the
+// position in the upstream vessel, the body route or the meal clock.
+export function intoLiver(view: string, phase: number, cut: number) {
+  const held = view + "~held-" + Math.round(phase * 1e6) + "-" + Math.round(cut);
+  return address("sinusoids", held, "portal") + "~inflow";
+}
+
+export function portalReturn(parent: string) {
+  if (!parent.startsWith(portalSection)) return;
+  const match = /^(.*)~held-(\d{1,7})-(\d{1,3})$/.exec(parent);
+  if (!match || +match[2] > 1e6 || +match[3] > 100) return;
+  const view = match[1];
+  const { parent: source, target, sample } = unpackStudy(view);
+  if (source !== portalParent || view.split("~").length > 4) return;
+  const d = wallStudy(source, target, sample);
+  if (!d || target !== d.target || (sample && sample !== "inside" + (d.wallReturn ? "-" + d.wallReturn : "")))
+    return;
+  return { view, phase: +match[2] / 1e6, cut: +match[3] };
+}
+
+export function viaPortalVein(view: string) {
+  // The lobule, a pore and the receptor can each be linked directly.
+  for (let i = 0; i < 3; i++) {
+    const { name, parent } = unpackStudy(view);
+    if (name === "sinusoids") return !!portalReturn(parent);
+    if (name !== "sinusoid-wall" && name !== "insulin-capture") return false;
+    view = parent;
+  }
+  return false;
+}
+
 export function wallStudy(parent: string, target: string, sample = ""): Study | null {
   const back = heldCircuit(parent);
   const portal = parent === portalParent;

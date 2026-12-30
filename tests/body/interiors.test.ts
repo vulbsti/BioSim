@@ -1448,6 +1448,42 @@ test("A surface patch expands through a smooth neck without changing the vesicle
     assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
   }
 });
+test("The portal cut and local insulin replays keep separate positions across a liver pore", async () => {
+  const { intoLiver, portalReturn, viaPortalVein } = await import("../../app/body/wallStudy");
+  const { portalSection } = await import("../../app/body/insulinRoute");
+  for (const view of [
+    portalSection,
+    portalSection + "~media",
+    portalSection + "~~inside",
+    portalSection + "~insulin~inside-lining",
+  ]) {
+    const inlet = intoLiver(view, 0.721384, 95);
+    const portal = studyFor("liver", inlet, "meal")!;
+    assert.ok(portal.insulinInflow);
+    assert.equal(portal.target, "portal");
+    assert.equal(portal.back, "Back to portal vein");
+    assert.deepEqual(portal.portalReturn, { view, phase: 0.721384, cut: 95 });
+    const atWall = targetAddress(portal, "blood");
+    const pore = address("sinusoid-wall", atWall);
+    const membrane = address("insulin-capture", pore);
+    for (const step of [inlet, atWall, pore, membrane]) assert.ok(viaPortalVein(step), step);
+    assert.equal(studyFor("liver", pore, "meal")!.parent, atWall);
+    assert.equal(studyFor("liver", membrane, "meal")!.parent, pore);
+    assert.equal(studyFor("liver", inlet, "run")!.portalReturn, undefined);
+  }
+  for (const suffix of [
+    "~held-1000001-10",
+    "~held-1242-101",
+    "~traveller~held-1-30",
+    "~outer~inside~held-0-80",
+    "~insulin~inside-red~held-45-62",
+  ]) {
+    assert.equal(portalReturn(portalSection + suffix), undefined);
+  }
+  assert.equal(viaPortalVein("sinusoids~body~portal~inflow"), false);
+  assert.equal(viaPortalVein(intoLiver("vessel-wall~oxygen-loop", 0.28, 33)), false);
+});
+
 test("The capillary and receptor keep separate return positions on the arterial route", async () => {
   const { afterArtery, atBinding, fromArtery, previousScale } =
     await import("../../app/body/insulinArrivalStudy");

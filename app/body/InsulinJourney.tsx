@@ -237,7 +237,7 @@ export function useSignalReplay(
       ? initialWall
       : "",
   );
-  const nearest = useRef<(() => SignalWall | undefined) | null>(null);
+  const nearest = useRef<((id?: string) => SignalWall | undefined) | null>(null);
   const clock = useRef(initial ?? 0),
     dial = useRef<HTMLInputElement>(null);
   const current = signalStops[index];
@@ -300,6 +300,14 @@ export function useSignalReplay(
     nearest,
     restore,
     restoreAt,
+    // The next-stop arrow lands on a pancreatic tributary. Let people
+    // stop on the main vein without guessing a position on the slider.
+    findPortal() {
+      const vein = nearest.current?.(portalVeinId);
+      seek(143);
+      if (vein) setWall(vein);
+      else restore.current = portalVeinId;
+    },
     followWall() {
       if (wall?.station === undefined) return;
       seek(wall.station);
@@ -487,17 +495,34 @@ export function RoutePlayer({
             <Play size={16} fill="currentColor" />
           )}
         </button>
-        <button
-          className="signalAt"
-          aria-label={"Select " + stage.organ + " on route"}
-          onClick={() => inspect(stage.organ)}
-          title="Select in place"
-        >
-          <small>
-            {index + 1} of {signalStops.length} · Illustrated sequence
-          </small>
-          <strong>{title}</strong>
-        </button>
+        {stage.metric === "portalInsulin" && replay.wall?.id !== portalVeinId ? (
+          <div className="signalAt veinStop">
+            <small>
+              {index + 1} of {signalStops.length} · Illustrated sequence
+            </small>
+            <div>
+              <button type="button" aria-label="Find portal vein" onClick={replay.findPortal}>
+                Portal vein
+              </button>
+              <ChevronRight size={13} aria-hidden="true" />
+              <button type="button" aria-label="Select liver on route" onClick={() => inspect("liver")}>
+                Liver
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            className="signalAt"
+            aria-label={"Select " + stage.organ + " on route"}
+            onClick={() => inspect(stage.organ)}
+            title="Select in place"
+          >
+            <small>
+              {index + 1} of {signalStops.length} · Illustrated sequence
+            </small>
+            <strong>{title}</strong>
+          </button>
+        )}
         <b>
           {stage.metric === "mealMuscle"
             ? mealStoreLabel(frame.mealMuscle)

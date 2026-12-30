@@ -217,6 +217,7 @@ import { liverCellNumber, liverCells, sectionCell, sectionOrigin } from "./liver
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
+import { intoLiver } from "./wallStudy";
 import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { betaSteps } from "./betaReleaseStudy";
@@ -1750,7 +1751,9 @@ export function BodyView(props: Props) {
   const cellular =
     depth &&
     (["islet", "lobule", "reserve", "uptake"].includes(depth.kind) ||
-      (depth.kind === "sinusoids" && depth.parent === "body" && props.id === "meal"));
+      (depth.kind === "sinusoids" &&
+        (depth.parent === "body" || !!depth.portalReturn) &&
+        props.id === "meal"));
   const view = depth?.parent ?? props.view,
     deeper =
       organ === "heart" && supplySelected(view) && view !== "surface~coronary"
@@ -5475,8 +5478,9 @@ export function BodyView(props: Props) {
     let joins: ReturnType<typeof heartLinks> | undefined;
     let archMotion: ReturnType<typeof chestArch> | undefined;
     let flow: ReturnType<typeof flowLayer> | undefined;
-    const nearestSignal = () => {
+    const nearestSignal = (id?: string) => {
       if (!flow) return;
+      if (id) return flow.pickSignal(undefined, 0, { id });
       const rect = canvas.getBoundingClientRect();
       const dock = board.querySelector(".signalReplay")?.getBoundingClientRect();
       const footer = dock ? dock.top - (matchMedia(widePhone).matches ? 3 : 79) : rect.bottom;
@@ -15401,7 +15405,7 @@ export function BodyView(props: Props) {
                 >
                   ‹ Bite
                 </button>
-              ) : depth.insulinInflow && props.returnSignal ? null : (
+              ) : depth.insulinInflow && props.returnSignal && !depth.portalReturn ? null : (
                 <button
                   aria-label={
                     previousSide && inlets
@@ -15459,6 +15463,9 @@ export function BodyView(props: Props) {
                       setOpenings((prev) => ({ ...prev, "wall-villus": 0 }));
                       study(depth.wetOrigin);
                       return;
+                    }
+                    if (depth.portalReturn) {
+                      setOpenings((prev) => ({ ...prev, "vessel-wall": depth.portalReturn!.cut }));
                     }
                     if (depth.renalTrip?.resume) {
                       props.clip?.pause();
@@ -18061,7 +18068,7 @@ export function BodyView(props: Props) {
                 Secretions
               </button>
             ) : depth.lobularCell ? null : depth.kind === "sinusoids" &&
-              depth.parent === "body" &&
+              (depth.parent === "body" || !!depth.portalReturn) &&
               props.id === "meal" ? (
               <button className="depthBack" onClick={() => study(address("insulin-capture", props.view))}>
                 Insulin uptake
@@ -21228,18 +21235,32 @@ export function BodyView(props: Props) {
                 pick={(part) => study(targetAddress(depth, part))}
               />
             ) : depth.kind === "vessel-wall" ? (
-              <button
-                className={"depthBack" + (depth.lumen ? "" : " primaryVisit")}
-                onClick={() =>
-                  study(
-                    depth.lumen
-                      ? variant(depth, "", depth.wallReturn ?? "")
-                      : variant(depth, "inside" + (depth.target ? "-" + depth.target : ""), ""),
-                  )
-                }
-              >
-                {depth.lumen ? "Back to cut" : depth.portalSignal ? "Ride with insulin" : "Ride inside"}
-              </button>
+              <>
+                <button
+                  className={"depthBack" + (depth.lumen ? "" : " primaryVisit")}
+                  onClick={() =>
+                    study(
+                      depth.lumen
+                        ? variant(depth, "", depth.wallReturn ?? "")
+                        : variant(depth, "inside" + (depth.target ? "-" + depth.target : ""), ""),
+                    )
+                  }
+                >
+                  {depth.lumen ? "Back to cut" : depth.portalSignal ? "Ride with insulin" : "Ride inside"}
+                </button>
+                {depth.portalSignal && (
+                  <button
+                    className={"depthBack" + (depth.lumen ? " primaryVisit" : "")}
+                    onClick={() => {
+                      setSector(0);
+                      seeTract(true);
+                      study(intoLiver(props.view, props.clip?.current ?? 0.46, opening));
+                    }}
+                  >
+                    Into liver
+                  </button>
+                )}
+              </>
             ) : mealEntry ? (
               <button
                 className={"depthBack entryRoute" + (depth.blocked ? "" : " primaryVisit")}
