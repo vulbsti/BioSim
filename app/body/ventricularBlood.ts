@@ -32,6 +32,11 @@ const space = {
   lv: { centre: new T.Vector3(34, -61, 13), along: new T.Vector3(11, -23, 16).normalize() },
   rv: { centre: new T.Vector3(9, -41, 43), along: new T.Vector3(14, -15, 22).normalize() },
 };
+// The map and the turning sample point to the same part of the
+// chamber. This is a regional landmark, not a tracked cell.
+export function tipCentre(p: T.Vector3, side: Ventricle) {
+  p.copy(space[side].centre);
+}
 const layout = (["lv", "rv"] as const).map((k) => {
   const { centre, along } = space[k],
     across = along

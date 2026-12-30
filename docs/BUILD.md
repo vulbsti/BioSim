@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Pick one of the four glands](http://localhost:3016/body/?case=run&dose=60&t=48&organ=parathyroids&scope=body&live=1&still=1) · [PR 990](https://github.com/vulbsti/BioSim/pull/990). Tap the upper gland on your left, then the lower one on your right. Both taps keep the body still. Choose **Calcium response** to see that same gland from behind the thyroid. **Body** restores the view, side and held step. Try the adrenals, thyroid or thymus too.
+**Current work.** [Stand in a ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~ridges&beat=.775&still=1&angle=in-lv-apex&cut=93&full=1) · [PR 991](https://github.com/vulbsti/BioSim/pull/991). The gold ring locates the region on a section of the beating heart. Compare **Full** and **After pumping**. Tap **Right tip** to compare the other chamber at the same instant. Tap a red cell and then the muscle under it.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The ventricle tips can disappear into the red of the blood. Look from inside each ventricle during filling and contraction. Check whether the ridges and bridges are visible before selection, whether their movement makes sense and whether picking one helps explain the change in the chamber.
+**Next visible work.** Open the heart slowly from its exterior. Check whether the wall surface and the chambers stay connected at intermediate cuts, and whether a first-time visitor can see a valve opening and get to the moving structures from there.
 
-**Verification so far.** The full 988 run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986. A cold body or case switch can still take seconds. Checked the two sides in all four groups across the desktop and phone runs, including 320 px touch. Selected opposite glands, toggled a selection, entered the linked parathyroid and adrenal studies and returned. Checked the camera, bounds, clock and paired adrenal readings. The other three glands remain visible in the magnifier. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Compared both ventricular tips at 1366, 390 and 320 px. Checked the projection of the regional marker through the beat, exact phase and camera on return, the two destinations, and the legend bounds. Ran the direct blood and ridge picking tests and both cell rides at all three widths. Checked the closed muscle geometry and valve supports. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Compare muscle and retained blood at the two ventricular tips · [PR 991](https://github.com/vulbsti/BioSim/pull/991)
+
+Light the ridges using the space around them and the long axis of each chamber. Keep the rolling blood visible without obscuring the spaces under the bridges. On selection, locate the region on the same four-chamber beat. Switch to the other ventricle at that instant. Show the modeled volume per beat from that chamber's two volume endpoints.
 
 ### 30 December · Choose a gland or lobe directly in the body magnifier · [PR 990](https://github.com/vulbsti/BioSim/pull/990)
 

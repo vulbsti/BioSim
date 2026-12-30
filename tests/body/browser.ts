@@ -40582,4 +40582,68 @@ async function inspectTissueConnections(
     await picker.selectOption("thymus");
     await pick(0.398, 0.59, "Right thymic lobe");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~ridges&beat=.775&still=1&angle=in-lv-apex&cut=93&full=1",
+    );
+    await ready();
+    const panel = p.locator("canvas[data-camera][data-target=ridges]"),
+      dial = p.locator(".chamberDial"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await panel.waitFor();
+    await p.waitForTimeout(520);
+    const pos = () => panel.getAttribute("data-camera"),
+      start = await pos();
+    const map = p.locator(".cellSection[data-tip][data-rect]"),
+      marker = map.locator("[data-crosshair]"),
+      note = p.locator(".spotInfo[data-ridges] section"),
+      ejected = dial.locator("[data-ejected]");
+    const where = () =>
+      marker.evaluate((e: HTMLElement) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+    await map.waitFor();
+    const leftTip = await where();
+    assert.ok(leftTip[0] > 50 && leftTip[1] > 50);
+    assert.equal(await ejected.innerText(), "90 mL to body");
+    const mapBox = (await map.boundingBox())!;
+    if (await note.isVisible()) {
+      const r = (await note.boundingBox())!;
+      assert.ok(
+        r.x + r.width <= mapBox.x || r.y + r.height <= mapBox.y,
+        "The note must leave the other ventricle visible",
+      );
+      assert.match(await note.innerText(), /cross the left tip/);
+    }
+    await click("Compare the right ventricle at the same beat");
+    await p.locator('canvas[data-extent="in-rv-apex"][data-target=ridges]').waitFor();
+    await p.waitForTimeout(440);
+    assert.equal(await beat.inputValue(), "775");
+    assert.equal(await ejected.innerText(), "90 mL to lungs");
+    const otherTip = await where();
+    assert.ok(otherTip[0] < 50 && otherTip[1] > 50);
+    await click("Compare the left ventricle at the same beat");
+    await p.waitForTimeout(415);
+    assert.equal(await beat.inputValue(), "775");
+    assert.equal(await pos(), start);
+    assert.deepEqual(await where(), leftTip);
+    await click("Hide controls");
+    await map.waitFor({ state: "hidden" });
+    await click("Show controls");
+    await map.waitFor();
+    assert.deepEqual(await where(), leftTip);
+    await click("Blood left after ejection");
+    await p.waitForTimeout(400);
+    const empty = await where();
+    await click("When the ventricle is full");
+    await p.waitForTimeout(400);
+    const filled = await where();
+    // The section looks obliquely along the tip. The projected
+    // movement on screen combines both axes.
+    assert.ok(filled[0] > leftTip[0] && leftTip[0] > empty[0]);
+    assert.ok(filled[1] > empty[1]);
+    assert.equal(await pos(), start);
+    await click("To valve");
+    await map.waitFor({ state: "hidden" });
+    assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), "in-lv-mitral");
+  }
 }
