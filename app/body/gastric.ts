@@ -2,6 +2,7 @@ import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outle
 import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
+import { fold, foldAt, foldLight, foldAngle, foldNumber } from "./gastricFolds";
 import { cutPit, cutSites } from "./gastricPits";
 import { mealPulp } from "./mealPulp";
 import { poolMargin } from "./poolMargin";
@@ -122,35 +123,6 @@ function crossSection(i: number) {
 }
 type Section = ReturnType<typeof crossSection>;
 type Grid = ReturnType<typeof sheet>;
-function fold(t: number, a: number, range: number) {
-  // A stable address in the stomach wall. The greater curvature
-  // (a=0) and back wall (a=pi/2) carry the deeper folds. Keep the
-  // shorter route beside the lesser curvature relatively straight.
-  const body = range * (1 - smooth(8.3, 11.6, t));
-  const fine = 0.5 + 0.5 * sin(23 * a + 2 * sin(2.5 * t + 10 * a) + 1.76 * t);
-  const cross = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
-  const base = (0.055 + 0.08 * fine) * (1 - smooth(12, 14, t)) + 0.55 * cross * smooth(14, 15, t);
-  if (!body) return base;
-  const broad = smooth(-0.98, 0.38, cos(a) + 0.29 * sin(a));
-  const slack = 0.34 + 0.66 * broad;
-  const bend = 0.119 * sin(3 * a + 1.08 * t) + 0.058 * cos(5 * a - 1.64 * t) + 0.023 * sin(4.8 * t + 4 * a);
-  const along = a + slack * bend;
-  const spine =
-    12 * along +
-    1.22 * sin(3 * a + 0.96 * t) +
-    slack * (0.79 * sin(3.26 * t + 5 * a) + 0.18 * sin(6.1 * t - 3 * a));
-  // Round shoulders rather than a stack of parallel corrugations.
-  // Where a major crest fades a lower, offset one takes its place.
-  const rise = 0.5 + 0.5 * cos(spine);
-  const crest = rise * rise * (2.46 - 1.46 * rise);
-  const divide = 0.5 + 0.5 * sin(5 * a + 1.91 * t + sin(4 * t + 2 * a));
-  const second = 0.5 + 0.5 * cos(19 * along - 2.15 * sin(4 * a + 0.95 * t) - 1.85 * sin(2.28 * t + 2 * a));
-  const seam = 0.5 + 0.5 * cos(29 * along + 1.75 * sin(3.1 * t + a) + 2.1 * cos(4 * a - 2 * t));
-  const strength = (0.62 + 0.38 * broad) * (0.86 + 0.11 * cos(4 * a + t) + 0.07 * sin(7 * a - 3.5 * t));
-  const shoulder = crest * (0.78 - 0.44 * slack * divide);
-  const fork = 0.54 * slack * divide * second * second * (1 - 0.27 * crest);
-  return base + body * (0.075 + strength * (shoulder + fork + 0.09 * seam + 0.047 * fine));
-}
 function radius(s: Section, f: number) {
   return max(0.023, (s.stretch - s.wall - s.fold * f) * s.throat);
 }
@@ -272,6 +244,8 @@ export function stomachScene(): InteriorScene {
   const mucosa = gastricLining(0xcd766d),
     wallTone = mucosa.color.clone();
   const rest = liningCoordinates(lumen);
+  const mask = new T.BufferAttribute(new Float32Array(lumen.points.count), 1);
+  lumen.g.setAttribute("foldMask", mask);
   const map = serosaMap();
   const border = tissue(0xffffff, "edge", 0.44);
   // Share the moving envelope and normals across pickable regions.
@@ -311,8 +285,11 @@ export function stomachScene(): InteriorScene {
     { grid: lips[0], first: 0 },
     { grid: lips[1], first: count },
   ].map((spec) => ({ ...spec, shape: new Float32Array(spec.grid.points.count * 6) }));
-  function carve(opening: number) {
-    const rebuild = opening !== lastAngle;
+  let selectedFold = 0,
+    facingFold = 0;
+  function carve(opening: number, selected: number) {
+    const rebuild = opening !== lastAngle || selected !== selectedFold;
+    selectedFold = selected;
     for (const { grid, first, shape } of grids) {
       const cap = grid === lips[0] || grid === lips[1],
         edge = grid === side[0] || grid === side[1];
@@ -360,6 +337,7 @@ export function stomachScene(): InteriorScene {
                   : (0.61 + 0.51 * f) *
                     (0.86 + 0.1 * sin(a * 4 + s.t * 1.7) ** 2 + 0.04 * cos(7 * a + 4 * s.t)) *
                     (0.69 + 0.31 * smooth(-0.1, 0.25, 1.05 - z));
+              if (grid === lumen) mask.setX(k, selected ? foldLight(s.t, a, selected) : 1);
               liningColor(grid, k, shade, smooth(13.8, 15, s.t));
             }
           }
@@ -377,6 +355,7 @@ export function stomachScene(): InteriorScene {
     if (rebuild) {
       skinUV.needsUpdate = true;
       rest.needsUpdate = true;
+      mask.needsUpdate = true;
     }
     for (const part of shell) part.boundingSphere = null;
     lastAngle = opening;
@@ -686,6 +665,13 @@ export function stomachScene(): InteriorScene {
       release: pulp.release,
     },
   );
+  // Keep looking towards the entry fold as the wall deforms. The gaze
+  // belongs to the visit, so a later tap never steers the camera.
+  const foldViews = Array.from({ length: 12 }, (_, i) => {
+    const s = rows[72],
+      a = foldAngle(s.t, i + 1);
+    return v3(s.x + s.dx * cos(a) * 0.8, s.y + s.dy * cos(a) * 0.8, s.z - s.r * sin(a) * 0.8);
+  });
   const moveThrough = cavity(base),
     float = onPool(base, meniscus);
   function pool(load: ReturnType<typeof gastricState>, arrival?: number, inside = false) {
@@ -923,7 +909,10 @@ export function stomachScene(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    const change = bites.focus(target);
+    const chosen = foldNumber(target);
+    const viewFold = study?.facingFold ?? 0;
+    const change = bites.focus(target) || facingFold !== viewFold;
+    facingFold = viewFold;
     const arrival = study?.arrival;
     const byPool = arrival !== undefined || !!study?.facingInlet;
     const inside = !!study?.lumen && (study.kind === "cutaway" || arrival !== undefined);
@@ -988,8 +977,9 @@ export function stomachScene(): InteriorScene {
       // radius constrains the liquid section at the ring.
       s.throat = (1 - (0.973 - 0.87 * gate) * s.gate) * (1 - 1.45 * strength * distal * s.pulse);
     }
-    if (!follow || group.matrixAutoUpdate) moveThrough(inside, opening, load, byPool);
-    carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
+    if (!follow || group.matrixAutoUpdate)
+      moveThrough(inside, opening, load, byPool, undefined, foldViews[viewFold - 1]);
+    carve(inside ? pi / 2 : ((1 - opening) * pi) / 2, chosen);
     move(load, phase);
     // Only the approach changes. Landing, inventory and impact
     // always use the original progress, including at batch boundaries.
@@ -1009,6 +999,11 @@ export function stomachScene(): InteriorScene {
     // darkening it. Making it see-through would expose the extension
     // under the folds and fragments on the far side of the wall.
     mucosa.color.copy(wallTone);
+    if (chosen && change) {
+      mucosa.opacity = 1;
+      mucosa.transparent = false;
+      mucosa.needsUpdate = true;
+    }
     if (target === "meal") {
       if (inside) mucosa.color.multiplyScalar(0.39);
       if (mucosa.transparent === inside) {
@@ -1047,7 +1042,7 @@ export function stomachScene(): InteriorScene {
         if (part.name === "gate" && part instanceof T.Mesh)
           part.material.opacity = target === "gate" ? 1 : 0.54;
     }
-    if (target === "lining") {
+    if (target === "lining" || chosen) {
       // Keep the meal's edge visible along the folded wall. The
       // concealed extension of the pool still sits behind the lining.
       syrup.opacity = inside ? 0.59 : 0.45;
@@ -1083,7 +1078,13 @@ export function stomachScene(): InteriorScene {
       return "wet-piece";
     },
     pick(ray) {
-      const hit = bites.pick(ray);
+      const hit = bites.pick(ray, (uv) => {
+        if (previousArrival !== undefined || tracked) return;
+        const t = (23 + lumen.rows * uv.x) / 12;
+        const a = -lastAngle + (pi + 2 * lastAngle) * uv.y;
+        const n = foldAt(t, a);
+        return n ? "fold-" + n : undefined;
+      });
       return previousArrival !== undefined && hit && cutPit(hit) ? "juice" : hit;
     },
     dispose() {

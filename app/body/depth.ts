@@ -3,7 +3,8 @@ import { pleuralStudy, pleuralFilmStudy } from "./pleuralStudy";
 import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
-import { pitNumber, cutPit, trackedPit } from "./gastricPits";
+import { foldNumber } from "./gastricFolds";
+import { pitNumber, cutPit, trackedPit, wallSources } from "./gastricPits";
 import { foodLoad } from "./recipe";
 import { biteId, receiving, fillingInlet } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
@@ -508,6 +509,7 @@ export type Study = {
   tipPhase?: number;
   gastricPit?: number;
   followPit?: number;
+  facingFold?: number;
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
@@ -1548,6 +1550,10 @@ export function studyFor(
       mixed,
       sample === "inside" || sample === "pool" || follow > 0,
     );
+    if (sample === "inside" && parent.startsWith("cutaway~")) {
+      const from = foldNumber(unpackStudy(parent).target);
+      if (from) cut.facingFold = from;
+    }
     if (sample === "pool") {
       cut.facingInlet = true;
       cut.opening = "Look around the stomach";
@@ -1589,6 +1595,28 @@ export function studyFor(
         cut.note =
           "Follow the pale film from the pit across the lining. Select a part to inspect it along the way.";
       }
+    }
+    const fold = !follow && foldNumber(target);
+    if (fold) {
+      const arc =
+        fold === 1 || fold === 2 || fold === 12
+          ? "These folds stand out along the long outer curve."
+          : fold >= 6 && fold <= 8
+            ? "The shorter inner curve has straighter, shallower folds."
+            : fold < 6
+              ? "This ridge runs down the back wall."
+              : "These folds face the back wall across the cavity.";
+      return {
+        ...cut,
+        target,
+        targetGroup: "lining",
+        title: "Fold " + fold,
+        note:
+          arc +
+          (cut.lumen && wallSources.some((s) => s.fold === fold)
+            ? " Pale streaks trace juice from small pits. Watch release follows one of them."
+            : " It flattens as the stomach fills and rises as it empties."),
+      };
     }
     const pit = cutPit(target);
     if (pit)

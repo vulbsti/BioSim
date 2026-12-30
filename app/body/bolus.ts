@@ -222,9 +222,10 @@ export function boluses(
     isolate();
     return true;
   }
-  function pick(ray: T.Raycaster) {
+  function pick(ray: T.Raycaster, wall?: (uv: T.Vector2) => string | undefined) {
     const hit = scene.firstHit(ray);
     if (!hit) return;
+    if (hit.object.name === "lining" && hit.uv && wall) return wall(hit.uv) ?? "lining";
     if (hit.object.userData.mouth && hit.instanceId !== undefined) return "pit-" + (hit.instanceId + 1);
     if (hit.object.userData.pitNumber) return "pit-" + hit.object.userData.pitNumber;
     if (hit.object.name === "chosen-bite" || hit.object.name === "loose-crumb") return "bite-" + selected;

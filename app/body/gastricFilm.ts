@@ -1,7 +1,8 @@
 import * as T from "three";
 import { smooth, cos, sin, pi, sheet, tissue, v3, noise } from "./tissue";
 import type { Section } from "./cells";
-import { cutSites, releaseAt, cutPit, edgeAtRelease } from "./gastricPits";
+import { foldNumber } from "./gastricFolds";
+import { wallSources, releaseAt, cutPit, edgeAtRelease } from "./gastricPits";
 import { fragment } from "./mealBreak";
 import type { gastricState } from "./gastric";
 
@@ -147,15 +148,14 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     `,
       );
   };
-  const points = cutSites.map(([z, a], i) => {
+  const points = wallSources.map((site, i) => {
     const field = sheet(72, 12);
     const flow = new T.BufferAttribute(new Float32Array(field.points.count * 3), 3).setUsage(
       T.DynamicDrawUsage,
     );
     field.g.setAttribute("flow", flow);
     return {
-      angle: 0.49 + 3.22 * a,
-      origin: 3.28 + 0.043 * (100 - z),
+      ...site,
       seed: noise(i + 77),
       field,
       flow,
@@ -238,7 +238,8 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     const chosen = inspecting ? riding : cutPit(target);
     const foodHere = !!riding && !!pool && fed;
     if (!foodHere) movePiece?.(load, 0, false);
-    const selected = !!chosen || target === "juice";
+    const onFold = foldNumber(target);
+    const selected = !!chosen || target === "juice" || !!onFold;
     if (selected) {
       paint.opacity = inspecting ? 0.52 : chosen ? 0.97 : 0.8;
       lining.opacity = chosen ? 0.94 : 1;
@@ -246,7 +247,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     }
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
-      const active = !chosen || i + 1 === chosen;
+      const active = onFold ? points[i].fold === onFold : !chosen || i + 1 === chosen;
       mesh.userData.contactRow = undefined;
       mesh.visible = active || i + 1 === riding;
       const strength = active ? 1 : 0.28;
@@ -259,7 +260,12 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       sample.scale.set(widthAtPit, widthAtPit, 1);
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
-      pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : active ? 0xfff6e6 : 0xeededa));
+      pits.setColorAt(
+        i,
+        tint.setHex(
+          onFold ? (active ? 0xffedcd : 0x615967) : !chosen ? 0xffffff : active ? 0xfff6e6 : 0xeededa,
+        ),
+      );
       const track = tracks[2 * i].set(0, 0, 0, 0);
       const turnAt = tracks[2 * i + 1].set(0, 0, 0, 0);
       const cycle = releaseAt(i + 1, phase);

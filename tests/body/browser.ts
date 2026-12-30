@@ -42011,4 +42011,55 @@ async function inspectTissueConnections(
     assert.equal(await pose(), fixed);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    // Tap the exposed tissue. A visit, unlike the tap, changes the view.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=cutaway][data-camera]");
+    const pick = p.getByLabel("Inspect a stomach fold");
+    const camera = () => cv.getAttribute("data-camera");
+    await cv.waitFor({ timeout: 45000 });
+    await p.waitForTimeout(460);
+    const box = (await cv.boundingBox())!,
+      outside = await camera();
+    const x = box.x + box.width / 2 + box.height * 0.164,
+      y = box.y + box.height * 0.422;
+    if (await p.evaluate(() => navigator.maxTouchPoints)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await pick.waitFor();
+    assert.match(await pick.inputValue(), /^fold-[1-7]$/);
+    await pick.selectOption("fold-4");
+    await p.locator("canvas[data-target=fold-4]").waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await camera(), outside);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "42");
+    await click("Visit fold 4");
+    await p.locator("canvas[data-extent=gastric-cavity][data-target=fold-4]").waitFor();
+    const travel = p.getByLabel("Travel inside stomach");
+    assert.equal(await travel.inputValue(), "57");
+    await p.waitForTimeout(500);
+    const inside = await camera();
+    assert.notEqual(inside, outside);
+    await click("Link to this view");
+    await p.goto(await p.getByLabel("View link", { exact: true }).inputValue());
+    await cv.waitFor({ timeout: 45000 });
+    await p.waitForTimeout(460);
+    assert.equal(await camera(), inside);
+    assert.equal(await cv.getAttribute("data-target"), "fold-4");
+    assert.equal(await travel.inputValue(), "57");
+    const top = p.locator(".depthTop.foldTools");
+    assert.ok(await top.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await click("Watch release");
+    await click("Pause secretion");
+    assert.match((await cv.getAttribute("data-target")) ?? "", /^pit-[1356]$/);
+    await click("Back inside");
+    await p.locator("canvas[data-extent=gastric-cavity][data-target=fold-4]").waitFor();
+    await click("Back to cutaway");
+    await pick.waitFor();
+    assert.equal(await pick.inputValue(), "fold-4");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
