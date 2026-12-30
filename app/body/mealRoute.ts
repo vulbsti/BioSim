@@ -1,3 +1,4 @@
+import { unpackStudy } from "./studyAddress";
 import type { Portion } from "./balance";
 import { display, type Frame, type Metric } from "./model";
 
@@ -6,6 +7,18 @@ export const regionsOfBowel: readonly Territory[] = ["jejunum", "ileum"];
 export const sectionName = { jejunum: "Jejunum", ileum: "Ileum" };
 export function territoryIn(view: string) {
   return regionsOfBowel.find((v) => view === "absorption-route~" + v);
+}
+// The cell, the selected projection and its passage each hold a return
+// address. A trip to the first bend starts another specimen. Never
+// borrow the earlier wall merely because its name is in the address.
+export function uptakeSource(view: string): Territory | undefined {
+  while (view) {
+    const { name, parent } = unpackStudy(view);
+    if (name === "absorption-route") return territoryIn(view);
+    if (name === "surface") return regionsOfBowel.find((site) => site === parent);
+    if (name !== "villus" && name !== "passage" && name !== "tunnel") return;
+    view = parent;
+  }
 }
 export function branchView(site?: Territory) {
   return site ? "absorption-route~" + site : "absorption-route";

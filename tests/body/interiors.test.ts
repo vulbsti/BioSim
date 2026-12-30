@@ -6741,7 +6741,32 @@ test("equal volumes change protein count with hemoglobin and occupancy with the 
     view.dispose();
   }
 });
-import { mealRoute } from "../../app/body/mealRoute";
+import { mealRoute, uptakeSource } from "../../app/body/mealRoute";
+test("A crossing inherits only the bowel section that supplied its lining", () => {
+  for (const site of ["jejunum", "ileum"] as const) {
+    const wall = "surface~" + site + "~activity";
+    const cut = address("passage", wall, "villus-6546");
+    const tip = address("tunnel", cut, "villus-6546") + "~wet-1429";
+    for (const kind of ["glucose", "amino", "water", "fat"]) {
+      const visit = address("tunnel", tip, "villus-6546") + "~" + kind;
+      assert.equal(uptakeSource(visit), site);
+      assert.equal(uptakeSource(address("villus", visit) + "~~" + kind), site);
+      assert.equal(uptakeSource(address("villus", "absorption-route~" + site) + "~~" + kind), site);
+      assert.equal(
+        uptakeSource(address("villus", address("bend", cut, "leaf-27469")) + "~~" + kind),
+        undefined,
+      );
+    }
+  }
+  for (const path of [
+    "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose",
+    "villus~absorption-route~~fat",
+    "passage~surface!duodenum!activity~uptake",
+    "tunnel~surface!colon!activity",
+  ]) {
+    assert.equal(uptakeSource(path), undefined);
+  }
+});
 test("Portal concentrations, interstitial amount and lymph return use different parts of the same marked meal", () => {
   const frames = timeline("meal", 75, false, null, "mixed");
   const usual = frames[120];

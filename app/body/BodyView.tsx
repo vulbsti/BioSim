@@ -677,7 +677,7 @@ type Props = {
   nutrient: Portion;
   routeActive: boolean;
   changeEmptying?: (scan: boolean | null) => void;
-  uptakeJump?: { returning: boolean; open: () => void };
+  uptakeJump?: { returning: boolean; onward?: ReturnType<typeof mealRoute>; open: () => void };
   territory?: Territory;
   inspectRoute: (site?: Territory) => void;
   followBlood: () => void;
@@ -1155,7 +1155,8 @@ export function BodyView(props: Props) {
   const atStores =
     selectedPlace === "glycogen" || selectedPlace === "proteinStore" || selectedPlace === "fatStore";
   const fuel = selectedPlace === "used" ? mealFuel(props.metric) : undefined;
-  const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
+  const routePin =
+    props.uptakeJump?.onward ?? mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const portalSample = props.routeActive && routePin.trace === "taggedPortal" && !props.territory;
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
