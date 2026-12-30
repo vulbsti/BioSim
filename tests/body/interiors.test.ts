@@ -4049,6 +4049,51 @@ test("Stomach markings stay on the same tissue through a squeeze and across the 
     view.dispose();
   }
 });
+test("Gastric folds flatten at the same lining sites as the reservoir fills", () => {
+  const scene = stomachScene(),
+    meal = timeline("meal", 75);
+  try {
+    const g = (scene.group.getObjectByName("lining") as T.Mesh).geometry;
+    const pos = (key: string, i: number) => new T.Vector3().fromBufferAttribute(g.getAttribute(key), i);
+    // Compare a row in the body with the smooth antrum. Divide out the
+    // elliptical profile so that changing the radius alone cannot pass.
+    function measure(station: number) {
+      const offset = (station * 12 - 23) * 225;
+      const center = pos("liningRest", offset).lerp(pos("liningRest", offset + 224), 0.5);
+      const profile = Array.from({ length: 225 }, (_, i) => {
+        const k = offset + i;
+        return pos("position", k).distanceTo(center) / pos("liningRest", k).distanceTo(center);
+      });
+      const height = (p: number[]) => Math.max(...p) - Math.min(...p);
+      return {
+        center,
+        extent: profile.reduce((a, b) => a + b, 0) / profile.length,
+        relief: height(profile),
+        greater: height(profile.slice(0, 65)),
+        lesser: height(profile.slice(-58)),
+      };
+    }
+    function at(time: number, site = "") {
+      scene.update(meal[time], 0, 0, site, 1, 0);
+      return { body: measure(6), antrum: measure(12) };
+    }
+    const full = at(0),
+      middle = at(48),
+      late = at(240);
+    assert.ok(late.body.relief > middle.body.relief && middle.body.relief > full.body.relief);
+    assert.ok(late.body.relief > 1.6 * full.body.relief);
+    assert.ok(late.body.extent < full.body.extent);
+    for (const { body, antrum } of [full, middle, late]) {
+      assert.ok(body.greater > body.lesser);
+      assert.ok(body.relief > 4 * antrum.relief);
+      assert.ok(body.center.equals(full.body.center));
+    }
+    assert.deepEqual(at(48, "lining"), middle);
+    assert.deepEqual(at(0), full);
+  } finally {
+    scene.dispose();
+  }
+});
 test("The gastric wall keeps its inlet, curvatures, outlet and bowel registered through a cut and a squeeze", () => {
   const view = stomachScene(),
     full = timeline("meal", 75, false, null, "mixed")[48];

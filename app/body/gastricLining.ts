@@ -10,7 +10,8 @@ export function liningCoordinates(wall: ReturnType<typeof sheet>) {
 }
 // Light catches a thin wet coating on the folds and pit mouths.
 export function gastricLining(color: number, pit = false, area?: T.Vector3) {
-  const coat = tissue(color, "mucosa", pit ? 0.225 : 0.274, 1.03, 0.046);
+  const folds = !pit && !area;
+  const coat = tissue(color, "mucosa", folds ? 0.35 : pit ? 0.225 : 0.274, 1.03, folds ? 0.057 : 0.046);
   const prepare = coat.onBeforeCompile;
   coat.customProgramCacheKey = () => (pit ? "gastric-pit" : area ? "gastric-panel" : "gastric-lining");
   coat.onBeforeCompile = (s, renderer) => {
@@ -50,7 +51,16 @@ export function gastricLining(color: number, pit = false, area?: T.Vector3) {
       float sideLight=pow(max(0.,dot(wet,normalize(vec3(.79,.14,.37)))),48.);
       float rim=pow(1.-clamp(dot(normal,gaze),0.,1.),3.);
       float film=.12+.66*lacquer+.22*smoothstep(.4,.72,fieldAt);
-      outgoingLight+=vec3(1.,.91,.83)*film*(.28*gleam+.15*sideLight+.098*rim);
+      ${
+        folds
+          ? `// Roll off the broad highlight on a wet crest but retain
+      // the smaller bright flecks of fluid as the eye moves.
+      float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+      outgoingLight/=1.+.36*max(0.,peak-.44);
+      outgoingLight+=vec3(1.,.94,.91)*(.09+.91*film)*(.24*gleam+.16*sideLight+.055*rim);
+      `
+          : `outgoingLight+=vec3(1.,.91,.83)*film*(.28*gleam+.15*sideLight+.098*rim);`
+      }
       #include <opaque_fragment>
     `,
     );
@@ -78,8 +88,23 @@ export function gastricLining(color: number, pit = false, area?: T.Vector3) {
       diffuseColor.rgb*=.94+.132*fieldAt+.095*edge-.25*hollow;
       diffuseColor.rgb+=vec3(.14,.071,.045)*lacquer*medium;
       bumpHeight+=.14*edge-.34*hollow+.37*fieldAt;
+      ${
+        folds
+          ? `// A shallow division of the mucosal surface between the
+      // larger folds. Fade it at a distance to avoid sparkling.
+      float nearWall=1.-smoothstep(.18,.58,length(fwidth(atTissue)));
+      float network=tissueField(.66*atTissue+vec3(.31*medium,.21*paths,.44*fieldAt));
+      float groove=nearWall*(1.-smoothstep(.012,.09,abs(network-.49)));
+      float margin=nearWall*(1.-smoothstep(.014,.078,abs(abs(network-.49)-.094)));
+      diffuseColor.rgb*=vec3(.94,1.03,1.055)*(.98+.09*medium-.115*groove+.066*margin);
+      diffuseColor.rgb+=vec3(.021,.009,.008)*fieldAt;
+      bumpHeight+=.14*margin-.26*groove;
+      `
+          : ""
+      }
       #include <roughnessmap_fragment>
       roughnessFactor-=.053*lacquer;
+      ${folds ? "roughnessFactor+=.037*groove-.034*medium;" : ""}
     `,
     );
   };

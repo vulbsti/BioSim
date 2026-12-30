@@ -131,6 +131,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[How does the wall make room?](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface)** Hold the contraction still. The folds are lower when the reservoir is full. Advance the meal clock. Look for deeper folds on the long curve and a smoother surface near the outlet. With **Folds** selected the edge of the food should remain visible. Return to the starting minute and enter **By folds**.
+
 **[Which piece gets through?](TOURS.md#mouth-and-stomach)** Keep the cut wall and both pieces visible at the same time. A tap on either label should leave the other piece identifiable. The smaller piece crosses the ring. Selecting the larger one still lets you switch to the flake for the trip to the intestine. Close the wall to hide the two markers.
 
 **[Where does this squeeze lead?](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&sampleAt=mix&pose=0,.064,.53,0,.064,.024)** In the selected stomach use **Follow food**, then **Step inside**. The longer passage begins at the current point in the contraction. Try [the same with water](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&sampleAt=mix). At the beginning, before anything can leave, the action is absent.
