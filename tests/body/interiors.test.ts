@@ -17493,6 +17493,64 @@ test("Blood and lymph at one wet villus lead to the corresponding whole-intestin
   assert.equal(siteTrace(drink), "waterUptake");
 });
 
+test("A crumb by the lens leaves the villus and its liquid edge reachable", () => {
+  const s = bendScene(),
+    f = timeline("meal", 75)[24];
+  const key = "leaf-27908",
+    view = studyFor("gut", "bend~cutaway!cutaway!bite-7!pool~" + key, "meal", true)!;
+  const camera = new T.PerspectiveCamera(passageEye.fov, 0.62, 0.01, 200);
+  camera.position.z = passageEye.radius;
+  camera.updateMatrixWorld(true);
+  const ray = new T.Raycaster();
+  try {
+    s.update(f, 0, 0, key, 0, portionSeconds, false, {
+      ...view,
+      followPortion: true,
+      lumen: true,
+      wallSeat: 27908,
+    });
+    s.group.updateMatrixWorld(true);
+    const villus = s.group.getObjectByName("selected-villus") as T.Mesh;
+    const grain = s.group
+      .getObjectsByProperty("name", "portion")
+      .find((m) => m instanceof T.InstancedMesh && m.visible) as T.InstancedMesh;
+    assert.equal(s.group.userData.contact, "edge");
+    ray.setFromCamera(new T.Vector2(0.36, -0.1), camera);
+    assert.ok(ray.intersectObject(grain, false)[0].distance < ray.intersectObject(villus, false)[0].distance);
+    assert.equal(s.pick(ray), key);
+    ray.setFromCamera(new T.Vector2(0.7, -0.17), camera);
+    assert.equal(s.pick(ray), "portion", "the liquid beside the tissue is still selectable");
+    for (const { geometry } of [
+      villus,
+      ...s.group
+        .getObjectsByProperty("name", "folds")
+        .filter((m): m is T.InstancedMesh => m instanceof T.InstancedMesh),
+    ]) {
+      const { position, normal, uv } = geometry.attributes;
+      const end = position.count - 1;
+      for (let i = 0, start = 0; i <= end; i++) {
+        const n = new T.Vector3().fromBufferAttribute(normal, i);
+        assert.ok(Math.abs(1 - n.length()) < 1e-4);
+        if (uv.getY(i) === 0) start = i;
+        if (uv.getY(i) === 1)
+          assert.ok(
+            n.distanceTo(new T.Vector3().fromBufferAttribute(normal, start)) < 1e-5,
+            "no crease along the wrapped edge",
+          );
+        if (uv.getX(i) === 1)
+          assert.ok(
+            new T.Vector3()
+              .fromBufferAttribute(position, i)
+              .distanceTo(new T.Vector3().fromBufferAttribute(position, end)) < 1e-6,
+            "no hole at the tip",
+          );
+      }
+    }
+  } finally {
+    s.dispose();
+  }
+});
+
 test("Staying at the wall keeps a moving villus in place while the wash advances, recedes and rewinds", () => {
   const s = bendScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

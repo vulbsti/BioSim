@@ -332,6 +332,25 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   }
   fragments.computeVertexNormals();
   const debris = add("portion", new T.InstancedMesh(fragments, tissue(0xffffff, "morsel", 0.32, 1.37), 320));
+  // At the lining a passing fragment can be larger than the surface
+  // under inspection. Soften only the ones that approach the lens.
+  // Keep the same paths and projected size as in the travelling view.
+  const atWall = new T.Uniform(false);
+  if (!atBodyScale) {
+    const base = debris.material.onBeforeCompile;
+    debris.material.customProgramCacheKey = () => "food-beside-villus";
+    debris.material.onBeforeCompile = function (shader, renderer) {
+      base.call(this, shader, renderer);
+      shader.uniforms.atWall = atWall;
+      shader.fragmentShader =
+        "uniform bool atWall;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `if(atWall) diffuseColor.a*=smoothstep(.85,1.50,length(vViewPosition));
+        #include <opaque_fragment>`,
+        );
+    };
+  }
   const scratch = new T.Object3D(),
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
@@ -628,7 +647,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     },
     pick(ray) {
       if (patch?.group.visible) return patch.pick(ray);
-      const hits = scene.hits(ray);
+      // Match the softened grains beside the lens so that a tap can
+      // reach the selected tissue or the film beneath a faded fragment.
+      const hits = scene.hits(ray).filter((h) => !atWall.value || h.object !== debris || h.distance >= 1.1);
       let hit = hits[0];
       if (leaves?.pinned.visible && leaves.close.material.transparent && hit?.object === leaves.close) {
         // A faint neighbouring leaf can pass in front of the inspection.
@@ -836,6 +857,11 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
       const closeWall = !!(angle && leaves?.pinned.visible && !info?.atTip);
+      atWall.value = closeWall;
+      if (closeWall) {
+        debris.material.transparent = true;
+        debris.material.depthWrite = false;
+      }
       // Replay circulation against the same wave, wet edge and lining.
       vessels?.draw(closeWall ? opening : 0, f, time + (info?.wallFlow ?? 0), info?.tipFlow, closeWall);
       if (closeWall && extended && site !== undefined && observer === site)
@@ -856,8 +882,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       turn?.(a, aboard, false, info?.atOpening, angle && row ? besideVillus(a, row, angle) : undefined);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;
-        leaves.leaves.material.opacity = 0.49;
-        leaves.leaves.material.color.setHex(0xad8377);
+        leaves.leaves.material.opacity = 0.63;
+        leaves.leaves.material.color.setHex(0xd69b91);
       }
       secretion(a);
       if (info?.atTip && leaves?.pinned.visible && site !== undefined) {

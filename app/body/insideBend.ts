@@ -121,7 +121,7 @@ export function movingBend(group: T.Group) {
       riding = inside;
     }
     if (inside) {
-      glow.intensity = wall ? 2.05 : 21;
+      glow.intensity = wall ? 2.58 : 21;
       contents.matrix.copy(wall ?? (atOpening ? opening : lookAlongBend(a).frame));
       contents.matrixWorldNeedsUpdate = true;
     }

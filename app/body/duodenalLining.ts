@@ -58,8 +58,8 @@ export function villusPeel(reveal: number) {
 // translucent tips. These markings stay on the villus as the fold
 // moves. Only the opened villus exposes actual vessel geometry.
 function epithelium(selected?: T.Uniform<number>) {
-  const m = tissue(selected ? 0xffad82 : 0xffffff, "mucosa", 0.32, 2.84, 0.0034);
-  if (selected) m.emissive.setHex(0x4a1209);
+  const m = tissue(selected ? 0xffb491 : 0xffffff, "mucosa", selected ? 0.29 : 0.34, 2.84, 0.0034);
+  if (selected) m.emissive.setHex(0x571615);
   const base = m.onBeforeCompile;
   m.customProgramCacheKey = () => (selected ? "wet-duodenal-section" : "duodenal-epithelium");
   m.onBeforeCompile = function (shader, renderer) {
@@ -108,9 +108,14 @@ function epithelium(selected?: T.Uniform<number>) {
         float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
         float scatter=pow(1.-facing,1.85);
         float blush=(1.-smoothstep(.006,.037,d))*visible;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.017,.025),.39*blush);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.017,.025),.52*blush);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.99,.522,.282),.82*rim);
-        totalEmissiveRadiance+=vec3(.19,.048,.033)*scatter+vec3(.26,.101,.032)*rim;
+        // Thin tissue scatters light around the free end. Leave the
+        // submerged face darker and the moving liquid edge distinct.
+        float exposed=smoothstep(-.05,.08,airGap);
+        float thin=smoothstep(.03,.85,along)*(.32+.68*exposed);
+        totalEmissiveRadiance+=vec3(.32,.113,.079)*scatter+vec3(.26,.101,.032)*rim+
+          thin*vec3(.20,.077,.052)*(1.-cap);
         // The far lining is drawn *behind* the capillaries as stroma.
         // This near layer never masks the vessels through the open face.
         // Retain more support around the buried ends of the vessels.
@@ -126,13 +131,13 @@ function epithelium(selected?: T.Uniform<number>) {
     diffuseColor.rgb*=1.-vec3(.27,.39,.52)*gloss;
     bumpHeight-=.32*gloss;
     roughnessFactor-=gloss*.097;
-    totalEmissiveRadiance+=vec3(.72,.44,.23)*film;
+    totalEmissiveRadiance+=vec3(.92,.68,.42)*film;
     // Retain the glint at the real liquid boundary during the reveal.
     diffuseColor.a=max(diffuseColor.a,.92*film);
     `
         : `
     // Recede smoothly when a nearer, unselected tip crosses the lens.
-    if(opacity < .99) diffuseColor.a*=mix(.09,1.,smoothstep(.47,1.07,vViewPosition.z));
+    if(opacity < .99) diffuseColor.a*=mix(.035,1.,smoothstep(.64,1.22,vViewPosition.z));
     `
     }
   `,
@@ -144,19 +149,35 @@ function epithelium(selected?: T.Uniform<number>) {
 // Passage axes are +Z towards the tip. Keep the selected wall,
 // vessel bed and cell layer in the same frame as the open section.
 export const wallFrame = new T.Matrix4().makeBasis(v3(1.72, 0, 0), v3(0, 0, 1), v3(0, -1.24, 0));
-function projection(rows = 5, cols = rows) {
-  // Resolve the same surface more finely at the wall. Selecting a
-  // neighbouring villus keeps its attachment and orientation.
+function projection(rows: number, cols = rows) {
+  // Use a shared surface from the moving passage to the exposed vessels.
+  // Spend the sparse passage rings around the shoulder and blunt cap.
   const g = sheet(rows, cols);
+  const normal = g.g.getAttribute("normal"),
+    along = v3(),
+    around = v3();
+  const point = (u: number, a: number) => villusSurface(u, a).applyMatrix4(wallFrame);
   for (let i = 0, k = 0; i <= rows; i++) {
+    const s = i / rows;
+    const u = rows < 12 ? s + 0.078 * sin(pi * s) : s;
     for (let j = 0; j <= cols; j++, k++) {
-      const p = villusSurface(i / rows, pi / 2 + (2 * pi * j) / cols).applyMatrix4(wallFrame);
+      const a = pi / 2 + (2 * pi * (j % cols)) / cols;
+      const p = point(u, a);
       g.points.setXYZ(k, p.x, p.y, p.z);
-      const value = 0.49 + 0.53 * smooth(-0.12, 0.96, p.z);
-      g.color.setXYZ(k, value, 0.95 * value, 0.84 * value);
+      const tip = smooth(-0.16, 0.94, p.z);
+      const value = 0.44 + 0.68 * tip;
+      g.color.setXYZ(k, value, value * (0.75 + 0.26 * tip), value * (0.72 + 0.23 * tip));
+      // A one-sided derivative at the seam draws a hard line on wet
+      // tissue. Wrap across it and give the entire pole one normal.
+      if (i === rows) normal.setXYZ(k, 0, 0, -1);
+      else {
+        along.subVectors(point(u + 0.009, a), point(u - 0.009, a));
+        around.subVectors(point(u, a + 0.031), point(u, a - 0.031));
+        along.cross(around).normalize();
+        normal.setXYZ(k, along.x, along.y, along.z);
+      }
     }
   }
-  g.finish();
   return g.g;
 }
 
@@ -168,12 +189,12 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const leaves = scene.add(
     "folds",
     new T.InstancedMesh(
-      projection(5, 8),
+      projection(7, 10),
       new T.MeshStandardMaterial({
         color: 0xffffff,
         vertexColors: true,
-        side: T.DoubleSide,
-        roughness: 0.33,
+        side: T.BackSide,
+        roughness: 0.29,
       }),
       cols * 132,
     ),
@@ -186,8 +207,8 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     tangent = v3(),
     m = new T.Matrix4(),
     color = new T.Color();
-  const red = new T.Color(0xc9654d),
-    light = new T.Color(0xffb590);
+  const red = new T.Color(0xc76452),
+    light = new T.Color(0xffbe9d);
   const ids = new Uint32Array(leaves.instanceMatrix.count);
   // Resolve 17×17 neighbouring leaves plus 3 more per patch in
   // the central 11×11, within the same instance budget.
@@ -214,7 +235,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     const row = Math.floor(where / (cols + 1)),
       col = where % (cols + 1);
     close.visible = false;
-    close.material.opacity = selected !== undefined ? 0.72 : 1;
+    close.material.opacity = selected !== undefined ? 0.78 : 1;
     close.material.depthWrite = selected === undefined;
     close.material.side = T.BackSide;
     close.material.transparent = selected !== undefined;
@@ -274,7 +295,10 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
             .normalize();
           // Tilt with the slope under the roots. A radial direction alone
           // can send a villus through the side of a steep fold.
-          if (slot) {
+          // Where the duct rises into a mound the radial direction
+          // skims that face. Fan out with the lip instead.
+          const lip = 1 - smooth(6, 21, Math.abs(r.s - papillaAt));
+          if (slot || lip > 0) {
             normal
               .fromBufferAttribute(wallNormals, origin)
               .multiplyScalar(1 - u - v)
@@ -282,7 +306,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
               .addScaledVector(q.fromBufferAttribute(wallNormals, origin + step * (cols + 1)), v)
               .normalize();
             if (normal.dot(inward) < 0) normal.negate();
-            inward.lerp(normal, 0.76).normalize();
+            inward.lerp(normal, slot ? 0.76 : 0.85 * lip).normalize();
           }
           // The lateral span of wallFrame is 1.72. Keep even the short
           // leaves longer than their exposed width. Their rooted height
