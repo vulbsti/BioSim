@@ -1,5 +1,7 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
+import { protein } from "./muscleProteins";
+import { portalVeinId } from "./insulinRoute";
 import type { WallSample } from "./wallSample";
 import { circuitWalls } from "./oxygenCircuit";
 import { cellGeometry } from "./micro";
@@ -148,18 +150,42 @@ function wallModel(s: WallSample) {
     }
   }
 
+  const portal = s.id === portalVeinId;
   const count = 72;
-  const red = tissue(s.rich ? 0xcf2419 : 0xa91322, "vessel", 0.32, 5, 0.0032);
+  const red = tissue(s.rich ? 0xcf2419 : 0xa91322, "vessel", 0.43, 5, 0.004);
   const blood = d.add("blood", new T.InstancedMesh(cellGeometry(), red, count));
-  const marker = tissue(0xf43b18, "vessel", 0.31, 5, 0.004);
-  marker.emissive.setHex(0x5d1100);
-  const cell = d.add("traveller", new T.Mesh(blood.geometry, marker));
-  const ring = d.add(
-    "traveller",
-    new T.Mesh(new T.TorusGeometry(0.48, 0.026, 8, 64), new T.MeshBasicMaterial({ color: 0xffcc69 })),
-    cell,
+  // Use the same insulin fold as the receptor and the muscle. The
+  // tracked protein and the smaller examples are separately enlarged.
+  const marker = portal
+    ? tissue(0x34f1d1, "fluid", 0.26, 3, 0.003)
+    : tissue(0xf43b18, "vessel", 0.31, 5, 0.004);
+  marker.emissive.setHex(portal ? 0x0acda8 : 0x5d1100);
+  marker.emissiveIntensity = portal ? 0.66 : 1;
+  const molecule = (distant: boolean) => {
+    const fold = protein("D", distant).center();
+    fold.computeBoundingSphere();
+    const scale = 1 / fold.boundingSphere!.radius;
+    return fold.scale(scale, scale, scale);
+  };
+  const cell = d.add(
+    portal ? "insulin" : "traveller",
+    new T.Mesh(portal ? molecule(false) : blood.geometry, marker),
   );
-  ring.rotation.x = pi * 0.5;
+  if (!portal) {
+    const ring = d.add(
+      "traveller",
+      new T.Mesh(new T.TorusGeometry(0.48, 0.026, 8, 64), new T.MeshBasicMaterial({ color: 0xffcc69 })),
+      cell,
+    );
+    ring.rotation.x = pi * 0.5;
+  }
+  const examples = portal
+    ? d.add("insulin", new T.InstancedMesh(molecule(true), marker.clone(), 53))
+    : undefined;
+  if (examples) examples.material.emissiveIntensity = 0.42;
+  const hormoneAt = v3(),
+    instance = v3();
+  const blockers = portal ? Array.from({ length: count }, () => new T.Sphere()) : [];
   const shape = new T.Object3D(),
     color = new T.Color();
   for (let i = 0; i < count; i++)
@@ -186,18 +212,35 @@ function wallModel(s: WallSample) {
     pivot = v3(),
     frame = new T.Matrix4();
   const delta = v3();
-  let lastCut = -1,
+  let lastSignal = -1,
+    lastCut = -1,
     lastRide = false,
     lastPhase = -1;
   return {
     ...d,
-    pose(target: string, opening: number, phase: number, ride: boolean) {
+    pick(ray: T.Raycaster) {
+      const first = d.firstHit(ray);
+      if (portal && cell.visible) {
+        // A ray through the gap between two coils still identifies the
+        // protein. The near coat wins whenever the wall covers it.
+        cell.getWorldPosition(hormoneAt);
+        const r = cell.scale.x;
+        if (
+          ray.ray.distanceSqToPoint(hormoneAt) < r * r &&
+          (!first || first.distance >= ray.ray.origin.distanceTo(hormoneAt) - r)
+        )
+          return "insulin";
+      }
+      return first?.object.name;
+    },
+    pose(target: string, opening: number, phase: number, ride: boolean, signal: number) {
       if (opening !== lastCut || ride !== lastRide) {
         lastCut = opening;
         for (const draw of updates) draw(opening, ride);
       }
       d.focus(target, backdrop);
-      if (lastPhase === phase && ride === lastRide) return;
+      if (lastPhase === phase && ride === lastRide && lastSignal === signal) return;
+      lastSignal = signal;
       lastRide = ride;
       lastPhase = phase;
       const travel = 0.17 + 0.64 * phase;
@@ -205,7 +248,12 @@ function wallModel(s: WallSample) {
       const size = width(travel, pi * 0.5) * stops[3];
       cell.position.z += 0.55 * size;
       cell.rotation.set(1.28 + 0.28 * sin(phase * 9), 0.13, -0.38 + 0.28 * cos(phase * 7));
-      cell.scale.setScalar(0.58 * size);
+      cell.scale.setScalar((portal ? 0.27 : 0.58) * size);
+      if (portal) {
+        cell.visible = signal > 0;
+        cell.position.y += 0.054 * sin(14 * phase);
+        cell.rotation.set(0.5 * sin(11 * phase), 4 * phase, 0.37 + 1.25 * phase);
+      }
       // The same cell, section and clock in both views. Place the eye a
       // short distance behind the cell and aim the default view at it.
       // A drag offsets that view relative to the direction of travel.
@@ -254,12 +302,50 @@ function wallModel(s: WallSample) {
           const gap = delta.addScaledVector(sight, -at).length();
           clear = smooth(0.055 + 0.105 * at, 0.3 + 0.095 * at, gap);
         }
+        if (portal)
+          clear *= smooth(
+            cell.scale.x + 0.055,
+            cell.scale.x + 0.21,
+            shape.position.distanceTo(cell.position),
+          );
         shape.scale.setScalar(scale * Math.max(0.001, clear * smooth(0, 0.047, Math.min(u, 1 - u))));
+        if (portal) blockers[i].set(shape.position, shape.scale.x * 0.47);
         shape.updateMatrix();
         blood.setMatrixAt(i, shape.matrix);
       }
       blood.instanceMatrix.needsUpdate = true;
       blood.boundingSphere = null;
+      if (examples) {
+        // A monotonically increasing illustration of the existing
+        // portal compartment. Only the amount changes with the meal.
+        const density = (53 * signal) / (signal + 5);
+        let visible = 0;
+        for (let i = 0; i < Math.ceil(density); i++) {
+          const a = i * 2.39996 + 0.16 * sin(phase * 5 + i);
+          const u = (noise(13 * i + 12.4) + phase * (0.65 + 0.19 * noise(i + 13))) % 1;
+          track.getPoint(u, instance);
+          const rho = width(u, a) * stops[3] * (0.14 + 0.65 * noise(i + 18.3));
+          instance.y += rho * cos(a);
+          instance.z += rho * sin(a);
+          let gap = instance.distanceTo(cell.position) - cell.scale.x;
+          for (const b of blockers) gap = Math.min(gap, b.distanceToPoint(instance));
+          if (ride) gap = Math.min(gap, instance.distanceTo(eye) - 0.18);
+          const r =
+            (0.033 + 0.031 * noise(i + 26)) *
+            smooth(0, 0.065, Math.min(u, 1 - u)) *
+            smooth(0, 0.078, gap) *
+            Math.min(1, density - i);
+          if (r < 0.001) continue;
+          shape.position.copy(instance);
+          shape.scale.setScalar(r);
+          shape.rotation.set(a + phase * 1.72, 0.9 * sin(3.1 * i + phase * 5), u * 11);
+          shape.updateMatrix();
+          examples.setMatrixAt(visible++, shape.matrix);
+        }
+        examples.count = visible;
+        examples.instanceMatrix.needsUpdate = true;
+        examples.boundingSphere = null;
+      }
     },
   };
 }
@@ -288,7 +374,7 @@ export function wallWindow(body?: BodyMeshes): InteriorScene {
       const tall = group.userData.viewportAspect < 0.94;
       const ride = !!d?.lumen;
       group.rotation.z = ride ? 0 : tall ? -1.19 : -0.27;
-      model.pose(target, ride ? 0 : opening, time, ride);
+      model.pose(target, ride ? 0 : opening, time, ride, d?.portalSignal ? _f.portalInsulin : 0);
     },
     pick(ray) {
       return model?.pick(ray);

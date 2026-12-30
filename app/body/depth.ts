@@ -122,6 +122,7 @@ import { juicePathStudy, bilePathStudy } from "./pancreaticJourneyStudy";
 import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
+import { portalParent } from "./insulinRoute";
 import { wallStudy } from "./wallStudy";
 import { insulinParent, iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy, rideStudy } from "./circuitStudy";
@@ -474,6 +475,7 @@ export type Site = { id: string; name: string; note: string; color?: string; tra
 export type Study = {
   wallReturn?: string;
   wallSample?: import("./wallSample").WallSample;
+  portalSignal?: boolean;
   branches?: import("./circuitNetwork").CircuitAtlas;
   branchFrame?: string;
   iliac?: IliacView;
@@ -993,7 +995,12 @@ export function studyFor(
   volume = 0,
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
-  if (focus === "vessels" && id === "run" && name === "vessel-wall") return wallStudy(parent, target, sample);
+  if (
+    focus === "vessels" &&
+    name === "vessel-wall" &&
+    (parent === portalParent ? id === "meal" : id === "run")
+  )
+    return wallStudy(parent, target, sample);
   if (focus === "vessels" && name === "iliac") {
     if (parent === insulinParent) {
       if (id === "meal" && (sample === "to-left" || sample === "to-right"))

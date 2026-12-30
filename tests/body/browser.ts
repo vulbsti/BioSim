@@ -42155,6 +42155,11 @@ async function inspectMovingTissue(
     await p.locator(".signalWall").waitFor({ state: "detached" });
     await click("Inspect lit vessel");
     await p.locator('canvas[data-signal-wall="FJ1853"]').waitFor();
+    await p.getByRole("button", { name: "Go inside", exact: true }).waitFor();
+    await rail.fill("102");
+    await p.locator('canvas[data-signal-at="0.102"]').waitFor();
+    await click("Inspect lit vessel");
+    await p.locator('canvas[data-signal-wall="FJ3655"]').waitFor();
     assert.equal(await p.locator(".signalWall .openFork").count(), 0);
   }
   {
@@ -45362,5 +45367,60 @@ async function inspectMovingTissue(
     assert.equal(await pack.count(), 0);
     assert.equal(await selected.count(), 0);
     assert.equal(await bar.inputValue(), "34");
+  }
+  {
+    // Enter with the body paused and without first visiting the oxygen
+    // trip. An empty first frame used to persist until the next gesture.
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=143&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    const route = cv.and(p.locator('[data-signal-at="0.143"]'));
+    await route.waitFor();
+    const home = await route.getAttribute("data-camera");
+    await click("Inspect lit vessel");
+    const vein = route.and(p.locator('[data-signal-wall="FJ1853"]'));
+    await vein.waitFor();
+    assert.equal(await vein.getAttribute("data-camera"), home);
+    await click("Go inside");
+    const bar = p.getByLabel("Insulin in the portal vein"),
+      cut = p.getByLabel("Open vessel wall");
+    const at = (n: number) => cv.and(p.locator('[data-tissue=vessel-wall][data-replay-at="' + n + '"]'));
+    await at(0.46).waitFor();
+    const held = await cv.getAttribute("data-camera");
+    await cut.fill("100");
+    await cv.and(p.locator('[data-opened="100"]')).waitFor();
+    await click("Insulin");
+    await cv.and(p.locator('[data-target="insulin"]')).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    await click("Ride with insulin");
+    const inside = at(0.46).and(p.locator('[data-extent="wall-current"]'));
+    await inside.waitFor();
+    assert.notEqual(await cv.getAttribute("data-camera"), held);
+    const rect = (await inside.boundingBox())!;
+    const x = rect.x + rect.width / 2,
+      y = rect.y + rect.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await inside.and(p.locator('[data-target="insulin"]')).waitFor();
+    await bar.fill("83");
+    await at(0.83).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    for (const reload of [false, true]) {
+      if (reload) {
+        await p.goto(link);
+        await ready();
+      }
+      await at(0.83).and(p.locator('[data-extent="wall-current"][data-target="insulin"]')).waitFor();
+      await click("Back to cut");
+      await at(0.83).and(p.locator('[data-target="insulin"]:not([data-extent="wall-current"])')).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), held);
+      await click("Back to insulin route");
+      await vein.waitFor();
+      assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "143");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(await cv.getAttribute("data-camera"), home);
+    }
   }
 }

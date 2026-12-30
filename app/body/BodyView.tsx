@@ -9435,7 +9435,10 @@ export function BodyView(props: Props) {
           }
         })
         .catch(() => {
-          board.dataset.flow = "unavailable";
+          if (!ctl.signal.aborted) {
+            board.dataset.flow = "unavailable";
+            live.current.onBranches(new Map());
+          }
         });
     }
     function requestAtlas() {
@@ -9625,6 +9628,19 @@ export function BodyView(props: Props) {
         if (!requested) requestAtlas();
         return;
       }
+      // A trip from the body can reach a paused cut before any other
+      // view has indexed the vessel graph. Resolve the sample before
+      // publishing the first frame, even if the clock never advances.
+      if (live.current.depth?.kind === "vessel-wall" && !live.current.depth.wallSample) {
+        if (!details.has("vessel-wall")) {
+          const cut = responseSection("vessel-wall");
+          if (cut.branches) live.current.onBranches(cut.branches);
+          else if (!requestedVessels) requestVessels();
+        }
+        board.dataset.preparing = "study";
+        return;
+      }
+      if (board.dataset.preparing === "study") delete board.dataset.preparing;
       // Until the first beat has arrived, a valve and the camera inside
       // its vessel have not been positioned. Never show the raw meshes.
       if (
@@ -15304,7 +15320,7 @@ export function BodyView(props: Props) {
                 (depth.kind === "swallow" || depth.kind === "chew" || depth.kind === "body-water")
               ) &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
-              (depth.iliac?.insulin ? (
+              (depth.iliac?.insulin || depth.portalSignal ? (
                 !props.returnSignal && (
                   <button
                     className="depthBack"
@@ -21222,7 +21238,7 @@ export function BodyView(props: Props) {
                   )
                 }
               >
-                {depth.lumen ? "Back to cut" : "Ride inside"}
+                {depth.lumen ? "Back to cut" : depth.portalSignal ? "Ride with insulin" : "Ride inside"}
               </button>
             ) : mealEntry ? (
               <button

@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { VesselGraph } from "../physical/vessel-flow";
 import type { BodyMeshes } from "./anatomy";
+import { portalVeinId } from "./insulinRoute";
 import { closeUp, detailsFor } from "./explore";
 
 export type WallSample = {
@@ -44,6 +45,34 @@ function portion(link: Link) {
 }
 
 type Portion = NonNullable<ReturnType<typeof portion>>;
+
+// The named portal trunk is split at each tributary. Follow only its
+// own source chain, from the root toward the confluence. The centre
+// line runs in reverse because the blood returns to the liver.
+function portalTrunk(graph: VesselGraph): Portion | undefined {
+  const links = graph.segments;
+  const same = (s: Link) =>
+    s.part === portalVeinId && s.circuit === "portal" && !s.away && s.junction === "source";
+  const trunk = links.filter(same);
+  const roots = trunk.filter((s) => s.parent === null);
+  if (roots.length !== 1) return;
+  const pathPoints = points(roots[0]).reverse();
+  let link = roots[0];
+  for (let n = 1; n < trunk.length; n++) {
+    const parent = links.indexOf(link);
+    const next = trunk.filter((s) => s.parent === parent);
+    if (next.length !== 1) return;
+    link = next[0];
+    const chain = points(link).reverse();
+    if (chain.length < 2 || !chain[0].equals(pathPoints[pathPoints.length - 1])) return;
+    pathPoints.push(...chain.slice(1));
+  }
+  const path = new T.CatmullRomCurve3(pathPoints.reverse());
+  const length = path.getLength(),
+    radius = roots[0].radiusMm;
+  if (length < 6 * radius) return;
+  return { path, length, radius, link: roots[0] };
+}
 
 // Reject sharp turns, branches, caps and poorly centred segments.
 // Check all radial directions against this specific wall, never a
@@ -106,10 +135,17 @@ function fit(mesh: T.Mesh, s: Portion, at: number) {
   return { axis, up, front, center, centers, rings, half, radius: mean };
 }
 
-export function fitWall(body: BodyMeshes, graph: VesselGraph, id: string): WallSample | undefined {
-  const options = graph.segments
-    .filter((s) => s.part === id)
-    .map(portion)
+export function fitWall(
+  body: BodyMeshes,
+  graph: VesselGraph,
+  id: string,
+  portal = false,
+): WallSample | undefined {
+  const options = (
+    portal && id === portalVeinId
+      ? [portalTrunk(graph)]
+      : graph.segments.filter((s) => s.part === id).map(portion)
+  )
     .filter((s): s is Portion => !!s)
     .sort((a, b) => b.length * b.radius - a.length * a.radius)
     .slice(0, 4);

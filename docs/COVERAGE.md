@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Look into the portal vein](TOURS.md#insulin-and-storage)** · Select the lit vein on the insulin route, open its wall and ride with the teal protein. Return to the same vessel at the same meal minute. The cut follows the vessel surface. The layers are illustrated and the number of small folds responds to the simulated portal insulin level.
+
 **[Can I tap as soon as I move the slider?](TOURS.md#how-to-explore)** · A tap waits for the requested cut or replay position to appear before resolving the hit. Change scenes while an earlier choice is waiting and check that it never selects anything in the new scene. Drags and long presses keep their existing behaviour.
 
 **[More room for inspection](TOURS.md#how-to-explore)** · On a wide screen, the selected structure’s explanation and its neighbours sit beside a single tissue view. A loading message leaves their positions alone. Views with a dedicated instrument or comparison keep their own controls.

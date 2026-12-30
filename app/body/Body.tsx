@@ -1,4 +1,5 @@
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
+import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
@@ -928,8 +929,11 @@ export default function Body() {
       ? pairLens
       : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
-  const insideSignalSplit =
-    (focus === "vessels" && view.startsWith("iliac~" + insulinParent + "~")) ||
+  const insideSignalVessel =
+    (focus === "vessels" &&
+      (view.startsWith("iliac~" + insulinParent + "~") ||
+        view === portalSection ||
+        view.startsWith(portalSection + "~"))) ||
     (focus === "muscle" && fromArtery(view));
   const signalReplay = useSignalReplay(
     initialSignal,
@@ -947,7 +951,7 @@ export default function Body() {
     },
     pairMode,
     params,
-    insideSignalSplit,
+    insideSignalVessel,
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   // A glucose picked on the body and its match in the paired
@@ -1311,7 +1315,7 @@ export default function Body() {
             signalReplay.release.phase
           : "") +
         (signalReplay.site ? "&signalSite=" + signalReplay.site : "") +
-        (signalReplay.wallId && !preview && (!focus || insideSignalSplit)
+        (signalReplay.wallId && !preview && (!focus || insideSignalVessel)
           ? "&signalWall=" + encodeURIComponent(signalReplay.wallId)
           : "")
       : signalReplay.wall?.station !== undefined && !focus && !pairMode && watch && id === "meal"
@@ -1501,7 +1505,9 @@ export default function Body() {
   // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
     requestedDepth?.kind === "vessel-wall" && branches && !showWall(requestedDepth, branches)
-      ? studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
+      ? requestedDepth.portalSignal
+        ? null
+        : studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
       : requestedDepth?.cellFuel &&
           (requestedDepth.cellFuel.cell
             ? !inTransit(data.frames[i], requestedDepth.cellFuel.cell.transfer)
@@ -2457,6 +2463,20 @@ export default function Body() {
       pick(next.startsWith("lung-loop~leg~") ? "uptake" : "output");
       return;
     }
+    if (
+      !focus &&
+      id === "meal" &&
+      signalReplay.active &&
+      signalReplay.wall?.id === portalVeinId &&
+      next === portalSection
+    ) {
+      pauseClocks();
+      choose("vessels");
+      study(next);
+      pick("portalInsulin");
+      clockFor(replays, studyFor("vessels", next, id), false)?.seek(0.46);
+      return;
+    }
     if (!focus && id === "meal" && signalReplay.active && next === insulinSplit(signalReplay.wall?.id)) {
       pauseClocks();
       choose("vessels");
@@ -2490,7 +2510,7 @@ export default function Body() {
         return;
       }
     }
-    if (depth?.iliac?.insulin && next === insulinParent) {
+    if ((depth?.iliac?.insulin && next === insulinParent) || (depth?.portalSignal && next === portalParent)) {
       clip?.pause();
       returnToBodyOnOverview();
       return;

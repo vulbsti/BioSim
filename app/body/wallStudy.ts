@@ -1,3 +1,5 @@
+import { portalParent, portalVeinId } from "./insulinRoute";
+import type { Moment } from "./replaySteps";
 import type { Site, Study } from "./depth";
 import { heldCircuit } from "./circuitStops";
 import { unpackStudy } from "./studyAddress";
@@ -36,14 +38,49 @@ const sites: Site[] = [
   },
 ];
 
+const portalSites: Site[] = sites.map((site) =>
+  site.id === "traveller"
+    ? {
+        id: "insulin",
+        name: "Insulin",
+        color: "#69e9d5",
+        note: "The folded teal protein is insulin. It travels in the liquid between red cells. The large example is magnified again.",
+      }
+    : site.id === "lining"
+      ? {
+          ...site,
+          note: "These cells line the portal vein. Farther on, tiny liver channels have openings that insulin can pass through.",
+        }
+      : site,
+);
+export const portalSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.12,
+    name: "From the pancreas",
+    what: "Insulin released by the pancreas joins blood flowing to the liver. Find the large teal fold.",
+  },
+  {
+    start: 0.33,
+    at: 0.5,
+    name: "In the plasma",
+    what: "Insulin moves in the liquid around red cells. More teal folds indicate a higher portal insulin level.",
+  },
+  {
+    start: 0.67,
+    at: 0.89,
+    name: "Toward the liver",
+    what: "The portal vein divides inside the liver. Some insulin will reach receptors on liver cells.",
+  },
+];
 export function wallStudy(parent: string, target: string, sample = ""): Study | null {
   const back = heldCircuit(parent);
-  if (!back) return null;
-  const id = unpackStudy(back.view).target;
-  if (!branchKey(id)) return null;
+  const portal = parent === portalParent;
+  if (!portal && (!back || !branchKey(unpackStudy(back.view).target))) return null;
   const lumen = sample === "inside" || sample.startsWith("inside-");
-  const visible = lumen ? sites.slice(2) : sites;
-  const wallReturn = lumen ? sites.find((s) => s.id === sample.slice(7))?.id : undefined;
+  const options = portal ? portalSites : sites;
+  const visible = lumen ? options.slice(2) : options;
+  const wallReturn = lumen ? options.find((s) => s.id === sample.slice(7))?.id : undefined;
   const picked = visible.find((s) => s.id === target);
   return {
     kind: "vessel-wall",
@@ -51,33 +88,53 @@ export function wallStudy(parent: string, target: string, sample = ""): Study | 
     sites: visible,
     lumen,
     wallReturn,
+    portalSignal: portal,
     target: picked?.id ?? "",
     title: picked?.name ?? "Vessel wall",
     scope: "Magnified section · illustrated layers",
     note:
       picked?.note ??
       "Open the near wall. Tap a coat or a passing cell to see it in place. The selected stretch runs across the screen in the direction of the atlas route.",
-    back: "Back to vessel",
+    back: portal ? "Back to insulin route" : "Back to vessel",
     opening: lumen ? undefined : "Open vessel wall",
-    metrics: ["output", "heartRate", "delivery"],
-    reading: () =>
-      "The outer shape follows the atlas. Wall thickness and cells are illustrated. This vessel has no individual flow or oxygen reading.",
+    metrics: portal ? ["portalInsulin", "liverInsulin", "insulin"] : ["output", "heartRate", "delivery"],
+    reading: portal
+      ? (f) =>
+          f.portalInsulin.toFixed(2) +
+          "× resting arterial insulin in the model’s portal blood. Counts and sizes are illustrative."
+      : () =>
+          "The outer shape follows the atlas. Wall thickness and cells are illustrated. This vessel has no individual flow or oxygen reading.",
     replay: {
-      name: "Blood in the section",
+      name: portal ? "Insulin in the portal vein" : "Blood in the section",
       start: 0.46,
       span: 8,
-      label: (t) => (t < 0.33 ? "Entering" : t < 0.67 ? "Midway" : "Leaving"),
+      label: (t) =>
+        portal
+          ? portalSteps[t < 0.33 ? 0 : t < 0.67 ? 1 : 2].name
+          : t < 0.33
+            ? "Entering"
+            : t < 0.67
+              ? "Midway"
+              : "Leaving",
     },
   };
 }
 
 export function showWall(d: Study, atlas: CircuitAtlas) {
-  const id = unpackStudy(d.parent).target;
-  const window = atlas.get(id)?.section?.();
+  const id = d.portalSignal ? portalVeinId : unpackStudy(d.parent).target;
+  const window = atlas.get(id)?.section?.(d.portalSignal);
   if (!window) return false;
   d.wallSample = window;
   d.title = d.target ? d.title : window.name;
   d.scope = d.target ? window.name : "Magnified section · illustrated layers";
+  if (d.portalSignal) {
+    d.scope = d.target ? window.name : "Hepatic portal vein · enlarged sample";
+    if (!d.target)
+      d.note = d.lumen
+        ? "Look along the vein toward the liver. Tap the teal fold or the lining. The protein and blood cells are shown at different scales."
+        : "Tap the folded teal protein. The wall follows the atlas. The cut illustrates the contents of one short stretch of vein.";
+    return true;
+  }
   if (d.lumen && !d.target) {
     d.scope = "Inside the " + (window.vein ? "vein" : "artery") + " · cells enlarged";
     d.note =

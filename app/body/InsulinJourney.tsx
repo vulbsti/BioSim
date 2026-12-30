@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import { recruitment } from "./recruitment";
 import { insulinSplit } from "./iliacStudy";
-import type { SignalWall } from "./insulinRoute";
+import { portalVeinId, portalSection, type SignalWall } from "./insulinRoute";
 import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, addingMealSugar, mealStoreLabel, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
@@ -233,7 +233,7 @@ export function useSignalReplay(
   const restore = useRef(
     (initial !== undefined || restoreAt !== undefined) &&
       initialWall &&
-      (visible || (insideSplit && insulinSplit(initialWall)))
+      (visible || (insideSplit && (insulinSplit(initialWall) || initialWall === portalVeinId)))
       ? initialWall
       : "",
   );
@@ -415,6 +415,8 @@ export function RoutePlayer({
 }) {
   const { stage, index, playing, dial, clock, seek, toggle } = replay;
   const fork = stage.metric === "insulin" && insulinSplit(replay.wall?.id);
+  const inside =
+    fork || (stage.metric === "portalInsulin" && replay.wall?.id === portalVeinId && portalSection);
   const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
   const title =
     stage.metric === "mealMuscle" && !addingMealSugar(frame)
@@ -459,8 +461,8 @@ export function RoutePlayer({
             <strong>{replay.wall.name}</strong>
             <span>{fork ? "Blood carries insulin toward both legs." : replay.wall.note}</span>
           </div>
-          {fork && (
-            <button className="openFork" onClick={() => study(fork)}>
+          {inside && (
+            <button className="openFork" onClick={() => study(inside)}>
               Go inside <ChevronRight size={14} />
             </button>
           )}
