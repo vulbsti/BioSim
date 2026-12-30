@@ -252,6 +252,7 @@ import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
 import { ChamberLabels, alignChambers, HeartCellLabel, cellSection, CellSection } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
+import { WetEdge, alignWetEdge } from "./WetEdge";
 import { OutletPair, alignOutletPair } from "./OutletPair";
 import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
@@ -1155,14 +1156,14 @@ export function BodyView(props: Props) {
   const mixAt = useRef(mark?.mixAt ?? depth?.washAt ?? 0);
   const mixBar = useRef<HTMLInputElement>(null);
   const tipPhase = useRef(firstContact);
-  const followNutrient = (key: Crossing) => {
+  const followNutrient = (key: Crossing, from: "open" | "edge" = "open") => {
     if (!depth) return;
     // Choosing to follow a material is a camera move. A tap on the
     // exposed wall below still inspects it in the current frame.
     if (depth.kind === "bend" && depth.targetGroup === "villi") {
       followContact(true);
       study(
-        bendCrossing(depth, key, elapsedPart(gastricTime.current)),
+        bendCrossing(depth, key, elapsedPart(gastricTime.current), from),
         depth.atTip ? tipPhase.current : firstContact,
       );
     } else if (depth.kind === "tunnel" && depth.targetGroup === "villi" && !depth.transfer) {
@@ -11812,6 +11813,8 @@ export function BodyView(props: Props) {
         offerLanding(landing);
       }
       if (mode === "bend" && wallSeat(zone) !== undefined && depth?.targetGroup === "villi") {
+        const selected = details.get(mode);
+        if (selected) alignWetEdge(board, canvas, camera, selected.group);
         const label = board.querySelector<HTMLElement>("[data-liquid-line]");
         const state = details.get(mode)?.group.userData.contact;
         if (label && label.dataset.liquidLine !== state) {
@@ -13199,6 +13202,22 @@ export function BodyView(props: Props) {
             }}
           />
         )}
+      {wallVillus && !depth.atTip && opening === 0 && tipNutrients.length > 0 && (
+        <WetEdge
+          key={depth.target}
+          frame={props.frame}
+          available={
+            depth.tipFlow || depth.tipCell
+              ? tipNutrients
+              : [...tipNutrients, ...nutrients.filter((k) => !tipNutrients.includes(k))]
+          }
+          pause={() => {
+            live.current.moving = false;
+            props.freeze();
+          }}
+          follow={(key) => followNutrient(key, "edge")}
+        />
+      )}
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
@@ -14010,6 +14029,15 @@ export function BodyView(props: Props) {
                     }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
+                    if (depth.wetOrigin && depth.portionPhase !== undefined) {
+                      props.freeze();
+                      live.current.moving = false;
+                      gastricTime.current = depth.portionPhase * portionSeconds;
+                      seeBend("beside-" + villusPart(depth.target).key);
+                      setOpenings((prev) => ({ ...prev, "wall-villus": 0 }));
+                      study(depth.wetOrigin);
+                      return;
+                    }
                     if (depth.renalTrip?.resume) {
                       props.clip?.pause();
                       props.freeze();

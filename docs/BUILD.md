@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [The liquid against one villus](http://localhost:3016/body/?case=meal&dose=75&t=24&organ=gut&view=bend~cutaway!cutaway!bite-7!pool~leaf-27908&pose=0,0,1,0,0,0&angle=beside-leaf-27908&cut=0&phase=1&full=1&still=1) · [PR 995](https://github.com/vulbsti/BioSim/pull/995). Choose **Slow wave** and drag the wave across the tissue. Stop at the pale wet edge. Slide from **Surface** to **Vessels**, then **Play flow**.
+**Current work.** [What gets into blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=0&full=1) · [PR 996](https://github.com/vulbsti/BioSim/pull/996). Choose **What crosses?** on the wet edge. Compare **Packaged fat → lymph** with **Amino acids → blood**. Choose **Back to wet edge** after each crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow material from the wet edge into a lining cell. Check whether a visitor can distinguish a dissolved sugar from a solid flake and predict the receiving vessel before starting the enlarged example. Check the same affordance with water and no transfer.
+**Next visible work.** Watch the example cross a cell at ordinary viewing size. Check where a first visitor loses sight of the material as it leaves the brush, crosses the cell and enters the vessel. Then follow it outward and compare tissue responses to the same meal.
 
-**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Checked both sides of a passing fragment, three continuous cap meshes, the advancing wet line and a direct vessel pick. Replayed the meal and water from the folds through uptake and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Checked the marked point against the rendered triangle, its disappearance above the liquid and an off-screen camera. Exercised the three mixed-meal choices, a fat replay shared mid-wave, a direct return, amino acid and water routes at 1366, 390 and 320 px. Rates describe the entire intestine. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Choose a nutrient on the real wet edge and come back to the same wave · [PR 996](https://github.com/vulbsti/BioSim/pull/996)
+
+Locate the visible liquid boundary on the villus while the wave moves. Let visitors inspect the available transfer examples without moving the camera. An explicit choice follows the material and names its destination. Save that origin in the link to return from the enlarged section to the same leaf, wave and experiment time. Keep the previous default uptake action and its existing return path.
 
 ### 30 December · Keep the moving liquid edge and rounded villus visible through the meal · [PR 995](https://github.com/vulbsti/BioSim/pull/995)
 

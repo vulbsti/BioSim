@@ -17493,6 +17493,65 @@ test("Blood and lymph at one wet villus lead to the corresponding whole-intestin
   assert.equal(siteTrace(drink), "waterUptake");
 });
 
+test("A wet edge offers an explicit crossing back to the same villus and portion", async () => {
+  const { wetEdgePoint } = await import("../../app/body/WetEdge");
+  const at = "bend~antrum!cutaway~leaf-27321";
+  const origin = studyFor("gut", at, "meal", true)!;
+  const route = bendCrossing(origin, "amino", 0.991234, "edge");
+  const replay = studyFor("gut", route, "meal", true)!;
+  assert.equal(replay.transfer, "amino");
+  assert.equal(replay.wetOrigin, at);
+  assert.equal(replay.portionPhase, 0.991234);
+  const alternate = studyFor("gut", bendCrossing(replay, "fat"), "meal", true)!;
+  assert.equal(alternate.wetOrigin, at);
+  assert.equal(alternate.portionPhase, 0.991234);
+  assert.equal(studyFor("gut", bendCrossing(origin, "amino"), "meal", true)?.wetOrigin, undefined);
+  assert.equal(studyFor("gut", route.replace("27321!edge", "27908!edge"), "meal", true)?.transfer, undefined);
+  const s = bendScene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const pin = s.group.getObjectByName("selected-villus") as T.Mesh;
+  const eye = new T.PerspectiveCamera(passageEye.fov, 0.62, 0.01, 200);
+  eye.position.z = passageEye.radius;
+  eye.updateMatrixWorld(true);
+  try {
+    function show(phase: number) {
+      s.update(frame, 0, 0, origin.target, 0, portionSeconds * phase, false, {
+        ...origin,
+        followPortion: true,
+        lumen: true,
+        wallSeat: 27321,
+      });
+      s.group.updateMatrixWorld(true);
+      return wetEdgePoint(s.group, eye);
+    }
+    const mark = show(1)!;
+    assert.ok(mark);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(mark.x, mark.y), eye);
+    const hit = ray.intersectObject(pin, false)[0];
+    const gap = pin.geometry.getAttribute("clearance");
+    const { a, b, c } = hit.face!;
+    const point = (k: number) =>
+      new T.Vector3().fromBufferAttribute(pin.geometry.getAttribute("position"), k);
+    const weights = T.Triangle.getBarycoord(
+      pin.worldToLocal(hit.point.clone()),
+      point(a),
+      point(b),
+      point(c),
+      new T.Vector3(),
+    );
+    const actual = gap.getX(a) * weights.x + gap.getX(b) * weights.y + gap.getX(c) * weights.z;
+    assert.ok(Math.abs(actual) < 1e-4, "the projected point is on the zero-clearance contour");
+    assert.equal(show(0.58), undefined, "above the wave, there is no liquid edge");
+    assert.ok(show(1)!.distanceTo(mark) < 1e-6);
+    eye.rotateY(Math.PI);
+    eye.updateMatrixWorld(true);
+    assert.equal(wetEdgePoint(s.group, eye), undefined, "the contact is behind the camera");
+  } finally {
+    s.dispose();
+  }
+});
+
 test("A crumb by the lens leaves the villus and its liquid edge reachable", () => {
   const s = bendScene(),
     f = timeline("meal", 75)[24];
