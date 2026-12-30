@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Through a gland](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water&later=360&still=1&cut=100&full=1) · [PR 977](https://github.com/vulbsti/BioSim/pull/977). Slide **Open** toward **Closed**, then open the glands again. Look for a pale mucus cup and the purple nucleus at the narrow end of its cell. Tap the cup, the surrounding lining and a surface cell. **One crossing** takes you to the gap between glands.
+**Current work.** [Watch one mucus cup](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water~cup-137&later=360&still=1&cut=100&full=1&angle=surface&pose=.038,-.002,.22,.038,-.002,.008) · [PR 978](https://github.com/vulbsti/BioSim/pull/978). Resume motion. Find the pale patch spreading from the opening of the selected goblet cell. Tap another cup to change the source. Use **Goblet cells** to see all of them.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Select a particular mucus cup. Today that marks every goblet cell, while little specks over the surface give no clear link from a particular gland to the gel. Make it possible to follow the release and the protection it provides, then return to the same slice.
+**Next visible work.** Make the release large and slow enough to follow from a phone. A tap should keep its context. A separate control can open the cell, hold the hour and show what leaves the cup, what expands and what remains. Then check the route from the first visit rather than a saved link.
 
-**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk is running separately. Cold changes of system can still take seconds. Checked the gland from above and through multiple cut depths. Verified exposed faces at two depths and taps through removed tissue. At 1366 and 390 px tapped a goblet cell, crypt and surface cell, visited the water crossing and returned to the held cut. Rechecked the passage, crossing playback and time change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk is running separately. Cold changes of system can still take seconds. Checked the release over a full cycle, tapped neighbouring cells without changing camera or hour at 1366 and 390 px, tested selection through two cuts and verified that the highlighted source and patch move together. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Trace a swelling patch of mucus to one held goblet cell · [PR 978](https://github.com/vulbsti/BioSim/pull/978)
+
+Identify the same cell from its exposed face, stem, nucleus, cup or apical granules. Keep the section and camera still and let the neighbours recede. The illustrated patch starts at that opening and spreads along the lining. Its timing does not represent an individual measurement.
 
 ### 30 December · Slice through the same cells as the colon gland opens · [PR 977](https://github.com/vulbsti/BioSim/pull/977)
 

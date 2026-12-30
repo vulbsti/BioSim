@@ -39920,7 +39920,8 @@ async function inspectLocalReplays(
     const box = (await wall.boundingBox())!;
     const scale = Math.min(box.height / 124, box.width / 186);
     for (const [x, y, target] of [
-      [12, -4, "goblet"],
+      [12, -4, "cup-137"],
+      [12, -9, "cup-143"],
       [12, 4, "crypt"],
       [25, 19, "cells"],
     ] as const) {
@@ -39934,6 +39935,7 @@ async function inspectLocalReplays(
     await click("Goblet cells");
     const cut = p.getByLabel("Open colon glands");
     await cut.fill("89");
+    await ready();
     await p.locator('canvas[data-target="goblet"]').waitFor();
     await click("One crossing");
     await p.locator('canvas[data-extent="one-crossing"]').waitFor();

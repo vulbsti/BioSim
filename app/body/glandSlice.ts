@@ -6,6 +6,7 @@ import { v3, tissue } from "./tissue";
 // Keep the instanced surfaces behind the plane. Each triangle that
 // crosses it contributes a short segment of the cell's exposed rim.
 export type LayerCell = {
+  cup?: number;
   matrix: T.Matrix4;
   color: T.Color;
   near: number;
@@ -25,7 +26,8 @@ export function sectionCells(
   const paint = tissue(color, "vessel", 0.4, 2.15, 0.073);
   paint.vertexColors = true;
   const bind = paint.onBeforeCompile;
-  paint.customProgramCacheKey = () => "crypt-section";
+  const storage = shape.userData.mucin;
+  paint.customProgramCacheKey = () => (storage ? "mucin-section" : "crypt-section");
   paint.onBeforeCompile = (shader, renderer) => {
     bind.call(paint, shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -38,12 +40,32 @@ export function sectionCells(
       diffuseColor.rgb*=.79+.24*pores+.20*speck;
       float fleck=smoothstep(.69,.829,pores+.22*(speck-.5));
       diffuseColor.rgb+=vec3(.108,.082,.069)*fleck;
+      ${
+        storage
+          ? `
+        // Tiny stores are visible through the section at close range.
+        // Fade the relief before a granule falls below a screen pixel.
+        vec3 local=posLocal*1.56;
+        float detail=1.-smoothstep(.3,.89,length(fwidth(local)));
+        float granule=smoothstep(.24,.74,tissueField(local+vec3(.41*medium,.18*speck,.1)));
+        float rounded=1.-abs(granule*2.-1.);
+        diffuseColor.rgb=mix(diffuseColor.rgb, diffuseColor.rgb*(.61+.43*granule)+.28*vec3(.53,1.,.86)*pow(rounded,4.),detail);
+        bumpHeight+=.97*detail*granule;
+      `
+          : ""
+      }
       #include <roughnessmap_fragment>
     `,
     );
   };
   const cap = d.add(id, new T.Mesh(new T.BufferGeometry(), paint));
   cap.userData.section = "crypt";
+  const ranges = new Map<number, { first: number; end: number }>();
+  if (id === "goblet")
+    cap.userData.cupAt = (hit: T.Intersection) => {
+      const index = 3 * (hit.faceIndex ?? -1);
+      for (const [cup, { first, end }] of ranges) if (index >= first && index < end) return cup;
+    };
   const vertices = Array.from({ length: pos.count }, () => v3());
   const ends = Array.from({ length: faces.count }, () => v3());
   const centre = v3();
@@ -55,7 +77,8 @@ export function sectionCells(
     colors.push(shade, shade, shade);
     uv.push(r, 0);
   };
-  return (z: number, n: number) => {
+  const cut = (z: number, n: number) => {
+    ranges.clear();
     positions.length = colors.length = uv.length = 0;
     for (let i = 0; i < n; i++) {
       const cell = batch[i];
@@ -79,6 +102,7 @@ export function sectionCells(
       centre.multiplyScalar(1 / count);
       const tint = cell.color.r,
         lip = z + 0.014 + depth;
+      const first = positions.length / 3;
       for (let j = 0; j < count; j += 2) {
         const a = ends[j],
           b = ends[j + 1];
@@ -87,6 +111,7 @@ export function sectionCells(
         write(ccw ? a : b, lip, tint, 1);
         write(ccw ? b : a, lip, tint, 1);
       }
+      if (cell.cup) ranges.set(cell.cup, { first, end: positions.length / 3 });
     }
     cap.visible = positions.length > 0;
     if (!cap.visible) return;
@@ -115,4 +140,29 @@ export function sectionCells(
     g.setDrawRange(0, size);
     g.boundingSphere = null;
   };
+  // The held face uses the exact triangles of this section, including
+  // the cut through its own nucleus. It can be absent at a shallower cut.
+  const held =
+    id === "goblet" ? d.add("held-cup", new T.Mesh(new T.BufferGeometry(), cupPaint(paint))) : undefined;
+  function hold(cup?: number) {
+    if (!held) return;
+    const span = cup && ranges.get(cup);
+    held.visible = !!span;
+    if (!span) return;
+    const g = held.geometry;
+    for (const name of ["position", "normal", "uv", "color"])
+      g.setAttribute(name, cap.geometry.getAttribute(name));
+    g.setDrawRange(span.first, span.end - span.first);
+    g.boundingSphere = null;
+  }
+  return { cut, hold };
+}
+
+export function cupPaint(paint: T.MeshStandardMaterial) {
+  const m = paint.clone();
+  m.clippingPlanes = paint.clippingPlanes;
+  m.onBeforeCompile = paint.onBeforeCompile;
+  m.customProgramCacheKey = paint.customProgramCacheKey;
+  m.emissive.copy(m.color).multiplyScalar(0.43);
+  return m;
 }

@@ -2,6 +2,8 @@ import * as T from "three";
 import { uptakeSection } from "./colonUptake";
 import { diorama, sheet, tissue, noise, sin, cos, pi, sat, smooth, type InteriorScene } from "./tissue";
 import { scatter, smallBall, spot, type Section } from "./cells";
+import { mucusPatch } from "./gobletRelease";
+import { gobletNumber } from "./colonStudy";
 import { cryptField, ridge } from "./colonCrypts";
 import { capillaries, betweenCrypts, loopRadius } from "./colonPerfusion";
 
@@ -262,7 +264,10 @@ export function colonExchangeScene(): InteriorScene {
   const walls = d.group.children.filter(
     (m) => m.name === "blood" && m instanceof T.Mesh && m.material.transparent,
   );
-  let single = false;
+  const held = d.group.children.filter((m) => m.name === "held-cup");
+  const release = mucusPatch(d);
+  let single = false,
+    selected: number | undefined;
   return {
     ...d,
     pick(ray) {
@@ -277,6 +282,9 @@ export function colonExchangeScene(): InteriorScene {
             ),
         );
       const front = hits[0];
+      if (front?.object.name === "held-cup" && selected) return "cup-" + selected;
+      const cup = front?.object.userData.cupAt?.(front);
+      if (cup) return "cup-" + cup;
       if (!front || !single || !walls.includes(front.object)) return front?.object.name;
       // The plasma can be seen through a translucent capillary wall.
       // Keep occlusion by the lip, blood cells and surrounding tissue.
@@ -294,7 +302,8 @@ export function colonExchangeScene(): InteriorScene {
       const z = 35.5 - 35.45 * section;
       const uptake = Math.sqrt(sat(f.uptake / 16));
       bed(section);
-      field.cut(z);
+      selected = gobletNumber(target);
+      field.cut(z, selected);
       blood(t);
       film(t, z, uptake);
       // In the enlarged cut the two visible paths replace the broad
@@ -322,7 +331,9 @@ export function colonExchangeScene(): InteriorScene {
       }
       salt.end();
       const absent = target === "salt" ? (single ? !hasIons : !uptake) : target === "water" && !uptake;
-      d.focus(absent ? "" : target);
+      const active = selected && held.some((m) => m.visible) ? field.locations[selected - 1] : undefined;
+      d.focus(selected ? (active ? "held-cup" : "") : absent ? "" : target);
+      release(active && active.apex.z < z + 1.1 ? active : undefined, (0.46 + t / 6.4) % 1);
     },
   };
 }
