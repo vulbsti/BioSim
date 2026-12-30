@@ -3,7 +3,7 @@ import * as T from "three";
 import { intestinalPump } from "./intestinalPump";
 import { carrierPose, carrierTrace } from "./cotransport";
 import { transporter } from "./hepaticCrossing";
-import type { Crossing, CrossingPart } from "./absorptionStudy";
+import { type Crossing, type CrossingPart, fatRelease, leaveCell } from "./absorptionStudy";
 import type { Section } from "./cells";
 import { v3, noise, sin, cos, pi, smooth, tissue, sheet } from "./tissue";
 
@@ -330,7 +330,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     pump?.draw(t, k === "glucose", part);
     gates?.update(k === "glucose", t, part === "sodium" && t <= 0.26 ? "brush" : part);
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
-    const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
+    const atBase = k === "fat" ? t - (fatRelease - leaveCell) : t;
+    const exit = smooth(0.373, 0.457, atBase) * smooth(0.545, 0.48, atBase);
     const color = k === "water" ? 0x51c8ed : k === "fat" ? 0xffebaa : k === "amino" ? 0xff7c53 : 0xffc754;
     paint.emissive.setHex(color);
     paint.emissiveIntensity = 0.04 + 0.125 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);

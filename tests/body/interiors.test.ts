@@ -7578,7 +7578,14 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
     }
   }
 });
-import { absorptionEye, lactealEntry, capillaryEntry } from "../../app/body/absorptionStudy";
+import {
+  absorptionEye,
+  lactealEntry,
+  capillaryEntry,
+  fatRelease,
+  leaveCell,
+  joinVessel,
+} from "../../app/body/absorptionStudy";
 test("The villus separates its protective film, moving contents and exposed brush", () => {
   const scene = villusScene();
   const liquid = scene.group.children.find((o) => o.userData.lumen && o.name === "contents") as T.Mesh<
@@ -7717,7 +7724,10 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   assert.ok(go("glucose", 1).p.distanceTo(blood.getPointAt(1)) > 25);
   assert.ok(go("fat", 1).p.distanceTo(lymph.getPointAt(0)) > 25);
   for (const k of ["glucose", "amino", "water", "fat"] as const) {
-    assert.ok(go(k, 0.33).p.distanceTo(anchor.cell.p) < 1);
+    // Fat reaches the cell centre at the Golgi. At 33% the first
+    // vesicle is still travelling there from the ER.
+    const middle = k === "fat" ? 0.379 : 0.33;
+    assert.ok(go(k, middle).p.distanceTo(anchor.cell.p) < 1);
     const at = go(k, 0.685),
       later = go(k, 0.94),
       path = k === "fat" ? lymph : blood;
@@ -7726,7 +7736,7 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
     assert.ok(later.p.y < at.p.y - 22);
     const study = studyFor("gut", "villus~tunnel~~" + k, k === "water" ? "drink" : "meal", true)!;
     const frame = k === "water" ? timeline("drink", 600)[48] : f;
-    for (const t of [0.33, 0.45, 0.7, 0.96, 0.33]) {
+    for (const t of [0.33, middle, 0.45, 0.51, 0.7, 0.96, 0.33]) {
       scene.update(frame, 1, 0, "", 0, t, false, study);
       const position = scene.group.localToWorld(go(k, t).p.clone());
       assert.ok(position.distanceTo(scene.follow!) < 1e-4);
@@ -10884,7 +10894,9 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
   assert.equal(core.visible, false);
   v.dispose();
 });
-import { liquidPoint, portalPoint, onward } from "../../app/body/villusContact";
+import { milkRadius, lymphStart } from "../../app/body/villusEntry";
+import { vesicleRadius as fatCarrierRadius } from "../../app/body/fatAssembly";
+import { liquidPoint, portalPoint, cellExit, onward } from "../../app/body/villusContact";
 import { villusNetwork } from "../../app/body/selectedVillus";
 test("A crossing on the selected fold keeps its root, vessel endpoints and the shape of the particle", () => {
   const view = intestineScene(true),
@@ -17244,6 +17256,8 @@ import { pairedLayout, heartLayout, frameAbsorption } from "../../app/body/mealW
 test("The absorption glass holds the cell while the visible sample moves to either vessel", () => {
   const scene = villusScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];
+  scene.group.userData.zone = "window";
+  const packageMesh = scene.group.getObjectByName("chylomicron")!;
   const lens = new T.PerspectiveCamera(27, 1, 0.1, 1000);
   try {
     for (const [part, kind] of [
@@ -17290,9 +17304,17 @@ test("The absorption glass holds the cell while the visible sample moves to eith
         cargo.project(lens);
         assert.ok(Math.hypot(cargo.x, cargo.y) < 0.78, kind + " clipped at " + n);
         if (n === 21) right = cargo.x;
-        // Both faces in the same frame. They should span about half
-        // the diameter and the exit should still be inside the rim.
-        if (n === 45) {
+        if (kind === "fat" && n === 45) {
+          assert.equal(d.replay!.label(at), "Pack inside a cell");
+          assert.ok(packageMesh.visible && packageMesh.scale.x < fatCarrierRadius);
+        }
+        // Check both faces at release. The fat vesicle stays closed
+        // longer. Its cargo must be outside before the view pulls back.
+        if (n === (kind === "fat" ? 51 : 45)) {
+          if (kind === "fat") {
+            assert.equal(d.replay!.label(at), "Into tissue fluid");
+            assert.ok(Math.abs(sample.scale - 16.7) < 0.05);
+          }
           const brush = entry.clone().project(lens);
           assert.ok(brush.x - cargo.x > 0.9 && brush.x < 0.8);
           assert.ok(sample.scale < wide * 0.62);
@@ -18890,6 +18912,18 @@ test("Blood and lymph at one wet villus lead to the corresponding whole-intestin
   assert.equal(siteTrace(drink), "waterUptake");
 });
 
+test("A fat package reaches the tissue face after docking and crosses the open lymph wall at the selected villus", () => {
+  const net = villusNetwork();
+  const centre = net.lymph.getPointAt(lymphStart),
+    tangent = net.lymph.getTangentAt(lymphStart);
+  assert.ok(onward(net, "fat", leaveCell).distanceTo(cellExit()) > 0.001);
+  assert.ok(onward(net, "glucose", leaveCell).distanceTo(cellExit()) < 1e-6);
+  assert.ok(onward(net, "fat", fatRelease).distanceTo(cellExit()) < 1e-6);
+  const radial = onward(net, "fat", lactealEntry).sub(centre).projectOnPlane(tangent);
+  assert.ok(Math.abs(radial.length() / milkRadius - 1) < 0.05);
+  assert.ok(onward(net, "fat", joinVessel).distanceTo(centre) < 1e-6);
+});
+
 test("The loop has a permanent pore while the lacteal edges open and rejoin on the selected villus", () => {
   const frame = timeline("meal", 75, false, null, "mixed")[48],
     net = villusNetwork();
@@ -18916,8 +18950,8 @@ test("The loop has a permanent pore while the lacteal edges open and rejoin on t
           assert.ok(entry.visible);
           assert.ok(!room.group.getObjectByName(fat ? "capillary-entry" : "lacteal-entry")?.visible);
           const core = entry.parent!;
-          const start = onward(net, k, 0.45).applyMatrix4(core.matrixWorld),
-            end = onward(net, k, 0.685).applyMatrix4(core.matrixWorld);
+          const start = onward(net, k, fat ? fatRelease : leaveCell).applyMatrix4(core.matrixWorld),
+            end = onward(net, k, joinVessel).applyMatrix4(core.matrixWorld);
           const ray = new T.Raycaster(start, end.clone().sub(start).normalize(), 0, start.distanceTo(end));
           const hits: T.Intersection[] = [];
           for (const m of entry.children) T.Mesh.prototype.raycast.call(m, ray, hits);

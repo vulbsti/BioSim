@@ -4205,6 +4205,15 @@ export function BodyView(props: Props) {
     [material, mixed, props.id],
   );
   const followUptake = !!intakeStudy?.transfer;
+  // The visitor can scrub a crossing and go back before the next draw.
+  // Return that exact phase to the magnified villus on the body.
+  useLayoutEffect(() => {
+    const clip = props.clip;
+    if (depth?.kind !== "villus" || !depth.transfer || !clip) return;
+    return () => {
+      across.current = clip.current;
+    };
+  }, [depth?.kind, depth?.transfer, props.clip]);
   // The experiment selection survives an in-place inspection. A meal's
   // sugar and protein go first to the liver. Fat follows lymph to a vein.
   const destination = mealLocation(props.visits.here.wholeMetric ?? undefined);
