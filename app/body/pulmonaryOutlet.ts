@@ -8,6 +8,7 @@ import type { OxygenSides } from "../pulse/chamberContents";
 import { semilunar } from "./semilunar";
 import { trunkFrame } from "./trunkView";
 import { valveOrigin, valveNormal, outletHinge } from "../pulse/valveSeat";
+import { contraction, rightWallOffset } from "../pulse/section";
 import { swing } from "../pulse/valveTiming";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { branchSamples, streamSpin, pulmonaryCells } from "./pulmonaryCells";
@@ -27,6 +28,7 @@ export function pulmonaryLining() {
     region = new Uint8Array(p.count);
   const tone = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
   const open = p.clone(),
+    narrowed = p.clone(),
     color = new T.Color(),
     muscle = new T.Color(0x963d30),
     red = new T.Color(0xbd605e),
@@ -60,6 +62,11 @@ export function pulmonaryLining() {
       .lerp(ring, (1 - smooth(0.4, 5, Math.abs(d))) * 0.58)
       .multiplyScalar(0.94 + 0.06 * Math.sin(v.z * 0.54 + Math.sin(v.x * 0.65) * 2 + Math.sin(v.y * 0.35)));
     tone.setXYZ(i, color.r, color.g, color.b);
+    // Leave both sides of the hinge fixed. Behind it the muscle
+    // narrows as the ventricle empties, separately from arterial stretch.
+    const taper = smooth(-12, -24, d) * smooth(0, 8, v.z);
+    rightWallOffset(v, delta).multiplyScalar(taper);
+    narrowed.setXYZ(i, v.x - delta.x, v.y - delta.y, v.z - delta.z);
     // Allow a modest expansion downstream. Keep cusp attachments fixed.
     const weight = smooth(4, 18, d) * 0.084;
     const axis = v3(9, 26, -1);
@@ -69,7 +76,7 @@ export function pulmonaryLining() {
   }
   g.computeVertexNormals();
   g.setAttribute("color", tone);
-  g.morphAttributes.position = [open];
+  g.morphAttributes.position = [open, narrowed];
   return { g, region };
 }
 
@@ -106,7 +113,7 @@ function column(d: Section, body: T.Group) {
 }
 
 export function pulmonaryOutlet(): InteriorScene {
-  const d = diorama(),
+  const d = diorama(0.265),
     group = d.group;
   for (const l of group.children) if (l instanceof T.Light) l.intensity *= 0.22;
   const body = new T.Group(),
@@ -120,7 +127,11 @@ export function pulmonaryOutlet(): InteriorScene {
     new T.MeshBasicMaterial({ side: T.BackSide, color: 0x30061b }),
   );
   group.add(body, lamp, far);
-  body.add(wall);
+  // The near light cannot reach the opposite wall of the ventricle.
+  // Keep the second light inside that cavity as the camera approaches.
+  const fill = new T.PointLight(0xffc8b8, 94, 41, 1.53);
+  fill.position.set(1, -27, 26);
+  body.add(wall, fill);
   const valve = semilunar(d, "pulmonary", body),
     cells = column(d, body);
   return {
@@ -136,6 +147,7 @@ export function pulmonaryOutlet(): InteriorScene {
       body.matrixWorldNeedsUpdate = true;
       lamp.intensity = side === "pulmonary-root" ? 190 - 92 * position : 184;
       wall.morphTargetInfluences![0] = smooth(7, 48, flow.pressure);
+      wall.morphTargetInfluences![1] = contraction(c, phase, "rv");
       valve(aperture, target);
       cells(flow, aperture, eye, f);
       for (const [i, m] of wall.material.entries()) {

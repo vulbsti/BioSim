@@ -8571,6 +8571,40 @@ test("Atrial filling follows the balance at the pulmonary vein openings and the 
 });
 import { pulmonaryOutlet, trunkFraction } from "../../app/body/pulmonaryOutlet";
 import { trunkFrame } from "../../app/body/trunkView";
+test("A tap through the pulmonary opening reaches the contracting right ventricular wall", () => {
+  const scene = pulmonaryOutlet();
+  try {
+    const f = timeline("run", 60)[48];
+    const pulse = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+    const study = studyFor("heart", "lung-outlet~chambers", "run")!;
+    const wall = scene.group.getObjectByName("Pulmonary lining") as T.Mesh;
+    const probe = (position: number, phase: number) => {
+      const side = "pulmonary-root";
+      scene.update(f, 0, 0, "", 1, phase, false, { ...study, pulse, outletView: { side, position } });
+      scene.group.updateMatrixWorld(true);
+      const { eye, normal, frame } = trunkFrame(side, position);
+      const ray = new T.Raycaster(eye.applyMatrix4(frame), normal.transformDirection(frame));
+      const hit = ray.intersectObject(wall, false)[0];
+      assert.equal(hit.face?.materialIndex, 3);
+      return { distance: hit.distance, picked: scene.pick(ray) };
+    };
+    for (const position of [0, 0.5, 1]) {
+      const full = probe(position, 0.03),
+        empty = probe(position, 0.5);
+      assert.ok(full.distance > 60 && full.distance < 85);
+      // The oblique far ray grazes the chamber, the near one
+      // runs across it. Both must intersect a moving surface.
+      assert.ok(empty.distance < full.distance);
+      if (position === 1) assert.ok(full.distance - empty.distance > 2);
+      assert.deepEqual(probe(position, 0.03), full);
+    }
+    assert.equal(probe(0.5, 0.26).picked, "rv");
+    assert.ok(["FJ2434", "FJ2417", "FJ2427"].includes(probe(0.5, 0.5).picked ?? ""));
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("From above the pulmonary valve the three cusps meet, clear the outlet and meet again", () => {
   const model = pulmonaryOutlet(),
     room = model.group.getObjectByName("Pulmonary outlet")!;

@@ -1391,7 +1391,9 @@ export function BodyView(props: Props) {
     const back = depth.parent.split("~").slice(0, 3).join("~").replace(/~+$/, "");
     const prior = studyFor("heart", back, props.id);
     study(
-      prior && leafletGroup(depth.target) === previousSide.to
+      prior &&
+        (leafletGroup(depth.target) === previousSide.to ||
+          (outlet && depth.target === "rv" && previousSide.from === "rv"))
         ? address("chambers", prior.parent, depth.target)
         : back,
     );
@@ -1402,7 +1404,7 @@ export function BodyView(props: Props) {
     faceValve(true);
     const previous = studyFor("heart", depth.parent, props.id);
     study(
-      previous && leafletGroup(depth.target) === "pulmonary"
+      previous && (leafletGroup(depth.target) === "pulmonary" || depth.target === "rv")
         ? address("lung-outlet", previous.parent, depth.target)
         : depth.parent,
     );
@@ -1502,10 +1504,16 @@ export function BodyView(props: Props) {
       study(address("aorta", parent, leafletGroup(depth.target) === "aortic" ? depth.target : ""));
     } else {
       faceValve(true);
-      travelTrunk(0.58);
+      if (!valveView) travelTrunk(0.58);
       if (depth.parent.startsWith("lung-outlet")) backToOutlet();
       else
-        study(address("lung-outlet", parent, leafletGroup(depth.target) === "pulmonary" ? depth.target : ""));
+        study(
+          address(
+            "lung-outlet",
+            parent,
+            leafletGroup(depth.target) === "pulmonary" || depth.target === "rv" ? depth.target : "",
+          ),
+        );
     }
   }
   const inAirway = depth?.airwayView === "inside";
@@ -9959,12 +9967,14 @@ export function BodyView(props: Props) {
         "";
       canvas.dataset.extent = zone;
       if (inTrunk(zone)) {
+        // The ventricular wall is 63–78 mm away along the valve view.
+        // Keep it in range as the eye approaches the open cusps.
         canvas.dataset.trunkPosition = String(live.current.trunkAt);
         if (scene.fog instanceof T.Fog)
           scene.fog.far =
             zone === "lung-split"
               ? 52 - 22 * Math.abs(live.current.trunkAt - 0.5) * 2
-              : 49 - 18 * live.current.trunkAt;
+              : 112 - 14 * live.current.trunkAt;
       }
       if (atVeins(zone)) {
         canvas.dataset.veinPosition = String(live.current.veinAt);

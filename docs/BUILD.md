@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Trace a mitral cord](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-inner&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0&full=1) · [PR 1015](https://github.com/vulbsti/BioSim/pull/1015). Choose **See both ends**. Follow one stem into the flap, then the thinner strands toward the edge. Scrub to ejection, select a flap and return to the saved angle. Try the three muscle heads in the right ventricle.
+**Current work.** [Look into the right ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.27&still=1&angle=pulmonary-root&full=1) · [PR 1016](https://github.com/vulbsti/BioSim/pull/1016). Slide to **Near**. Tap tissue between the red cells in the opening. Move the beat forward a little. Compare the volume with **Ventricle**, then return with **Other side**. **Relax** closes the valve while the second flow can continue.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the view back from the pulmonary artery and the aorta. The lower pulmonary cusp nearly disappears in shadow, especially on selection. Make all three pockets legible throughout closure and opening and check both sides, both ends of the camera slider and the narrower screen.
+**Next visible work.** Try the meal and insulin route from the home screen. Check the visible connection between release in the pancreas, distribution in vessels and action in muscle on a phone and desktop. Make the effect of changing the signal readable from the tissue. Keep the local replay separate from meal time.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. All 19 Pulse checks and its browser walkthrough passed. Checked 60 moving forks in three poses. Tapped both mitral heads, reversed sides, selected individual flaps and restored the angle and beat at 320, 390 and 1366 px. Compared the rendered valves from both ventricles and from a moving cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six outlet checks and seven related Pulse checks passed. Verified the touch through the open valve, chamber volume, reverse view, near distance and close at 320, 390 and 1366 px. Tested all three cusps, return from the air sac and saved angle at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Tap through the moving pulmonary valve into the right ventricle · [PR 1016](https://github.com/vulbsti/BioSim/pull/1016)
+
+The arterial view now reveals a moving ventricular wall behind the cusps. The illustrated narrowing uses right ventricular volume and the chamber axis. The arterial side expands separately. Adjusted the depth of the haze, light on the inner wall and shade on the moving leaflets. Selecting the outlet shows how much is left in the chamber alongside the two flow rates. Carry the selection, beat and reading to the other side and restore the distance on return.
 
 ### 30 December · Follow a cord from ventricular muscle to a moving leaflet · [PR 1015](https://github.com/vulbsti/BioSim/pull/1015)
 

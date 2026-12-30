@@ -210,7 +210,12 @@ export function updateChamberControl(
       slider.value = String(Math.round(phase * 1000));
       return;
     }
-    const numbers = [valve, lungs, returnFlow].map((x) => Math.round(x.flux));
+    const remaining = flow.hasAttribute("data-ventricle");
+    const numbers = [
+      Math.round(valve.flux),
+      Math.round(lungs.flux),
+      remaining ? Math.round(atPhase(cycle.volume.rv, phase)) : Math.round(returnFlow.flux),
+    ];
     const status =
       stage +
       " · " +
@@ -220,7 +225,11 @@ export function updateChamberControl(
       " mL/s · Lungs " +
       numbers[1] +
       " mL/s" +
-      (flow.hasAttribute("data-outlet") ? "" : " · Return " + numbers[2] + " mL/s");
+      (remaining
+        ? " · Right ventricle " + numbers[2] + " mL"
+        : flow.hasAttribute("data-outlet")
+          ? ""
+          : " · Return " + numbers[2] + " mL/s");
     if (slider.getAttribute("aria-valuetext") !== status) {
       label.dataset.stage = stage;
       label.querySelector("strong")!.textContent = stage;
@@ -497,6 +506,7 @@ export function ChamberControls({
     <i className="cellCaption">Cells enlarged</i>
   );
   const balance = atrium && (!valve || sample === atrium || inletRoom(depth.target) === atrium);
+  const outflowWall = depth.kind === "lung-outlet" && depth.target === "rv";
   const right = depth.kind === "caval-mouths" || atrium === "ra";
   return (
     <div
@@ -685,13 +695,19 @@ export function ChamberControls({
           <div
             className="flowRates lungRates"
             data-outlet={depth.kind === "lung-outlet" ? true : undefined}
-            aria-label="Blood flow through both lungs"
+            data-ventricle={outflowWall || undefined}
+            aria-label={outflowWall ? "Right ventricle and pulmonary flow" : "Blood flow through both lungs"}
           >
             {(depth.kind === "lung-outlet" ? ["Valve", "Lungs"] : ["Valve", "Lungs", "Return"]).map((x) => (
               <span key={x}>
                 <i>{x}</i> <b>—</b> mL/s
               </span>
             ))}
+            {outflowWall && (
+              <span>
+                <i>In ventricle</i> <b>—</b> mL
+              </span>
+            )}
           </div>
         )
       )}
