@@ -43152,4 +43152,110 @@ async function inspectMovingTissue(
     assert.equal(await wall.inputValue(), "58");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Start without a saved view. A source behind the viewer still
+    // needs to be selectable from a position above the food.
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await ready();
+    await click("First bite");
+    await p.getByLabel("First swallow through filling").fill("382");
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-173]").waitFor();
+    await click("Watch inside");
+    const view = p.locator("canvas[data-extent=inside-filling]");
+    await view.waitFor();
+    const rail = p.getByLabel("Stomach filling", { exact: true });
+    const held = await view.getAttribute("data-camera");
+    await click("Gastric juice");
+    const flow = p.locator('[data-loupe="pit-flow"][data-rect]');
+    const gland = p.locator('[data-loupe="gland"][data-rect]');
+    await flow.waitFor();
+    assert.equal(await rail.inputValue(), "173");
+    assert.equal(await view.getAttribute("data-camera"), held);
+    await click("Select Pit 7 at the source of the juice");
+    await gland.waitFor();
+    const picker = p.getByLabel("Trace a gastric pit");
+    assert.equal(await picker.inputValue(), "pit-7");
+    assert.equal(await rail.inputValue(), "173");
+    await picker.selectOption("pit-3");
+    await view.and(p.locator("canvas[data-target=pit-3]")).waitFor();
+    await p.getByRole("button", { name: "Turn toward Pit 3" }).waitFor();
+    const sample = async (el: typeof flow) => {
+      const box = (await el.boundingBox())!;
+      const w = box.width;
+      assert.ok(
+        await el.evaluate((node) => {
+          const b = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+        }),
+        JSON.stringify(box),
+      );
+      return p.screenshot({
+        clip: { x: box.x + w * 0.24, y: box.y + w * 0.24, width: w * 0.52, height: w * 0.52 },
+      });
+    };
+    await rail.fill("116");
+    await p.waitForTimeout(350);
+    const before = await sample(flow),
+      source = await sample(gland);
+    await rail.fill("137");
+    await p.waitForTimeout(350);
+    assert.ok(await frameChanged(before, await sample(flow)));
+    assert.ok(await frameChanged(source, await sample(gland)));
+    await rail.fill("116");
+    await p.waitForTimeout(350);
+    assert.ok(!(await frameChanged(before, await sample(flow), 3)));
+    await click("Replay flow");
+    await p.getByRole("button", { name: "Pause filling" }).waitFor();
+    await p.getByRole("button", { name: "Play filling" }).waitFor({ timeout: 15000 });
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /Pit 3 · Into pool/);
+    const landed = await rail.inputValue();
+    assert.equal(await view.getAttribute("data-camera"), held);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("t"), "48");
+    await p.goto(saved);
+    await ready();
+    await flow.waitFor();
+    await gland.waitFor();
+    assert.equal(await rail.inputValue(), landed);
+    assert.equal(await picker.inputValue(), "pit-3");
+    assert.equal(await view.getAttribute("data-camera"), held);
+    await click("Turn toward Pit 3");
+    await p.locator('canvas[data-extent=inside-filling]:not([data-camera="' + held + '"])').waitFor();
+    assert.equal(await rail.inputValue(), landed);
+    await click("Back to body");
+    await p.locator("canvas[data-extent=body-passage]").waitFor();
+    assert.ok(
+      Math.abs(
+        Number(await p.getByLabel("First swallow through filling").inputValue()) - 209 - Number(landed),
+      ) < 0.11,
+    );
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&scope=body&live=1&arrival=1&swallow=265&filling=241.7&fillFrom=route&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&cut=100&full=1&still=1",
+    );
+    await ready();
+    const body = p.locator('canvas[data-extent=body-landing][data-gullet="fill-241.7"]');
+    await body.waitFor();
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    await click("Gastric juice");
+    await click("Select Pit 7 at the source of the juice");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("intakeView"), "landing");
+    await p.goto(saved);
+    await ready();
+    await p.locator("[data-loupe=gland][data-rect]").waitFor();
+    await click("Back to body");
+    await body.waitFor();
+    assert.equal(await p.getByLabel("First swallow through filling").inputValue(), "450.7");
+    await click("Back to 24:00");
+    await p.getByRole("button", { name: "First sip", exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

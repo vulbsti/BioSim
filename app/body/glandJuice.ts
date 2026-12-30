@@ -4,16 +4,20 @@ import { glandCenter, type GlandCell } from "./glandCells";
 import { releaseAt, pitSites } from "./gastricPits";
 import { squeezeSeconds } from "./gastricTiming";
 
-// Pair the first opening on the real cut surface with a separate
-// downstream sample. Pit 1 uses the unshifted contraction clock.
-export function releaseWindow(group: T.Group) {
+// Sample a single opening on the moving section. The whole-stomach
+// comparison uses Pit 1 with its unshifted contraction clock. Filling
+// uses the actual phase and tip of the same pit the visitor can face.
+export function releaseWindow(group: T.Group, pit?: number) {
+  const filling = pit !== undefined;
+  pit ??= 1;
   const mouths = group.children.find((o) => o.userData.mouth && !o.userData.meniscus);
   const wall = group.getObjectByName("lining");
-  const stream = group.children.find((o) => o.userData.stream === 1);
+  const stream = group.children.find((o) => o.userData.stream === pit);
   if (!(stream instanceof T.Mesh) || !stream.visible) return;
-  if (!(mouths instanceof T.InstancedMesh) || !mouths.count || !(wall instanceof T.Mesh)) return;
+  if (!(mouths instanceof T.InstancedMesh) || pit < 1 || pit > mouths.count || !(wall instanceof T.Mesh))
+    return;
   const pose = new T.Matrix4();
-  mouths.getMatrixAt(0, pose);
+  mouths.getMatrixAt(pit - 1, pose);
   pose.premultiply(mouths.matrixWorld);
   const origin = v3().setFromMatrixPosition(pose);
   const axis = v3(0, 0, 1).transformDirection(pose);
@@ -22,16 +26,36 @@ export function releaseWindow(group: T.Group) {
   // moving tip, lifting above the surface as the film spreads out.
   const points = stream.geometry.getAttribute("position");
   const phase = stream.geometry.getAttribute("flow").getY(0);
-  const end = v3()
-    .fromBufferAttribute(points, points.count - 7)
-    .applyMatrix4(stream.matrixWorld);
   const arrive = smooth(0.39, 0.665, phase);
-  const center = origin
-    .clone()
-    .addScaledVector(down, 1.24)
-    .lerp(end, smooth(0.07, 0.16, phase));
-  center.addScaledVector(down, -0.54 * smooth(0.13, 0.25, phase) * (1 - arrive));
-  axis.lerp(v3(0.07, 0.84, 0.57), arrive).normalize();
+  const up = v3(0, 1, 0).transformDirection(stream.matrixWorld);
+  const center = origin.clone();
+  let scale = 7.8;
+  if (filling) {
+    // The visitor can turn freely inside. Aim into the cavity in tissue
+    // coordinates so the lip cannot pass between the lens and the film.
+    // Once the trace disperses, show the opening again.
+    if (phase > 0.78) {
+      center.copy(origin).addScaledVector(up, -1.12);
+    } else {
+      scale += 3.55 * arrive;
+      const head = v3().fromBufferAttribute(points, stream.userData.frontIndex);
+      const inward = v3((20 - head.x) * 0.78, 0, Math.max(16, -head.z)).normalize();
+      inward.y = 0.12 + 1.06 * smooth(0.365, 0.7, phase);
+      axis.lerp(inward.transformDirection(stream.matrixWorld), smooth(0.06, 0.235, phase)).normalize();
+      center
+        .copy(origin)
+        .addScaledVector(up, -1.02)
+        .lerp(head.applyMatrix4(stream.matrixWorld), smooth(0.045, 0.138, phase));
+    }
+  } else {
+    const end = v3()
+      .fromBufferAttribute(points, points.count - 7)
+      .applyMatrix4(stream.matrixWorld);
+    center.addScaledVector(down, 1.24).lerp(end, smooth(0.07, 0.16, phase));
+    center.addScaledVector(down, -0.54 * smooth(0.13, 0.25, phase) * (1 - arrive));
+    axis.lerp(v3(0.07, 0.84, 0.57), arrive).normalize();
+    scale += 4.1 * arrive;
+  }
   const lining = wall.material as T.Material;
   const food = group.children.find((o) => o.visible && o.userData.mealSurface);
   const surface = food instanceof T.Mesh ? (food.material as T.Material) : undefined;
@@ -41,7 +65,8 @@ export function releaseWindow(group: T.Group) {
     point: origin.toArray(),
     axis,
     center,
-    scale: 7.8 + 4.1 * arrive,
+    up: filling ? up : undefined,
+    scale,
     fov: 46,
     context(draw: () => void) {
       const { opacity, depthWrite } = lining;

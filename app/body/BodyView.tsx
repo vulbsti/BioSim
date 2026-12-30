@@ -165,7 +165,7 @@ import {
   emptyingTarget,
   OutletWindows,
 } from "./GastricCycle";
-import { batches, biteId, fillingFilmPhase } from "./receiving";
+import { batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
 import { biteSight, biteState, biteWindow, findBite } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
@@ -1797,11 +1797,17 @@ export function BodyView(props: Props) {
         ? areaOf(props.preview)
         : undefined;
   const [framed, setFrame] = useState<Area | undefined>(() =>
-    localArea === "passage" && mark?.zone === "body-landing"
-      ? "landing"
-      : localArea && mark?.zone === "body-" + localArea
-        ? localArea
-        : undefined,
+    props.swallow?.arrival && depth?.kind === "swallow"
+      ? props.swallow.arrivalViewpoint === "landing"
+        ? "landing"
+        : props.swallow.arrivalViewpoint === "surface"
+          ? undefined
+          : "passage"
+      : localArea === "passage" && mark?.zone === "body-landing"
+        ? "landing"
+        : localArea && mark?.zone === "body-" + localArea
+          ? localArea
+          : undefined,
   );
   const survey =
     localArea === "passage" && framed === "landing"
@@ -4385,7 +4391,7 @@ export function BodyView(props: Props) {
   // stream can be outside the frame. Only this action turns toward it.
   const aimPit =
     receivingView && !props.swallow?.follow && depth
-      ? cutPit(depth.target) || (depth.target === "juice" ? 7 : 0)
+      ? cutPit(depth.target) || (depth.target === "juice" ? fillingPit : 0)
       : 0;
   const Opening = canTrace || aimPit || (immersed && (inColon || submerged || inAirway)) ? "div" : "label";
   useEffect(() => {
@@ -4960,9 +4966,16 @@ export function BodyView(props: Props) {
     if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || depth.cellPair || state !== "ready")
       return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
-    if (info && depth.biteProtein) {
-      // Both molecule captions need to remain clear in a short landscape view.
-      const room = matchMedia("(min-height: 740px)");
+    const fillingSource =
+      depth.arrival !== undefined && depth.lumen && (depth.target === "juice" || cutPit(depth.target) > 0);
+    if (info && (depth.biteProtein || fillingSource)) {
+      // Leave the paired samples and their captions clear. The note
+      // can still be opened by hand on a tablet or a short phone.
+      const room = matchMedia(
+        fillingSource
+          ? "(max-width:740px) and (min-height:740px), (min-width:1180px) and (min-height:560px)"
+          : "(min-height: 740px)",
+      );
       const fit = () => {
         info.open = room.matches;
       };
@@ -12466,6 +12479,16 @@ export function BodyView(props: Props) {
       ) {
         patchTimes.current[currentFrom.current.site] = replay.current;
       }
+      const flowGlass =
+        zone === "inside-filling" && showWall && board.querySelector<HTMLElement>('[data-loupe="pit-flow"]');
+      const flowSection = flowGlass && details.get("cutaway");
+      const front = flowSection && releaseWindow(flowSection.group, openingAt || fillingPit);
+      const flowLens = front && { ...front, key: "pit-flow" };
+      if (flowGlass) flowGlass.hidden = !flowLens;
+      if (flowLens && flowSection && !openingAt) {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [flowLens], () => flowSection);
+      }
       if (wallDetail && mode && depth) {
         const tag = board.querySelector<HTMLElement>("[data-loupe=" + wallDetail + "]");
         if (tag) {
@@ -12494,7 +12517,7 @@ export function BodyView(props: Props) {
             const source =
               mode === "cutaway" && board.querySelector("[data-loupe=release]")
                 ? releaseWindow(stomach)
-                : undefined;
+                : flowLens;
             if (source)
               loupes.draw(camera, board, f, 0, null, [source, lens], (kind) =>
                 kind === "cutaway" ? details.get("cutaway")! : sample!,
@@ -24859,6 +24882,26 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
+      {props.swallow?.inside && aimPit && depth && state === "ready" ? (
+        <div className="liveTissue sampleGlass" data-loupe="pit-flow">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label={
+              pit ? "Turn toward Pit " + aimPit : "Select Pit " + aimPit + " at the source of the juice"
+            }
+            onClick={() => {
+              props.swallow?.seek(props.swallow.frame);
+              if (pit) faceJuice.current(aimPit);
+              else study(targetAddress(depth, "pit-" + aimPit));
+            }}
+          >
+            <span className="insideGlass">
+              <span>Pit {aimPit} ↗</span>
+            </span>
+          </button>
+        </div>
+      ) : null}
       {!travelPit && wallPit(depth) > 0 && state === "ready" && (
         <div className="liveTissue sampleGlass" data-loupe="gland">
           <i aria-hidden="true" />
@@ -26592,6 +26635,8 @@ export function BodyView(props: Props) {
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (swallowing && props.swallow?.wall) url.searchParams.set("swallowCut", String(routeCut));
+                if (swallowing && props.swallow?.arrival && framed !== "passage")
+                  url.searchParams.set("intakeView", framed === "landing" ? "landing" : "surface");
                 if (
                   runningLabels ||
                   tracedRoom ||

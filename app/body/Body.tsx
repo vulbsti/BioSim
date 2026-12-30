@@ -696,16 +696,26 @@ export default function Body() {
   }, [focus, pull.site, pullSite, view]);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [pin, pinSection] = useState(() => params.get("sampleAt") ?? "");
+  // First bite/sip already records both its replay and the parent
+  // surface. Restore the same way back after following a shared link.
+  const fromIntake =
+    initialFocus === "stomach" &&
+    (start.id === "meal" || start.id === "drink") &&
+    params.get("scope") !== "body" &&
+    params.get("arrival") === "1" &&
+    /^swallow~surface!esophagus!body(?:~|$)/.test(params.get("view") ?? "");
   // A replay launched from the balance strip starts with no organ selected.
   // Preserve that return point through the outlet and deeper views.
   const [entered, rememberEntry] = useState<Region | "body" | null>(
-    initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
-      ? params.get("back") === "body"
-        ? "body"
-        : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
-          ? "stomach"
-          : null
-      : null,
+    fromIntake
+      ? "stomach"
+      : initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
+        ? params.get("back") === "body"
+          ? "body"
+          : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
+            ? "stomach"
+            : null
+        : null,
   );
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
@@ -737,7 +747,7 @@ export default function Body() {
     entered: Region | "body" | null;
     view: string;
   }>();
-  const enteredPatch = useRef("");
+  const enteredPatch = useRef(fromIntake ? "surface~esophagus" : "");
   const fromSupply = useRef("");
   useEffect(() => {
     if (focus !== "brain") fromSupply.current = "";
@@ -1568,6 +1578,12 @@ export default function Body() {
     if (replay.inside) {
       depth.lumen = true;
       depth.opening = "Look around the filling stomach";
+      if (depth.target === "juice" && !replay.follow)
+        depth.note =
+          "Tap Pit 7 to see its gland. Replay flow moves the filling slider to follow one release of clear juice. A pale tint reveals its path down the fold.";
+      else if (depth.targetGroup === "juice" && !replay.follow)
+        depth.note =
+          "The gland empties through this pit. Replay flow to see the juice reach the pool. Face the pit to find it on the wall.";
       if (!depth.target)
         depth.note =
           "Tilt up to the inlet or look down to the rising surface. Use the filling replay to follow each arrival before the meal clock starts.";
@@ -4076,6 +4092,10 @@ export default function Body() {
     if (!entered || entered === "body" || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (entered === "stomach" && swallowing && enteredPatch.current === "surface~esophagus") {
+      if (replay.arrival) {
+        setShowHome(true);
+        maximize(false);
+      }
       replay.trackBite(depth?.target ?? "");
       if (replay.filling) replay.seeInside(false);
       else replay.lookAt("route");

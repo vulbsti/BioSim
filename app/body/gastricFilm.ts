@@ -438,6 +438,11 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
           turnAt.set(p.getX(c), p.getZ(c), reach, fade * strength);
         }
       }
+      // One anchor for both the ride and the filling window. Stay just
+      // behind the leading point, where the sheet still has some width.
+      const row = landed ? wallRows + 14 : field.rows - 3;
+      const index = row * (field.columns + 1) + field.columns / 2;
+      mesh.userData.frontIndex = index;
       if (riding === i + 1) {
         let food: T.Vector3 | undefined;
         if (foodHere && pool) {
@@ -473,10 +478,6 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
             child.material.depthWrite = visible;
           }
         }
-        // Ride just behind the leading bead. Keep the address even
-        // if another part of the lining is selected during the ride.
-        const row = landed ? wallRows + 14 : field.rows - 3;
-        const index = row * (field.columns + 1) + field.columns / 2;
         front = { aim: v3().fromBufferAttribute(field.points, index), cycle, landed: !!landed, food };
       }
       field.finish();
