@@ -196,7 +196,7 @@ export function boluses(
     if (slot >= 0) {
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
-      paint.opacity = inside ? 0.018 : 0.036;
+      paint.opacity = inside ? 0.055 : 0.106;
       if (!inside) {
         const inCavity = !scene.group.matrixAutoUpdate;
         for (const part of scene.group.children) {

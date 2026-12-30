@@ -1166,12 +1166,11 @@ export function describeBite(d: import("./depth").Study, f: Frame) {
   if (d.arrival !== undefined) {
     const { batch, through } = receiving(d.arrival);
     const next = batch + 2;
-    d.note =
-      id > next || (id === next && through < 0.01)
-        ? "This group has not reached the stomach. Advance the filling replay to follow its arrival."
-        : id === next && through < 0.94
-          ? "Follow the pieces through the inlet until they reach the pool. This is one illustrated group of chewed food."
-          : "These pieces have arrived. Choose Digestion at 0:00 to keep this group in view as mixing begins.";
+    d.note = d.beforeInlet
+      ? "This bite is still above the inlet. The close-up will appear as the food enters."
+      : id === next && through < 0.94
+        ? "Follow the pieces through the inlet until they reach the pool. This is one illustrated group of chewed food."
+        : "These pieces have landed. Tap the close-up to see this bite in the full meal at 0:00.";
     return;
   }
   const state = biteState(gastricState(f), id);

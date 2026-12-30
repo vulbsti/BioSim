@@ -133,6 +133,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Keep a bite in view](TOURS.md#mouth-and-stomach)** · Touch a mouthful in the filling stomach. Surrounding pieces remain faintly visible and selectable. The close-up stays with that group as the rest of the meal arrives. The readout totals the entire pool. Replay a later bite from the inlet or open the full meal at 0:00.
+
 **[Watch the liquid rise around each piece](TOURS.md#mouth-and-stomach)** · Each floating fragment samples the nearby liquid surface before you pick it. Compare the exposed crumb with the darkened, wet margin. The body replay, stomach opening and mixing view each use their own fitted liquid. These contact effects illustrate the local surface, with no measurement of hydration or acidity.
 
 **[What is running down this fold?](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway~~fold-4&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface)** Tap a ridge in the cutaway or use **Folds** and **Pick a fold**. The ridge keeps its place while the wet highlights around it fade. **Visit fold 4** turns the view toward that ridge from inside. **Watch release** follows a pit on the chosen fold. The other folds keep their own openings. Where none are illustrated the action is absent. The seven choices at the opening belong to a complete ring of twelve example folds. The numbers are landmarks within this illustration.

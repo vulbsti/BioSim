@@ -601,6 +601,7 @@ export type Study = {
   swallowView?: string;
   wallLevel?: number;
   arrival?: number;
+  beforeInlet?: boolean;
   facingInlet?: boolean;
   submerged?: boolean;
   followCrust?: boolean;
@@ -2133,10 +2134,14 @@ export function receivingStudy(
 ) {
   const g = gastricStudy(id, "", target, mixed),
     water = id === "drink";
-  const { through } = receiving(progress);
+  const { through, batch } = receiving(progress);
   const { phase, travel } = fillingInlet(through, late);
   const portion = water ? "sip" : "bite";
   d.arrival = progress;
+  // Do not point a magnifier through the closed wall at the first
+  // tiny fragments above the ring. Wait for the player’s “enters” cue.
+  const bite = biteId(g.target);
+  d.beforeInlet = bite > batch + 2 || (bite === batch + 2 && travel <= 0.083);
   d.sites = g.sites;
   d.target = g.target;
   d.targetGroup = g.targetGroup;
@@ -2170,6 +2175,6 @@ export function receivingStudy(
     : "Look along the inlet as each portion arrives. The folds spread as the stomach makes room. Scrub to the end to see the full " +
       (water ? "drink." : "meal.");
   d.opening = g.opening;
-  d.scope = "Filling · before minute zero";
+  d.scope = "Total in stomach · before minute zero";
   d.reading = () => "This replay shows filling alone. The body clock starts with the complete amount.";
 }

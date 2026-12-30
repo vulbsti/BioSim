@@ -12342,11 +12342,15 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (mode === "cutaway" && depth && (!depth.lumen || depth.targetGroup === "meal")) {
+      if (
+        depth &&
+        ((mode === "cutaway" && (!depth.lumen || depth.targetGroup === "meal")) ||
+          (isReceiving(zone) && !depth.beforeInlet && biteId(depth.target)))
+      ) {
         const bite = biteId(depth.target);
         const tag = board.querySelector<HTMLElement>(bite ? "[data-loupe=bite]" : "[data-loupe=pylorus]");
         if (tag) {
-          const stomach = details.get(mode)!;
+          const stomach = details.get("cutaway")!;
           const lens = bite ? biteWindow(stomach.group) : outletWindow(stomach.group, depth.target);
           tag.dataset.read = depth.target;
           tag.hidden = !lens;
@@ -24627,20 +24631,29 @@ export function BodyView(props: Props) {
           </span>
         </div>
       )}
-      {depth?.kind === "cutaway" && biteId(depth.target) > 0 && state === "ready" && (
-        <div className="liveTissue sampleGlass" data-loupe="bite">
-          <i aria-hidden="true" />
-          <button
-            className="glass"
-            aria-label={"Follow Bite " + biteId(depth.target) + " inside the stomach"}
-            onClick={goToOutlet}
-          >
-            <span className="insideGlass">
-              <span>Bite {biteId(depth.target)} ↗</span>
-            </span>
-          </button>
-        </div>
-      )}
+      {(depth?.kind === "cutaway" || (depth?.arrival !== undefined && !depth.beforeInlet)) &&
+        biteId(depth.target) > 0 &&
+        state === "ready" && (
+          <div className="liveTissue sampleGlass" data-loupe="bite">
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              aria-label={
+                depth.arrival !== undefined
+                  ? "See Bite " + biteId(depth.target) + " in the full meal at 0:00"
+                  : "Follow Bite " + biteId(depth.target) + " inside the stomach"
+              }
+              onClick={depth.arrival !== undefined ? props.follow : goToOutlet}
+            >
+              <span className="insideGlass">
+                <span>
+                  Bite {biteId(depth.target)}
+                  {depth.arrival !== undefined && " · 0:00"} ↗
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
       {(atFood || !!mealLens) &&
         props.frame.stomachProtein > 0.025 &&
         selectedCoil > 0 &&

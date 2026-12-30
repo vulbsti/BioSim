@@ -539,11 +539,17 @@ export function BodySwallow({ s, water }: { s: Replay; water: boolean }) {
     </div>
   );
 }
-function FillingPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
+type PlayerProps = { s: Replay; water: boolean; collect: () => void; target?: string };
+
+function FillingPlayer({ s, water, collect, target }: PlayerProps) {
   const item = water ? "sip" : "bite",
     full = water ? "drink" : "meal";
   const { batch, through, landed } = s.received!;
   const count = 1 + Math.floor(landed);
+  // Bite 1 lands in the first swallow. This replay starts with it
+  // already in the pool and has one arrival interval for each later bite.
+  const selected = water ? 0 : biteId(target ?? "");
+  const revisit = selected > 1 && selected <= count;
   const follow = s.follow,
     number = follow?.item ?? batch + 2;
   const name = (water ? "Sip " : "Bite ") + number;
@@ -617,11 +623,11 @@ function FillingPlayer({ s, water, collect }: { s: Replay; water: boolean; colle
               <button
                 className="followArrival"
                 onClick={() => {
-                  collect();
-                  s.watchArrival(number);
+                  if (!revisit) collect();
+                  s.watchArrival(revisit ? selected : number);
                 }}
               >
-                Follow {item} {number}
+                {revisit ? "Replay" : "Follow"} {item} {revisit ? selected : number}
               </button>
               <button onClick={() => s.seek(end)}>Full {full}</button>
             </>
@@ -647,13 +653,13 @@ function FillingPlayer({ s, water, collect }: { s: Replay; water: boolean; colle
   );
 }
 
-export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
+export function SwallowPlayer({ s, water, collect, target }: PlayerProps) {
   const ride = water && s.zone === "with-bite";
   const byGate = ride && s.frame >= 36 && s.frame <= 84;
   const last = s.wall?.after ?? (s.oral ? oralEnd : end);
   const atEnd = s.frame >= last;
   const PlayIcon = s.playing ? Pause : atEnd ? RotateCcw : Play;
-  if (s.filling) return <FillingPlayer s={s} water={water} collect={collect} />;
+  if (s.filling) return <FillingPlayer s={s} water={water} collect={collect} target={target} />;
   return (
     <footer
       className="swallowPlayer"

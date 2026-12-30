@@ -42705,4 +42705,60 @@ async function inspectMovingTissue(
     assert.equal(await control.inputValue(), "patch-44");
     assert.equal(await canvas.getAttribute("data-camera"), start);
   }
+  {
+    // Pick the food itself, then a different translucent group. A deliberate
+    // replay can tilt the view, a selection or change of clock must not.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=80&full=1&still=1",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-extent=inside-filling]");
+    await scene.waitFor();
+    const camera = await scene.getAttribute("data-camera");
+    const rail = p.getByLabel("Stomach filling", { exact: true });
+    const point = async (dx: number, dy: number, id: number) => {
+      const b = (await scene.boundingBox())!;
+      const x = b.x + b.width / 2 + dx * b.height,
+        y = b.y + dy * b.height;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("[data-loupe=bite][data-read=bite-" + id + "]").waitFor();
+      assert.equal(await scene.getAttribute("data-target"), "bite-" + id);
+      assert.equal(await scene.getAttribute("data-camera"), camera);
+      assert.equal(await rail.inputValue(), "116");
+    };
+    await point(-0.04, 0.596, 1);
+    assert.equal(await p.getByRole("button", { name: "Replay bite 1", exact: true }).count(), 0);
+    await point(0.07, 0.711, 3);
+    const lens = p.getByRole("button", { name: "See Bite 3 in the full meal at 0:00" });
+    const tip = p.getByLabel("Bite 3 arrival", { exact: true });
+    await click("Replay bite 3");
+    await click("At inlet");
+    assert.equal(await tip.inputValue(), "36");
+    await lens.waitFor({ state: "hidden" });
+    await click("Try late");
+    assert.match((await tip.getAttribute("aria-valuetext"))!, /Bite 3 waits/);
+    await click("Falling");
+    await lens.waitFor();
+    const fall = await scene.screenshot();
+    await click("Landed");
+    assert.equal(await tip.inputValue(), "60");
+    assert.ok(await frameChanged(fall, await scene.screenshot()));
+    await click("All arrivals");
+    await rail.fill("10");
+    await lens.waitFor({ state: "hidden" });
+    assert.equal(await scene.getAttribute("data-target"), "bite-3");
+    await rail.fill("116");
+    await lens.click();
+    const full = p.locator("canvas[data-extent=gastric-cavity][data-target=bite-3]");
+    await full.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    assert.equal(await full.getAttribute("data-camera"), camera);
+    await click("Follow Bite 3 inside the stomach");
+    await p.locator("canvas[data-extent=at-bite-3][data-target=bite-3]").waitFor();
+    await click("Back to cutaway");
+    await full.waitFor();
+    assert.equal(await full.getAttribute("data-camera"), camera);
+  }
 }
