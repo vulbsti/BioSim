@@ -28397,7 +28397,7 @@ async function traceMaterialsAcrossScales(
     }
     await bar.fill("78");
     await p.locator('.branchLens[data-flow="Air out"]').waitFor({ state: "attached" });
-    if (await lens.isVisible()) await lens.click();
+    if (await lens.isVisible()) await lens.locator("button.enterBranch").click();
     else await click("Branches");
     await p.locator('canvas[data-part="tree-7383"]').waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
@@ -45688,5 +45688,52 @@ async function inspectMovingTissue(
     await cargo.fill("45");
     await cargo.and(p.locator('[aria-valuetext="Out of the cell"]')).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    // The same visible airway can be selected on the chest and in
+    // either magnification. The caption is the separate travel target.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&view=surface~BP3D3-FMA7333",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-part]");
+    const phase = p.getByLabel("Scrub one breath");
+    const shell = "surface~BP3D3-FMA7333";
+    const lens = p.locator('.branchLens[data-lobe="tree-7333"][data-rect]');
+    await lens.waitFor();
+    const pose = await cv.getAttribute("data-camera"),
+      frame = await cv.boundingBox();
+    const tap = async (u: number, v: number) => {
+      const box = (await lens.boundingBox())!;
+      const x = box.x + box.width * u,
+        y = box.y + box.height * v;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await tap(0.16, 0.39);
+    await p.waitForTimeout(240);
+    assert.equal(await cv.getAttribute("data-part"), shell);
+    for (const [x, y, id] of [
+      [0.605, 0.224, "FJ2454"],
+      [0.36, 0.456, "FJ2458"],
+      [0.472, 0.58, "FJ2453"],
+    ] as const) {
+      await lens.waitFor();
+      if (id === "FJ2453") {
+        await lens.locator("button.enterBranch").click();
+        await p.locator('canvas[data-part="tree-7333"]').waitFor();
+        await p.locator('.branchLens[data-lobe="tree-7333"]:not([data-surface])').waitFor();
+      }
+      await p.waitForTimeout(240);
+      await tap(x, y);
+      await p.locator("canvas[data-part=" + id + "][data-air-link=" + id + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), frame);
+      assert.equal(await phase.inputValue(), "12");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await click("Show lobe");
+      await p.locator('canvas[data-part="' + shell + '"]').waitFor();
+    }
   }
 }

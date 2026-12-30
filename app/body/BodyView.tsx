@@ -8144,7 +8144,19 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      const chooseBranch = (margin: number) => {
+        const airway = lobar?.branchAt(ray, margin);
+        if (!airway) return;
+        const label = branchCue(airway.id);
+        return path(label ? label.name + " · " + label.region : airway.name, breathingView(airway.id));
+      };
       const glass = branchLens.current;
+      // The magnified lobe follows its own camera. Even a miss inside
+      // its rim belongs to the cutaway, never the body underneath.
+      if (glass?.dataset.lobe && lobar?.group.visible && !lobar.segment) {
+        const margin = loupes?.branchRay(glass, e, ray);
+        if (margin !== undefined) return chooseBranch(margin);
+      }
       if (glass?.hasAttribute("data-pick-tips") && lobar?.patches && lobar.group.visible) {
         const margin = loupes?.branchRay(glass, e, ray);
         if (margin !== undefined) {
@@ -8795,12 +8807,9 @@ export function BodyView(props: Props) {
         );
         const margin =
           ((e.pointerType === "touch" ? 6 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
-        if (!inner && lobeSupply(selection) && lobar) {
-          const airway = lobar.branchAt(ray, margin * 0.75);
-          if (airway) {
-            const label = branchCue(airway.id);
-            return path(label ? label.name + " · " + label.region : airway.name, breathingView(airway.id));
-          }
+        if (!inner && lobeSupply(selection)) {
+          const airway = chooseBranch(margin * 0.75);
+          if (airway) return airway;
         }
         const h = respiratoryHits(ray, items, inner ? margin : 0)[0];
         // The gaps between branches still belong to a visible lobe.
@@ -24916,24 +24925,30 @@ export function BodyView(props: Props) {
           />
         )}
       {familyCue && state === "ready" && (
-        <button
+        <div
           ref={mountLens}
-          type="button"
           className="branchLens"
           data-lobe={branchId}
           data-surface={!airwayWindow || undefined}
-          aria-label={
-            (airwayWindow ? "Enter " : "Show ") +
-            familyCue.name.toLowerCase() +
-            (airwayWindow ? " airways" : " branches in place")
-          }
-          onClick={() => (airwayWindow ? props.enter() : study(breathingView(branchId)))}
+          role="group"
+          aria-label={familyCue.name}
         >
           <small aria-hidden="true" />
-          <span>
-            {airwayWindow ? "Enter airways" : familyCue.region} <ChevronRight size={13} aria-hidden />
-          </span>
-        </button>
+          <button
+            type="button"
+            className="enterBranch"
+            aria-label={
+              (airwayWindow ? "Enter " : "Show ") +
+              familyCue.name.toLowerCase() +
+              (airwayWindow ? " airways" : " branches in place")
+            }
+            onClick={() => (airwayWindow ? props.enter() : study(breathingView(branchId)))}
+          >
+            <span>
+              {airwayWindow ? "Enter airways" : familyCue.region} <ChevronRight size={13} aria-hidden />
+            </span>
+          </button>
+        </div>
       )}
       {(airwayWindow || (organ === "lungs" && breathing)) &&
         !depth &&

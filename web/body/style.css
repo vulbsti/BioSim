@@ -17166,7 +17166,6 @@ body:has(.whereAtlas[open]) {
   padding: 6px 9px;
   white-space: nowrap;
 }
-.whole .bodyScene button.branchLens:is(:hover, :focus-visible) span,
 .whole .bodyScene .branchLens .enterBranch:is(:hover, :focus-visible) span {
   color: #0b272f;
   background: #92eedb;
@@ -17184,6 +17183,9 @@ body:has(.whereAtlas[open]) {
   padding: 3px 9px;
   white-space: nowrap;
   border-radius: 12px;
+}
+.whole .bodyScene .branchLens[data-lobe][data-compact] small {
+  display: none;
 }
 .whole .bodyScene .branchLens[data-flow="Air in"] small {
   color: #7feaff;
@@ -17233,19 +17235,19 @@ body:has(.whereAtlas[open]) {
 }
 /* Leave the round cutaway to the same canvas picker as the lung. The
    separate button below it still travels into the airway. */
-.whole .bodyScene .branchLens[data-pick-tips] {
+.whole .bodyScene .branchLens:is([data-lobe], [data-pick-tips]) {
   pointer-events: none;
 }
-.whole .bodyScene .branchLens[data-pick-tips] button {
+.whole .bodyScene .branchLens:is([data-lobe], [data-pick-tips]) button {
   pointer-events: auto;
 }
-.whole .bodyScene .branchLens[data-pick-tips] button.enterBranch {
+.whole .bodyScene .branchLens:is([data-lobe], [data-pick-tips]) button.enterBranch {
   inset: calc(100% - 3px) auto auto 50%;
   transform: translateX(-50%);
   width: max-content;
   height: auto;
 }
-.whole .bodyScene .branchLens[data-pick-tips] .enterBranch span {
+.whole .bodyScene .branchLens:is([data-lobe], [data-pick-tips]) .enterBranch span {
   position: static;
   transform: none;
 }
