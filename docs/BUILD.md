@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [What has the meal added to storage?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0,0.0149983,0.9998875,0,0,0&angle=surface&full=1&still=1) · [PR 1062](https://github.com/vulbsti/BioSim/pull/1062). Press **Stored** to see the organs behind the first 35.0 mg. Keep time fixed and choose **Half sensitivity**. The total and organ windows change together.
+**Current work.** [Where does this breath go?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.16&view=surface~BP3D3-FMA7337&angle=chest&pose=0,0.0149983,0.9998875,0,0,0) · [PR 1063](https://github.com/vulbsti/BioSim/pull/1063). A selected lobe keeps its airway visibly connected to the windpipe. Touch an exposed branch directly and reverse the breath with the camera still.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the breath through a selected lobe. Framing the chest hides the branch magnifier. At present the airway inside that lobe looks disconnected from the windpipe. Check the route into the lobe, the corresponding branch and the first place to inspect flow at rest and with effort.
+**Next visible work.** Follow a named branch into its small airway. Selecting Cilia on a phone puts the three clearance actions on top of the anatomy and selection controls. Keep the action row and the selected branch readable without moving the airway, including Side view, Ride dust, the shared link and return.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Checked the mixed meal totals at zero, 12 and 60 minutes and the early protein and fat routes. The portal-to-storage comparison and nutrient changes passed at 320, 390 and 1366 pixels. Matched the selected time, camera and liver and muscle readings under both sensitivity settings. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Checked the five open lobes and all twenty named routes on the rotated atlas. A tap on each of two branches through the right lower lobe opened the expected region, kept breath and pose, and returned on exhalation. Checked those contacts, switching lungs and clearing the selection at 320, 360, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Touch a visible branch through a lobe and trace its inlet · [PR 1063](https://github.com/vulbsti/BioSim/pull/1063)
+
+In the chest frame a tap on a visible branch could select a different lobe that covered it. Trace the actual cut first. Keep the same breath and pose, highlight the inlet through the main bronchus and make the narrow touch margin follow the torso during a stride. The airway wall and supply use existing atlas surfaces and the stored route through the cast.
 
 ### 30 December · Make the earliest meal deposits visible on the body and clock · [PR 1062](https://github.com/vulbsti/BioSim/pull/1062)
 

@@ -962,6 +962,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+**[Where does this breath go?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.16&view=surface~BP3D3-FMA7337&angle=chest&pose=0,0.0149983,0.9998875,0,0,0)** · Follow the blue band down the windpipe. Tap the blue fork near the lower edge of the selected lobe on your left. A close view shows that branch and its tiny ends. Scrub through an exhale and watch the direction change. **Show lobe** returns to the same cut. Tap the tube higher up to pick a different territory.
+
 **[Pick the top or the front of a lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~tree-7333&still=1&phase=.17&angle=chest&pose=0,.015,1,0,0,0)** · Point to the dot for **Front** or hold a finger on it before tapping. Try **Top** next. Each selects a different tree within the same lobe. Move the breath slider and watch the pointers stay with those branches. Turn the chest around. The leaders use points on the far side of the same structures. The text labels are larger targets for a finger.
 
 **[What is under that pink surface?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tipWall=26&tip=1&narrow=40&view=activity~FJ2454~spot-109~tips-109&pose=0.3047446,0.0142849,0.952327,0,0,0&angle=close&phase=.475&full=1&still=1)** Drag **Wall** all the way left. Find the narrow stem. Slide right until you can see where it opens into little pockets. Leave the cut halfway and press **Reopen**. The blue air moving in gives way to gold moving out at the same point in the breath. Now move the breath slider. The section stays where you put it as the pockets change shape.

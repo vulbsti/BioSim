@@ -47,7 +47,7 @@ import { deepBrainIds } from "./brainSection";
 import { pancreaticRanges } from "./pancreasSites";
 import { liverParts, liverRanges } from "./liverSurface";
 import { heartRanges } from "./heartSurface";
-import { bowelRanges, kidneyRanges, surfaceParts } from "./surfaceParts";
+import { bowelRanges, kidneyRanges, surfaceParts, lobeSupply } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
 import { pleuralLight } from "./lungSurface";
 import { opticIds } from "./visualStudy";
@@ -854,6 +854,7 @@ if(atOutlet&&detail.x<14.5)discard;
     gl_FragColor=vec4(light,airConnection*(.74+.09*edge+.17*wave));
     return;
   }
+  if(air.x>2.5) discard;
   if(context>-.9){gl_FragColor=vec4(vec3(.82,.713,.574)*(.45+.66*l),.16+.19*edge);return;}
   #endif
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),fade);
@@ -2236,7 +2237,9 @@ export function paint(
   // Keep a clear window exactly where the selected surface was drawn.
   // A stencil respects the beating silhouette even when the surrounding
   // portrait and several layers of muscle render in front of it.
-  const protectedAirway = !close && selection?.key === "bronchi" && (lungWindow || focus === "lungs");
+  const supplying = lungWindow && !close && !chestWall && !!lobeSupply(selection);
+  const protectedAirway =
+    supplying || (!close && selection?.key === "bronchi" && (lungWindow || focus === "lungs"));
   const selectedHeart = preview === "heart" && selection?.key === "heart";
   const protect = !!around && (!selection || selectedHeart) && !airways && !chestWall && !showPump;
   // In Digestion the liver lies across the upper folds. Leave the
@@ -2577,6 +2580,9 @@ export function paint(
       if (k === "esophagus") u.base.value.set("#ce806b").convertLinearToSRGB();
     }
     if (lungWindow && k === "airway") obj.visible = !airways;
+    // Only the upstream wall shares the selected lobe's cut. Its own
+    // branches are already rendered by lobeWindow with full contrast.
+    if (supplying && k === "bronchi") obj.visible = true;
     if (preview && !lungWindow && k === "airway" && !oxygenResponse) dim = true;
     if (preview && preview !== "kidneys" && preview !== "bladder" && k === "ureters") dim = true;
     if (
@@ -3085,7 +3091,11 @@ export function paint(
       }
     }
     u.air.value.set(
-      breathing || (chestWall && k === "diaphragm") || (lungWindow && !chestWall && k === "airway") ? 1 : 0,
+      supplying && k === "bronchi"
+        ? 3
+        : breathing || (chestWall && k === "diaphragm") || (lungWindow && !chestWall && k === "airway")
+          ? 1
+          : 0,
       breath,
       ventilation?.flow ?? 0,
     );

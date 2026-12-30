@@ -4,7 +4,7 @@ import { branchFamily, lobeView } from "./surfaceParts";
 import { branches, lobes } from "./bronchialRoutes";
 import { protectSelection, type BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
-import { respiratoryPose } from "./breathing";
+import { respiratoryPose, respiratoryHits } from "./breathing";
 import { patchWindow, distalTissue, parenchyma, adjacentAirway } from "./branchTissue";
 
 type Landmark = { id: string; title: string; side: number; level: number; hint: string };
@@ -99,6 +99,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   const back = new T.Mesh(tissue, lining),
     front = new T.Mesh(tissue, edge),
     visibleTree = new T.Mesh(lumen, stream);
+  visibleTree.name = "bronchi";
   front.renderOrder = 2;
   back.renderOrder = 1;
   for (const m of [back, visibleTree, front]) m.frustumCulled = false;
@@ -140,6 +141,18 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   return {
     group,
     segment: site,
+    // closeUp packs triangles in the order of the selected parts.
+    // Trace against the posed tree, never the shell in front of it.
+    branchAt(ray: T.Raycaster, slop = 0) {
+      if (site || !group.visible) return;
+      const hit = respiratoryHits(ray, [visibleTree], slop)[0];
+      if (hit?.faceIndex == null) return;
+      let offset = hit.faceIndex * 3;
+      for (const piece of tree.pieces ?? []) {
+        if (offset < piece.count) return options.find((option) => option.pieces?.includes(piece));
+        offset -= piece.count;
+      }
+    },
     patches,
     ends,
     windowAtTip,

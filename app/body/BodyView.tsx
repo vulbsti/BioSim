@@ -335,6 +335,7 @@ import {
   exteriorMember,
   exteriorList,
   lobeView,
+  lobeSupply,
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
@@ -2036,6 +2037,7 @@ export function BodyView(props: Props) {
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
   const familyCue =
     lungWindow && !depth && !close && branchId.startsWith("tree-") ? branchCue(branchId) : undefined;
+  const openLobe = familyCue && !airwayWindow;
   const regionCue =
     !depth && (!close || atPatches) && (airwayWindow || breathing) ? branchCue(branchId) : undefined;
   const spaceOverview = useMemo(
@@ -8415,6 +8417,13 @@ export function BodyView(props: Props) {
         );
         const margin =
           ((e.pointerType === "touch" ? 6 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+        if (!inner && lobeSupply(selection) && lobar) {
+          const airway = lobar.branchAt(ray, margin * 0.75);
+          if (airway) {
+            const label = branchCue(airway.id);
+            return path(label ? label.name + " · " + label.region : airway.name, breathingView(airway.id));
+          }
+        }
         const h = respiratoryHits(ray, items, inner ? margin : 0)[0];
         // The gaps between branches still belong to a visible lobe.
         // Re-select the supplying group instead of leaving the chest.
@@ -9541,21 +9550,21 @@ export function BodyView(props: Props) {
       }
       // Keep the interior route on the wall from which it was opened,
       // even when the cast finishes loading during a paused breath.
+      const surfaceTree = live.current.preview === "lungs" ? lobeSupply(selection) : undefined;
       const link =
-        !mode &&
-        zone !== "close" &&
-        selection?.key === "bronchi" &&
-        (focus === "lungs" || live.current.preview === "lungs") &&
-        castReady()
-          ? selection.id.replace(/^surface~/, "").split("~")[0]
+        !mode && zone !== "close" && (focus === "lungs" || live.current.preview === "lungs") && castReady()
+          ? (surfaceTree ??
+            (selection?.key === "bronchi" ? selection.id.replace(/^surface~/, "").split("~")[0] : ""))
           : "";
-      if (link !== airLink && meshes.has("bronchi")) {
+      // Entering the tree keeps the same route but changes the shell.
+      const routeKey = surfaceTree && link ? "surface~" + link : link;
+      if (routeKey !== airLink && meshes.has("bronchi")) {
         followAirway(meshes.get("bronchi")!.geometry, link, bearings());
         served =
           link && meshes.has("lungs") ? suppliedLobe(meshes.get("lungs")!.geometry, selection) : undefined;
         if (served) canvas.dataset.airLobe = served.id;
         else delete canvas.dataset.airLobe;
-        airLink = link;
+        airLink = routeKey;
         if (link) canvas.dataset.airLink = link;
         else delete canvas.dataset.airLink;
         dirty = true;
@@ -14334,7 +14343,7 @@ export function BodyView(props: Props) {
                     ? "oxygenTitle"
                     : actionCue
                       ? "muscleTitle"
-                      : regionCue || props.selectionInfo.tubeOrigin
+                      : openLobe || regionCue || props.selectionInfo.tubeOrigin
                         ? "branchTitle"
                         : undefined
                 }
@@ -14350,6 +14359,8 @@ export function BodyView(props: Props) {
                     </b>
                     <HemoglobinTag choice={exchange} />
                   </>
+                ) : openLobe ? (
+                  <b>{props.selectionInfo.title}</b>
                 ) : regionCue ? (
                   <b>{regionCue.name}</b>
                 ) : actionCue ? (
@@ -14374,6 +14385,7 @@ export function BodyView(props: Props) {
                 )}
                 <span aria-hidden="true">ⓘ</span>
                 {!exchange && actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
+                {openLobe && <small>Tap a branch</small>}
                 {regionCue && <small>{regionCue.region}</small>}
                 {props.selectionInfo.tubeOrigin && (
                   <small>
