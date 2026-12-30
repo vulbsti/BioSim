@@ -2160,11 +2160,13 @@ export function paint(
   bloodAt = -1,
   source?: { x: number; y: number },
   musclePatch?: T.Vector4,
+  walkingMeal = false,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const chestWall = lungWindow && rib !== undefined;
-  const chestCycle = !focus && stage < 0 && (lungWindow || (!preview && id === "run" && !detail));
+  const chestCycle =
+    !focus && stage < 0 && (lungWindow || (!preview && (id === "run" || walkingMeal) && !detail));
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
   const breathing =
     airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
@@ -2180,7 +2182,12 @@ export function paint(
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
   const exercising =
-    id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
+    (id === "run" || walkingMeal) &&
+    !focus &&
+    stage < 0 &&
+    !detail &&
+    !oxygenResponse &&
+    (!preview || preview === "muscle");
   const supportLimbs = exercising && !preview && !selection && f.muscleFlow > 0;
   // A selection below the neck should leave the head in the same pose.
   // The brain, throat, skin and outer layers have their own cutaways.

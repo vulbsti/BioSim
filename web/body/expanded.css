@@ -8294,3 +8294,58 @@ dialog.circuitList {
     }
   }
 }
+
+/* Both rows compare the same minute. Keep the gold oxygen replay
+   separate from the amount of meal glucose used by muscle. */
+.whole .bodyScene.maximized .fieldGlass[data-loupe="use"] .fieldCaption .walkFuel {
+  display: grid;
+  margin: 4px auto;
+  min-width: 0;
+  width: min(180px, 100%);
+  align-items: stretch;
+  & strong,
+  & b,
+  & span {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  & strong {
+    display: block;
+    text-align: center;
+  }
+  & strong span {
+    display: inline;
+  }
+  & > span {
+    display: grid;
+    grid-template-columns: 4.45em minmax(10px, 1fr) 4.15em;
+    justify-content: stretch;
+    gap: 4px;
+  }
+  & .walkBar,
+  & .walkBar span {
+    display: block;
+  }
+  @media (max-width: 790px), (max-height: 650px) {
+    font-size: 10px;
+    line-height: 1.13;
+    margin: 3px 0;
+    & > span {
+      display: flex;
+      justify-content: space-between;
+      gap: 2px;
+      flex-wrap: wrap;
+      padding-inline: 3px;
+    }
+    & .walkBar,
+    & strong .mealLabel {
+      display: none;
+    }
+    & strong:first-letter {
+      text-transform: uppercase;
+    }
+    & b {
+      margin-left: auto;
+    }
+  }
+}

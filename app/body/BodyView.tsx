@@ -471,6 +471,7 @@ import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
   LiveSections,
+  WalkFuel,
   type LiveSection,
   useStageLayout,
   CompareSections,
@@ -1026,14 +1027,24 @@ export function BodyView(props: Props) {
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
       props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
     );
+  const walkTrial = props.id === "meal" && props.series.trial === "walk";
   const [wide, showAll] = useState<Case | "duct" | "meal-route" | null>(
     mark?.zone === "meal-route"
       ? "meal-route"
       : mark?.wide
         ? props.id
-        : mark?.zone === "duct-route" || (!mark && props.routeActive && props.nutrient === "Fat")
-          ? "duct"
-          : null,
+        : walkTrial &&
+            !mark?.pose &&
+            mark?.cut === undefined &&
+            !props.focus &&
+            !props.preview &&
+            !props.watch?.active &&
+            !props.routeActive &&
+            !mealLocation(props.metric)
+          ? "meal"
+          : mark?.zone === "duct-route" || (!mark && props.routeActive && props.nutrient === "Fat")
+            ? "duct"
+            : null,
   );
   const tractOpen =
     !props.focus &&
@@ -3755,9 +3766,49 @@ export function BodyView(props: Props) {
                                                                             depth.lumen
                                                                           ? "wall-current"
                                                                           : viewpoint;
+  // A walk is a deliberate change of experiment. Only fit the person
+  // on applying it from the overview. Leave held studies and direct
+  // visits to Digestion alone, even while the clock crosses a boundary.
+  const previousWalk = useRef(walkTrial);
+  useLayoutEffect(() => {
+    if (
+      walkTrial &&
+      !previousWalk.current &&
+      !props.focus &&
+      !props.preview &&
+      !monitoring &&
+      !props.routeActive &&
+      !selectedPlace &&
+      !survey &&
+      props.stage < 0
+    )
+      showAll("meal");
+    previousWalk.current = walkTrial;
+  }, [
+    walkTrial,
+    props.focus,
+    props.preview,
+    monitoring,
+    props.routeActive,
+    selectedPlace,
+    survey,
+    props.stage,
+  ]);
+
+  const mealWalk =
+    walkTrial &&
+    wide === "meal" &&
+    !monitoring &&
+    !props.routeActive &&
+    !trip.active &&
+    !props.focus &&
+    !depth &&
+    !survey &&
+    props.stage < 0;
+  const walkOverview = mealWalk && !selectedPlace;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
-    props.id === "run" &&
+    (props.id === "run" || mealWalk || (walkTrial && inStep)) &&
     (inStep || !props.focus) &&
     props.stage < 0 &&
     !depth &&
@@ -3804,8 +3855,9 @@ export function BodyView(props: Props) {
       !fitMeal &&
       (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat")));
   const experimentPair = useMemo(
-    () => liveSections(props.id, portion, followUptake, downstream, drinking, () => across.current),
-    [props.id, portion, followUptake, downstream, drinking],
+    () =>
+      liveSections(props.id, portion, followUptake, downstream, drinking, () => across.current, walkOverview),
+    [props.id, portion, followUptake, downstream, drinking, walkOverview],
   );
   // The landmarks and live tissue windows share the same margins.
   // A link with the other tissue clock came from the two-window view.
@@ -4430,6 +4482,7 @@ export function BodyView(props: Props) {
       selectedLayer,
       localArea,
       stepping,
+      walkOverview,
       survey,
       heartWindow,
       pumpWindow,
@@ -4508,6 +4561,7 @@ export function BodyView(props: Props) {
     selectedLayer,
     localArea,
     stepping,
+    walkOverview,
     survey,
     heartWindow,
     pumpWindow,
@@ -9025,7 +9079,7 @@ export function BodyView(props: Props) {
       const trialView = live.current.branchExample;
       const { sugarSite: glucoseSite, sugarPick: glucosePick } = live.current;
       const { bloodTrial: bloodView, returnedBlood: returned, selectedBlood: protein } = live.current;
-      const exercisingPair = !trialView && !bloodView && pair?.[0].kind === "air-sac";
+      const exercisingPair = !trialView && !bloodView && pair?.[1].kind === "fibres";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const filtrate = mode === "nephron" || mode === "loop-return" || pair?.[0].key === "filter";
       const withLymph = pair?.[0].key === "junction";
@@ -9968,7 +10022,7 @@ export function BodyView(props: Props) {
         replay
       )
         atJunction.current = replay.current;
-      if (pairMeal) {
+      if (pairMeal || pair?.[0].kind === "cutaway") {
         const u = (lastWave / squeezeSeconds) % 1;
         if (pairWave.current) {
           const action = outletAction(entryAt(f, lastWave));
@@ -10724,6 +10778,7 @@ export function BodyView(props: Props) {
           foodAt,
           routeInsulin ? routeClock?.source : undefined,
           glucoseSite ? musclePatch : undefined,
+          live.current.walkOverview,
         );
       if (joins) joins.group.visible = false;
       if (
@@ -12867,33 +12922,39 @@ export function BodyView(props: Props) {
               ? detail
                 ? deliveryPins[k]?.y
                 : deliveryPins[k]?.wideY
-              : using
-                ? live.current.metric === "proteinUsed"
-                  ? k === "liver"
-                    ? 30
-                    : undefined
-                  : fuelPins[k]
-                : zone === "duct-route"
-                  ? (
-                      { vessels: 18, liver: 51, pancreas: 65, stomach: 48, gut: 68 } as Partial<
-                        Record<Region, number>
-                      >
-                    )[k]
-                  : detail || id === "heat"
-                    ? placement[id]?.[k]
-                    : id === "meal"
-                      ? onRoute
-                        ? (live.current.nutrient === "Fat" ? lymphRoutePins : portalRoutePins)[k]
-                        : (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
-                      : id === "run"
-                        ? tracedRoom && k === "heart"
-                          ? canvas.clientHeight < 310
-                            ? undefined
-                            : 13
-                          : runPins[k]
-                        : i < 9 || k === "face"
-                          ? baseY
-                          : undefined,
+              : live.current.walkOverview
+                ? (
+                    { heart: 18, stomach: 32, liver: 34, gut: 47, muscle: 66 } as Partial<
+                      Record<Region, number>
+                    >
+                  )[k]
+                : using
+                  ? live.current.metric === "proteinUsed"
+                    ? k === "liver"
+                      ? 30
+                      : undefined
+                    : fuelPins[k]
+                  : zone === "duct-route"
+                    ? (
+                        { vessels: 18, liver: 51, pancreas: 65, stomach: 48, gut: 68 } as Partial<
+                          Record<Region, number>
+                        >
+                      )[k]
+                    : detail || id === "heat"
+                      ? placement[id]?.[k]
+                      : id === "meal"
+                        ? onRoute
+                          ? (live.current.nutrient === "Fat" ? lymphRoutePins : portalRoutePins)[k]
+                          : (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
+                        : id === "run"
+                          ? tracedRoom && k === "heart"
+                            ? canvas.clientHeight < 310
+                              ? undefined
+                              : 13
+                            : runPins[k]
+                          : i < 9 || k === "face"
+                            ? baseY
+                            : undefined,
             mesh = meshes!.get(k);
           button.hidden =
             !!(live.current.openInPlace && swallow) ||
@@ -24706,6 +24767,7 @@ export function BodyView(props: Props) {
             }
             aria-pressed={props.preview === k}
             data-trip-stop={bloodSpot && atStop ? "active" : undefined}
+            data-walk-fuel={walkOverview && k === "muscle" ? "" : undefined}
             data-meal-pin={
               bloodSpot
                 ? "blood"
@@ -24773,7 +24835,11 @@ export function BodyView(props: Props) {
             ) : (
               organs[k][0]
             )}
-            {bloodSpot ? null : burned !== undefined ? (
+            {bloodSpot ? null : walkOverview && k === "muscle" ? (
+              <WalkFuel frame={props.frame} reference={props.reference} />
+            ) : walkOverview && k === "heart" ? (
+              <small>{Math.round(props.frame.heartRate)} bpm</small>
+            ) : burned !== undefined ? (
               <>
                 <small>{mealAmount(burned)}</small>
                 <span className="level" aria-hidden="true">
@@ -25608,7 +25674,8 @@ export function BodyView(props: Props) {
                       ? airPhase.current
                       : undefined,
                   fibreAt:
-                    props.id === "run" && (together || atSac || sampledMuscle)
+                    (props.id === "run" && (together || atSac || sampledMuscle)) ||
+                    (walkTrial && (together?.[1].kind === "fibres" || depth?.kind === "fibres"))
                       ? localPassage(passage.current)
                       : undefined,
                   junctionAt:
@@ -25618,7 +25685,7 @@ export function BodyView(props: Props) {
                       : undefined,
                   across:
                     (props.id === "meal" || drinking) &&
-                    (together || depth?.kind === "cutaway") &&
+                    (together?.[1].kind === "villus" || depth?.kind === "cutaway") &&
                     intakeStudy?.transfer
                       ? across.current
                       : undefined,
@@ -25629,12 +25696,16 @@ export function BodyView(props: Props) {
                       : undefined,
                   wallFlow: wallVillus && wallFlow.current > 0 ? wallFlow.current : undefined,
                   waveAt:
-                    stomachOrigin === biteDeparture.current?.view
-                      ? biteDeparture.current.at
-                      : (props.id === "meal" || drinking) &&
-                          (depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "passage")
-                        ? (gastricTime.current / squeezeSeconds) % 1
-                        : undefined,
+                    walkOverview && together?.[0].kind === "cutaway"
+                      ? (gastricTime.current / squeezeSeconds) % 1
+                      : stomachOrigin === biteDeparture.current?.view
+                        ? biteDeparture.current.at
+                        : (props.id === "meal" || drinking) &&
+                            (depth?.kind === "villus" ||
+                              depth?.kind === "tunnel" ||
+                              depth?.kind === "passage")
+                          ? (gastricTime.current / squeezeSeconds) % 1
+                          : undefined,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   pull: props.pullSite || undefined,
