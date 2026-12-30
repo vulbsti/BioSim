@@ -1,3 +1,4 @@
+import { lymphStart } from "./villusEntry";
 import { fatParcel } from "./fatParcel";
 import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
@@ -127,16 +128,16 @@ export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.Insta
 // Arrival, epithelial transit, exit and pickup use the same clock as
 // the enlarged cell view. Sizes differ deliberately between the views.
 type Network = ReturnType<typeof villusNetwork>;
-const nearBrush = () => v3(0, -1, 0).applyMatrix4(entryCell().pose);
+export const cellExit = () => v3(0, -1, 0).applyMatrix4(entryCell().pose);
 export function onward(paths: Network, k: Crossing, t: number) {
   const fat = k === "fat",
     { blood } = paths;
-  const entry = fat ? paths.lymph.getPointAt(0.083) : blood.point(blood.entry);
-  const pickup = nearBrush();
+  const entry = fat ? paths.lymph.getPointAt(lymphStart) : blood.point(blood.entry);
+  const pickup = cellExit();
   if (t < 0.45) return portalPoint().lerp(pickup, smooth(0.21, 0.45, t));
   if (t < 0.685) return pickup.lerp(entry, smooth(0.45, 0.685, t));
   const u = sat((t - 0.685) / 0.315);
-  if (fat) return paths.lymph.getPointAt(0.083 + 0.71 * u);
+  if (fat) return paths.lymph.getPointAt(lymphStart + 0.71 * u);
   return blood.point(blood.distance(t));
 }
 
@@ -294,6 +295,11 @@ export function washContact(
   gold.vertexColors = true;
   gold.emissive.setHex(0xffaf19);
   const sugar = add(new T.Mesh(glucose(0.119), gold));
+  const coords = sugar.geometry.getAttribute("position");
+  const radial = v3();
+  let sugarRadius = 0;
+  for (let i = 0; i < coords.count; i++)
+    sugarRadius = Math.max(sugarRadius, radial.fromBufferAttribute(coords, i).length());
   const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.28), 8);
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
@@ -302,7 +308,12 @@ export function washContact(
   active.add(lipid);
   const packet = fatParcel(scene, lipid, "selectedVillus"),
     release = v3();
-  for (const obj of [sugar, clusters.mesh]) obj.renderOrder = 5;
+  for (const obj of [sugar, clusters.mesh]) {
+    obj.renderOrder = 5;
+    // The near endothelium tints cargo once inside the loop. The far
+    // wall must never be drawn over material on its way to the pore.
+    (obj.material as T.Material).depthWrite = true;
+  }
   const center = v3(),
     sample = v3(),
     cursor = v3(),
@@ -414,7 +425,7 @@ export function washContact(
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
     close ??= exchangeLens(scene, active, entryCell().pose);
     close.draw(m, t, k, part);
-    const faded = !!part && part !== "cargo";
+    const faded = !!part && part !== "cargo" && part !== "entry";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
     // The selected carrier and its cargo tell the same story. Keep
     // glucose distinct as it leaves the blue section for tissue fluid.
@@ -449,7 +460,14 @@ export function washContact(
     // nucleus. A contact can sit on differently scaled villi.
     const inCell = smooth(0.113, 0.199, t) * smooth(0.552, 0.466, t);
     const inSection = (cellHeight * 0.395 * (0.42 - 0.07 * smooth(0.21, 0.44, t))) / 0.119;
-    sugar.scale.setScalar(size + (inSection - size) * inCell);
+    // The same villus can be thin in one direction. Keep free
+    // molecules round and inside the opening even on a leaning fold.
+    const unit = Math.min(...[0, 1, 2].map((i) => radial.setFromMatrixColumn(m, i).length()));
+    const crossing = smooth(0.515, 0.618, t);
+    const intoVein = smooth(0.76, 0.87, t);
+    const limit = unit * (0.012 + 0.004 * smooth(0.667, 0.738, t) + 0.019 * intoVein);
+    const fit = (wanted: number, r: number) => wanted + crossing * (Math.min(wanted, limit / r) - wanted);
+    sugar.scale.setScalar(fit(size + (inSection - size) * inCell, sugarRadius));
     sugar.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
     if (fat) {
       const d = 1 - 0.165 / 0.21;
@@ -473,7 +491,8 @@ export function washContact(
       // at its own release instant, even when scrubbing backward.
       const approach = surface ? productScale : 1.97;
       const packetScale = approach + (productScale - approach) * smooth(0.14, 0.259, u);
-      return radius * packetScale * scale;
+      const desired = radius * packetScale * scale;
+      return desired + smooth(0.512, 0.591, u) * (Math.min(desired, unit * 0.031) - desired);
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
@@ -481,7 +500,7 @@ export function washContact(
     const count = k === "glucose" || fat ? 0 : water ? 6 : 2;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * 2 * pi + t * 11;
-      const w = size;
+      const w = fit(size, 0.206);
       const dy = 0.06 * cos(2.8 * angle) * w;
       const r = (k === "amino" ? 0.089 : 0.063) * w;
       if (r > 0.001)

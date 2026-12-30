@@ -4,7 +4,7 @@ import { villusCore, villusSleeve } from "./selectedVillus";
 import { wallMaterial } from "./intestinalWall";
 import { firstContact, tipCrossings } from "./absorptionStudy";
 import { columnFrame } from "./absorbingCell";
-import { tipContact } from "./villusContact";
+import { cellExit, tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
 import { bendRoot } from "./villusSite";
 import { type mucosalLeaves, villusPeel, wallFrame as local } from "./duodenalLining";
@@ -69,7 +69,7 @@ export function wallVessels(
       paint.depthWrite = !amount;
       pinned.renderOrder = amount > 0 ? 4 : 0;
       if (!amount) return;
-      vessels ??= villusCore(scene, under, true);
+      vessels ??= villusCore(scene, under);
       vessels.move(local, f, time, flow);
     },
     pick(ray: T.Raycaster, hit: T.Vector3) {
@@ -94,7 +94,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     new T.InstancedMesh(sleeve.geometry, wallMaterial(true), 1),
     body,
   );
-  const core = villusCore(scene, body);
+  const core = villusCore(scene, body, cellExit());
   const layer = surfaceCells(scene, body);
   const width = lining.columns;
   const base = sheet(9, 9);

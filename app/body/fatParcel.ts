@@ -49,9 +49,9 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
   salts.name = "bile-salts";
   function add(parent: T.Group, g: T.BufferGeometry, color: number, order = 7, opacity = 1) {
     const paint = spot(color, 0.16);
-    // In the open villus the lymph wall is painted after this packet.
+    // Both the passage and the open villus paint lymph walls last.
     // Write its depth so the near face can cover it only once inside.
-    const depth = selectable && parent === packet;
+    const depth = parent === packet;
     paint.depthTest = depth;
     if (depth) paint.depthFunc = T.AlwaysDepth;
     paint.transparent = true;

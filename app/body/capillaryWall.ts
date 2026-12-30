@@ -10,7 +10,22 @@ export function capillaryWall(
   tube: T.Mesh<T.TubeGeometry>,
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
 ) {
-  const { path, radius } = tube.geometry.parameters;
+  const patch = capillarySleeve(scene, tube.geometry.parameters, entry);
+  return {
+    ...patch,
+    show(active: boolean) {
+      tube.visible = !active;
+      patch.show(active);
+    },
+  };
+}
+
+export function capillarySleeve(
+  scene: Section,
+  { path, radius }: { path: T.Curve<T.Vector3>; radius: number },
+  entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
+  parent?: T.Group,
+) {
   const axis = path.getTangentAt(entry.u);
   const radial = entry.p.clone().sub(entry.vessel);
   const along = path.getLength(),
@@ -30,12 +45,12 @@ export function capillaryWall(
       .applyQuaternion(rotation);
     return path.getPointAt(u, p).addScaledVector(n, radius + r);
   }
-  const wall = tissue(0x9c364e, "vessel", 0.39, 1.7, 0.09);
+  const wall = tissue(0x9c364e, "vessel", 0.39, parent ? 0.92 : 1.7, parent ? 0.014 : 0.09);
   wall.vertexColors = true;
   wall.opacity = 0.287;
   wall.transparent = true;
   wall.depthWrite = false;
-  const edge = tissue(0xfe9c7d, "vessel", 0.26, 2.4, 0.06);
+  const edge = tissue(0xfe9c7d, "vessel", 0.26, parent ? 1.2 : 2.4, parent ? 0.015 : 0.06);
   edge.vertexColors = true;
   edge.transparent = true;
   edge.depthWrite = false;
@@ -46,7 +61,7 @@ export function capillaryWall(
   function sleeve(sign: number) {
     const length = sign === 1 ? along - at : at;
     const band = sheet(22 + Math.ceil(length / 1.75), 64);
-    const mesh = scene.add("blood", new T.Mesh(band.g, wall));
+    const mesh = scene.add("blood", new T.Mesh(band.g, wall), parent);
     mesh.renderOrder = 6;
     for (let j = 0; j <= band.columns; j++) {
       // The 32 central columns share vertices with the circular lip.
@@ -78,7 +93,7 @@ export function capillaryWall(
   const before = sleeve(-1),
     after = sleeve(1);
   const lip = sheet(10, 64);
-  const rim = scene.add("pore", new T.Mesh(lip.g, edge));
+  const rim = scene.add("pore", new T.Mesh(lip.g, edge), parent);
   rim.renderOrder = 7;
   for (let j = 0; j <= lip.columns; j++) {
     const a = (j * 2 * pi) / lip.columns;
@@ -97,7 +112,6 @@ export function capillaryWall(
     rim,
     wall,
     show(active: boolean) {
-      tube.visible = !active;
       before.visible = after.visible = rim.visible = active;
     },
   };

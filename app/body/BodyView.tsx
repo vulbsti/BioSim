@@ -10664,6 +10664,11 @@ export function BodyView(props: Props) {
         const out = mode === "bend" ? 0.87 : 1;
         lensZoom = 1 + gain * entering - (gain - vessel) * leaving - (1 + vessel - out) * draining;
         if (mode === "bend") lensZoom *= 0.7 + 0.3 * T.MathUtils.smoothstep(t, 0, 0.12);
+        // Follow the gap rather than enlarging a molecule through
+        // the vessel wall. The wider lymph passage needs less zoom.
+        const atEntry =
+          T.MathUtils.smoothstep(t, 0.52, 0.625) * (1 - T.MathUtils.smoothstep(t, 0.678, 0.829));
+        lensZoom *= 1 + (depth?.transfer === "fat" ? 0.175 : 0.94) * atEntry;
       }
       if (camera.zoom !== lensZoom) {
         camera.zoom = lensZoom;
@@ -20947,7 +20952,7 @@ export function BodyView(props: Props) {
                     .filter(([id]) => id !== "sodium" || depth.transfer === "glucose")
                     .map(([id, name]) => (
                       <option key={id} value={id}>
-                        {name}
+                        {id === "entry" ? (depth.transfer === "fat" ? "Flaps" : "Pore") : name}
                       </option>
                     ))}
                 </select>

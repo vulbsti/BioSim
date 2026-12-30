@@ -2,7 +2,15 @@ import { foldSurface, rootMap, wetSurface, clearanceShader } from "./intervillus
 import { columnFrame } from "./absorbingCell";
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import type { intestinalCurrent } from "./intestinalCurrent";
-import { washContact, tipContact, closestWash, liquidPoint, visibleWash, portalPoint } from "./villusContact";
+import {
+  cellExit,
+  washContact,
+  tipContact,
+  closestWash,
+  liquidPoint,
+  visibleWash,
+  portalPoint,
+} from "./villusContact";
 import type { Crossing, CrossingPart } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
@@ -197,7 +205,7 @@ export function intestinalWall(
     new T.InstancedMesh(sleeve.geometry, wallMaterial(true, true), 1),
     body,
   );
-  const core = inside ? villusCore(scene, body) : undefined;
+  const core = inside ? villusCore(scene, body, cellExit()) : undefined;
   {
     selected.material.emissive.setHex(0x642413);
     // Same wet boundary as the surrounding field. The opened view

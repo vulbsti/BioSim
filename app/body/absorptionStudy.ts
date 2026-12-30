@@ -236,26 +236,22 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
         ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
         : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
     },
-    ...(!edge
-      ? [
-          fat
-            ? {
-                start: 0.595,
-                at: lactealEntry,
-                name: "Between cells",
-                what: "One possible route into lymph. The gold package slips between overlapping cells in the vessel wall. The joining points at the sides stay attached.",
-              }
-            : {
-                start: 0.607,
-                at: capillaryEntry,
-                name: "Through a pore",
-                what:
-                  "One possible way into blood. The " +
-                  uptakeKinds[k].cue +
-                  " passes through a tiny window in the vessel lining. The opening is enlarged here.",
-              },
-        ]
-      : []),
+    fat
+      ? {
+          start: 0.595,
+          at: lactealEntry,
+          name: "Between cells",
+          what: "One possible route into lymph. The gold package slips between overlapping cells in the vessel wall. The joining points at the sides stay attached.",
+        }
+      : {
+          start: 0.607,
+          at: capillaryEntry,
+          name: "Through a pore",
+          what:
+            "One possible way into blood. The " +
+            uptakeKinds[k].cue +
+            " passes through a tiny window in the vessel lining. The opening is enlarged here.",
+        },
     {
       start: joinVessel,
       at: 0.76,
@@ -289,6 +285,7 @@ export const crossingParts = {
   blood: "Blood vessels",
   lymph: "Lacteal",
   cargo: "Material in transit",
+  entry: "Vessel entry",
 } as const;
 export type CrossingPart = keyof typeof crossingParts;
 export const liningChoices: Record<CrossingPart, string> = {
@@ -300,6 +297,7 @@ export const liningChoices: Record<CrossingPart, string> = {
   blood: "Blood",
   lymph: "Lymph",
   cargo: "Cargo",
+  entry: "Vessel entry",
 };
 export function crossingPart(key?: string): CrossingPart | undefined {
   return key && Object.hasOwn(crossingParts, key) ? (key as CrossingPart) : undefined;
@@ -339,6 +337,10 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
       return fat
         ? "The edges of neighbouring cells overlap here. The replay shows one possible way for a fat package to enter this lymph vessel."
         : "This lymph vessel carries large fat packages. This example takes the red loop.";
+    case "entry":
+      return fat
+        ? "The two pale edges part and meet again. The sides stay joined while the package slips into lymph."
+        : "The rim surrounds an enlarged pore in a blood vessel. A small dissolved molecule can pass through. Red cells stay inside.";
     case "cargo":
       return fat
         ? t < 0.165

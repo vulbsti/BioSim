@@ -6,7 +6,8 @@ import { v3, bump, sin, cos, pi, smooth, sheet, tissue } from "./tissue";
 // modeled meal quantities separate from this enlarged, reversible motion.
 // The two lips are free between short junctions. No solid tube remains
 // behind them. The shaft follows the same curved axis as the lymph flow.
-const radius = 4.08;
+export const lactealRadius = 4.08;
+const radius = lactealRadius;
 const columns = 84;
 const flexRows = 21;
 const flexLength = 6.9;
@@ -15,6 +16,7 @@ export function lactealWall(
   path: T.Curve<T.Vector3>,
   fluid: T.MeshStandardMaterial,
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
+  parent?: T.Group,
 ) {
   const length = path.getLength();
   const up = path.getTangentAt(entry.u);
@@ -27,7 +29,7 @@ export function lactealWall(
     p = v3();
   fluid.vertexColors = true;
 
-  const edge = tissue(0xa1e1c6, "vessel", 0.29, 2.4, 0.06);
+  const edge = tissue(0xa1e1c6, "vessel", 0.29, parent ? 1.3 : 2.4, parent ? 0.021 : 0.06);
   edge.vertexColors = true;
   edge.transparent = true;
   edge.depthWrite = false;
@@ -35,14 +37,17 @@ export function lactealWall(
 
   function side(sign: number) {
     const extent = (sign > 0 ? 1 - entry.u : entry.u) * length;
-    const shaft = flexRows + Math.ceil((extent - flexLength) / 0.42);
+    // Beside an individual villus the opening can be less than one
+    // flex length from the dome. Keep the dome and the shaft fixed.
+    const span = Math.min(flexLength, extent);
+    const shaft = flexRows + Math.ceil((extent - span) / 0.42);
     // Continue the cell surface into the closed dome of the blind tip.
     const rows = shaft + (sign > 0 ? 15 : 0);
     const g = new T.TubeGeometry(path, rows, radius, columns);
     const surface = g.getAttribute("position") as T.BufferAttribute;
     const colors = new T.BufferAttribute(new Float32Array(3 * surface.count), 3);
     g.setAttribute("color", colors);
-    const mesh = scene.add("lymph", new T.Mesh(g, fluid));
+    const mesh = scene.add("lymph", new T.Mesh(g, fluid), parent);
     mesh.userData.lactealLip = sign;
     mesh.renderOrder = 11;
     const flex: { i: number; rest: T.Vector3; bend: T.Vector3 }[] = [];
@@ -51,8 +56,10 @@ export function lactealWall(
       const dome = (Math.max(0, j - shaft) * pi) / 30;
       const d =
         j <= flexRows
-          ? (flexLength * j) / flexRows
-          : Math.min(extent, flexLength + ((extent - flexLength) * (j - flexRows)) / (shaft - flexRows));
+          ? (span * j) / flexRows
+          : j >= shaft
+            ? extent
+            : span + ((extent - span) * (j - flexRows)) / (shaft - flexRows);
       const u = T.MathUtils.clamp(entry.u + (sign * d) / length, 0, 1);
       const c = path.getPointAt(u),
         axis = path.getTangentAt(u);
@@ -64,7 +71,7 @@ export function lactealWall(
           x = radius * a;
         normal.copy(face).multiplyScalar(cos(a)).addScaledVector(across, sin(a)).applyQuaternion(rotate);
         // A row of irregular, interlocking, flattened endothelial cells.
-        const first = 1 - smooth(0, flexLength, d);
+        const first = 1 - smooth(0, span, d);
         const along = Math.abs(x);
         const seam =
           (0.45 * sin(5 * a) + 0.2 * sin(10 * a) + 0.09 * sin(17 * a)) *
@@ -101,7 +108,7 @@ export function lactealWall(
           key * 1.12 + 0.65 * nucleus + 0.92 * tie,
         );
         if (j < flexRows && along < 5.32) {
-          const arch = smooth(5.32, 1.59, along) * first;
+          const arch = smooth(5.32, 1.59, along) * first * (span / flexLength);
           // Both cell edges turn inward. Endpoints stay joined.
           const bend = axis.clone().multiplyScalar(sign * (3.51 + 0.16 * cos(3 * a)) * arch);
           bend.addScaledVector(normal, -(sign === 1 ? 0.84 : 0.32) * arch);
@@ -112,7 +119,7 @@ export function lactealWall(
     // The borders use matching wall vertices. Only a narrow collar at
     // the entry is a separate target. The pale attachment patches stay put.
     const collar = sheet(38, 4);
-    const band = scene.add("junction", new T.Mesh(collar.g, edge));
+    const band = scene.add("junction", new T.Mesh(collar.g, edge), parent);
     band.renderOrder = 12;
     const first = (sign === 1 ? 0 : rows) * (columns + 1) + (columns - collar.rows) / 2;
     function updateBorder() {
