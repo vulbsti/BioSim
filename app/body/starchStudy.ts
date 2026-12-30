@@ -1,3 +1,4 @@
+import { flakeOrigin } from "./flakeStarch";
 import type { Site, Study } from "./depth";
 
 export function starchStudy(pancreas: boolean, parent: string, target: string, inactive: boolean): Study {
@@ -55,14 +56,17 @@ export function starchStudy(pancreas: boolean, parent: string, target: string, i
     },
   ];
   const site = sites.find((x) => x.id === target);
+  const source = pancreas ? flakeOrigin(parent) : undefined;
   const mouth = !pancreas,
-    back = parent.startsWith("amylase")
-      ? "Back to saliva"
-      : parent.startsWith("villus")
-        ? "Back to villus"
-        : parent.startsWith("biliary")
-          ? "Back to ducts"
-          : "Back to intestine";
+    back = source
+      ? "Back to flake"
+      : parent.startsWith("amylase")
+        ? "Back to saliva"
+        : parent.startsWith("villus")
+          ? "Back to villus"
+          : parent.startsWith("biliary")
+            ? "Back to ducts"
+            : "Back to intestine";
   return {
     kind: mouth ? "amylase" : "pan-amylase",
     parent: parent || (mouth ? "chew~body~saliva" : "passage"),
@@ -71,18 +75,26 @@ export function starchStudy(pancreas: boolean, parent: string, target: string, i
     blocked: inactive,
     title:
       site?.name ??
-      (inactive ? "One unbroken chain" : mouth ? "What saliva can cut" : "A second source of amylase"),
+      (inactive
+        ? "One unbroken chain"
+        : mouth
+          ? "What saliva can cut"
+          : source
+            ? "A chain of five sugars"
+            : "A second source of amylase"),
     note:
       site?.note ??
       (inactive
         ? "The chain can still approach the same groove. With the chemistry switched off, all five glucose rings leave together."
-        : "Count the gold rings as the chain fits into the groove. One link breaks. Do any single glucose units come free?"),
+        : source
+          ? "Pancreatic amylase cuts one link in this example of starch from the food. The five rings leave in two groups. The pair is maltose. Both sugars are still joined."
+          : "Count the gold rings as the chain fits into the groove. One link breaks. Do any single glucose units come free?"),
     scope: mouth ? "Saliva" : "Duodenum",
     metrics: mouth ? ["stomach", "emptying"] : ["gut", "absorption"],
     back: mouth ? "Back to chewing" : back,
     replay: {
       name: "Scrub starch digestion",
-      start: 0.32,
+      start: source?.phase ?? 0.32,
       span: 10.6,
       moment: site?.moment,
       label: (t) =>

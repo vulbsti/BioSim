@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [A chief cell opens into the gland](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chief-cell~gland!cutaway!chief-193&angle=chief-section&phase=.63&still=1&pose=0,.08,.997,0,0,0&full=1) · [PR 1009](https://github.com/vulbsti/BioSim/pull/1009). Move to **At opening**, compare **Hold closed** with **Allow fusion**, then tap the violet contents. **One protein cut** shows a separate event after activation in acid. Go back twice to the same cell in its gland.
+**Current work.** [Food at the duct opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.642&still=1&cut=100&full=1) · [PR 1010](https://github.com/vulbsti/BioSim/pull/1010). Drag **Food** toward **Folds**. The window follows a starch example on the flake. Open it when the rings separate, switch cutting off and on, and follow the pair to the lining. Return to the same point on the moving surface.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check what happens to a piece of food at the gastric outlet. Stay with it as it moves past the folds, meets digestive juice and reaches the absorbing cells. Keep views connected by actual material or an explicit change of sample.
+**Next visible work.** Return to Exercise and select a visible lung branch in the chest. Check what a visitor can tell about the part at each scale. Compare the selected branch with an open one. Improve the visible connection from one airway to the alveoli and the blood it supplies.
 
-**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Thirteen focused checks and the stomach and gallbladder activity lists passed. Picked the cargo directly in the open section at 320, 390 and 1366 px, compared held and open at the same instant, visited pepsin and returned with the cut, target and both clocks intact. A full rerun was started on this change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Ten related model and geometry checks passed. At 320, 390 and 1366 px checked the outlet, duct, splitting and lining, the held enzyme, restored camera and phase, a copied link and the next villus. The chemistry is an illustrative encounter. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the chemistry beside the flake · [PR 1010](https://github.com/vulbsti/BioSim/pull/1010)
+
+The pancreatic amylase example is visible on the moving flake after the duct opening. Open it at the same stage, stop the cut or follow maltose into a separate example at the brush border. The return records the portion independently of the enzyme and absorption clocks. No starch content or reaction rate is inferred from flake appearance.
 
 ### 30 December · Watch a chief cell release pepsinogen · [PR 1009](https://github.com/vulbsti/BioSim/pull/1009)
 

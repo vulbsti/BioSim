@@ -2228,7 +2228,10 @@ export default function Body() {
     }
     if ((depth?.kind === "bend" || depth?.kind === "tunnel") && contactAt !== undefined) {
       const entry = studyFor("gut", next, id, mixed);
-      if (entry?.kind === depth.kind && entry.transfer) {
+      if (
+        (entry?.kind === depth.kind && entry.transfer) ||
+        (depth.kind === "bend" && entry?.kind === "pan-amylase")
+      ) {
         run(false);
         animate(false);
         clockFor(replays, entry, false)?.seek(contactAt);

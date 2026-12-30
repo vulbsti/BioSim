@@ -161,6 +161,8 @@ Inside the gland, tap one coral parietal cell or a violet chief cell. Each has a
 
 **[What keeps this protein inside a cell?](TOURS.md#mouth-and-stomach)** A selected chief cell opens onto the same gland. Compare **Hold closed** with **Allow fusion** at the same point in its local replay. The sac should stay full when held and release violet material into the juice when open. Tap the material itself. A subsequent pepsin cut illustrates the active enzyme after activation in acid. The intervening activation is described, and a separate local clock drives the cut.
 
+**[What happens to food after the outlet?](TOURS.md#mouth-and-stomach)** Ride the small flake in the first bend and pause at **Ducts**. Move toward the folds. Open the starch window before and after the five rings separate. Follow maltose to the brush border. Return to the same position in the bend. The window is a chemistry example attached to visible food and never appears in a water run.
+
 Selecting **Juice** opens a live view of the swallowed material above the lining. **In liquid** opens that magnified current. The pair beside the mucus and the one passing above it are illustrative. The gland and its secretion do not supply these microbes. Check that the magnifier clears with no meal or drink. Each local replay keeps its own position while the experiment time stays fixed.
 
 Open either circle for a protein sample. The close-up shows one successful cut. At the held minute, the rows show ten equal portions of the remaining protein, with the selected one outlined. Under the pH 4 assumption you see pH 2 for comparison. Replaying the cut leaves those rows untouched. Changing meal time updates them.
