@@ -23058,6 +23058,39 @@ test("A blood replay starts at the villus and a link from inside a cell keeps it
   }
 });
 
+test("The glucose ride keeps one scale and a readable ring past both transporters", () => {
+  const scene = villusScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const study = studyFor("gut", "villus~~~glucose", "meal", true)!;
+  scene.group.userData.zone = "with-nutrient";
+  const view = new T.Vector3().fromArray(absorptionEye).normalize();
+  let radius = 0;
+  try {
+    for (const t of [0, 0.16, 0.21, 0.25, 0.33, 0.45, 0.53, 0.585, 0.64, 0.71, 0.85, 0.97, 0.21]) {
+      scene.update(f, 0, 0, "", 1, t, false, study);
+      scene.group.updateMatrixWorld(true);
+      const ring = scene.group.children.find(
+        (m) => m.visible && m.name === "uptake" && m instanceof T.Mesh && !(m instanceof T.InstancedMesh),
+      );
+      assert.ok(ring instanceof T.Mesh);
+      assert.ok(ring.getWorldPosition(new T.Vector3()).distanceTo(scene.follow!) < 1e-5);
+      ring.geometry.computeBoundingSphere();
+      const size = ring.geometry.boundingSphere!.radius * ring.scale.x;
+      if (!radius) radius = size;
+      assert.ok(size > 0.5 && size < 1);
+      assert.equal(size, radius);
+      const normal = new T.Vector3(0, 0, 1).transformDirection(ring.matrixWorld);
+      assert.ok(normal.dot(view) > 0.88);
+      assert.equal(
+        scene.pick(new T.Raycaster(scene.follow!.clone().addScaledVector(view, 40), view.clone().negate())),
+        "uptake",
+      );
+    }
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("The villus section keeps both glucose passages registered to the same absorbing cell", async () => {
   const f = timeline("meal", 75, false, null, "mixed")[48];
   const s = villusScene();

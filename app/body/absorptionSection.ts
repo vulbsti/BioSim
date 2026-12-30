@@ -108,8 +108,14 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
       // The circular view comes closer during entry. Leave the carrier
       // visible around the enlarged sample and keep the ring recognizable as it turns.
       const windowed = s.group.userData.zone === "window";
-      put(glucose, windowed ? w * (1 - 0.47 * contact) : w);
-      glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) + (windowed ? 0.61 : -0.11), t * 4);
+      const travelling = s.group.userData.zone === "with-nutrient";
+      // On the ride the lens follows a single enlarged molecule at
+      // a fixed scale. It must fit between the coils on both faces.
+      put(glucose, travelling ? 0.255 : windowed ? w * (1 - 0.47 * contact) : w);
+      // Hold the ring oblique to the section rather than turning it
+      // edge-on at the exit. Orbit still reveals the three-dimensional shape.
+      const angle = windowed || travelling ? 0.71 : close ? 0.266 : 0;
+      glucose.rotation.set(0.165 * sin(17 * t) - 0.11, angle + 0.18 * sin(9 * t), t * 4);
     } else if (k === "amino") {
       amino.forEach((m, j) => {
         put(m, (1.55 - 0.21 * j) * w);
@@ -127,6 +133,10 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     }
     // Before entry, bring a gap in the red-cell stream to the crossing.
     // Afterwards the enlarged solute rides in that same parcel of plasma.
-    return { p, plasma: k === "fat" ? undefined : u + Math.min(0, t - joinVessel) * 0.162 };
+    return {
+      p,
+      ringRadius: k === "glucose" ? 1.5 * glucose.scale.x : 0,
+      plasma: k === "fat" ? undefined : u + Math.min(0, t - joinVessel) * 0.162,
+    };
   };
 }

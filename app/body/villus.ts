@@ -210,6 +210,7 @@ export function villusScene(): InteriorScene {
   const crossing = illustrateCrossing(section, routeOf);
   const entry = lactealWall(section, lymphPath, lymph, routeOf("fat", lactealEntry));
   const capillary = capillaryWall(section, outflow, routeOf("glucose", capillaryEntry));
+  const wallOpacity = capillary.wall.opacity;
   const poreCentre = routeOf("glucose", capillaryEntry).p;
   const bloodFocus = new Set<T.Material>(),
     lymphFocus = new Set<T.Material>();
@@ -248,7 +249,8 @@ export function villusScene(): InteriorScene {
   const edges = group.children.filter((o) => o.name === "junction") as T.Mesh<T.BufferGeometry, T.Material>[];
   const heldCapillary = new Set([...sample, capillary.rim.material]);
   const heldVessel = new Set([...sample, ...edges.map((o) => o.material)]);
-  let showSample = false;
+  let showSample = false,
+    ringRadius = 0;
   function hit(ray: T.Raycaster) {
     // Enlarged symbols are drawn in front of the translucent section.
     // Hit-test them first, including the pieces inside the lipid groups.
@@ -256,7 +258,8 @@ export function villusScene(): InteriorScene {
     // between fatty acid chains to register as part of that example.
     if (
       showSample &&
-      (ray.ray.distanceSqToPoint(follow) < (group.userData.zone === "at-enterocyte" ? 0.53 : 1.25) ** 2 ||
+      (ray.ray.distanceSqToPoint(follow) <
+        (ringRadius || (group.userData.zone === "at-enterocyte" ? 0.53 : 1.25)) ** 2 ||
         ray.intersectObjects(
           subjects.filter((m) => m.visible),
           false,
@@ -321,6 +324,10 @@ export function villusScene(): InteriorScene {
     if (route === "fat" && target === "junction") lymph.opacity = 0.21;
     capillary.show(!!route && route !== "fat");
     if (target === "pore" && capillary.rim.visible) capillary.wall.opacity = 0.18;
+    if (route && route !== "fat" && !target) {
+      // Keep enough wall to see the sugar pass behind the near face.
+      capillary.wall.opacity = group.userData.zone === "with-nutrient" ? 0.19 : wallOpacity;
+    }
     fillLacteal(f, local, cut);
     entry(route === "fat" ? elapsed : undefined);
     if (route) {
@@ -328,6 +335,7 @@ export function villusScene(): InteriorScene {
       column.visible = false;
     }
     const traced = crossing(route, elapsed);
+    ringRadius = traced?.ringRadius ?? 0;
     exchange(f, local, cut, !!route, traced?.plasma);
     if (traced) group.localToWorld(follow.copy(traced.p));
   }

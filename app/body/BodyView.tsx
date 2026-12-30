@@ -11497,6 +11497,15 @@ export function BodyView(props: Props) {
                   .getWorldPosition(arrivalAim)
                   .lerp(follow, 0.492 + 0.508 * T.MathUtils.smoothstep(replay.current, 0.128, 0.256))
               : follow;
+          // At the start leave the moving fluid and the brush together
+          // in frame. Settle on the nutrient before it meets the carrier.
+          if (zone === "with-nutrient" && replay && replay.current < 0.102) {
+            const cell = details.get("villus")?.group.getObjectByName("cell");
+            if (cell)
+              aim = cell
+                .getWorldPosition(arrivalAim)
+                .lerp(follow, 0.68 + 0.32 * T.MathUtils.smoothstep(replay.current, 0, 0.102));
+          }
           // A wet cell can sit far below the approaching material. Keep
           // both in shot, independent of the fold's tilt or the chosen
           // clock speed. A free orbit still controls the viewing side.
@@ -11549,6 +11558,14 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = kidneyFrame?.zoom ?? 1;
+      if (zone === "with-nutrient" && replay) {
+        // One gentle approach while following the sample through the cell.
+        // Keep the same framing when comparing nutrients at a held phase.
+        const t = replay.current;
+        const entering = T.MathUtils.smoothstep(t, 0.015, 0.2),
+          leaving = T.MathUtils.smoothstep(t, 0.397, 0.58);
+        lensZoom = 1.32 + 0.46 * (entering - leaving) - 0.24 * (1 - T.MathUtils.smoothstep(t, 0.045, 0.17));
+      }
       if (zone === "with-solute" && depth?.liverPass && replay)
         lensZoom = liverZoom(depth.liverPass, replay.current);
       if (zone === "with-flake" && mode === "gastric-fluid") {

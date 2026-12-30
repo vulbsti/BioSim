@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Where the juice reaches food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.45&still=1&full=1&cut=57) · [PR 1087](https://github.com/vulbsti/BioSim/pull/1087). Move **One wave** towards **Close**. The opening and the pool are both in view. Select the opening and **Follow juice** to inspect a piece at the edge. Compare a later minute, then plain water.
+**Current work.** [Travel with one glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 1088](https://github.com/vulbsti/BioSim/pull/1088). Rewind to see the ring and the brush it is approaching. Step through both carriers, then the window in the blood vessel. Compare fat and its route into lymph. **Frame cell** holds the view still.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter from the body with no saved tissue link. Inspect what a visitor sees first at the two ends of digestion. Make it easier to follow the active material into a working surface and retain the minute on return.
+**Next visible work.** From the absorbed meal enter the liver lobule and return. The comparison currently drops out when changing from carbs to protein with the liver still selected. Keep the villus and the same liver site visible across these two tracers. Check the separate fat route too.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The longer walkthrough continued on 1086 after wide layout fixes. Replayed all four two-window returns on desktop. Eight focused checks passed. Inspected a full, partially digested and later meal, water and intermediate travel positions. Replayed the source, contact, follow and return at 1366 × 768 and 320 × 640. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Eight stomach checks passed on 1087. The longer browser walk continues in sections. Eleven focused checks passed. Replayed the two carriers, nucleus, blood pore, lymph flaps and airway taps on desktop and touch. Compared nine positions along the glucose ride and checked picking the fat example during motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep one glucose visible through both sides of the intestinal lining · [PR 1088](https://github.com/vulbsti/BioSim/pull/1088)
+
+The nutrient ride starts with the sample and the receiving cell in view. The lens moves closer as the ring reaches the brush. The ring holds its enlarged size and turns without concealing the ports. Keep the pick area in proportion and let the vessel wall show the sample in plasma. Use the same lens for the other materials. In the airway test wait for the inside camera before picking a branch.
 
 ### 30 December · See the source and destination of a secretion from the folds · [PR 1087](https://github.com/vulbsti/BioSim/pull/1087)
 
