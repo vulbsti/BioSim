@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Where does a meal go when I step back?](TOURS.md#intestines-and-digestion)** · In **Meal → Full body**, the nutrient buttons keep the choice of route next to the whole figure. Follow glucose or amino acids in blood, or fat in lymph. A return to the meal keeps the whole figure. The full-body walking comparison has its own controls. Close the tissue windows to reveal the surrounding landmarks.
+
 **[Where is the vessel carrying the meal?](TOURS.md#intestines-and-digestion)** · See the portal branches in the bowel and liver, then follow the route across the liver, right heart, lungs, left heart and into muscle. The vessel wall carries the moving color. The surrounding tissue comes into view with each stop. A reading of zero leaves the anatomy visible without lighting a path.
 
 **[Can the same glucose enter both muscles?](TOURS.md#insulin-and-storage)** · **Compare entry** opens the glucose circled over the thigh at the same membrane site in both sensitivity examples. Read whether the local patch has a GLUT4 carrier, watch the same event from both sides and try a second site. The shortcut appears when both samples have meal glucose to follow. **Compare both** still compares the wider tissues.

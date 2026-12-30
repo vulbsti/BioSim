@@ -19890,3 +19890,43 @@ body:has(.whereAtlas[open]) {
     font-size: 13px;
   }
 }
+
+.whole .bodyScene .mealPeek.bodyMealActions {
+  border: none;
+  background: none;
+  width: auto;
+  .mealStarts {
+    display: flex;
+    position: static;
+    transform: none;
+    gap: 7px;
+    @media (min-height: 705px) and (max-width: 1119px) {
+      gap: clamp(94px, 26vw, 156px);
+    }
+    @media (max-height: 704px) and (max-width: 474px) {
+      gap: 3px;
+      button {
+        padding-inline: 4px;
+      }
+      svg {
+        display: none;
+      }
+    }
+  }
+  .firstReplay {
+    position: static;
+    transform: none;
+  }
+}
+
+@media (max-height: 704px) and (max-width: 364px) {
+  .whole .bodyScene:has(.viewHistory) .mealPeek.bodyMealActions .mealStarts .firstReplay {
+    font-size: 0;
+    width: 26px;
+    padding: 0;
+    gap: 0;
+    svg {
+      display: block;
+    }
+  }
+}
