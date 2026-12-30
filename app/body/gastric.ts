@@ -3,6 +3,7 @@ import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit, cutSites } from "./gastricPits";
+import { mealPulp } from "./mealPulp";
 import { poolMargin } from "./poolMargin";
 import { gastricFilm } from "./gastricFilm";
 import { airFilm, waterSurface } from "./gastricWater";
@@ -639,6 +640,7 @@ export function stomachScene(): InteriorScene {
   const surfaceFood = mealSurface(meniscus);
   const margin = poolMargin(lumen, meniscus, mucosa, surfaceFood.height);
   const oilFilm = surfaceOil(base, surfaceFood);
+  const pulp = mealPulp(base, surfaceFood);
   const bites = boluses(
     base,
     false,
@@ -666,7 +668,14 @@ export function stomachScene(): InteriorScene {
       out.z = surface + 0.13 * bite.scale * amount;
       return amount;
     },
-    { wake, spots, height: surfaceFood.height, floats: surfaceFood.floats, touch: surfaceFood.touch },
+    {
+      wake,
+      spots,
+      height: surfaceFood.height,
+      floats: surfaceFood.floats,
+      touch: surfaceFood.touch,
+      release: pulp.release,
+    },
   );
   const moveThrough = cavity(base),
     float = onPool(base, meniscus);
@@ -971,7 +980,9 @@ export function stomachScene(): InteriorScene {
     // always use the original progress, including at batch boundaries.
     const visibleArrival =
       entering && inlet && entering.through < 0.5 ? (entering.batch + inlet.travel) / (batches - 1) : arrival;
+    pulp.start(inside && !load.water && load.amountVisible ? load.fill : 0, phase, biteId(target));
     const surface = pool(load, visibleArrival, inside);
+    pulp.seal();
     // The liquid extends beneath the folds to seal its edges. Keep
     // those occlusions when isolating streams or floating oil. Otherwise
     // the translucent sheet can draw straight through the wall.

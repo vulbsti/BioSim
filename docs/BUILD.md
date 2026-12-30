@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open the heart from its surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · [PR 992](https://github.com/vulbsti/BioSim/pull/992). Slide to **Open**, tap **Left ventricle** and scrub the beat. See the mitral valve move where its line meets the section. Tap the valve and **Enter**, then go **Back to section**.
+**Current work.** [Above the meal](http://localhost:3016/body/?case=meal&dose=75&t=24&organ=stomach&view=cutaway~cutaway~~pool&pose=0,0,1,0,0,0&angle=gastric-cavity&cut=84&phase=0&full=1&still=1) · [PR 993](https://github.com/vulbsti/BioSim/pull/993). Tap a scrap of food near the middle and choose **Follow this bite**. Compare **Together**, **Splitting** and **Apart**. Run a contraction at a fixed meal time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start on a fresh body. Switch to Meal and try following the food into the stomach and on to absorption using only the controls you see. Check the quality and continuity of that first experience on a phone and desktop.
+**Next visible work.** Follow a bite from the stomach to the small intestine without using a saved link. Check whether a visitor can see what gets through the outlet and distinguish a portion of the meal from the glucose it later supplies.
 
-**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Compared filling and ejection for all four valves. Tested an exterior opening through eight phases, selecting a chamber, the change in the actual mitral view, entering and returning at 1366, 390 and 320 px. The smallest layout uses the name and state. Rechecked the earlier section and outflow journeys at the same widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Scrubbed the pool through two hours. Checked the surface height, secretion and scrap selection, the change across one wave, the return to an earlier stage, and absence of food in water. Tapped a small piece at 1366, 390 and 320 px, followed Bite 7, compared two meal times and restored the viewpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Trace loose food back to the bite that shed it · [PR 993](https://github.com/vulbsti/BioSim/pull/993)
+
+Use the moving torn faces to seed smaller scraps. Let the liquid carry the pieces and fit each scrap to its local surface, from above the meal and from the close view. Keep the source bite selectable. Give the liquid a flowing texture in organ coordinates as the stomach empties. These illustrative fragments add no mass.
 
 ### 30 December · Keep the working valves within reach when opening the heart · [PR 992](https://github.com/vulbsti/BioSim/pull/992)
 

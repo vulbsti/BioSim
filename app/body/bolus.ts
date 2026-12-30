@@ -113,6 +113,7 @@ export function boluses(
     height: (p: T.Vector3) => number;
     floats?: (i: number) => boolean;
     touch?: (p: T.Vector3, r: number) => void;
+    release?: (p: T.Vector3, r: number, id: number, j: number, split: number) => void;
   },
 ) {
   const wake = contactLayer?.wake,
@@ -227,6 +228,8 @@ export function boluses(
     if (hit.object.userData.mouth && hit.instanceId !== undefined) return "pit-" + (hit.instanceId + 1);
     if (hit.object.userData.pitNumber) return "pit-" + hit.object.userData.pitNumber;
     if (hit.object.name === "chosen-bite" || hit.object.name === "loose-crumb") return "bite-" + selected;
+    if (hit.object.userData.pulpFrom && hit.instanceId !== undefined)
+      return "bite-" + hit.object.userData.pulpFrom[hit.instanceId];
     if (hit.object.userData.crumb && hit.instanceId !== undefined) {
       const id = slots[hit.instanceId];
       if (id) return "bite-" + id;
@@ -358,6 +361,7 @@ export function boluses(
             wet(j, center, contactLayer.height);
           }
           contactLayer.touch?.(center, r);
+          contactLayer.release?.(center, r, rank + 1, j, split);
         }
         if (selected === rank + 1 && loose)
           loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
@@ -471,7 +475,8 @@ export function mixingPool(inside: boolean, wallTracks?: T.Vector4[]) {
       surface ? 0.052 : inside ? 0.045 : 0.108,
     );
     const compile = coat.onBeforeCompile;
-    coat.customProgramCacheKey = () => (surface ? "gastric-liquid" : "food-pool-" + Number(inside));
+    coat.customProgramCacheKey = () =>
+      surface ? (inside ? "antrum-liquid" : "gastric-liquid") : "food-pool-" + Number(inside);
     coat.onBeforeCompile = function (sh, r) {
       compile.call(this, sh, r);
       sh.uniforms.mixture = { value: state };
@@ -502,6 +507,20 @@ export function mixingPool(inside: boolean, wallTracks?: T.Vector4[]) {
        float froth=smoothstep(.32,.82,tissueField(2.3*sampleAt+ribbons));
        float oil=mixture.z*smoothstep(.62,.93,.71*ribbons+.29*froth+.058*medium);
        float swirl=.52*ribbons+.48*froth;
+${
+  surface && !inside
+    ? `
+// Follow the same tissue-space current as the torn faces. The
+// tapering UVs at the end of the pool used to stretch into stripes.
+vec2 curlAt=posLocal.xz;
+vec2 eddyAt=curlAt-vec2(3.4*sin(t+.07*curlAt.y),2.6*cos(t+.135*curlAt.x));
+vec3 flowAt=vec3(.16*eddyAt,.42*cos(t+.1*eddyAt.x));
+swirl=tissueField(flowAt+.6*tissueField(flowAt*2.2));
+froth=tissueField(flowAt*3.7+.61*swirl);
+oil=mixture.z*smoothstep(.61,.87,.7*swirl+.3*froth);
+`
+    : ""
+}
        vec3 sauce=diffuseColor.rgb*(.57+.59*swirl+.22*mixture.y);
        vec3 pale=vec3(.31,.165,.066)*froth*smoothstep(.54,.79,ribbons);
        diffuseColor.rgb=mix(sauce+pale,vec3(1.,.56,.059)*(.59+.63*swirl),.64*oil);
@@ -547,7 +566,7 @@ ${
          // would make the crests look like fixed longitudinal ridges.
          vec2 p=posLocal.xz;
          float pulse=sin(t-.084*p.x+.09*p.y);
-         vec2 stir=p+vec2(3.4*sin(t+.07*p.y),2.6*cos(t+.135*p.x));
+         vec2 stir=p${inside ? "+" : "-"}vec2(3.4*sin(t+.07*p.y),2.6*cos(t+.135*p.x));
           // The visible juice has just run down the fold. Pull meal
           // pigment forward in its wake and push the two banks aside.
           // Each track records the lip, midpoint and front on this sheet.
@@ -588,12 +607,31 @@ ${
          vec3 ochre=mix(vec3(.17,.055,.015),vec3(.68,.335,.088),plume);
          vec3 milk=mix(vec3(.192,.065,.021),vec3(.97,.566,.207),.77*stain+.23*swirl);
          vec3 broth=mix(ochre,milk,.72*mixture.y);
-         float shade=clamp(diffuseColor.r*2.6,.32,1.11);
+         float shade=${surface && !inside ? "clamp(vColor.r,.19,1.)" : "clamp(diffuseColor.r*2.6,.32,1.11)"};
          diffuseColor.rgb=shade*(broth+grain*vec3(.36,.25,.123)+.12*oil*vec3(1.,.68,.04));
          float breaking=clamp(foam*(.53+.74*fine+.64*grain),0.,1.);
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.80,.53)*shade,.67*breaking);
          bumpHeight=crest+.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
          roughnessFactor=.13+.10*grain+.036*fine;
+${
+  surface && !inside
+    ? `
+// Suspended fragments break the mirror-like reflection of the
+// lining. Later, smaller islands are carried in the swirl.
+float softMeal=smoothstep(.08,.81,mixture.y);
+float fleck=tissueField(vec3(3.13*drift.x,5.24*drift.y,drift.z)+.51*swirl);
+float film=smoothstep(.35,.76,.55*stain+.28*fleck+.17*fine);
+float fibres=smoothstep(.64,.82,.59*fine+.27*fleck+.14*swirl);
+vec3 slurry=mix(vec3(.121,.029,.009),vec3(.84,.355,.094),film);
+slurry+=fibres*vec3(.65,.42,.206);
+diffuseColor.rgb=mix(diffuseColor.rgb,slurry*shade,.64*softMeal*(1.-breaking));
+roughnessFactor+=.137+.117*film+.108*softMeal;
+bumpHeight+=.52*film+.38*fibres+.17*fleck;
+diffuseColor.rgb+=vec3(.04,.022,.014)*fibres;
+
+`
+    : ""
+}
          ${
            inside
              ? `
@@ -664,10 +702,18 @@ ${
         vec3 bounce=reflect(-gaze,normal);
         float fresnel=pow(1.-clamp(dot(gaze,normal),0.,1.),3.);
         float strip=smoothstep(.58,.99,dot(bounce,normalize(vec3(-.24,.63,-.64))));
+${
+  inside
+    ? ""
+    : `
+strip*=.9-.41*film;
+outgoingLight*=.82+.28*fine;
+`
+}
         float secondary=smoothstep(.60,1.,dot(bounce,normalize(vec3(.82,.39,-.22))));
         vec3 reflection=vec3(.52,.18,.087)*(.3+.67*fresnel)+vec3(1.,.82,.63)*(.55*strip*strip+.3*secondary);
         float light=pow(max(0.,dot(bounce,normalize(vec3(.07,.94,.36)))),39.);
-          outgoingLight+=reflection*(${inside ? ".12+.36*fresnel" : ".18+.64*fresnel"})+vec3(1.,.83,.61)*(.31+.47*breaking)*light;
+          outgoingLight+=reflection*(${inside ? ".12+.36*fresnel" : ".12+.49*fresnel"})+vec3(1.,.83,.61)*(.31+.47*breaking)*light${inside ? "" : "*mix(.77,.24,softMeal)"};
         ${
           inside
             ? `
