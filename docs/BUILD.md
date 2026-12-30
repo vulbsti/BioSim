@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Look at the stomach outlet on the body](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024) · [PR 1023](https://github.com/vulbsti/BioSim/pull/1023). With the windows hidden watch the opening between the two organs. Drag the contraction through the light band and beyond it. Compare [a drink](http://localhost:3016/body/?case=drink&dose=600&t=24&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024).
+**Current work.** [Follow the turn after the stomach](http://localhost:3016/body/?case=drink&dose=600&t=24&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024) · [PR 1024](https://github.com/vulbsti/BioSim/pull/1024). Touch the wall just beyond the U, return to the bend, then try it with [food](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the bend into the small bowel while the stomach stays selected. Remove the appearance of a cut end at the junction without obscuring the neighbouring tissue. Verify the receiver, the outlet and the selection after rotating the body.
+**Next visible work.** Switch between the four live experiments. The data and window captions can be ready while a previous frame is still on screen. Keep the preparation notice until the first matching body frame, then repeat the in-place selection, entry, return and shared-link checks.
 
-**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six checks around the outlet passed, including matching piece positions and sizes at the two scales and continuity across squeezes. Compared rendered meals and drinks at eight points in a cycle. Replayed both at 320, 390 and 1366 px with the close-ups off, on, off again and after returning from the passage. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. The 39 assembled-body checks and two outlet checks passed. Compared food, water and rotated views. Verified the trip from stomach to jejunum to duodenum and back by pointer or touch at 1366, 390 and 320 px, holding the pose and time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the receiving turn visible while following the stomach · [PR 1024](https://github.com/vulbsti/BioSim/pull/1024)
+
+The stream no longer narrows to a point at a cut end. The lining overlaps the first jejunal contours, which share the digestive clock and the meal or water cut. Pick the two sides through the faded colon. Keep the preceding bend visible when the rest of the jejunum is selected.
 
 ### 30 December · Keep the stomach outlet working when the close-ups are hidden · [PR 1023](https://github.com/vulbsti/BioSim/pull/1023)
 

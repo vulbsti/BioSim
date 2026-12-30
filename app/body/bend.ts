@@ -249,8 +249,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     // The guide points coincide but their end planes meet at 45°.
     // Turn the last few frames into the first jejunal contour. Allow
     // slight overlap so a contracting rim cannot open a visible gap.
-    const tangent = v3(...jejunum[1])
-      .sub(v3(...jejunum[0]))
+    const overlap = v3(...jejunum[3]).sub(rows[innerRows].p);
+    const tangent = v3(...jejunum[4])
+      .sub(v3(...jejunum[2]))
       .normalize();
     const end = rows[innerRows].s;
     for (const r of rows) {
@@ -259,8 +260,10 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       r.along.lerp(tangent, match).normalize();
       r.side.set(0, 0, 1).cross(r.along).normalize();
       r.front.crossVectors(r.along, r.side);
-      r.p.addScaledVector(tangent, 2.8 * match);
-      r.radius += (13.6 - r.radius) * match;
+      // Overlap the first few rings so the cut wall and current
+      // are still visible as the atlas takes over.
+      r.p.addScaledVector(overlap, match);
+      r.radius += (12.6 - r.radius) * match;
     }
   }
   const last = innerRows + pad;
@@ -687,13 +690,14 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       // the stomach. Keep the short wave on its own repeating clock.
       const approach = !!info?.atPylorus;
       const upstream = approach ? { ...a, continued: true } : a;
+      const downstream = atBodyScale ? { ...a, continued: true } : a;
       for (const g of [wall, lining, ...cuts, liquid]) {
         const end = extended ? 0 : pad * g.columns * 6;
         const start = approach ? 0 : end;
         g.g.setDrawRange(start, g.g.index!.count - start - end);
       }
       ends[0].visible = !extended && !approach;
-      ends[1].visible = !extended;
+      ends[1].visible = !extended && !atBodyScale;
       // The wall sits between the eye and the other organs inside
       // the lumen. Refresh the ordinary fade when crossing into section.
       if (aboard !== !!info?.lumen) scene.focus("");
@@ -796,7 +800,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       stream.visible = a.load.amountVisible || a.amount > 0.01;
       for (let i = 0; i <= count; i++) {
         const r = rows[i],
-          h = passing(r, r.s < pylorusAt ? upstream : a);
+          h = passing(r, r.s < pylorusAt ? upstream : downstream);
         if (atBodyScale && r.s < 23) {
           // Tuck the near cap under the atlas stomach. The moving gate
           // itself is clear of the overlap.

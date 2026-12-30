@@ -8035,8 +8035,31 @@ export function BodyView(props: Props) {
       if (bendHit) {
         return choice("Duodenum", () => {
           if (live.current.openInPlace) live.current.inspect("gut", "surface~duodenum~activity");
-          else study("");
+          else study(selection?.id === "surface~jejunum~activity" ? "surface~duodenum~activity" : "");
         });
+      }
+      // The first turn continues through the translucent colon. It
+      // stays reachable from either side of the join, including when
+      // a faded loop happens to be closer to the eye.
+      if (
+        (live.current.openInPlace || selection?.id === "surface~duodenum~activity") &&
+        firstBend?.group.visible
+      ) {
+        const gut = meshes.get("gut"),
+          stomach = meshes.get("stomach");
+        if (gut?.visible && !(live.current.openInPlace && stomach && ray.intersectObject(stomach).length)) {
+          const rings = gut.geometry.getAttribute("bowelArc");
+          const receives = ray.intersectObject(gut).some(({ face }) => {
+            const contour = face ? rings.getW(face.a) : 0;
+            return contour >= 1 && contour <= 38;
+          });
+          if (receives)
+            return choice("Jejunum", () =>
+              live.current.openInPlace
+                ? live.current.inspect("gut", "surface~jejunum~activity")
+                : study("surface~jejunum~activity"),
+            );
+        }
       }
       const slice = live.current.bodySection;
       if (slice && inAtlas(slice.kind)) {
@@ -10580,6 +10603,12 @@ export function BodyView(props: Props) {
         (live.current.preview === "gut" &&
           selection?.id === "surface~duodenum~activity" &&
           !live.current.watch?.active);
+      // Leave the preceding bend in context after following its contents.
+      const fromBend =
+        (id === "meal" || id === "drink") &&
+        live.current.preview === "gut" &&
+        selection?.id === "surface~jejunum~activity" &&
+        !live.current.watch?.active;
       if (enlarged) enlarged.visible = !mode && !besideStomach;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
@@ -10969,7 +10998,7 @@ export function BodyView(props: Props) {
           zone === "adh",
           zone === "oxygen",
           lastWave,
-          zone === "emptying" ? target : besideStomach ? "body" : undefined,
+          zone === "emptying" ? target : besideStomach || fromBend ? "body" : undefined,
           skin,
           (id === "meal" || id === "drink") &&
             !focus &&
@@ -11361,13 +11390,20 @@ export function BodyView(props: Props) {
         stage < 0;
       if (connecting && selection?.key === "pancreaticBend" && enlarged) enlarged.visible = false;
       if (firstBend) firstBend.group.visible = false;
-      if (besideStomach && !(live.current.openInPlace && swallow)) {
+      if ((besideStomach || fromBend) && !(live.current.openInPlace && swallow)) {
         if (!firstBend) {
           firstBend = bodyBend();
           scene.add(firstBend.group);
         }
         firstBend.group.visible = true;
-        firstBend.update(f, moving ? dt : 0, breath, "", Math.min(1, reveal / 35), lastWave);
+        firstBend.update(
+          f,
+          moving ? dt : 0,
+          breath,
+          fromBend ? "jejunum" : "",
+          Math.min(1, reveal / 35),
+          lastWave,
+        );
       }
       if (connecting && meshes.has("pancreaticBend")) {
         // Only add the local wall and its two terminal tubes. The
