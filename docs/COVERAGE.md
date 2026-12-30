@@ -236,6 +236,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Stay with glucose at the brush border](TOURS.md#intestines-and-digestion)**. The tracking camera frames the incoming material and the active lining cell together, whether reached from a wet fold or a film. The nearby vessel becomes more transparent for a view into the open cell, then regains its tint as the material enters tissue fluid. The view changes the illustration only.
+
 **[Inspect where liquid reaches the lining](TOURS.md#intestines-and-digestion)**. The opened wall finds a visible villus at the current surface. Selecting the ring leaves the camera in place. The lens uses the same projection. **Open villus** and **Follow uptake** retain the site, phase and selected nutrient. Crossing is an enlarged illustration at that spot. The rate belongs to the whole intestine.
 
 **[Follow a section into its vessels](TOURS.md#intestines-and-digestion)**. On the body the selected section explains its role and offers the next connection. The graph distinguishes delivery from the stomach and uptake across the gut. These rates are totals. The simulation does not measure an individual loop.
