@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [What gets into blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=0&full=1) · [PR 996](https://github.com/vulbsti/BioSim/pull/996). Choose **What crosses?** on the wet edge. Compare **Packaged fat → lymph** with **Amino acids → blood**. Choose **Back to wet edge** after each crossing.
+**Current work.** [Through a pore](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!edge~leaf-27321~glucose-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=0.64&full=1&still=1) and [between cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!edge~leaf-27321~fat-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=0.625&full=1&still=1) · [PR 997](https://github.com/vulbsti/BioSim/pull/997). Tap the illuminated rim or choose **Inspect → Flaps** on the fat route. Clear the inspection and use the step arrows to move from tissue fluid into the vessel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch the example cross a cell at ordinary viewing size. Check where a first visitor loses sight of the material as it leaves the brush, crosses the cell and enters the vessel. Then follow it outward and compare tissue responses to the same meal.
+**Next visible work.** Keep the meal framing fixed when selecting the liver. A second reading in the footer took height from the canvas. Then follow the same meal through the portal vein and compare tissue responses.
 
-**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986 and is being rechecked on 990. First visits can take several seconds. Checked the marked point against the rendered triangle, its disappearance above the liquid and an off-screen camera. Exercised the three mixed-meal choices, a fat replay shared mid-wave, a direct return, amino acid and water routes at 1366, 390 and 320 px. Rates describe the entire intestine. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 990 unit run passed 670 Body and 18 Pulse checks. The long browser walk passed in sections through 986. The repeat on 990 caught a phone layout shift on selecting the liver. First visits can take several seconds. Ran 38 targeted checks. Compared both routes before, at and after entry, probed the physical opening and return to rest in two sections and measured clearance at two villi. Checked direct taps at 390 px and the step, inspection, saved link and wet-edge return at 1366, 390 and 320 px. The 320 px check now waits for the first expanded canvas at the displayed aspect ratio. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Enter the receiving vessel inside the chosen villus · [PR 997](https://github.com/vulbsti/BioSim/pull/997)
+
+Extend the existing vessel-wall models to the exact paths in the first bend and farther down the intestine. Keep one capillary pore open and move the free edges of the lymph vessel around the package. Fit the cargo to each selected villus, share the wall coordinates with picking and let the near wall tint the sample as it enters. The two approach and entry stops can be inspected at the held instant.
 
 ### 30 December · Choose a nutrient on the real wet edge and come back to the same wave · [PR 996](https://github.com/vulbsti/BioSim/pull/996)
 

@@ -17493,6 +17493,67 @@ test("Blood and lymph at one wet villus lead to the corresponding whole-intestin
   assert.equal(siteTrace(drink), "waterUptake");
 });
 
+test("The loop has a permanent pore while the lacteal edges open and rejoin on the selected villus", () => {
+  const frame = timeline("meal", 75, false, null, "mixed")[48],
+    net = villusNetwork();
+  for (const [room, source] of [
+    [bendScene(), "bend~antrum!cutaway~leaf-27321"],
+    [intestineScene(true), "tunnel~tunnel!!villus-5680!wet-0~villus-5680~"],
+  ] as const) {
+    try {
+      const bend = source.startsWith("bend");
+      for (const k of ["glucose", "fat", "amino"] as const) {
+        const fat = k === "fat";
+        const key = bend ? bendCrossing(studyFor("gut", source, "meal", true)!, k, 1, "edge") : source + k;
+        const study = studyFor("gut", key, "meal", true)!;
+        const view = bend ? { ...study, lumen: true, followPortion: true } : study;
+        const timing = fat ? lactealEntry : capillaryEntry;
+        assert.equal(
+          stepsOf(study).find((s) => s.at === timing)?.name,
+          fat ? "Between cells" : "Through a pore",
+        );
+        function draw(t: number) {
+          room.update(frame, 0, 0, view.target, 1, t, false, view);
+          room.group.updateMatrixWorld(true);
+          const entry = room.group.getObjectByName(fat ? "lacteal-entry" : "capillary-entry")!;
+          assert.ok(entry.visible);
+          assert.ok(!room.group.getObjectByName(fat ? "capillary-entry" : "lacteal-entry")?.visible);
+          const core = entry.parent!;
+          const start = onward(net, k, 0.45).applyMatrix4(core.matrixWorld),
+            end = onward(net, k, 0.685).applyMatrix4(core.matrixWorld);
+          const ray = new T.Raycaster(start, end.clone().sub(start).normalize(), 0, start.distanceTo(end));
+          const hits: T.Intersection[] = [];
+          for (const m of entry.children) T.Mesh.prototype.raycast.call(m, ray, hits);
+          assert.equal(
+            hits.length > 0,
+            fat && (t <= 0.49 || t >= 0.76),
+            "the centre of the path crosses a closed wall only between openings",
+          );
+          return entry;
+        }
+        draw(0.48);
+        const body = draw(timing);
+        const collar = body.children.find((m) => m.userData.entry) as T.Mesh;
+        const shape = collar.geometry.getAttribute("position").array.slice();
+        const location = room.follow!.clone();
+        draw(0.76);
+        assert.equal(
+          shape.every((v, i) => v === collar.geometry.getAttribute("position").array[i]),
+          !fat,
+        );
+        draw(timing);
+        assert.deepEqual(collar.geometry.getAttribute("position").array, shape);
+        assert.ok(location.distanceTo(room.follow!) < 1e-6);
+        const selected = studyFor("gut", inspectCrossing(study, "entry"), "meal", true)!;
+        assert.equal(selected.crossingPart, "entry");
+        assert.equal(selected.transfer, k);
+      }
+    } finally {
+      room.dispose();
+    }
+  }
+});
+
 test("A wet edge offers an explicit crossing back to the same villus and portion", async () => {
   const { wetEdgePoint } = await import("../../app/body/WetEdge");
   const at = "bend~antrum!cutaway~leaf-27321";

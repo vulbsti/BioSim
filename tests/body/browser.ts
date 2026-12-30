@@ -40890,4 +40890,72 @@ async function inspectTissueConnections(
     await following.waitFor();
     assert.match(p.url(), /water-1000000/);
   }
+  {
+    const cv = p.locator('canvas[data-extent="gut-contact-track-bend"][data-camera]');
+    const inspect = p.getByLabel("Inspect at the lining");
+    const slide = p.getByLabel("Scrub contact");
+    for (const [path, entry, after, part, dx, dy] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!edge~leaf-27321~glucose-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=0.64&full=1&still=1",
+        "Through a pore",
+        "Into blood",
+        "Pore",
+        0.028,
+        -0.135,
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!edge~leaf-27321~fat-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=0.625&full=1&still=1",
+        "Between cells",
+        "Into lymph",
+        "Flaps",
+        0.128,
+        0.104,
+      ],
+    ] as const) {
+      await p.goto(url + "?" + path);
+      await ready();
+      await cv.waitFor({ timeout: 60000 });
+      await p.locator(".currentStep").filter({ hasText: entry }).waitFor();
+      // A saved full-screen view can mount beneath the standard panels.
+      // Read the pose only after the first frame at the expanded aspect.
+      await p.waitForFunction(() => {
+        const c = document.querySelector<HTMLCanvasElement>(
+          ".bodyScene.maximized canvas[data-extent=gut-contact-track-bend]",
+        );
+        return c?.dataset.camera && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < 0.005;
+      });
+      assert.equal(await slide.getAttribute("aria-valuetext"), entry);
+      const t = await slide.inputValue(),
+        camera = await cv.getAttribute("data-camera"),
+        box = (await cv.boundingBox())!;
+      assert.equal(await inspect.locator("option[value=entry]").innerText(), part);
+      if (p.viewportSize()!.width === 390) {
+        await cv.tap({ position: { x: box.width * (0.5 + dx), y: box.height * 0.5 + box.width * dy } });
+      } else await inspect.selectOption("entry");
+      await cv.and(p.locator('[data-crossing-part="entry"]')).waitFor();
+      assert.equal(await inspect.inputValue(), "entry");
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await slide.inputValue(), t);
+      await p
+        .locator(".currentStep")
+        .filter({ hasText: part === "Flaps" ? /edges part/ : /enlarged pore/ })
+        .waitFor();
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      await p.goto(link);
+      await ready();
+      await cv.and(p.locator('[data-crossing-part="entry"]')).waitFor();
+      assert.equal(await slide.inputValue(), t);
+      await inspect.selectOption("");
+      await click("Next replay step");
+      await p.locator(".currentStep").filter({ hasText: after }).waitFor();
+      await click("Previous replay step");
+      await p.locator(".currentStep").filter({ hasText: entry }).waitFor();
+      assert.equal(await slide.inputValue(), t);
+      await click("Back to wet edge");
+      await p.locator('canvas[data-extent="beside-leaf-27321"]').waitFor();
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
 }
