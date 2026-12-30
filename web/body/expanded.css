@@ -729,6 +729,28 @@
     }
   }
 }
+@media (max-width: 370px), (orientation: landscape) and (max-height: 460px) and (max-width: 710px) {
+  .whole .bodyScene.study.depthStudy > .opening:has(.toColon):has(.travelButton) > span {
+    display: none;
+  }
+}
+.whole .bodyScene.study.depthStudy > .opening .toColon {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 5px 4px 9px;
+  min-height: 32px;
+  border: 1px solid #86dfd58f;
+  border-radius: 18px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #c4ffed;
+  background: #194749;
+  &:is(:hover, :focus-visible) {
+    color: #0a1b25;
+    background: #89e2ca;
+  }
+}
 .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed {
   & > .opening:has(.travelButton) {
     gap: 8px;

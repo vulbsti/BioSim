@@ -105,7 +105,7 @@ import { bodyMuscle, muscleSource, muscleAddress, muscleDestination } from "./mo
 import { ElbowPlayer, ElbowStatus, ElbowCompare, useElbow } from "./ElbowPlayer";
 import { inArm } from "./elbowStudy";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
-import { atSample } from "./colonStudy";
+import { atSample, laterMinute } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
 import { comparable, sampledTimes } from "./mealSamples";
 import { Inputs, BloodScale } from "./Inputs";
@@ -1940,6 +1940,10 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "tunnel" && next.startsWith("colon-path~")) {
+      pauseClocks();
+      passage.seek(laterMinute(frame.time));
+    }
     if (
       (depth?.kind === "nephron" || depth?.kind === "kidney") &&
       !depth.renalTrip &&

@@ -1,6 +1,23 @@
 import type { Moment } from "./replaySteps";
 import type { Study, Site } from "./depth";
-import { fibreDose, type ColonState } from "../simulation/colon";
+import { fibreDose, smallBowelDelay, type ColonState } from "../simulation/colon";
+import { uptakeSource } from "./mealRoute";
+import { address, unpackStudy } from "./studyAddress";
+
+export function ilealPassage(view: string) {
+  return view.startsWith("tunnel~") && uptakeSource(view) === "ileum";
+}
+
+export function laterPassage(view: string) {
+  return address("colon-path", address("colon-path", view)) + "~~inside";
+}
+
+// The later clock has whole-minute stops. Keep only pulses that have
+// already left the model stomach by the held time.
+export function laterMinute(seconds: number) {
+  return smallBowelDelay * 60 + Math.floor(seconds / 60);
+}
+
 const sites: Site[] = [
   {
     id: "pouch",
@@ -135,6 +152,15 @@ export function atSample(d: Study, f: ColonState) {
       else if (!d.target)
         d.note =
           "The sample moves between folds as the wall draws out water. Look along the gold strands of fibre or choose Microbes to see what happens at the surface. The bottom clock moves you with the sample.";
+      if (
+        !d.target &&
+        f.filled &&
+        f.passed < 0.99999 &&
+        f.withFibre &&
+        ilealPassage(unpackStudy(d.parent).parent)
+      )
+        d.note =
+          "The ileum empties into the cecum. This separate fluid and fibre sample follows the meal’s stomach emptying with an assumed four-hour delay. Choose a gold strand to see the microbes at work.";
       if (!d.target && f.filled && !f.withFibre)
         d.note =
           "No added fibre. The wall still draws water out of the sample. Choose Microbes to add fibre or follow the water by selecting the lining.";
@@ -469,7 +495,7 @@ export function colonPathStudy(parent: string, target: string, inside = false): 
         ? s.name + " colon"
         : s.name
       : "Through the colon",
-    back: "Intestine",
+    back: ilealPassage(parent) ? "Back to ileum" : "Intestine",
     scope: "Illustrated position · whole sample",
     metrics: ["gut"],
     note:

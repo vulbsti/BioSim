@@ -130,7 +130,7 @@ import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
-import { sampleReading, strandNumber, strandsPresent } from "./colonStudy";
+import { ilealPassage, laterPassage, sampleReading, strandNumber, strandsPresent } from "./colonStudy";
 import { ColonLocator, useWaterPlayback } from "./ColonPlayer";
 import { flakeLens, flakeMoment, flakeOrigin } from "./flakeStarch";
 import { passageEye, onPortion, withinBend, villusWindow, passageWindow, wallSeat } from "./insideBend";
@@ -20774,6 +20774,21 @@ export function BodyView(props: Props) {
                 onChange={(e) => travelTo.current(Number(e.target.value))}
               />
               <span>{depth.kind === "tunnel" ? "Far" : "Outlet"}</span>
+              {props.id === "meal" &&
+                props.stage < 0 &&
+                !props.preview &&
+                !props.watch?.active &&
+                ilealPassage(props.view) && (
+                  <button
+                    type="button"
+                    className="toColon"
+                    aria-label="See colon sample four hours later"
+                    title="Separate sample · assumed 4 hour delay after gastric emptying"
+                    onClick={() => study(laterPassage(props.view))}
+                  >
+                    Colon +4h <ChevronRight size={13} aria-hidden />
+                  </button>
+                )}
               {immersed && (
                 <PassageTravel
                   read={() => approachValue.current}
