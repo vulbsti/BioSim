@@ -42355,4 +42355,53 @@ async function inspectTissueConnections(
       }
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&trace=gut&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024",
+    );
+    await ready();
+    await click("Step inside");
+    const travel = p.getByLabel("Travel inside intestine");
+    const link = p.getByRole("button", { name: "See colon sample four hours later" });
+    const passage = p.locator('canvas[data-extent="gut-passage"]');
+    await passage.waitFor();
+    const near = await passage.getAttribute("data-camera");
+    await travel.fill("100");
+    await click("Contents");
+    const inside = p.locator('canvas[data-extent="gut-passage"][data-target="contents"]');
+    await inside.waitFor();
+    const before = await inside.getAttribute("data-camera");
+    assert.notEqual(before, near);
+    assert.equal(await travel.inputValue(), "100");
+    const button = (await link.boundingBox())!;
+    assert.ok(button.x >= 0 && button.x + button.width <= p.viewportSize()!.width && button.height >= 26);
+    assert.ok((await travel.boundingBox())!.width >= 70);
+    await link.click();
+    const colon = p.locator('canvas[data-extent="in-colon"]');
+    await colon.waitFor();
+    const later = p.getByLabel("Time after meal");
+    assert.equal(await later.inputValue(), "264");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await later.fill("240");
+    await p.getByText("Before arrival", { exact: true }).first().waitFor();
+    await later.fill("720");
+    await click("Whole colon");
+    await click("Back to ileum");
+    await inside.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await inside.getAttribute("data-camera"), before);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    assert.equal(new URL(p.url()).searchParams.has("later"), false);
+    await link.click();
+    await colon.waitFor();
+    assert.equal(await later.inputValue(), "264");
+    await p.goto(
+      url + "?case=drink&dose=600&t=24&organ=gut&view=tunnel~surface!ileum!activity&full=1&still=1",
+    );
+    await ready();
+    await travel.waitFor();
+    assert.equal(await link.count(), 0);
+  }
 }

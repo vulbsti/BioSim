@@ -338,6 +338,8 @@ In-place routing of long-chain meal fat, lacteal, illustrated thoracic duct, atl
 
 ## Colon and microbiome
 
+**[Where do the rest of the contents go?](TOURS.md#intestines-and-digestion)** From the ileum, **Colon +4h** enters the sample following the same distribution of gastric emptying. The new clock adds the assumed four hours to the last whole minute. Arrival does not debit the original meal again. Fluid and optional fermentable fibre are separate inputs. Rewind to 4h00 to see the passage before anything arrives.
+
 **[What reaches the colon and what leaves it?](TOURS.md#intestines-and-digestion)** Compare the later fibre example before and after fermentation. Inspect the wall and water movement, then find the remaining material.
 
 **What to check next**

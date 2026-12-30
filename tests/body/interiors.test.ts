@@ -719,7 +719,38 @@ test("Colon moves the sample into storage and suppresses gas when there is no su
   s.dispose();
 });
 import { floraScene } from "../../app/body/mucus";
-import { atSample, gobletCount, gobletNumber } from "../../app/body/colonStudy";
+import {
+  atSample,
+  gobletCount,
+  gobletNumber,
+  ilealPassage,
+  laterPassage,
+  laterMinute,
+} from "../../app/body/colonStudy";
+
+test("The ileum opens a later sample from the held gastric distribution, with a way back", () => {
+  const wall = address("tunnel", "surface~ileum~activity", "contents");
+  assert.equal(ilealPassage(wall), true);
+  assert.equal(ilealPassage(wall.replace("ileum", "jejunum")), false);
+  assert.equal(ilealPassage(address("tunnel", address("bend", wall))), false);
+  const inside = studyFor("gut", laterPassage(wall), "meal", true)!;
+  assert.ok(inside.lumen);
+  const outside = studyFor("gut", inside.parent, "meal", true)!;
+  assert.equal(outside.back, "Back to ileum");
+  assert.equal(outside.parent, wall);
+  const run = timeline("meal", 75, false, null, "mixed");
+  const pulses = arrivals(run);
+  assert.equal(laterMinute(0), 240);
+  assert.equal(laterMinute(24 * 60 + 30), 264);
+  for (const i of [0, 48, 120, 240]) {
+    const at = colonAt(pulses, laterMinute(run[i].time) / 60, false, true);
+    const share = (run[0].stomach - run[i].stomach) / (run[0].stomach - run[240].stomach);
+    assert.ok(Math.abs(at.filled - share) < 1e-8);
+    atSample(inside, at);
+    if (i) assert.match(inside.note, /separate/);
+    else assert.match(inside.note, /yet to arrive/);
+  }
+});
 import { plantRemnant } from "../../app/body/plantRemnant";
 import { sampleReading } from "../../app/body/colonStudy";
 test("the torn plant piece keeps its wisps on their edges and changes with the colon sample", () => {

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See the wet edge against one cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=fatDigest&organ=gut&view=tunnel~tunnel!surface%2521ileum%2521activity!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&full=1&still=1&phase=.075) · [PR 1030](https://github.com/vulbsti/BioSim/pull/1030). Move through the first two steps. Compare glucose and fat without leaving this villus.
+**Current work.** [From the last small bowel loops into the cecum](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&trace=gut&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024) · [PR 1031](https://github.com/vulbsti/BioSim/pull/1031). Choose **Step inside → Contents → Colon +4h**. Try the hour marks, then **Whole colon → Back to ileum**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the passage out of the ileum. Make the route from the small intestine to a later colon sample visible and reversible. Protect the distinction between a representative section, the two-hour experiment and a separate slow transit clock.
+**Next visible work.** Look at insulin response from outside. Can a visitor tell where the hormone travels, which tissue responds and why the signal and the response can differ? Compare the same meal minute and preserve a way into that tissue.
 
-**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Inspected the approach from a phone with fat and glucose and a wide screen with water. Checked six contact and selection tests including all four materials at entry and the loss of contact at zero uptake. Replayed the production crossing and selection on two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the filled share against gastric loss at four times, including no arrival. Tested the selected contents, clock, rewind, later jump and return at 1366, 390 and 320 pixels. Confirmed the drink lacks this shortcut. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Carry the emptying pattern through to the colon · [PR 1031](https://github.com/vulbsti/BioSim/pull/1031)
+
+Offer an explicit change of clock from inside the ileum. Keep the meal paused, open the related sample at the last whole minute plus the assumed four hours and retain the passage, camera and selection on return. Keep the new control out of the drink experiment.
 
 ### 30 December · The surface of the liquid at a villus · [PR 1030](https://github.com/vulbsti/BioSim/pull/1030)
 
