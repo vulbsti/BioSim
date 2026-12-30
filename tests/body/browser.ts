@@ -43931,4 +43931,49 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-target^=plate-][data-extent=lobule-map]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
   }
+  {
+    // At twelve minutes the total used to read 0.0 g. Follow Stored
+    // from a pinned portal branch to the tissues at the same instant.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0,0.0149983,0.9998875,0,0,0&angle=surface&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    const total = p.locator(".balance .shares button").filter({ hasText: "Stored" });
+    const parts = p.locator(".storeGlass .insideGlass b");
+    await total.filter({ hasText: "35.0 mg" }).waitFor();
+    const before = await cv.getAttribute("data-camera");
+    await total.click();
+    await p.locator("canvas[data-meal-place=glycogen]").waitFor();
+    await parts.first().waitFor();
+    const check = async (sum: string, pieces: string[], t: string) => {
+      await total.filter({ hasText: sum }).waitFor();
+      assert.equal(await total.getAttribute("aria-pressed"), "true");
+      assert.equal(await time.inputValue(), t);
+      assert.ok((await time.getAttribute("aria-valuetext"))?.includes(sum));
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.deepEqual(await parts.allTextContents(), pieces);
+    };
+    await check("35.0 mg", ["31.1 mg", "3.9 mg"], "24");
+    await click("Half sensitivity");
+    await ready();
+    await check("18.7 mg", ["16.6 mg", "2.1 mg"], "24");
+    await time.fill("0");
+    await check("0.00 g", ["0.00 g", "0.00 g"], "0");
+    await click("Usual");
+    await ready();
+    await time.fill("120");
+    await check("13.59 g", ["9.44 g", "4.15 g"], "120");
+    await time.fill("24");
+    await click("Protein");
+    await p.locator("canvas[data-meal-place=proteinStore]").waitFor();
+    await p.locator(".balance .shares button").filter({ hasText: "46.8 mg" }).click();
+    await p.locator("canvas[data-meal-place=portal]").waitFor();
+    await click("Fat");
+    await p.locator(".balance .shares button").filter({ hasText: "78.4 mg" }).click();
+    await p.locator("canvas[data-meal-place=lymph]").waitFor();
+    assert.equal(await time.inputValue(), "24");
+  }
 }

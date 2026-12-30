@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Stop beside a liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal~cell-0&phase=.76&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=lobule-ride&full=1&still=1) · [PR 1061](https://github.com/vulbsti/BioSim/pull/1061). Tap a liver cell beside the red disc and enter it. On return, scrub the blood passage with the camera still over that plate. **Follow red cell** rejoins it.
+**Current work.** [What has the meal added to storage?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0,0.0149983,0.9998875,0,0,0&angle=surface&full=1&still=1) · [PR 1062](https://github.com/vulbsti/BioSim/pull/1062). Press **Stored** to see the organs behind the first 35.0 mg. Keep time fixed and choose **Half sensitivity**. The total and organ windows change together.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Reconcile the earliest meal deposits across the liver, muscle and whole-body readouts. At 12 minutes in the mixed example the total currently rounds to 0.0 g even while the liver and muscle show milligrams. Check zero and late uptake, then retrace the journey from the full body.
+**Next visible work.** Follow the breath through a selected lobe. Framing the chest hides the branch magnifier. At present the airway inside that lobe looks disconnected from the windpipe. Check the route into the lobe, the corresponding branch and the first place to inspect flow at rest and with effort.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Sixteen focused tests covered section geometry, routes and storage. At 320, 360, 390, 412 and 1366 pixels, tapped a cell in mid-passage, entered it, reopened a shared link, checked the return camera and slider, then followed the red cell and selected a neighbour by name. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Checked the mixed meal totals at zero, 12 and 60 minutes and the early protein and fat routes. The portal-to-storage comparison and nutrient changes passed at 320, 390 and 1366 pixels. Matched the selected time, camera and liver and muscle readings under both sensitivity settings. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Make the earliest meal deposits visible on the body and clock · [PR 1062](https://github.com/vulbsti/BioSim/pull/1062)
+
+The whole-body total rounded to zero in grams even as the magnifiers showed a few milligrams. Use one mass formatter for the clock, shares, comparison and descriptions. In free exploration, choosing a meal destination with the portal route selected now shows the receiving organs at the same pose. The model and its time steps are unchanged.
 
 ### 30 December · Inspect a neighbour while travelling through liver blood · [PR 1061](https://github.com/vulbsti/BioSim/pull/1061)
 

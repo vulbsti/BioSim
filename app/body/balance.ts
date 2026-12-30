@@ -1,4 +1,4 @@
-import type { Case, Metric, Frame } from "./model";
+import { quantityLabel, type Case, type Metric, type Frame } from "./model";
 import { usageNote, mealFuel } from "./mealUse";
 import type { Region } from "./organs";
 
@@ -222,8 +222,8 @@ export function mealLocationNote(key: Metric, f: Frame) {
         f[key] > 0
           ? food +
             " enter the liver in portal blood. Follow the route through the heart and lungs. The " +
-            f[key].toFixed(1) +
-            " g count includes blood and tissues throughout the body, outside reserves."
+            quantityLabel(f, key) +
+            " count includes blood and tissues throughout the body, outside reserves."
           : food +
             " from the meal have yet to enter the blood. Move the clock forward to watch the veins fill.",
     };
@@ -234,8 +234,8 @@ export function mealLocationNote(key: Metric, f: Frame) {
       note:
         f[key] > 0
           ? "The pale branches carry packaged fat. " +
-            f[key].toFixed(1) +
-            " g remain in lymph. Choose Lymph duct to follow it to a vein near the collarbone."
+            quantityLabel(f, key) +
+            " remain in lymph. Choose Lymph duct to follow it to a vein near the collarbone."
           : "Meal fat has yet to enter these collectors. Move forward to watch the first packages leave the gut.",
     };
 }

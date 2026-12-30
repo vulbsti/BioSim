@@ -172,6 +172,7 @@ import {
   timeLabel,
   display,
   mealStoreLabel,
+  massLabel,
   addingMealSugar,
   quantityLabel,
   readings,
@@ -3824,7 +3825,7 @@ export default function Body() {
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
-  const massGap = k === "mealMuscle" || k === "mealLiver" ? frame[k] - ref[k] : undefined;
+  const massGap = desc[1] === "g" ? frame[k] - ref[k] : undefined;
   const pauseClocks = () => {
     run(false);
     enterInside.current?.pauseRoute();
@@ -5788,7 +5789,7 @@ export default function Body() {
                       : readingName(m)}
                   </span>
                   {linked && <Trend data={data} k={m} i={i} />}
-                  {m === "mealMuscle" || m === "mealLiver" ? (
+                  {readings[m][1] === "g" ? (
                     <b>{quantityLabel(depth?.referenceReadings ? ref : frame, m)}</b>
                   ) : (
                     <b>
@@ -5809,7 +5810,7 @@ export default function Body() {
               ) : (
                 <>
                   {phase(id, trial, frame)} · {readingName(k)}{" "}
-                  {k === "mealMuscle" || k === "mealLiver" ? (
+                  {desc[1] === "g" ? (
                     <>
                       <b>{quantityLabel(frame, k)}</b> vs {quantityLabel(ref, k)}
                     </>
@@ -6340,7 +6341,15 @@ export default function Body() {
           stage={stage}
           shares={shares}
           metric={k}
-          trace={(m) => {
+          trace={(m, onBody) => {
+            if (onBody && preview && id === "meal" && !position && !watch && mealLocation(m)) {
+              // Leaving a pinned vessel for a meal share must change the
+              // anatomy as well as the plot. Keep the current minute and pose.
+              choose(null);
+              pick(m);
+              saveMetric(m);
+              return;
+            }
             if (
               preview &&
               id === "meal" &&
@@ -6932,7 +6941,7 @@ export default function Body() {
                         : noInterval
                           ? "—"
                           : massGap !== undefined
-                            ? (massGap > 0 ? "+" : massGap < 0 ? "−" : "") + mealStoreLabel(Math.abs(massGap))
+                            ? (massGap > 0 ? "+" : massGap < 0 ? "−" : "") + massLabel(Math.abs(massGap), k)
                             : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
                     </strong>
                   </div>

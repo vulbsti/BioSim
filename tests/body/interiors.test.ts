@@ -14263,6 +14263,28 @@ test("Every insulin stop opens its own functional tissue, including both venous 
   );
   assert.equal(studies[7].parent, "reserve~inside");
 });
+test("The whole meal shows the same early deposits as its organ windows", async () => {
+  const { quantityLabel } = await import("../../app/body/model");
+  const { balance, mealLocationNote } = await import("../../app/body/balance");
+  const { observation } = await import("../../app/body/routes");
+  const usual = timeline("meal", 75, false, null, "mixed"),
+    half = timeline("meal", 75, false, "sensitivity", "mixed");
+  assert.equal(quantityLabel(usual[0], "mealStored"), "0.00 g");
+  assert.equal(quantityLabel(usual[3], "mealStored"), "<0.1 mg");
+  assert.equal(quantityLabel(usual[24], "mealStored"), "35.0 mg");
+  assert.equal(quantityLabel(half[24], "mealStored"), "18.7 mg");
+  assert.equal(quantityLabel(usual[120], "mealStored"), "13.59 g");
+  assert.match(observation("meal", "muscle", usual[24], usual[0], 75), /35\.0 mg/);
+  assert.match(mealLocationNote("proteinCirculating", usual[24])!.note, /46\.8 mg/);
+  assert.match(mealLocationNote("lymphFat", usual[24])!.note, /78\.4 mg/);
+  for (const f of usual) {
+    for (const part of ["mealStored", "proteinStored", "fatStored"] as const)
+      for (const [k] of balance("meal", null, f, part)) {
+        if (f[k] > 0) assert.doesNotMatch(quantityLabel(f, k), /^0(?:\.0+)? (?:m?g)$/);
+      }
+  }
+});
+
 test("The first meal deposits read in milligrams without changing the blood or tissue data", async () => {
   const { mealStoreLabel, quantityLabel, addingMealSugar, display } = await import("../../app/body/model");
   const usual = timeline("meal", 75, false, null, "mixed");

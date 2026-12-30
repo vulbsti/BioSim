@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Where are the first stores?](TOURS.md#insulin-and-storage)** · Pick **Stored** over the portal vein. The same meal minute now shows liver and muscle together, with the whole-body sum on the clock. Small meal shares and the two organ readings use milligrams. Each displayed value is rounded separately. The free route releases a preview when you choose a different meal destination. A guided path keeps the active stop.
+
 **[Compare nearby organs](TOURS.md#how-to-explore)** · In the expanded view, change the selected organ and check its name, explanation and way inside. Under 371 px the adjacent button can read **Enter**, leaving the picker wide enough for Stomach and Intestine. Its accessible name still gives the destination.
 
 **[Can I find the selected path on the body?](TOURS.md#intestines-and-digestion)** With a mixed meal, select **Portal vein**, then switch to **Fat** and **Full body**. Check the named duct against the lungs and the highlighted route. Keep those landmarks on a shared link. On the separate vessel map the branch picker needs the same space, so the organ labels stay hidden there.

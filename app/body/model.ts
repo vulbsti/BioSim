@@ -1,3 +1,4 @@
+import { amount, mealFuel } from "./mealUse";
 import { bloodSamples } from "./mealBlood";
 import { fuelBoundary, fuelInterval, type FuelInterval } from "./hepaticFuel";
 import { voidAt, type OutletMode } from "../simulation/voiding";
@@ -576,7 +577,7 @@ export const readings = {
   stored: ["Liver glycogen", "g", 1],
   mealDigest: ["Still digesting", "g", 1],
   mealCirculating: ["Blood + tissues", "g", 1],
-  mealStored: ["Stored from meal", "g", 1],
+  mealStored: ["Stored from meal", "g", 2],
   mealUsed: ["Used from meal", "g", 1],
   mealLost: ["Excreted", "g", 2],
   absorption: ["Absorption", "g/min", 2],
@@ -738,10 +739,16 @@ export function mealStoreLabel(grams: number) {
   if (grams <= 0 || grams >= 0.1) return grams.toFixed(2) + " g";
   return grams < 0.00005 ? "<0.1 mg" : (grams * 1000).toFixed(1) + " mg";
 }
+// Use the same units on the distribution bar, timeline and organ
+// comparison. Keep display() numeric for code that compares readings.
+export function massLabel(grams: number, k: Metric) {
+  // The six tissue labels for fuel use round to whole milligrams.
+  if (mealFuel(k) && grams > 0 && grams < 0.1) return amount(grams);
+  if (grams > 0 && grams < 0.1) return mealStoreLabel(grams);
+  return grams.toFixed(readings[k][2]) + " g";
+}
 export function quantityLabel(f: Frame, k: Metric) {
-  return k === "mealMuscle" || k === "mealLiver"
-    ? mealStoreLabel(f[k])
-    : rateLabel(f, k) + " " + readings[k][1];
+  return readings[k][1] === "g" ? massLabel(f[k], k) : rateLabel(f, k) + " " + readings[k][1];
 }
 // Keep display() numeric for comparisons. A visible crossing should
 // distinguish a positive rate below the display precision from zero.

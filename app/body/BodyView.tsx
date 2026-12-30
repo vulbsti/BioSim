@@ -764,7 +764,7 @@ type Props = {
   stage: number;
   shares: Share[];
   metric: Metric;
-  trace: (m: Metric) => void;
+  trace: (m: Metric, onBody?: boolean) => void;
 };
 const pins: [Region, number, number][] = [
   ["brain", 1, 7],
@@ -26918,6 +26918,7 @@ export function BodyView(props: Props) {
                                 ? "stomachProtein"
                                 : "stomachFat"
                             : key,
+                      true,
                     )
                   }
                 >
@@ -26926,11 +26927,8 @@ export function BodyView(props: Props) {
                     {name}
                   </span>
                   <b>
-                    {props.id === "meal" &&
-                    readings[key][1] === "g" &&
-                    props.frame[key] > 0 &&
-                    props.frame[key] < 0.01
-                      ? mealAmount(props.frame[key])
+                    {props.id === "meal" && readings[key][1] === "g"
+                      ? quantityLabel(props.frame, key)
                       : display(props.frame, key) + " " + readings[key][1]}
                   </b>
                 </button>
