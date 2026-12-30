@@ -2,6 +2,7 @@ import * as T from "three";
 import { uptakeSection } from "./colonUptake";
 import { diorama, sheet, tissue, noise, sin, cos, pi, sat, smooth, type InteriorScene } from "./tissue";
 import { scatter, smallBall, spot, type Section } from "./cells";
+import { gobletDetail } from "./gobletDetail";
 import { mucusPatch } from "./gobletRelease";
 import { gobletNumber } from "./colonStudy";
 import { cryptField, ridge } from "./colonCrypts";
@@ -266,11 +267,28 @@ export function colonExchangeScene(): InteriorScene {
   );
   const held = d.group.children.filter((m) => m.name === "held-cup");
   const release = mucusPatch(d);
+  const overview = d.group.children.slice();
+  let lens: ReturnType<typeof gobletDetail> | undefined,
+    enlarged = 0;
+  let saved: boolean[] = [];
+  function close() {
+    if (!lens) return;
+    d.group.remove(lens.group);
+    lens.dispose();
+    lens = undefined;
+    enlarged = 0;
+    overview.forEach((m, i) => (m.visible = saved[i]));
+  }
   let single = false,
     selected: number | undefined;
   return {
     ...d,
+    dispose() {
+      lens?.dispose();
+      d.dispose();
+    },
     pick(ray) {
+      if (lens) return lens.pick(ray);
       // Ignore the portions of cell instances removed by the gland
       // slider. Their actual section faces are pickable meshes.
       const hits = d
@@ -296,6 +314,18 @@ export function colonExchangeScene(): InteriorScene {
     update(_frame, _dt, _breath, target, opening, t = 0, _delay, study) {
       const f = study?.colon;
       if (!f) return;
+      if (lens && study.mucusStep !== enlarged) close();
+      if (study.mucusStep) {
+        if (!lens) {
+          enlarged = study.mucusStep;
+          saved = overview.map((m) => m.visible);
+          overview.forEach((m) => (m.visible = false));
+          lens = gobletDetail(field.locations[enlarged - 1], enlarged);
+          d.group.add(lens.group);
+        }
+        lens.update(t, target);
+        return;
+      }
       // In the enlargement the slider scrubs the right loop in this same section.
       // Keep blood motion independent so stopping sample uptake never stops perfusion.
       const section = study.waterStep ? 1 : opening;

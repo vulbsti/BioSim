@@ -156,6 +156,7 @@ export function atSample(d: Study, f: ColonState) {
     return;
   }
   if (d.kind === "colon-wall") {
+    if (d.mucusStep) return;
     if (!f.uptake && ["", "water", "salt"].includes(d.target)) {
       d.note = f.filled
         ? "The sample has passed. Its uptake cue has stopped. Blood still flows beneath the surface. Go to 6h to see the crossing."
@@ -507,7 +508,7 @@ const uptakeSites: Site[] = [
     id: "goblet",
     name: "Goblet cells",
     color: "#9eddbf",
-    note: "Tap one pale cup to hold it in place. These cells release mucins toward the bowel. They take up water and spread into a protective gel.",
+    note: "Tap a pale cup to hold one cell, or choose See release for an example. The cell releases mucins. They take up water and spread into a protective gel.",
   },
   {
     id: "mucus",
@@ -563,5 +564,95 @@ export function colonWallStudy(parent: string, target: string, waterStep = false
     scope: "Illustrative colon lining",
     metrics: ["gut"],
     reading: () => "",
+  };
+}
+
+export const mucinSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.11,
+    name: "In the cup",
+    what: "The cell stores mucins in small, tightly packed granules. The opening faces up, toward the bowel.",
+  },
+  {
+    start: 0.24,
+    at: 0.34,
+    name: "Release",
+    what: "Granules near the opening release their contents. Watch the pale material emerge above the cell.",
+  },
+  {
+    start: 0.45,
+    at: 0.61,
+    name: "Taking up water",
+    what: "Outside the cell, the packed mucins expand as they take up water.",
+  },
+  {
+    start: 0.74,
+    at: 0.92,
+    name: "Protective gel",
+    what: "The expanded mucins help form a gel over the lining. Some granules are still stored in the cell.",
+  },
+];
+const mucusSites: Site[] = [
+  {
+    id: "granules",
+    name: "Granules",
+    color: "#9be2c6",
+    note: "Mucins fit inside these small packets in a compact form. Only some packets release their contents in this example.",
+  },
+  {
+    id: "mouth",
+    name: "Opening",
+    color: "#ffbe91",
+    note: "This is the side of the goblet cell facing the bowel. Stored material comes out here.",
+  },
+  {
+    id: "gel",
+    name: "Gel",
+    color: "#6ecdc8",
+    note: "The newly released mucins expand and join the wet coating over the cells. This illustration shows one small contribution to that coating.",
+  },
+  {
+    id: "nucleus",
+    name: "Nucleus",
+    color: "#bb91bf",
+    note: "The nucleus lies below the space filled with mucus granules. It stays in the cell during release.",
+  },
+  {
+    id: "cells",
+    name: "Lining",
+    color: "#de8873",
+    note: "The gel covers the tops of neighbouring cells as well as the cell that supplied it.",
+  },
+];
+export function gobletStudy(parent: string, target: string): Study | null {
+  const [name, , source, mode] = parent.split("~");
+  if (name !== "colon-wall" || mode || !source) return null;
+  const cup = gobletNumber(source);
+  if (!cup && source !== "goblet" && source !== "mucus") return null;
+  const site = mucusSites.find((s) => s.id === target);
+  return {
+    kind: "colon-wall",
+    parent,
+    back: "Glands",
+    mucusStep: cup ?? 137,
+    target: site?.id ?? "",
+    sites: mucusSites,
+    title: site?.name ?? "How mucus forms",
+    note:
+      site?.note ??
+      (cup
+        ? "Your cell is turned upright and opened along its length."
+        : "One example from the central gland is turned upright.") +
+        " Follow a release at a fixed meal hour. The timing and amounts are illustrative.",
+    scope: "One goblet cell",
+    metrics: ["gut"],
+    reading: () => "Illustrative release · meal time held",
+    replay: {
+      name: "Follow mucus release",
+      span: 10,
+      start: 0.11,
+      label: (t) => mucinSteps.findLast((s) => s.start <= t)!.name,
+    },
   };
 }

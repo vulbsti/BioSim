@@ -3,12 +3,12 @@ import type { Section } from "./cells";
 import type { cryptField } from "./colonCrypts";
 import { cos, pi, sheet, sin, smooth, tissue, v3 } from "./tissue";
 
-type Cup = ReturnType<typeof cryptField>["locations"][number];
+export type Cup = ReturnType<typeof cryptField>["locations"][number];
 
 // Local illustration of release and expansion, independent of the rate
 // of salt uptake. A compact bead widens into a thin, folded gel. It is
 // rooted at the same apical opening as the selected cell.
-export function mucusPatch(d: Section) {
+export function mucusPatch(d: Section, enlarged = false) {
   const film = sheet(32, 36);
   const coat = tissue(0x77dbbd, "fluid", 0.165, 2.85, 0.047);
   coat.transparent = true;
@@ -30,13 +30,13 @@ export function mucusPatch(d: Section) {
     `,
     );
   };
-  const mesh = d.add("held-cup", new T.Mesh(film.g, coat));
+  const mesh = d.add(enlarged ? "gel" : "held-cup", new T.Mesh(film.g, coat));
   mesh.userData.release = true;
   mesh.renderOrder = 5;
   const p = v3(),
     width = v3(),
     height = v3();
-  return (cup: Cup | undefined, step: number) => {
+  return (cup: Pick<Cup, "apex" | "inward" | "inner"> | undefined, step: number, dim = false) => {
     mesh.visible = !!cup && step > 0 && step < 1;
     if (!cup || !mesh.visible) return;
     const { apex, inward, inner } = cup;
@@ -50,12 +50,12 @@ export function mucusPatch(d: Section) {
     const spread = smooth(0.25, 0.89, step);
     const reach = (inner ? 3.81 : 4.83) * release - (inner ? 1.68 : 0.64) * spread;
     const neck = smooth(0.53, 0.81, step);
-    coat.opacity = 0.98 * smooth(0, 0.1, step) * smooth(1, 0.78, step);
+    coat.opacity = (dim ? 0.13 : 0.98) * smooth(0, 0.1, step) * smooth(1, 0.78, step);
     for (let i = 0, k = 0; i <= film.rows; i++) {
       const h = i / film.rows;
       const radial = Math.pow(Math.max(0, sin(pi * h)), 0.58) * (0.62 + 0.82 * h);
       const stalk = (1 - h) ** 5 * (1 - neck) * 0.74;
-      const g = (0.22 + 1.26 * release + 2.97 * spread) * radial + stalk;
+      const g = (0.22 + 1.26 * release + (enlarged ? 4.38 : 2.97) * spread) * radial + stalk;
       const far = h * reach - 0.42 + neck * 0.44;
       for (let j = 0; j <= film.columns; j++, k++) {
         const a = (2 * pi * j) / film.columns;

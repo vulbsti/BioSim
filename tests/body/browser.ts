@@ -12482,7 +12482,7 @@ try {
     await p.waitForTimeout(650);
     const pose = await cv.getAttribute("data-camera");
     const box = (await cv.boundingBox())!;
-    await cv.click({ position: { x: box.width / 2 - box.height * 0.33, y: box.height * 0.304 } });
+    await cv.click({ position: { x: box.width / 2 - box.height * 0.277, y: box.height * 0.313 } });
     await heading("Glucose at the lining");
     await p.locator("canvas[data-extent=gut-contact-bend][data-target=leaf-27321]").waitFor();
     assert.equal(await at.inputValue(), "8");
@@ -39943,5 +39943,71 @@ async function inspectLocalReplays(
     await p.locator('canvas[data-target="goblet"]').waitFor();
     assert.equal(await cut.inputValue(), "89");
     assert.equal(await p.getByLabel("Time after meal").inputValue(), "360");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water~cup-137&later=360&still=1&cut=94&full=1",
+    );
+    await ready();
+    const field = p.locator('canvas[data-target="cup-137"]');
+    const step = p.getByLabel("Follow mucus release", { exact: true });
+    const cut = p.getByLabel("Open colon glands");
+    await field.waitFor();
+    await p.waitForTimeout(540);
+    const camera = await field.getAttribute("data-camera");
+    await click("See release");
+    await step.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(
+          (document.querySelector('input[aria-label="Follow mucus release"]') as HTMLInputElement)?.value,
+        ) > 0,
+    );
+    await step.fill("11");
+    const lens = p.locator('canvas[data-extent="mucus-release"]');
+    await lens.waitFor();
+    await p.waitForTimeout(520);
+    const inside = await lens.getAttribute("data-camera");
+    assert.notEqual(inside, camera);
+    const stored = await lens.screenshot();
+    for (const [phase, label] of [
+      [34, "Release"],
+      [58, "Taking up water"],
+      [91, "Protective gel"],
+    ] as const) {
+      await step.fill(String(phase));
+      assert.equal(await step.getAttribute("aria-valuetext"), label);
+    }
+    await p.waitForTimeout(290);
+    assert.ok(!stored.equals(await lens.screenshot()));
+    assert.equal(await lens.getAttribute("data-camera"), inside);
+    await click("Nucleus");
+    await p.locator('canvas[data-target="nucleus"]').waitFor();
+    assert.equal(await step.inputValue(), "91");
+    await click("Glands");
+    await field.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await field.getAttribute("data-camera"), camera);
+    assert.equal(await cut.inputValue(), "94");
+    assert.equal(await p.getByLabel("Time after meal").inputValue(), "360");
+    await click("See release");
+    await step.fill("59");
+    await click("Gel");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "94");
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-target="gel"][data-extent="mucus-release"]').waitFor();
+    assert.equal(await step.inputValue(), "59");
+    await click("Glands");
+    await field.waitFor();
+    assert.equal(await cut.inputValue(), "94");
+    await click("One crossing");
+    await p.locator('canvas[data-extent="one-crossing"]').waitFor();
+    await click("Glands");
+    await field.waitFor();
+    assert.equal(await cut.inputValue(), "94");
   }
 }

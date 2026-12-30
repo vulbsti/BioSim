@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch one mucus cup](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water~cup-137&later=360&still=1&cut=100&full=1&angle=surface&pose=.038,-.002,.22,.038,-.002,.008) · [PR 978](https://github.com/vulbsti/BioSim/pull/978). Resume motion. Find the pale patch spreading from the opening of the selected goblet cell. Tap another cup to change the source. Use **Goblet cells** to see all of them.
+**Current work.** [Inside one mucus cup](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=gut&later=360&view=colon-wall~colon-wall!colon%2521%2521water!cup-137~~secrete&phase=.51&still=1&cut=100&full=1) · [PR 979](https://github.com/vulbsti/BioSim/pull/979). **Glands** returns to the held cell. With a goblet cell selected, **See release** turns it upright and opens it. Hold or scrub the replay. Follow stored granules through release and swelling into the gel that protects nearby cells. The meal hour stays fixed.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the release large and slow enough to follow from a phone. A tap should keep its context. A separate control can open the cell, hold the hour and show what leaves the cup, what expands and what remains. Then check the route from the first visit rather than a saved link.
+**Next visible work.** Start at the front door on a phone and a wide screen. Can someone change from exercise to a meal and get from the visible material in the body to absorption without a saved link? Follow the largest visible break in that journey.
 
-**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk is running separately. Cold changes of system can still take seconds. Checked the release over a full cycle, tapped neighbouring cells without changing camera or hour at 1366 and 390 px, tested selection through two cuts and verified that the highlighted source and patch move together. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk stopped at an old glucose tap. The corrected selection through contact and fat passed separately and the rest of the walk continues from the next group. Cold changes of system can still take seconds. Checked the release, remaining packets, wider gel, precise picks and rewind. Tested entry, pause, replay, shared link, held hour, cut and return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Open one goblet cell and replay the formation of mucus · [PR 979](https://github.com/vulbsti/BioSim/pull/979)
+
+Build the section at the dimensions of the selected cup, with a packed apical store, basal nucleus, opening and neighbouring cells. Let the contents spread into the existing coat. The positions and timing are illustrative. A saved view restores the replay, selected part, cell and section depth. Corrected the separate villus browser tap to hit the visible glucose cluster on the moving surface.
 
 ### 30 December · Trace a swelling patch of mucus to one held goblet cell · [PR 978](https://github.com/vulbsti/BioSim/pull/978)
 

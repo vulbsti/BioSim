@@ -114,7 +114,7 @@ import { reflexStudy } from "./reflexStudy";
 import { walkingStudy, calfStudy } from "./walkingStudy";
 import { elbowStudy, turnStudy } from "./elbowStudy";
 import { kneeStudy, padStudy } from "./movement";
-import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
+import { gobletStudy, colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { juicePathStudy, bilePathStudy } from "./pancreaticJourneyStudy";
 import { pouchStudy } from "./gallbladderStudy";
@@ -580,6 +580,7 @@ export type Study = {
   submerged?: boolean;
   followCrust?: boolean;
   waterStep?: boolean;
+  mucusStep?: number;
   byGel?: boolean;
   fuelStep?: boolean;
   cellFuel?: { source: string; at: number };
@@ -817,6 +818,7 @@ export function targetAddress(d: Study, target: string) {
       target === d.target ? "" : target,
     );
   if (d.fuelStep) return variant(d, "product", d.target === target ? "" : target);
+  if (d.mucusStep) return variant(d, "secrete", d.target === target ? "" : target);
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
   if (d.isletNetwork) return variant(d, "network", d.target === target ? "" : target);
@@ -1213,8 +1215,10 @@ export function studyFor(
     return activationStudy(parent, target, sample === "held");
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
     return proteinCuts(mixed, parent, target);
-  if (focus === "gut" && id === "meal" && name === "colon-wall")
+  if (focus === "gut" && id === "meal" && name === "colon-wall") {
+    if (sample === "secrete") return gobletStudy(parent, target);
     return colonWallStudy(parent, target, sample === "cross" && parent.startsWith("colon-wall~"));
+  }
   if (focus === "gut" && id === "meal" && name === "flora")
     return floraStudy(
       parent,
