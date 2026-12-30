@@ -11718,6 +11718,17 @@ try {
     const clock = p.getByLabel("Experiment time");
     await pair.last().waitFor();
     assert.equal(await pair.count(), 2);
+    await p.locator('canvas[data-experiment="run"]').waitFor();
+    const scene = p.locator(".bodyScene");
+    await scene.evaluate((body) => {
+      const lab = body.closest(".whole")!;
+      new MutationObserver(() => {
+        if (!lab.hasAttribute("data-drawing")) return;
+        const blocked = body.hasAttribute("inert") && lab.getAttribute("data-updating") === "true";
+        if (!blocked || !lab.querySelector(".changingExperiment")) body.setAttribute("data-stale", "yes");
+        body.setAttribute("data-drew", lab.getAttribute("data-experiment")!);
+      }).observe(lab, { attributeFilter: ["data-drawing"] });
+    });
     for (const btn of await p.locator(".watchExperiments button").all()) {
       assert.ok(
         await btn.evaluate((b) => {
@@ -11726,19 +11737,23 @@ try {
         }),
       );
     }
-    for (const [name, sample] of [
-      ["Water", "Bladder"],
-      ["Heat", "Skin surface"],
-      ["Meal", "Intestinal villus"],
+    for (const [name, sample, id] of [
+      ["Water", "Bladder", "drink"],
+      ["Heat", "Skin surface", "heat"],
+      ["Meal", "Intestinal villus", "meal"],
     ]) {
       await live.getByRole("button", { name, exact: true }).click();
       await ready();
+      assert.equal(await cv.getAttribute("data-experiment"), id);
+      assert.equal(await scene.getAttribute("data-drew"), id);
+      assert.equal(await scene.getAttribute("data-stale"), null);
+      assert.equal(await scene.getAttribute("inert"), null);
       await pair.filter({ hasText: sample }).waitFor();
       assert.equal(await clock.inputValue(), "48");
       assert.ok(new URL(p.url()).searchParams.get("live") === "1");
     }
     await clock.fill("51");
-    await p.waitForTimeout(570);
+    await p.locator('.whole[data-experiment="meal"] canvas[data-together="mix"]').waitFor();
     const pose = () => cv.getAttribute("data-camera"),
       origin = await pose(),
       rect = await cv.boundingBox();
