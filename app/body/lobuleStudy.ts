@@ -1,6 +1,6 @@
 import { namedBranch } from "./hepaticBranches";
 import { branchContext } from "./liverConnections";
-import { display, type Case, type Metric } from "./model";
+import { display, mealStoreLabel, type Case, type Metric } from "./model";
 import type { Site, Study } from "./depth";
 import { bloodTrails, lobularPaths } from "./lobularPaths";
 import type { Moment } from "./replaySteps";
@@ -406,8 +406,8 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
             : signal
               ? insulinReading(f, m)
               : (meal
-                  ? display(f, "mealLiver") +
-                    " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
+                  ? mealStoreLabel(f.mealLiver) +
+                    " from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
                   : "No meal is arriving. ") +
                 "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
   };

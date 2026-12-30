@@ -1,6 +1,6 @@
 import type { Site, Study } from "./depth";
 import type { Moment } from "./replaySteps";
-import { display, type Frame } from "./model";
+import { mealStoreLabel, type Frame } from "./model";
 import { sampleAtSite, recruitment } from "./recruitment";
 import { unpackStudy } from "./studyAddress";
 import { cargoAt } from "./sinusoidCargo";
@@ -132,8 +132,8 @@ export function storageStudy(parent: string, target: string): Study | null {
     metrics: ["mealMuscle", "muscleStore", "action"],
     back: "Back to membrane",
     reading: (f) =>
-      display(f, "mealMuscle") +
-      " g stored from the meal across all skeletal muscles. One enlarged example. Distances and timing are illustrative.",
+      mealStoreLabel(f.mealMuscle) +
+      " stored from the meal across all skeletal muscles. One enlarged example. Distances and timing are illustrative.",
     replay: {
       name: "Prepare glucose for storage",
       start: 0.035,

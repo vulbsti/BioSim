@@ -1,6 +1,6 @@
 import type { Study, Site } from "./depth";
 import { recruitment, sampleAtSite } from "./recruitment";
-import { display } from "./model";
+import { mealStoreLabel } from "./model";
 
 const sites: Site[] = [
   {
@@ -129,8 +129,8 @@ export function uptakeStudy(parent: string, target: string): Study {
         return "Only background transport is shown. Move later into the meal for additional delivery.";
       return (
         "One illustrated delivery. Across all muscles, " +
-        display(f, "mealMuscle") +
-        " g of glucose from the meal is stored as glycogen."
+        mealStoreLabel(f.mealMuscle) +
+        " of glucose from the meal is stored as glycogen."
       );
     },
   };

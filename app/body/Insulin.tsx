@@ -3,7 +3,7 @@ import { samples } from "../simulation/prepared";
 import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { insulinWindows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
-import { display, type Frame, type Metric } from "./model";
+import { display, mealStoreLabel, type Frame, type Metric } from "./model";
 type BloodExample = "hemoglobin" | "ferritin" | null;
 type BloodChoice = {
   example: BloodExample;
@@ -31,9 +31,10 @@ export type WatchResponse = {
     uptake?: boolean,
   ) => void;
 };
-export function changeAgainstUsual(value: number, base: number) {
-  if (Math.abs(value - base) < 0.005) return "Same as usual";
-  if (base < 0.005) return value > base ? "Above usual" : "Below usual";
+export function changeAgainstUsual(value: number, base: number, store = false) {
+  const precision = store && Math.min(value, base) < 0.1 ? 0.00005 : 0.005;
+  if (Math.abs(value - base) < precision) return "Same as usual";
+  if (base < precision) return value > base ? "Above usual" : "Below usual";
   const delta = Math.abs(100 * (value / base - 1));
   return (value > base ? "↑ " : "↓ ") + (delta < 1 ? "<1" : Math.round(delta)) + "% vs usual";
 }
@@ -240,7 +241,7 @@ export function ResponseWindows({
                 ) : kind === "uptake" ? (
                   display(frame, "action") + "× response"
                 ) : key === "muscle" ? (
-                  display(frame, "mealMuscle") + " g stored"
+                  mealStoreLabel(frame.mealMuscle) + " stored"
                 ) : key === "liver" ? (
                   watch.liver === "in" ? (
                     display(frame, "liverIn") + "× mixed"
@@ -290,7 +291,7 @@ export function ResponseWindows({
                       : kind === "uptake"
                         ? changeAgainstUsual(frame.action, reference.action)
                         : key === "muscle"
-                          ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
+                          ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle, true)
                           : changeAgainstUsual(frame.release, reference.release)}
                   </small>
                 )}
@@ -383,12 +384,14 @@ export function InsulinControls({
               ["mealMuscle", "Stored"],
             ] as const
           ).map(([key, label], j) => {
-            const value = display(frame, key) + (j < 4 ? "×" : " g");
-            const delta = reference ? changeAgainstUsual(frame[key], reference[key]) : undefined;
+            const amount = (f: Frame) =>
+              key === "mealMuscle" ? mealStoreLabel(f.mealMuscle) : display(f, key) + "×";
+            const value = amount(frame);
+            const delta = reference
+              ? changeAgainstUsual(frame[key], reference[key], key === "mealMuscle")
+              : undefined;
             const diff =
-              reference && delta !== "Same as usual" && display(reference, key) !== display(frame, key)
-                ? delta
-                : undefined;
+              reference && delta !== "Same as usual" && amount(reference) !== value ? delta : undefined;
             const note =
               j < 3
                 ? "Insulin relative to resting arterial blood"

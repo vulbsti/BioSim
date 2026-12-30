@@ -2,7 +2,7 @@ import { branchContext } from "./liverConnections";
 import { regionalName } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import type { Study, Site } from "./depth";
-import { display, type Case } from "./model";
+import { display, mealStoreLabel, type Case } from "./model";
 export function hepaticStudy(parent: string, target: string, id: Case): Study {
   const meal = id === "meal";
   const protein = meal && parent === "protein-body",
@@ -99,8 +99,8 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
           ? display(f, "proteinLiver") +
             " mg of amino acids from this meal are in the fluid between liver cells. The model has no branch-specific concentrations."
           : meal
-            ? display(f, "mealLiver") +
-              " g of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
+            ? mealStoreLabel(f.mealLiver) +
+              " of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
             : "No meal is entering. Stored fuel is available across the liver. Choose a meal to follow tagged sugar.",
   };
 }
