@@ -37753,9 +37753,9 @@ async function inspectTissueConnections(
     await at(96, "lining");
     await click("Receptor");
     await at(96, "receptor");
-    await click("See binding");
+    await click("Follow signal");
     await p.locator("canvas[data-tissue=uptake]").waitFor();
-    assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "binding");
+    assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "follow-uptake");
     assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "5");
     await click("Next delivery step");
     await click("Back to capillary");
@@ -41924,7 +41924,7 @@ async function inspectTissueConnections(
     await local.fill("96");
     await click("Receptor");
     await receptor.waitFor();
-    await click("See binding");
+    await click("Follow signal");
     await binding.waitFor();
     assert.match(await back.innerText(), /Capillary/);
     assert.equal(await binding.inputValue(), "5");
@@ -41947,6 +41947,65 @@ async function inspectTissueConnections(
     await click("Back to insulin route");
     await p.locator('canvas[data-signal-wall="FJ1932"]').waitFor();
     assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "687");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalFrom=687&signalWall=FJ1932&organ=muscle&view=uptake~insulin-arrival!iliac%2521arterial-insulin%2521plasma%2521to-right%2521at-720!receptor!at-960&phase=.05&angle=follow-uptake",
+    );
+    await ready();
+    const eye = p.locator('canvas[data-tissue="uptake"][data-camera]');
+    const bar = p.getByLabel("Scrub transporter delivery");
+    const lens = p.getByLabel("Magnify muscle membrane");
+    const cue = p.locator("button.inspectResponse");
+    const pose = () => eye.getAttribute("data-camera");
+    await eye.waitFor();
+    assert.equal(await lens.inputValue(), "follow-uptake");
+    const binding = await pose();
+    // Each change in caption must point to something you can actually select.
+    for (const [at, site] of [
+      [16, "akt"],
+      [20, "tbc"],
+      [24, "rab"],
+      [41, "vesicle"],
+      [53, "membrane"],
+      [79, "carrier"],
+      [89, "glucose"],
+    ] as const) {
+      await bar.fill(String(at));
+      await cue.locator('span[data-site="' + site + '"]').waitFor();
+      const position = await pose();
+      assert.notEqual(position, binding);
+      await cue.click();
+      await p.locator('canvas[data-target="' + site + '"]').waitFor();
+      assert.equal(await pose(), position);
+      assert.equal(await bar.inputValue(), String(at));
+      await cue.click();
+      await p.locator('canvas[data-tissue="uptake"][data-target=""]').waitFor();
+    }
+    await bar.fill("5");
+    await cue.locator('span[data-site="insulin"]').waitFor();
+    assert.equal(await pose(), binding);
+    await click("Play carrier delivery");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub transporter delivery"]')?.value) >
+        7,
+    );
+    await cue.click();
+    await p.getByRole("button", { name: "Play carrier delivery" }).waitFor();
+    const held = await bar.inputValue();
+    await p.waitForTimeout(350);
+    assert.equal(await bar.inputValue(), held);
+    await lens.selectOption("binding");
+    await cue.waitFor({ state: "detached" });
+    await eye.waitFor();
+    await p.waitForTimeout(320);
+    const fixed = await pose();
+    await bar.fill("54");
+    await p.waitForTimeout(330);
+    assert.equal(await pose(), fixed);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
 }

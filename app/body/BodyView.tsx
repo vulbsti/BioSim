@@ -321,6 +321,8 @@ import { beltAt } from "../simulation/regionalBreath";
 import { signalView, sideView, showSignals } from "./LungSignals";
 import { muscleLayers, relaySites } from "./uptakeStudy";
 import {
+  advanceResponse,
+  responseSite,
   deliverySeconds,
   deliveryStage,
   membraneSteps,
@@ -2314,6 +2316,7 @@ export function BodyView(props: Props) {
       : mark?.zone &&
           (mark.zone === "transport" ||
             mark.zone === "binding" ||
+            mark.zone === "follow-uptake" ||
             mark.zone === "cell-signal" ||
             sampleAtSite(mark.zone) ||
             trackedGlucose(mark.zone))
@@ -5484,6 +5487,9 @@ export function BodyView(props: Props) {
           const { x, z } = finalSite(ring);
           size = track ? Math.max(15.7, 12 / camera.aspect) : Math.max(31, 19 / camera.aspect);
           center.set(x, 0.55, z);
+        } else if (patch === "follow-uptake") {
+          size = Math.max(40, 36 / camera.aspect);
+          center.set(-26, 4.7, -1.4);
         } else if (patch === "binding") {
           size = Math.max(34, 24 / camera.aspect);
           center.set(-26, 5.6, -1.4);
@@ -9042,6 +9048,7 @@ export function BodyView(props: Props) {
       const wallDetail = openingAt ? "gland" : wetSite ? "gastric-fluid" : "";
       const showVentricle = mode === "aorta" && !!rootLook(zone);
       const uptakeWindowActive = zone === "insulin" && !showPair && !!live.current.watch?.effect;
+      const followingResponse = mode === "uptake" && zone === "follow-uptake";
       const ridingGlucose = mode === "uptake" ? trackedGlucose(zone) : undefined;
       const viewedGlucose = mode === "uptake" ? (ridingGlucose ?? sampleAtSite(zone)) : undefined;
       const deliveryNow =
@@ -10209,7 +10216,13 @@ export function BodyView(props: Props) {
                 : mixingSeconds);
         if (moving && !depth?.knee && !depth?.elbow) {
           const next = at.current + dt / span;
-          if (
+          if (followingResponse) {
+            at.current = advanceResponse(at.current, dt);
+            if (at.current >= 1) {
+              live.current.moving = false;
+              live.current.freeze();
+            }
+          } else if (
             deliveryNow &&
             ((showPair && live.current.sensitivity?.site) ||
               ridingGlucose ||
@@ -10257,7 +10270,7 @@ export function BodyView(props: Props) {
                   ? windowStep(f, oldDrop, live.current.watch?.glucose?.sample)
                   : ridingGlucose
                     ? crossingStage(f, oldDrop, ridingGlucose)
-                    : sampleStage(f, oldDrop, mode === "uptake" ? target : "")
+                    : sampleStage(f, oldDrop, mode === "uptake" && !followingResponse ? target : "")
                 : mode === "proteolysis"
                   ? proteaseLabel(oldDrop, f)
                   : mixingLabel(oldDrop);
@@ -10297,6 +10310,14 @@ export function BodyView(props: Props) {
               ? viewedGlucose.id
               : "";
           if (live.current.admittedSugar !== arrived) setAdmittedSugar(arrived);
+        }
+        if (followingResponse && dropLabel.current) {
+          const part = responseSite(f, oldDrop);
+          if (dropLabel.current.dataset.site !== part) {
+            dropLabel.current.dataset.site = part;
+            const chip = relaySites.find((s) => s.id === part) ?? depth?.sites.find((s) => s.id === part);
+            dropLabel.current.style.setProperty("--response-color", chip?.color ?? "#8ae1d3");
+          }
         }
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
@@ -10797,6 +10818,7 @@ export function BodyView(props: Props) {
               zone === "ldl-pocket" ||
               zone === "follow-salt" ||
               zone === "glycogen-unit" ||
+              followingResponse ||
               ridingGlucose ||
               zone === "with-juice" ||
               zone === "with-bile" ||
@@ -17550,11 +17572,11 @@ export function BodyView(props: Props) {
                 onClick={() => {
                   props.freeze();
                   deliveryAt.current = 0.05;
-                  setSampleZoom("binding");
+                  setSampleZoom(recruitment(props.frame, 0).active ? "follow-uptake" : "binding");
                   study(atBinding(props.view, props.clip?.current ?? 0.41));
                 }}
               >
-                {recruitment(props.frame, 0).active ? "See binding" : "See receptor"}
+                {recruitment(props.frame, 0).active ? "Follow signal" : "See receptor"}
               </button>
             )}
             {depth.kind === "reserve" && props.id === "meal" && (
@@ -17582,6 +17604,7 @@ export function BodyView(props: Props) {
                 }}
               >
                 <option value="cycle">Full cycle</option>
+                <option value="follow-uptake">Follow signal</option>
                 <option value="binding">Binding</option>
                 <option value="cell-signal">Signal view</option>
                 <option value="transport">Transport</option>
@@ -20518,15 +20541,29 @@ export function BodyView(props: Props) {
                   <ChevronRight size={16} />
                 </button>
               )}
-              <span ref={dropLabel}>
-                {delivery
-                  ? sugarRide
-                    ? crossingStage(props.frame, deliveryAt.current, sugarRide)
-                    : sampleStage(props.frame, deliveryAt.current, depth.target)
-                  : protein
-                    ? proteaseLabel(peptideAt.current, props.frame)
-                    : mixingLabel(dropAt.current)}
-              </span>
+              {delivery && sampleZoom === "follow-uptake" ? (
+                <button
+                  type="button"
+                  className="inspectResponse"
+                  title="Inspect this step"
+                  onClick={() => {
+                    props.freeze();
+                    study(targetAddress(depth, responseSite(props.frame, deliveryAt.current)));
+                  }}
+                >
+                  <span ref={dropLabel}>{sampleStage(props.frame, deliveryAt.current, "")}</span>
+                </button>
+              ) : (
+                <span ref={dropLabel}>
+                  {delivery
+                    ? sugarRide
+                      ? crossingStage(props.frame, deliveryAt.current, sugarRide)
+                      : sampleStage(props.frame, deliveryAt.current, depth.target)
+                    : protein
+                      ? proteaseLabel(peptideAt.current, props.frame)
+                      : mixingLabel(dropAt.current)}
+                </span>
+              )}
             </div>
           )}
           {wallVillus && (

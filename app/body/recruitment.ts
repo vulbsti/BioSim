@@ -2,6 +2,16 @@ import type { Frame } from "./model";
 import { cos, pi, sin, smooth, sat, sqrt } from "./tissue";
 
 export const deliverySeconds = 13;
+
+// The three changes inside the cell normally occupy less than two
+// seconds on this local clock. Slow that interval while following.
+// Scrubbing, links and the fixed magnifications keep the same phase.
+export function advanceResponse(t: number, seconds: number) {
+  if (t >= 1) return 0;
+  const relay = smooth(0.05, 0.115, t) * (1 - smooth(0.25, 0.37, t));
+  return Math.min(1, t + seconds / (deliverySeconds + relay * 30));
+}
+
 // One sample at each possible arrival site. Ordering determines which
 // sites gain transporters first in the two sensitivity examples.
 export const glucoseSamples = [
@@ -112,16 +122,29 @@ export function membraneSteps(f: Frame, phase: number) {
             : "Sugar crosses",
   ] as const;
 }
+const responseSteps = [
+  { until: 0.13, site: "insulin", name: "Binding insulin" },
+  { until: 0.175, site: "akt", name: "Akt switches on" },
+  { until: 0.225, site: "tbc", name: "TBC1D4 changes" },
+  { until: 0.27, site: "rab", name: "Rab active" },
+  { until: 0.47, site: "vesicle", name: "Docking" },
+  { until: 0.75, site: "membrane", name: "Membranes join" },
+  { until: 0.83, site: "carrier", name: "GLUT4 arrives" },
+  { until: Infinity, site: "glucose", name: "Sugar crosses" },
+] as const;
+function responseAt(phase: number) {
+  return responseSteps.find((s) => phase < s.until) ?? responseSteps.at(-1)!;
+}
 export function deliveryStage(phase: number, active: boolean) {
-  if (!active) return "At rest";
-  if (phase < 0.13) return "Binding insulin";
-  if (phase < 0.175) return "Akt switches on";
-  if (phase < 0.225) return "TBC1D4 changes";
-  if (phase < 0.27) return "Rab active";
-  if (phase < 0.47) return "Docking";
-  if (phase < 0.75) return "Membranes join";
-  if (phase < 0.83) return "GLUT4 arrives";
-  return "Sugar crosses";
+  return active ? responseAt(phase).name : "At rest";
+}
+// A tap on the replay label inspects exactly the part named there.
+// The membrane may receive carriers before meal glucose arrives.
+export function responseSite(f: Frame, phase: number) {
+  const state = recruitment(f, phase);
+  if (!state.active) return "receptor";
+  if (!state.sugar && phase >= 0.83) return "carrier";
+  return responseAt(phase).site;
 }
 // Visual amplification of the *additional* response above rest. The scene
 // illustrates a representative event. None of the displayed protein counts
