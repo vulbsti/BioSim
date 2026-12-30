@@ -5,7 +5,7 @@ import { branches, lobes } from "./bronchialRoutes";
 import { protectSelection, type BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
 import { respiratoryPose } from "./breathing";
-import { distalTissue, parenchyma, adjacentAirway } from "./branchTissue";
+import { patchWindow, distalTissue, parenchyma, adjacentAirway } from "./branchTissue";
 
 type Landmark = { id: string; title: string; side: number; level: number; hint: string };
 const outer: Landmark[] = [
@@ -106,6 +106,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   if (!site) protectSelection(stream);
   const patches = site ? distalTissue(tree, stream.uniforms.breath) : undefined;
   let neighbours: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
+  const windowAtTip = patches ? patchWindow(patches) : undefined;
   if (site) {
     edge.defines.NEAR_EDGE = 1;
     edge.fragmentShader = lining.fragmentShader = parenchyma;
@@ -132,6 +133,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
     group,
     segment: site,
     patches,
+    windowAtTip,
     inspect(index: number, local: number, flow: number) {
       if (!patches) return;
       const m = patches.material;
@@ -160,6 +162,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
       lumen.dispose();
       neighbours?.geometry.dispose();
       neighbours?.material.dispose();
+      windowAtTip?.dispose();
       patches?.geometry.dispose();
       patches?.material.dispose();
       patches?.dispose();

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lighting } from "../surfaces/light";
+import { terminalCluster } from "./terminalCluster";
 import { airwayTips } from "./arbor";
 import { respiratoryPose } from "./breathing";
 import { lobules } from "./lungSurface";
@@ -62,28 +63,50 @@ export function distalTissue(branch: Detail, breath: T.IUniform) {
     },
     vertexShader: `
 uniform float breath,chosen,local;
+#ifdef SAMPLE
+uniform mat4 tissuePose;
+varying vec3 resting;
+#define instanceMatrix tissuePose
+#endif
+attribute float exposure;
+varying float openSpace;
 varying float which;
 varying vec3 P,E,N;
 void main(){
+  #ifdef SAMPLE
+  which=1.;
+#else
   which = chosen<0. ? 0. : (float(gl_InstanceID)==chosen ? 1. : -1.);
+#endif
   vec3 off=instanceMatrix[3].xyz;
   vec3 aim=position;
+openSpace=exposure;
   // Unequal lobules dilate around an attached inlet. Preserve the
   // footprint of the inlet at the tip even on a deep inspiration.
   vec3 l=aim.yzx*3.8+off.yzx;
-  float bulge=.095*sin(l.x)*cos(l.z)+.14*cos(l.y+l.x)*sin(l.z+.6);
-  bulge+=.047*cos(l.x*2.+l.z)*sin(1.74*l.y+1.4);
+  float bulge=.068*sin(l.x)*cos(l.z)+.076*cos(l.y+l.x)*sin(l.z+.6);
   vec3 dir=aim*(1.+bulge)+vec3(0.,0.,.46);
   mat3 basis=mat3(instanceMatrix);
   P=off+basis*dir;
   float fill = which>0. ? local : breath;
-  vec3 p=off+basis*dir*(1.+.164*min(1.8,fill));
+  float stretch=1.+.164*min(1.8,fill);
+#ifdef SAMPLE
+  // Look up the inlet. Preserve the patch proportions and the same
+  // mapped creases even though the small duct now faces the viewer.
+  resting=position;
+  vec3 scale=vec3(length(basis[0]),length(basis[1]),length(basis[2]));
+  vec3 p=dir*scale/scale.z*stretch;
+  N=normalMatrix*(normal/scale);
+#else
+  vec3 p=off+basis*dir*stretch;
   // Match the common airway displacement, with zero lobe weight.
   float w=1.-smoothstep(1200.,1430.,p.y);
   p.xz*=1.+(.014+.032*w)*breath*(1.-smoothstep(1370.,1450.,p.y));
   p.y-=16.*w*breath;
+  N=normalMatrix*basis*normal;
+#endif
   vec4 mv=modelViewMatrix*vec4(p,1.);
-  E=-mv.xyz;N=normalMatrix*basis*aim;
+  E=-mv.xyz;
   gl_Position=projectionMatrix*mv;
 }`,
     fragmentShader: `
@@ -91,11 +114,20 @@ ${lighting}
 varying float which;
 uniform float flow;
 uniform bool inspect;
+#ifdef SAMPLE
+varying vec3 resting;
+uniform float local;
+#endif
+varying float openSpace;
 varying vec3 P,E,N;
 void main(){
+#ifdef SAMPLE
+  float section=resting.y+.028+.08*resting.x;
+  if(section<0.)discard;
+#endif
   vec3 v=normalize(E);
   vec3 n=normalize(cross(dFdx(-E),dFdy(-E)));
-  n=normalize(n*.55+normalize(N)*.45);
+  n=normalize(n*.26+normalize(N)*.74);
   float grain=field(P*1.1);
   float net=1.-smoothstep(.01,.14,abs(field(.64*P+grain*.21)-.52));
   float wet=pow(max(0.,dot(n,normalize(v+vec3(-.48,.56,.68)))),17.);
@@ -113,13 +145,31 @@ void main(){
     if(which<0.) c=mix(vec3(.51,.34,.35),c,.65);
     if(which>0.){
       vec3 air=abs(flow)<.001 ? vec3(.86,.86,.83) : flow>0. ? vec3(.33,.89,.99) : vec3(1.,.65,.25);
+#ifdef SAMPLE
+      c+=air*(.022+.26*rim+.05*net);
+#else
       c+=air*(.08+.65*rim+.17*net);
+#endif
     }
   }
-  gl_FragColor=vec4(c,which<0.?.4:1.);
+  float vessel=1.-smoothstep(.015,.078,abs(field(P*.94+.072*grain)-.46));
+ c*=.5+.65*openSpace;
+ c=mix(c,c*vec3(.96,.55,.54),.54*vessel);
+#ifdef SAMPLE
+ if(!gl_FrontFacing){
+    vec3 air=abs(flow)<.001?vec3(.81,.84,.87):flow>0.?vec3(.32,.88,.99):vec3(1.,.66,.24);
+    float travel=length(resting+vec3(0.,0.,.46));
+    float sheen=pow(.5+.5*cos(18.*(travel-.82*local)),4.);
+    float depth=exp(-3.1*section);
+    c=c*.34+air*(.39+.23*sheen+.23*wet+.28*depth)*(.27+.64*openSpace);
+    c*=.66+.34*depth;
+ }
+ c=mix(c,vec3(1.,.69,.55),.82*(1.-smoothstep(.002,.039,section)));
+#endif
+ gl_FragColor=vec4(c,which<0.?.4:1.);
 }`,
   });
-  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 4), material, sites.length);
+  const mesh = new T.InstancedMesh(terminalCluster(), material, sites.length);
   mesh.name = "Tissue at fitted airway tips";
   mesh.frustumCulled = false;
   const axis = new T.Vector3(0, 0, 1),
@@ -140,6 +190,90 @@ void main(){
 // only the inflation about that anchor changes. Use the same displacement
 // for picking, even after rotating the tree or holding a deep breath.
 type Patches = NonNullable<ReturnType<typeof distalTissue>>;
+// One upstream tube and the chosen copy of the air spaces. The group
+// can be drawn by the lens without a second simulation or another
+// traversal of every patch in the lobe.
+export function patchWindow(patches: Patches) {
+  const group = new T.Group(),
+    tissuePose = { value: new T.Matrix4() };
+  const { vertexShader, fragmentShader, uniforms } = patches.material;
+  const skin = new T.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: { ...uniforms, tissuePose },
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    defines: { SAMPLE: 1 },
+  });
+  // Only the single selected patch gets the finer surface.
+  let sacs: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
+  const tube = new T.CylinderGeometry(1, 1, 1, 32, 36, true);
+  const duct = new T.ShaderMaterial({
+    uniforms: { flow: uniforms.flow, local: uniforms.local, narrow: { value: 0 } },
+    side: T.DoubleSide,
+    vertexShader: `
+uniform float narrow;
+varying vec2 st;
+varying vec3 N;
+void main(){
+  st=uv;
+  float at=uv.y;
+  float r=mix(.236,.115,smoothstep(.64,1.,at));
+  float waist=smoothstep(.19,.48,at)*(1.-smoothstep(.62,.87,at));
+  r*=1.-narrow*waist;
+  vec3 p=vec3(position.x*r,-position.z*r,1.59*(at-1.));
+  N=normalMatrix*vec3(normal.x,-normal.z,0.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+}`,
+    fragmentShader: `
+${lighting}
+uniform float flow,local;
+varying vec2 st;
+varying vec3 N;
+void main(){
+  vec3 n=normalize(N);
+  // Peel away a strip of the near wall so the narrowing and the
+  // reversal can be read even when the displayed airway is small.
+  if(n.z>.56)discard;
+  float ridge=.5+.5*cos(116.*st.y+sin(26.*st.x));
+  float wet=field(vec3(33.*st.x,19.*st.y,.55));
+  float diffuse=max(0.,dot(n,normalize(vec3(-.3,.77,.57))));
+  vec3 wall=vec3(.89,.44,.3)*(.63+.37*diffuse+.17*wet+.12*ridge);
+  if(n.z>.38)wall+=vec3(.27,.26,.24);
+  if(!gl_FrontFacing){
+    vec3 air=abs(flow)<.001?vec3(.81,.84,.87):flow>0.?vec3(.3,.91,1.):vec3(1.,.66,.24);
+    float line=sin(17.*(st.y-.75*local)+cos(25.1327*st.x)+.54*sin(75.398*st.x));
+    wall=wall*.49+air*(.47+.36*pow(.5+.5*line,3.))*(.78-.22*n.z);
+  }
+  gl_FragColor=vec4(wall,1.);
+}`,
+  });
+  group.add(new T.Mesh(tube, duct));
+  group.rotation.set(-Math.PI / 2, 0, -1.02, "ZXY");
+  group.position.set(-0.34, -0.22, 0);
+  group.traverse((o) => {
+    o.frustumCulled = false;
+  });
+  return {
+    group,
+    acinar: true,
+    update(index: number, narrow: number) {
+      if (!sacs) {
+        sacs = new T.Mesh(terminalCluster(true), skin);
+        sacs.frustumCulled = false;
+        group.add(sacs);
+      }
+      patches.getMatrixAt(index, tissuePose.value);
+      duct.uniforms.narrow.value = narrow * 0.01;
+    },
+    dispose() {
+      sacs?.geometry.dispose();
+      skin.dispose();
+      tube.dispose();
+      duct.dispose();
+    },
+  };
+}
 export function centreOfPatch(tissue: Patches, i: number, point: T.Vector3, basis: T.Matrix4) {
   tissue.getMatrixAt(i, basis);
   const u = tissue.material.uniforms;
