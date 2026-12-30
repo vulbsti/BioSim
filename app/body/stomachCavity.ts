@@ -160,18 +160,36 @@ export function mealSurface(top: Grid) {
   // Lookup by x,z after a flake parts from the cluster. Individual creases
   // can double back near the edge, so choose a local bracket rather than
   // extrapolating the plane of the centre through the whole piece.
-  const bracket = v3();
+  // The columns run left to right. The extension around the margin makes
+  // the row spacing uneven. Look up the actual triangle in each cell.
+  const data = top.points.array;
+  let j = 0;
   function height(p: T.Vector3) {
-    const row = Math.floor(top.rows / 2) * step;
-    let j = 0;
-    while (j < top.columns - 1 && top.points.getX(row + j + 1) < p.x) j++;
-    const x = top.points.getX(row + j);
-    const t = T.MathUtils.clamp((p.x - x) / Math.max(0.001, top.points.getX(row + j + 1) - x), 0, 1);
-    const z = (k: number) => top.points.getZ(k) * (1 - t) + top.points.getZ(k + 1) * t;
-    const front = z(j),
-      back = z(j + top.rows * step);
-    const v = T.MathUtils.clamp((front - p.z) / Math.max(0.001, front - back), 0, 1);
-    return sample((j + t) / top.columns, v, bracket).y;
+    const stride = 3 * step;
+    while (j > 0 && data[3 * j] > p.x) j--;
+    while (j < top.columns - 1 && data[3 * j + 3] < p.x) j++;
+    const x = data[3 * j];
+    const u = Math.max(0, Math.min(1, (p.x - x) / Math.max(0.001, data[3 * j + 3] - x)));
+    let lo = 0,
+      hi = top.rows;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      const k = 3 * j + mid * stride;
+      if (data[k + 2] * (1 - u) + data[k + 5] * u > p.z) lo = mid;
+      else hi = mid;
+    }
+    const a = 3 * j + lo * stride,
+      b = a + stride;
+    const diagonal = data[a + 2] * (1 - u) + data[b + 5] * u;
+    const front = p.z >= diagonal;
+    const s = front ? a + 3 : a;
+    const shift = (diagonal - p.z) / Math.max(0.001, data[s + 2] - data[s + stride + 2]);
+    const v = Math.max(0, Math.min(1, u + shift));
+    return (
+      data[a + 1] * (1 - Math.max(u, v)) +
+      data[b + 4] * Math.min(u, v) +
+      data[front ? a + 4 : b + 1] * Math.abs(u - v)
+    );
   }
   // Keep the stratification illustrative. The lower end is submerged
   // toward the outlet, while the groups nearer the inlet turn at the top.

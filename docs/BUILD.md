@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch water cross back into blood](http://localhost:3016/body/?case=drink&dose=600&t=48&trace=reclaimed&organ=kidneys&view=loop-return~nephron!kidney&still=1&full=1&cut=100&phase=.335) · [PR 985](https://github.com/vulbsti/BioSim/pull/985). Choose **At wall**, **Across** and **In blood**. The two currents pass in opposite directions. Touch the tissue between them, then go back to the loop at this moment.
+**Current work.** [Where the meal meets the folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1) · [PR 986](https://github.com/vulbsti/BioSim/pull/986). Move from **Squeeze** to **Close**, then reverse the wave. The thin rim climbs the folds. Compare the [same view with a drink](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the meal from the initial body view. Follow the same contents from the surface of the body into the stomach. Check whether the entry, changes inside and route onward are legible to a new visitor before adding more structures.
+**Next visible work.** When the film of gastric juice meets the meal, let someone identify that stream, hold this moment and trace it to the responsible pit. Keep the click in place and travel deliberate. Check that the contact disappears with the pool and that replay returns to the same spot.
 
-**Verification so far.** Full 982 passed 663 Body and 18 Pulse checks. The remaining browser walk is in progress. Initial experiment changes can take seconds. Six focused tests passed. Replayed the return and reviewed the appearance on a phone-sized screen. Tested in-place tissue selection, forward and reverse frame comparisons, a shared cut and selection, and the loop return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 985 suite and remaining browser walk are running. The previous walk stopped at the drink rewind comparison. Its isolated check restored identical pixels on both builds. Initial experiment changes can take seconds. 66 focused checks passed. Reviewed the meal during the squeeze, a drink and the empty example on desktop and a narrow screen. Tested the journey from a partly opened wall and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Make the stomach contents meet the moving folds · [PR 986](https://github.com/vulbsti/BioSim/pull/986)
+
+Fit the pool to the folded wall in the stomach ride. The surface curves up where it meets the ridges. The damp area follows the actual moving triangles, including the uneven spacing at the edges. Reduce glare at the inlet. This is an illustrative meniscus, with no change to the simulated inventory.
 
 ### 30 December · Watch water leave a kidney tubule and join blood · [PR 985](https://github.com/vulbsti/BioSim/pull/985)
 

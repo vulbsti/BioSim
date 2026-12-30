@@ -3,6 +3,7 @@ import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit, cutSites } from "./gastricPits";
+import { poolMargin } from "./poolMargin";
 import { gastricFilm } from "./gastricFilm";
 import { airFilm, waterSurface } from "./gastricWater";
 import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge, floats } from "./stomachCavity";
@@ -284,7 +285,8 @@ export function stomachScene(): InteriorScene {
   const intestine = sheet(30, 224);
   add("duodenum", new T.Mesh(intestine.g, tissue(0xe08b65, "mucosa", 0.34)));
   const entry = sheet(23, 224);
-  add("entry", new T.Mesh(entry.g, tissue(0xd68573, "mucosa", 0.4)));
+  const entryCoat = tissue(0xd68573, "mucosa", 0.4);
+  add("entry", new T.Mesh(entry.g, entryCoat));
   // Cache the folded section in wall coordinates. Only the plane of
   // the cut changes that shape. The contraction propagates across rows.
   let lastAngle = -1;
@@ -635,6 +637,7 @@ export function stomachScene(): InteriorScene {
   }
   const impact = arrivalPoint(v3(), 1, 0);
   const surfaceFood = mealSurface(meniscus);
+  const margin = poolMargin(lumen, meniscus, mucosa, surfaceFood.height);
   const oilFilm = surfaceOil(base, surfaceFood);
   const bites = boluses(
     base,
@@ -677,6 +680,7 @@ export function stomachScene(): InteriorScene {
     waterTop.visible = amountVisible && water;
     waterSkin.wave.value = phase * 2 * pi;
     if (!inside || !amountVisible) {
+      margin(false, 0, water);
       float(load, false, phase);
       oilFilm.draw(load, false, phase);
     }
@@ -772,6 +776,7 @@ export function stomachScene(): InteriorScene {
     if (inside) {
       oilFilm.draw(load, true, phase);
       underFolds(meniscus);
+      margin(true, surfaceLevel, water);
       float(load, true, phase);
     } else {
       // Compress only the visible portion of the surface into the slice.
@@ -919,6 +924,7 @@ export function stomachScene(): InteriorScene {
     )
       return;
     travelling = inside;
+    entryCoat.roughness = inside ? 0.535 : 0.4;
     tracked = follow;
     previousArrival = arrival;
     previousDelay = _late;
