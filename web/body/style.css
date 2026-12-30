@@ -15975,10 +15975,70 @@ body:has(.whereAtlas[open]) {
   font-size: 14px;
   font-weight: 600;
 }
-.foodJourney .tripReadout span {
+.foodJourney .tripReadout > span {
   font-size: 11.5px;
   color: var(--dye);
   white-space: nowrap;
+}
+.whole .originBar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: #3e5161;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.whole .originBar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.whole .bodyScene .tag[data-trip-stop="active"]:has(.Protein) {
+  background: #462727f0;
+  box-shadow: inset 0 0 0 1px #ffad9c;
+}
+.whole .tag .originBar {
+  margin: 4px 0 1px;
+}
+.whole .tag[data-meal-pin="blood"][data-compact-pool] {
+  padding-block: 2px;
+  font-size: 11px;
+  line-height: 12px;
+  & small {
+    font-size: 10px;
+    line-height: 11px;
+  }
+  & .originBar {
+    height: 3px;
+    margin: 2px 0 0;
+  }
+}
+.whole .balance .localShare {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.3;
+  color: #f9f2dd;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0 0;
+}
+.whole .balance .localShare > span:last-child {
+  color: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.whole .balance .localShare .originBar {
+  flex: 1;
+  min-width: 15px;
+  max-width: 118px;
+  color: #ffd67e;
+  height: 6px;
+}
+.whole .balance[data-protein="true"] .localShare .originBar {
+  color: #ffad9c;
 }
 .foodJourney label {
   position: relative;
@@ -19373,6 +19433,16 @@ body:has(.whereAtlas[open]) {
 /* On narrow phones make the scan a full row. Beside the clock the
    percentages lose their label, especially away from the stomach. */
 @media (max-width: 440px) {
+  /* The full-width comparison takes over the 28 px previously used by
+     the two peak buttons. Keep the graph and anatomy at their old height. */
+  .whole footer:has(.plot.portalPair):has(.retentionTimes) {
+    & .transport {
+      height: 32px;
+    }
+    & .timeline .ends.retentionTimes {
+      margin-top: 0;
+    }
+  }
   .whole .timeline:has(.retentionTimes) {
     display: contents;
     & .plot {

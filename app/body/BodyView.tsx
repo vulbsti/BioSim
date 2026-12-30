@@ -485,7 +485,7 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { PortalSample } from "./MealMarker";
 import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
-import { deliveryPins, tracerReading } from "./mealBlood";
+import { deliveryPins, shareReading, tracerReading } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
 import { stripeAt } from "./striatedSample";
@@ -502,6 +502,7 @@ import {
   liverMoment,
   lungMoment,
   FoodJourney,
+  MealOrigin,
   HeldSample,
   type BloodVisit,
   FoodStop,
@@ -3880,7 +3881,9 @@ export function BodyView(props: Props) {
   const cellPair = !!depth?.cellPair && props.series.trial === "sensitivity";
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitMeal = wide === "meal-route" && !props.focus && props.id === "meal" && !monitoring && !survey;
-  const mealBlood = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
+  const solute = portion === "Protein" ? "aminoAcids" : "glucose";
+  const mealBlood = props.frame.mealBlood[solute],
+    origin = props.frame.fromMeal[solute];
   const startBloodRoute = () => {
     trip.start();
     props.followBlood();
@@ -14050,11 +14053,21 @@ export function BodyView(props: Props) {
           else if (button.dataset.beyond) delete button.dataset.beyond;
           // Long labels such as Face & throat can otherwise run past the
           // edge of a tall phone. The line still ends on the same tissue.
+          // In a short viewport the replay and the held sample sit under
+          // the three labels at the left. Keep a single stack clear of both.
+          const compactPool =
+            samplePins &&
+            dir < 0 &&
+            w >= 530 &&
+            h < 310 &&
+            (live.current.trip.active || !!live.current.bloodVisit);
+          button.toggleAttribute("data-compact-pool", compactPool);
           const margin = Math.max(0, w / 2 - button.offsetWidth - 3);
           const left = w / 2 + dir * Math.min(margin, w * 0.31, h * 0.265),
             // Leave the space below the heart reading for the leg sample.
-            ty =
-              live.current.bloodVisit && k === "muscle" && (h < 495 || w < 640)
+            ty = compactPool
+              ? Math.max(36, 0.22 * h - 11) * (k === "lungs" ? 0.5 : k === "liver" ? 1.5 : 2.5)
+              : live.current.bloodVisit && k === "muscle"
                 ? h * (h < 330 ? 0.43 : 0.52)
                 : samplePins && h < 495 && k === "heart"
                   ? Math.max(22, h * (h < 244 ? 0.118 : 0.15))
@@ -26604,7 +26617,9 @@ export function BodyView(props: Props) {
         const bloodSpot = bloodMap ? deliveryPins[k] : undefined;
         const atStop = (trip.active || !!props.bloodVisit) && trip.available && trip.region === k;
         const sampling = atStop && bloodSpot && bloodSpot.pool !== trip.sample;
-        const fluid = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
+        const samplePool = sampling ? trip.sample : bloodSpot?.pool;
+        const showOrigin = (trip.active || !!props.bloodVisit) && trip.available;
+        const nutrientName = portion === "Protein" ? "amino acids" : "glucose";
         const rate =
           runningLabels && (showOutput || props.metric === "branchSupply" || !!bloodTrial) && k === "heart";
         const thermal =
@@ -26625,6 +26640,16 @@ export function BodyView(props: Props) {
             }
             aria-pressed={props.preview === k}
             data-trip-stop={bloodSpot && atStop ? "active" : undefined}
+            aria-description={
+              samplePool && showOrigin
+                ? tracerReading(mealBlood[samplePool]) +
+                  " from this meal, " +
+                  shareReading(origin[samplePool]) +
+                  " of the " +
+                  nutrientName +
+                  " here"
+                : undefined
+            }
             data-walk-fuel={walkOverview && k === "muscle" ? "" : undefined}
             data-meal-pin={
               bloodSpot
@@ -26658,7 +26683,7 @@ export function BodyView(props: Props) {
             onClick={() => (k === "vessels" ? props.inspectRoute() : props.inspect(k))}
           >
             <i />
-            {bloodSpot ? (
+            {bloodSpot && samplePool ? (
               <>
                 {sampling
                   ? k === "heart"
@@ -26670,7 +26695,8 @@ export function BodyView(props: Props) {
                       : "Arteries"
                   : bloodSpot.label}
                 <small className={"travelName " + portion}>
-                  {tracerReading(fluid[sampling ? trip.sample : bloodSpot.pool])}
+                  {tracerReading(mealBlood[samplePool])}
+                  {showOrigin && <MealOrigin share={origin[samplePool]} />}
                 </small>
               </>
             ) : k === "vessels" ? (
@@ -26948,7 +26974,7 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "ready" && trip.active && (
-        <FoodJourney trip={trip} blood={mealBlood} protein={portion === "Protein"} />
+        <FoodJourney trip={trip} origin={origin} blood={mealBlood} protein={portion === "Protein"} />
       )}
       {state !== "loading" && showBar && !onTube && !trip.active && rateSplit && (
         <WaterSplit
@@ -26971,6 +26997,7 @@ export function BodyView(props: Props) {
         props.bloodVisit && (
           <HeldSample
             visit={props.bloodVisit}
+            origin={origin}
             blood={mealBlood}
             protein={portion === "Protein"}
             leave={props.followBlood}

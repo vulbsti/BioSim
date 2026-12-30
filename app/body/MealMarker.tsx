@@ -242,7 +242,7 @@ export function PortalSample({
     <>
       <span className="portalGauge" aria-hidden="true">
         <i style={{ width: (100 * f.portal) / scale + "%" }}>
-          <i style={{ width: (f.portal > 0 ? (100 * f.taggedPortal) / f.portal : 0) + "%" }} />
+          <i style={{ width: 100 * f.fromMeal.glucose.portal + "%" }} />
         </i>
       </span>
       <span>
@@ -253,7 +253,7 @@ export function PortalSample({
   return (
     <div className="portalSample" role="group" aria-label="Glucose in portal blood" aria-busy={pending}>
       <div>
-        <b>Meal glucose</b> / total · mg/dL
+        <b>Meal glucose</b> / total · mg/dL blood
       </div>
       {paired ? (
         [false, true].map((useScan) => (

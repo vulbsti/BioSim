@@ -12806,11 +12806,11 @@ try {
     const pair = async () => {
       await portal.waitFor();
       assert.equal(await portal.locator(".taggedPortal strong").textContent(), "73.6");
-      assert.equal(await portal.locator(".portal strong").textContent(), "189.9");
+      assert.equal(await portal.locator(".portal strong").textContent(), "113.9");
       const top = async (cls: string) =>
         p.locator(".plot.portalPair i." + cls).evaluate((el) => parseFloat((el as HTMLElement).style.top));
       assert.ok((await top("taggedPortal")) > (await top("portal")));
-      assert.match((await time.getAttribute("aria-valuetext"))!, /189\.9 mg\/dL including 73\.6 mg\/dL/);
+      assert.match((await time.getAttribute("aria-valuetext"))!, /113\.9 mg\/dL including 73\.6 mg\/dL/);
     };
     await pair();
     await time.fill("0");
@@ -12826,11 +12826,11 @@ try {
     await pair();
     await click("Total peak · 38:30");
     assert.equal(await time.inputValue(), "77");
-    assert.equal(await portal.locator(".portal strong").textContent(), "197.2");
+    assert.equal(await portal.locator(".portal strong").textContent(), "118.3");
     await click("Meal peak · 80:30");
     assert.equal(await time.inputValue(), "161");
     assert.equal(await portal.locator(".taggedPortal strong").textContent(), "107.0");
-    assert.equal(await portal.locator(".portal strong").textContent(), "189.6");
+    assert.equal(await portal.locator(".portal strong").textContent(), "113.8");
     await time.fill("48");
     await click("Full lobule");
     await click("Central vein");
@@ -40048,7 +40048,7 @@ async function inspectTissueConnections(
     await readable("Portal vein");
     await name.click();
     const sample = p.getByRole("group", { name: "Glucose in portal blood", exact: true });
-    assert.match(await sample.innerText(), /83\.9 of 195\.7/);
+    assert.match(await sample.innerText(), /83\.9 of 117\.4/);
     await p.waitForTimeout(500);
     const before = await cv.getAttribute("data-camera");
     const check = async (value: string) => {
@@ -40076,7 +40076,7 @@ async function inspectTissueConnections(
     const scan = sample.getByRole("button", { name: /^Scan/ });
     const model = sample.getByRole("button", { name: /^Model/ });
     assert.equal(await scan.getAttribute("aria-pressed"), "true");
-    assert.match(await scan.innerText(), /20\.3 of 114\.0/);
+    assert.match(await scan.innerText(), /20\.3 of 68\.4/);
     const bars = await sample
       .locator(".portalGauge")
       .evaluateAll((items) =>
@@ -40088,8 +40088,8 @@ async function inspectTissueConnections(
       );
     assert.equal(bars.length, 2);
     assert.ok(bars[0][0] > 24 && Math.abs(bars[0][0] - bars[1][0]) < 0.1);
-    assert.ok(Math.abs(bars[1][2] / bars[1][1] - 20.3 / 114) < 0.01);
-    assert.ok(Math.abs(bars[0][2] / bars[0][1] - 83.9 / 195.7) < 0.01);
+    assert.ok(Math.abs(bars[1][2] / bars[1][1] - 20.3 / 68.4) < 0.01);
+    assert.ok(Math.abs(bars[0][2] / bars[0][1] - 83.9 / 117.4) < 0.01);
     await model.click();
     await check("83.9");
     await scan.click();
@@ -44571,5 +44571,103 @@ async function inspectMovingTissue(
     await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
     assert.equal(await bar.count(), 0);
     assert.equal(await p.getByRole("button", { name: "Carbon pairs", exact: true }).count(), 0);
+  }
+  {
+    const rail = p.getByLabel("Scrub nutrient route"),
+      clock = p.getByLabel("Experiment time");
+    const info = p.getByRole("group", { name: "Nutrient route replay" });
+    const here = p.locator('.tag[data-trip-stop="active"]:visible');
+    for (const protein of [false, true]) {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&angle=meal-route&bloodAt=.094&still=1&full=1".replace(
+            "mealCirculating",
+            protein ? "proteinCirculating" : "mealCirculating",
+          ),
+      );
+      await ready();
+      const scene = p.locator("canvas[data-blood-at]");
+      await scene.waitFor();
+      const pose = await scene.getAttribute("data-camera");
+      const check = async (t: number, site: string, fraction: number) => {
+        await rail.fill(String(t));
+        await p.locator('canvas[data-blood-at="' + (t / 1000).toFixed(5) + '"]').waitFor();
+        await here.filter({ hasText: site }).waitFor();
+        await info
+          .locator(".localShare")
+          .filter({ hasText: fraction + "% of total" })
+          .waitFor();
+        const widths = await here.locator(".originBar").evaluate((el) => {
+          const track = el.getBoundingClientRect().width,
+            fill = el.firstElementChild!.getBoundingClientRect().width;
+          return (100 * fill) / track;
+        });
+        assert.ok(Math.abs(widths - fraction) < 0.6);
+        assert.equal(await clock.inputValue(), "48");
+        assert.equal(await scene.getAttribute("data-camera"), pose);
+      };
+      await check(94, "Portal vein", protein ? 7 : 65);
+      await check(316, "Liver out", protein ? 6 : 62);
+      await check(710, "Heart out", protein ? 4 : 52);
+      await click("Select heart");
+      const selected = p.getByRole("group", { name: "Selected blood sample" });
+      await selected
+        .locator(".localShare")
+        .filter({ hasText: (protein ? 4 : 52) + "% of total" })
+        .waitFor();
+      const muscle = p.getByRole("button", { name: "Muscles", exact: true }).first();
+      await muscle.waitFor();
+      assert.ok(
+        await muscle.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(b.right - 7, b.bottom - 7));
+        }),
+      );
+      await click("Back to blood map");
+      await check(975, "Muscle", protein ? 2 : 37);
+      await clock.fill("0");
+      await info.filter({ hasText: "No meal tracer in blood" }).waitFor();
+      assert.equal(await p.locator(".originBar:visible").count(), 0);
+    }
+    if (p.viewportSize()!.width === 390) {
+      const original = p.viewportSize()!;
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&angle=meal-route&bloodAt=.094&still=1&full=1",
+      );
+      await ready();
+      await p.locator("canvas[data-blood-at]").waitFor();
+      const originChecks = async () => {
+        const labels = p.locator('.tag[data-meal-pin="blood"]:visible');
+        await p.waitForTimeout(480);
+        const problems = await labels.evaluateAll((tags) => {
+          const tray = document.querySelector(".bodyScene .foodJourney, .bodyScene .heldSample")!;
+          const fail: string[] = [];
+          for (const [i, label] of tags.entries()) {
+            const a = label.getBoundingClientRect();
+            for (const other of [tray, ...tags.slice(i + 1)]) {
+              const b = other.getBoundingClientRect();
+              if (
+                Math.min(a.right, b.right) > Math.max(a.x, b.x) &&
+                Math.min(a.bottom, b.bottom) > Math.max(a.y, b.y)
+              )
+                fail.push(label.getAttribute("aria-label") + " + " + other.getAttribute("aria-label"));
+            }
+          }
+          return fail;
+        });
+        assert.deepEqual(problems, []);
+      };
+      await originChecks();
+      await p.setViewportSize({ width: 568, height: 320 });
+      await originChecks();
+      await rail.fill("706");
+      await click("Select heart");
+      await p.getByRole("group", { name: "Selected blood sample" }).waitFor();
+      await originChecks();
+      await click("Back to blood map");
+      await p.setViewportSize(original);
+      await originChecks();
+    }
   }
 }

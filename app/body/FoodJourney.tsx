@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { Frame } from "./model";
 import { recruitment, glucoseSamples, crossingStops, type GlucoseSample } from "./recruitment";
-import { tracerReading, type MealBlood } from "./mealBlood";
+import { shareReading, tracerReading, type MealBlood } from "./mealBlood";
 import type { Region } from "./organs";
 import { unpackStudy } from "./studyAddress";
 
@@ -210,7 +210,35 @@ export function useFoodJourney(
   };
 }
 type Trip = ReturnType<typeof useFoodJourney>;
-export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealBlood; protein: boolean }) {
+export function MealOrigin({ share }: { share: number }) {
+  return (
+    <span className="originBar" aria-hidden="true">
+      <span style={{ width: 100 * share + "%" }} />
+    </span>
+  );
+}
+
+function LocalShare({ share, protein }: { share: number; protein: boolean }) {
+  return (
+    <div className="localShare">
+      <MealOrigin share={share} />
+      <span>
+        {protein ? "Amino acids" : "Glucose"} · {shareReading(share)} of total
+      </span>
+    </div>
+  );
+}
+export function FoodJourney({
+  trip,
+  blood,
+  protein,
+  origin,
+}: {
+  trip: Trip;
+  blood: MealBlood;
+  protein: boolean;
+  origin: MealBlood;
+}) {
   const { clock, playing, slider, index, available } = trip;
   const [, title, , pool, where] = stops[index];
   // Stop inside the named stretch. At a boundary a valve may be
@@ -218,7 +246,7 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
   function step(i: number) {
     trip.seek(Math.round((stops[i][0] + (stops[i + 1]?.[0] ?? 1000)) / 2));
   }
-  const nutrient = protein ? "Amino acids" : "Glucose";
+
   const amount = blood[pool];
   return (
     <div
@@ -239,10 +267,9 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
       <div className="tripReadout" aria-live="polite">
         <strong>{available ? title : "No meal tracer in blood"}</strong>
         <span>
-          {available
-            ? nutrient + " · " + where + " " + tracerReading(amount)
-            : "Move ahead on the meal clock"}
+          {available ? where + " " + tracerReading(amount) + " from meal" : "Move ahead on the meal clock"}
         </span>
+        {available && <LocalShare protein={protein} share={origin[pool]} />}
       </div>
       <button type="button" aria-label="Close nutrient replay" onClick={trip.close}>
         <X />
@@ -292,11 +319,13 @@ export type BloodVisit = { at: number; brief: string; sample: keyof MealBlood };
 export function HeldSample({
   visit,
   blood,
+  origin,
   protein,
   leave,
 }: {
   visit: BloodVisit;
   blood: MealBlood;
+  origin: MealBlood;
   protein: boolean;
   leave: () => void;
 }) {
@@ -312,9 +341,10 @@ export function HeldSample({
           <ChevronLeft size={15} aria-hidden /> Blood map
         </button>
         <span>
-          {protein ? "Amino acids" : "Glucose"} <b>{tracerReading(blood[visit.sample])}</b>
+          From meal <b>{tracerReading(blood[visit.sample])}</b>
         </span>
       </div>
+      <LocalShare protein={protein} share={origin[visit.sample]} />
       <p>{visit.brief}</p>
     </div>
   );

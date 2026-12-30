@@ -405,6 +405,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[How much of the glucose here arrived with this meal?](TOURS.md#intestines-and-digestion)** Compare the portal vein, liver outflow and muscle in the blood replay. The filled part of each bar shows the fraction of that nutrient in the local blood sample that came from the meal. The number in mg/dL counts the tagged nutrient alone. Repeat with the amino acids of a mixed meal.
+
 **[Stop beside a cell during a blood passage](TOURS.md#pancreas-and-liver)** · Pick a liver cell or its nucleus while travelling with a red cell. The camera holds that spot even when you move the blood replay. **Follow red cell** returns to the moving disc. The meal clock keeps its own time. The passage illustrates one route and does not measure flow speed.
 
 **[Select a single hepatocyte](TOURS.md#pancreas-and-liver)** · A touch on the nucleus and a touch on the cell around it have the same owner. The other cells fade. **Inside cell** opens a representative cut from the storage study. The slot and amount of glycogen in one drawn cell are illustrative. The readings are for the liver as a whole.

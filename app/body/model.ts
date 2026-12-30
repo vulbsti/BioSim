@@ -1,5 +1,5 @@
 import { amount, mealFuel } from "./mealUse";
-import { bloodSamples } from "./mealBlood";
+import { bloodSamples, mealShare, perBloodDL } from "./mealBlood";
 import { fuelBoundary, fuelInterval, type FuelInterval } from "./hepaticFuel";
 import { voidAt, type OutletMode } from "../simulation/voiding";
 import { sodiumMg } from "../simulation/sodium";
@@ -206,7 +206,9 @@ export function snapshot(
     // Estimated filtered load. Use modeled blood glucose as a proxy for
     // freely filtered plasma glucose. Convert dL to mL once.
     filteredGlucose: (a.glucose * s.gfr) / 100,
-    portal: a.portalGlucose,
+    // Compare the meal with the total in the same volume of portal blood.
+    // The engine's plasma value uses a smaller distribution volume.
+    portal: perBloodDL(s, "portal", s.transport.compartments.portal.amounts.glucose),
     insulin: s.hormones.insulin,
     portalInsulin: hormoneIn(s, "insulin", "portal"),
     venousInsulin: hormoneIn(s, "insulin", "venous"),
@@ -247,6 +249,7 @@ export function snapshot(
     // Quantities from this meal only. The balance helper groups intestinal
     // lymph with blood. Keep it separate here so it has its own destination.
     mealBlood,
+    fromMeal: { glucose: mealShare(s, "glucose"), aminoAcids: mealShare(s, "aminoAcids") },
     proteinIn: s.transport.mark.eaten.aminoAcids,
     stomachProtein: s.stomach.protein,
     gutProtein: s.gut.protein,

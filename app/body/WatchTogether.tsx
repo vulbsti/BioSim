@@ -1,3 +1,4 @@
+import { shareReading } from "./mealBlood";
 import { amount, used } from "./mealUse";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -457,9 +458,7 @@ export function sectionCue(s: LiveSection, f: Frame, metric: Metric = s.metric) 
         : s.metric === "proteinPortal"
           ? "Amino acids arrive in the larger opening."
           : f.portal > 0
-            ? (f.taggedPortal < 0.005 * f.portal
-                ? "Under 1"
-                : Math.round((100 * f.taggedPortal) / f.portal)) + "% of portal glucose comes from this meal."
+            ? shareReading(f.fromMeal.glucose.portal) + " of portal glucose comes from this meal."
             : "Glucose enters with blood from the gut.";
     case "mix":
       if (s.metric === "water")

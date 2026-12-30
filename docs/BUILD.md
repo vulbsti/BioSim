@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inside a microbe](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.326) · [PR 1077](https://github.com/vulbsti/BioSim/pull/1077). Tap a carbon pair. Step forward into **Making butyrate**. Follow the new product through mucus and the brush border, then select the folds inside the receiving cell.
+**Current work.** [Trace glucose from a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&angle=meal-route&bloodAt=.094&still=1&full=1) · [PR 1078](https://github.com/vulbsti/BioSim/pull/1078). At 24 minutes, slide the small dial from portal blood to muscle. The share of glucose from the meal goes from 65% to 37%. Compare **Protein** in the mixed meal. Move the meal clock to zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Can the visitor tell how much of the glucose in each blood sample came from this meal? The ordinary glucose chart and the meal tracer answer different questions and use different volume conventions. Show the share of the local pool from tagged mass. Check glucose and amino acids at the same site, an arterial stop and a minute before absorption.
+**Next visible work.** Resolve taps made while a study is preparing against its first visible geometry. Try Villi on a cold intestinal view, then repeat after leaving while the graphics driver is still linking. Also check choosing a strand in the colon or a liver cell. Make the test for the stomach current wait until the surface is actually visible before tapping it. Then return to the liver and compare glucose entering a cell with glucose released at an earlier minute.
 
-**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. The browser walk is running against 1076, which includes the heart preparation and navigation changes. 12 focused checks passed. Tapped the visible pairs at 1366×768, 390×844 and 320×620 without moving the camera. Used all eight arrow stops, returned to the food and removed the fibre. Checked the opening and arrival through the brush border at intermediate phases. Entered again from a strip in the lumen and returned to the same strip and camera after seeing the colonocyte. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. Both suites are running on 1078. The 1076 browser walk stopped at an early Villi selection. Its next section reached the gastric current but tried to tap before the canvas was visible. Eight focused checks passed. The mixed example now reports 73.6 of 113.9 mg/dL at 24 minutes and 83.9 of 117.4 at 30. With slower emptying the latter becomes 20.3 of 68.4. Tested the map, portal samples, source switch, return, early and late readings and direct organ selections on desktop, portrait and sideways phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Put the meal and the local blood sample on the same scale · [PR 1078](https://github.com/vulbsti/BioSim/pull/1078)
+
+Show the share of local glucose or amino acids that came from the meal on all five blood labels, at every replay stop and in a held blood sample. Use masses in the same compartment. The portal chart previously compared labelled glucose per dL of whole blood against total glucose per dL of plasma. Both portal curves and the sample now refer to whole blood. The systemic glucose reading and the underlying simulation are unchanged. Keep the intestinal window and the camera in place when switching in the liver or comparing gastric emptying.
 
 ### 30 December · See carbon pairs join inside the microbe · [PR 1077](https://github.com/vulbsti/BioSim/pull/1077)
 
