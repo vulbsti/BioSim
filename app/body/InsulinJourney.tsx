@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { recruitment } from "./recruitment";
+import { insulinSplit } from "./iliacStudy";
 import type { SignalWall } from "./insulinRoute";
 import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, type Frame, type Metric } from "./model";
@@ -198,6 +199,7 @@ export function useSignalReplay(
   motion: (run: boolean) => void,
   comparing: boolean,
   params: URLSearchParams,
+  insideSplit: boolean,
 ) {
   const initialWall = params.get("signalWall"),
     initialSite = params.get("signalSite");
@@ -216,7 +218,11 @@ export function useSignalReplay(
       : undefined,
   );
   const [wall, setWall] = useState<SignalWall>();
-  const restore = useRef(initial !== undefined && visible && initialWall ? initialWall : "");
+  const restore = useRef(
+    initial !== undefined && initialWall && (visible || (insideSplit && insulinSplit(initialWall)))
+      ? initialWall
+      : "",
+  );
   const nearest = useRef<(() => SignalWall | undefined) | null>(null);
   const clock = useRef(initial ?? 0),
     dial = useRef<HTMLInputElement>(null);
@@ -242,9 +248,9 @@ export function useSignalReplay(
       play(false);
     }
     if (!visible) play(false);
-    if (!active || !visible) setWall(undefined);
+    if (!active || (!visible && !insideSplit)) setWall(undefined);
     if (!enabled || stage?.metric !== "action") selectSite(undefined);
-  }, [visible, enabled, metric, stage?.metric]);
+  }, [visible, enabled, metric, stage?.metric, insideSplit]);
 
   const place = (at: number) => {
     clock.current = Math.max(0, Math.min(1000, at));
@@ -276,6 +282,7 @@ export function useSignalReplay(
       selectSite(next === site ? undefined : next);
     },
     wall,
+    wallId: wall?.id || (insideSplit ? restore.current : ""),
     nearest,
     restore,
     chooseWall(next?: SignalWall) {
@@ -364,12 +371,15 @@ export function RoutePlayer({
   replay,
   frame,
   inspect,
+  study,
 }: {
+  study: (view: string) => void;
   replay: SignalReplay;
   frame: Frame;
   inspect: (r: Region) => void;
 }) {
   const { stage, index, playing, dial, clock, seek, toggle } = replay;
+  const fork = stage.metric === "insulin" && insulinSplit(replay.wall?.id);
   const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
   const title =
     stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
@@ -410,8 +420,13 @@ export function RoutePlayer({
         <div className="signalWall" role="status">
           <div>
             <strong>{replay.wall.name}</strong>
-            <span>{replay.wall.note}</span>
+            <span>{fork ? "Blood carries insulin toward both legs." : replay.wall.note}</span>
           </div>
+          {fork && (
+            <button className="openFork" onClick={() => study(fork)}>
+              Go inside <ChevronRight size={14} />
+            </button>
+          )}
           <button aria-label="Clear vessel selection" onClick={() => replay.chooseWall()}>
             <X size={16} />
           </button>

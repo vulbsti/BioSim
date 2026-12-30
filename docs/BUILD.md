@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Look into the right ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.27&still=1&angle=pulmonary-root&full=1) · [PR 1016](https://github.com/vulbsti/BioSim/pull/1016). Slide to **Near**. Tap tissue between the red cells in the opening. Move the beat forward a little. Compare the volume with **Ventricle**, then return with **Other side**. **Relax** closes the valve while the second flow can continue.
+**Current work.** [Enter the artery during a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=insulin&signalAt=687&signalWall=FJ1932) · [PR 1017](https://github.com/vulbsti/BioSim/pull/1017). Choose **Go inside**. Tap the teal **Plasma**, then the **Right artery**. Try **Right** and play to travel through the opening. Return to **Insulin** to find the selected wall at minute 60.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try the meal and insulin route from the home screen. Check the visible connection between release in the pancreas, distribution in vessels and action in muscle on a phone and desktop. Make the effect of changing the signal readable from the tissue. Keep the local replay separate from meal time.
+**Next visible work.** Follow the signal from this artery to a muscle capillary and then to the receptor. Give the visitor a way to see the next part of the response while keeping direct selection in place. Check the return labels, the held view and a low-response example.
 
-**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six outlet checks and seven related Pulse checks passed. Verified the touch through the open valve, chamber volume, reverse view, near distance and close at 320, 390 and 1366 px. Tested all three cusps, return from the air sac and saved angle at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Retested the assembled body and the iliac junctions. Verified the two routes back, including a saved view at 320, 390 and 1366 px. Compared the teal signal at the start of the meal and minute 60. Checked the controls in short landscape. The 1016 browser walkthrough found a stale stomach count. The corrected block passed and the remainder is running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See insulin carried through the aortic split · [PR 1017](https://github.com/vulbsti/BioSim/pull/1017)
+
+The held artery keeps its flowing neighbours in view. Enter at the abdominal aorta or either common iliac artery. Select the wall, ridge, red cells or plasma and choose a side to follow. Teal currents share the red cell paths and pulse, with brightness driven by the model’s arterial insulin level. Both sides use that single value. The local replay and its bookmark preserve the selected wall, meal time and parent replay. The stomach browser check also recognises the chief cell study added in 1009.
 
 ### 30 December · Tap through the moving pulmonary valve into the right ventricle · [PR 1016](https://github.com/vulbsti/BioSim/pull/1016)
 

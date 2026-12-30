@@ -163,12 +163,17 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
    float outline=(portal||hepatic)?.56:mix(.19,.5,major);
    float detail=portal||hepatic?1.:mix(.24,1.,major);
    float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
-   // The selected atlas wall keeps its own longitudinal band.
+   // Hold the selected wall in place, with the original moving band.
+   // One named vessel either side supplies context at the branch.
    if(transit.w<0.){
-     if(circulation.w<1.5)show*=.22;
-     else{
-       lit=mix(lit,max(lit,teal*(.5+.5*relief)+edge*.32),.86);
-       show=max(show,.91);
+     if(circulation.w<1.15)show*=.21;
+     else if(circulation.w<2.15){
+       lit=mix(wall,lit,.68)+vec3(.08,.055,.038)*edge;
+       show=max(show*.61,.22+.37*major);
+     }else{
+       vec3 sheen=vec3(.96,.79,.55)*(.18+.62*edge);
+       lit=mix(lit,signal,.24)+sheen;
+       show=max(show,.96);
      }
    }
    return vec4(lit,min(1.,show));

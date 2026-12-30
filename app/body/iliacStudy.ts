@@ -2,7 +2,15 @@ import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import { address } from "./studyAddress";
 
-export type IliacView = { vein: boolean; side: "left" | "right" };
+export type IliacView = { vein: boolean; side: "left" | "right"; insulin?: boolean };
+
+export const insulinParent = "arterial-insulin";
+// Only these three named walls occur in the reconstructed junction.
+// A selection farther down the leg does not start at this fork.
+export function insulinSplit(id?: string) {
+  if (id !== "FJ1932" && id !== "FJ3464" && id !== "FJ3565") return;
+  return iliacAddress(insulinParent, { vein: false, side: id === "FJ3565" ? "right" : "left" });
+}
 export function iliacAddress(parent: string, s: IliacView, target = "") {
   return address("iliac", parent, target) + (target ? "~" : "~~") + (s.vein ? "from-" : "to-") + s.side;
 }
@@ -40,22 +48,27 @@ export function iliacSteps(view: IliacView): Moment[] {
           start: 0,
           at: 0.1,
           name: "Down the aorta",
-          what: "Look toward the pelvis. The vessel ahead feeds both sides of the lower body.",
+          what: view.insulin
+            ? "Look down the aorta. Teal shows insulin in the liquid between the red cells."
+            : "Look toward the pelvis. The vessel ahead feeds both sides of the lower body.",
         },
         {
           start: 0.23,
           at: 0.39,
           name: "Two openings",
-          what: "Blood divides at the ridge. Tap an opening to inspect it. Press play to go " + side + ".",
+          what: view.insulin
+            ? "Plasma carries insulin through both openings. Press play to follow the " + side + " stream."
+            : "Blood divides at the ridge. Tap an opening to inspect it. Press play to go " + side + ".",
         },
         {
           start: 0.53,
           at: 0.72,
           name: "Round the ridge",
-          what:
-            "The camera follows blood into the " +
-            side +
-            " common iliac artery. Cells continue into the other opening too.",
+          what: view.insulin
+            ? "Now in the " + side + " common iliac artery. Insulin travels with the plasma past the ridge."
+            : "The camera follows blood into the " +
+              side +
+              " common iliac artery. Cells continue into the other opening too.",
         },
         {
           start: 0.77,
@@ -68,7 +81,8 @@ export function iliacSteps(view: IliacView): Moment[] {
 export function iliacStudy(parent: string, target: string, sample?: string): Study {
   const vein = sample === "from-right" || sample === "from-left",
     side = sample?.endsWith("-right") ? "right" : "left";
-  const iliac: IliacView = { vein, side };
+  const insulin = parent === insulinParent && !vein;
+  const iliac: IliacView = insulin ? { vein, side, insulin } : { vein, side };
   const sites: Site[] = [
     {
       id: "stem",
@@ -100,9 +114,18 @@ export function iliacStudy(parent: string, target: string, sample?: string): Stu
       id: "blood",
       name: "Red cells",
       color: "#ff7277",
-      note: "The cells are enlarged so you can see the two streams. Exercise changes their pace here. The number on screen does not measure a cell count.",
+      note: insulin
+        ? "Red cells carry oxygen. Follow the teal between them to see where insulin travels. The cells are enlarged."
+        : "The cells are enlarged so you can see the two streams. Exercise changes their pace here. The number on screen does not measure a cell count.",
     },
   ];
+  if (insulin)
+    sites.push({
+      id: "plasma",
+      name: "Plasma",
+      color: "#82e5d2",
+      note: "Plasma is the liquid part of blood. Teal shows the insulin it carries. Brighter teal means more insulin in the model’s arterial blood.",
+    });
   const chosen = sites.find((s) => s.id === target);
   const title = vein ? "Two veins join" : "Where the aorta divides";
   return {
@@ -111,19 +134,23 @@ export function iliacStudy(parent: string, target: string, sample?: string): Stu
     sites,
     parent: parent || "oxygen-loop~exercise~~held-" + (vein ? "716000" : "400000"),
     target: chosen?.id ?? "",
-    back: parent === "leg" ? "Back to blood route" : "Back to trip",
+    back: insulin ? "Back to insulin route" : parent === "leg" ? "Back to blood route" : "Back to trip",
     title: chosen?.name ?? title,
-    scope: "Pelvis · reconstructed lining",
+    scope: insulin ? "Insulin in arterial blood" : "Pelvis · reconstructed lining",
     note:
       chosen?.note ??
-      (vein
-        ? "Look back at both legs as you travel toward the heart. Watch the two flows come together."
-        : "Look down the aorta. Tap an opening to inspect it in place, then choose which side to follow through the split."),
+      (insulin
+        ? "Watch insulin travel with the plasma between red cells. Both branches receive it. Tap an opening, then choose which side to follow."
+        : vein
+          ? "Look back at both legs as you travel toward the heart. Watch the two flows come together."
+          : "Look down the aorta. Tap an opening to inspect it in place, then choose which side to follow through the split."),
     reading: () =>
-      "Travel on the " +
-      side +
-      " side. The paths and widths come from the atlas. The lining, timing and enlarged cells illustrate the flow. Smaller branches are omitted.",
-    metrics: ["muscleFlow", "output", "heartRate"],
+      insulin
+        ? "Teal traces show movement within the plasma. One arterial insulin reading applies to both sides. The lining, enlarged cells and timing are illustrations."
+        : "Travel on the " +
+          side +
+          " side. The paths and widths come from the atlas. The lining, timing and enlarged cells illustrate the flow. Smaller branches are omitted.",
+    metrics: insulin ? ["insulin", "action", "heartRate"] : ["muscleFlow", "output", "heartRate"],
     replay: {
       name: "Travel through the pelvis",
       start: vein ? 0.62 : 0.39,
