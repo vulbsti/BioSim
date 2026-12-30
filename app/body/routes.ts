@@ -1,5 +1,5 @@
 import type { Portion } from "./balance";
-import type { Case, Frame, Metric } from "./model";
+import { mealStoreLabel, type Case, type Frame, type Metric } from "./model";
 import { organs, type Region } from "./organs";
 type Stop = [Region, Metric, string];
 export const routes: Record<Case, Stop[]> = {
@@ -170,8 +170,8 @@ export function observation(id: Case, focus: Region | null, f: Frame, rest: Fram
         "Of this meal’s " +
         dose +
         " g, " +
-        (f.mealLiver + f.mealMuscle).toFixed(1) +
-        " g is now stored as glycogen in liver and muscle."
+        mealStoreLabel(f.mealLiver + f.mealMuscle) +
+        " is now stored as glycogen in liver and muscle."
       );
     return (
       (f.stomach + f.gut).toFixed(1) + " of " + dose + " g of carbohydrate remains in the digestive tract."
