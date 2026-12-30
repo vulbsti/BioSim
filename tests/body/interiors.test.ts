@@ -22188,6 +22188,57 @@ test("The two faces of a wet villus meet their own glucose sample and separate f
   }
 });
 
+test("A fibre magnification follows the actual glucose ring and preserves the blood map phase", async () => {
+  const { muscleFuelScene, carrierSite } = await import("../../app/body/muscleFuel");
+  const { fibreOrigin, fibreSlot } = await import("../../app/body/FibreArrival");
+  const { fibreTurn, fibrePhase, glucoseSamples, sampleStage } = await import("../../app/body/recruitment");
+  for (const { index } of glucoseSamples)
+    for (const phase of [0.76, 0.89, 0.97, 1]) {
+      const t = fibreTurn(index, phase);
+      assert.ok(t > 0 && t < 1 && Math.abs(fibrePhase(index, t) - phase) < 1e-9);
+    }
+  const usual = timeline("meal", 75, false, null, "mixed")[24],
+    half = timeline("meal", 75, false, "sensitivity", "mixed")[24];
+  assert.equal(fibreOrigin(usual, 48), undefined);
+  const fibre = muscleFuelScene(),
+    view = studyFor("muscle", address("reserve", "blood-trip"), "meal")!;
+  const ring = fibre.group.children.find((m) => m.name === "glucose" && m.userData.sample === "ring-2")!;
+  const y = carrierSite(1).y;
+  const update = (frame: typeof usual, clock: number, dt = 0) => {
+    const fibreArrival = fibreOrigin(usual, clock)!;
+    assert.equal(fibreArrival.index, 1);
+    fibre.update(frame, dt, 0, "", 1, 0, false, { ...view, fibreArrival });
+    const phase = fibre.group.userData.fibrePhases[1];
+    if (!dt) assert.ok(Math.abs(phase - fibreArrival.phase) < 1e-9);
+    return sampleStage(frame, phase, "ring-2");
+  };
+  try {
+    assert.equal(update(usual, 840), "Outside");
+    assert.ok(ring.position.y > y);
+    assert.equal(update(usual, 990), "Inside cell");
+    assert.ok(ring.position.y < y);
+    assert.equal(update(half, 990), "Stays outside");
+    assert.ok(ring.position.y > y);
+    assert.equal(update(usual, 990), "Inside cell");
+    assert.equal(update(usual, 990, 1.12), "Outside");
+  } finally {
+    fibre.dispose();
+  }
+  for (const [w, h, top] of [
+    [1306, 485, 0],
+    [362, 523, 33],
+    [292, 247, 65],
+    [452, 385, 43],
+  ]) {
+    for (const x of [-0.81, -0.38, 0.2, 0.84]) {
+      const slot = fibreSlot(w, h, top, x, 0.2)!;
+      assert.ok(slot && slot.cy - slot.side / 2 > top && slot.cy + slot.side / 2 + 14 <= h - 43);
+      assert.ok(Math.hypot(slot.cx - (w * (1 + x)) / 2, slot.cy - h * 0.4) > slot.side / 2 + 30);
+    }
+  }
+  assert.equal(fibreSlot(292, 168, 65, 0, 0), undefined);
+});
+
 test("The muscle stop on the blood map holds the same site when insulin sensitivity changes", async () => {
   const { arrivalSite, muscleMoment, foodPassage } = await import("../../app/body/FoodJourney");
   const f = timeline("meal", 75, false, null, "mixed")[48],

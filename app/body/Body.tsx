@@ -5784,12 +5784,16 @@ export default function Body() {
                       : readingName(m)}
                   </span>
                   {linked && <Trend data={data} k={m} i={i} />}
-                  <b>
-                    {intervalMetric(m) && frame.time === 0
-                      ? "—"
-                      : display(depth?.referenceReadings ? ref : frame, m)}{" "}
-                    <small>{linked && readings[m][1].startsWith("×") ? "×" : readings[m][1]}</small>
-                  </b>
+                  {m === "mealMuscle" || m === "mealLiver" ? (
+                    <b>{quantityLabel(depth?.referenceReadings ? ref : frame, m)}</b>
+                  ) : (
+                    <b>
+                      {intervalMetric(m) && frame.time === 0
+                        ? "—"
+                        : display(depth?.referenceReadings ? ref : frame, m)}{" "}
+                      <small>{linked && readings[m][1].startsWith("×") ? "×" : readings[m][1]}</small>
+                    </b>
+                  )}
                 </button>
               ))}
             </div>

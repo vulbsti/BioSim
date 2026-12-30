@@ -78,6 +78,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[One glucose, two outcomes](TOURS.md#muscle-and-movement)** · Compare the same spot on the fibre. A small window shows a gate in the surface and where its cargo ends up. The window can open at the instant shown.
+
 **[The first sugar stored in muscle](TOURS.md#muscle-and-movement)** · At minute 12 in the mixed meal, glucose 2 reaches the same patch under both sensitivity settings. Compare the small amounts already held by all muscles. The granule is a representative sample.
 
 **[What changes if I walk after eating?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=walk&live=1&pose=0.3911034,0.0138036,0.9202432,0,0,0&angle=surface&phase=0.671869&fibreAt=0.26&waveAt=0.72&wide=1&full=1&still=1)** Resume motion. The thigh and the line to its sample move together. Hold a phase at the stomach outlet and a different instant in the muscle capillary. Select the muscle sample to hold the stride. Enter it to inspect oxygen transfer. The amounts beside the fibre describe meal glucose used by all muscles, and **Used** locates that same quantity alongside the other tissues. Before the walking interval both amounts match.

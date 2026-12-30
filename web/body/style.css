@@ -14923,6 +14923,33 @@ body:has(.whereAtlas[open]) {
 .liveTissue.sampleGlass {
   color: #fbb464;
 }
+/* This lens is part of the WebGL image. Keep it inside the visible
+   crop even where the tissue beneath would usually fade into a rail. */
+.whole .bodyScene.study.cellular:has(> .fibreArrival) > canvas {
+  mask-image: none;
+}
+@media (max-width: 710px) and (min-height: 521px) {
+  .whole .bodyScene.study.cellular:not(.maximized):has(> .fibreArrival) {
+    height: clamp(407px, 53svh, 510px);
+  }
+}
+/* Keep the sensitivity switch and lens fixed when the question changes. */
+.fibreInvitation {
+  display: grid;
+  place-items: center;
+  & > span {
+    grid-area: 1/1;
+  }
+  & [aria-hidden] {
+    visibility: hidden;
+  }
+}
+.liveTissue.sampleGlass[data-loupe="fibre-entry"] .insideGlass {
+  padding: 3px 7px;
+}
+.liveTissue.sampleGlass[data-loupe="fibre-entry"] .insideGlass span {
+  font-size: clamp(10px, 1.2vw, 12px);
+}
 .sampleGlass[data-loupe="pylorus"] {
   border: 1px solid currentColor;
   border-radius: 50%;

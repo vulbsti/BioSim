@@ -45,6 +45,15 @@ export function finalSite({ t, angle }: GlucoseSample) {
   return { x: dock + r * sin(angle), z: -r * cos(angle) };
 }
 const crossingStart = (i: number) => 0.785 + 0.018 * (i % 4);
+// One turn on the fibre includes the approach and handoff to storage.
+// The detailed cell shows just the passage through the surface. Align
+// its binding and release with the ring at 0.40 and 0.59 of this turn.
+export function fibreTurn(i: number, phase: number) {
+  return 0.31 + (phase - crossingStart(i)) / 0.4;
+}
+export function fibrePhase(i: number, turn: number) {
+  return Math.max(0.76, Math.min(1, crossingStart(i) + (turn - 0.31) * 0.4));
+}
 export function sugarTravel(i: number, phase: number) {
   const start = crossingStart(i);
   return smooth(start, start + 0.152, phase);

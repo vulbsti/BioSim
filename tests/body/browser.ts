@@ -43616,4 +43616,68 @@ async function inspectMovingTissue(
     await p.getByText("No new stores yet", { exact: true }).waitFor();
     assert.deepEqual(await values.allTextContents(), ["0.00 g stored", "0.00 g stored"]);
   }
+  {
+    // The cut through the membrane is fixed. A comparison changes the
+    // illustrated transport, not the glucose, the phase or the camera.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&still=1",
+    );
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const glass = p.locator('[data-loupe="fibre-entry"][data-sample="ring-2"][data-rect]');
+    const gate = p.getByRole("button", { name: "Open Glucose 2 at the membrane" });
+    const cv = p.locator("canvas[data-tissue=reserve]");
+    await glass.filter({ hasText: "Inside cell" }).waitFor();
+    const phase = Number(await gate.getAttribute("data-phase"));
+    assert.ok(phase > 0.96 && phase < 0.98);
+    await p.locator(".measures b").filter({ hasText: "3.9 mg" }).first().waitFor({ state: "attached" });
+    const choice = p.getByRole("group", { name: "Insulin sensitivity" });
+    const switchBox = await choice.boundingBox();
+    const box = await glass.boundingBox();
+    const bar = p.getByRole("group", { name: "Meal glucose at the muscle" });
+    assert.ok(box && box.width >= 83 && box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+    assert.ok(box.y + box.height + 10 < (await bar.boundingBox())!.y);
+    await p.waitForTimeout(540);
+    const camera = await cv.getAttribute("data-camera");
+    await click("Half sensitivity");
+    await ready();
+    await glass.filter({ hasText: "Stays outside" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.deepEqual(await glass.boundingBox(), box);
+    assert.deepEqual(await choice.boundingBox(), switchBox);
+    assert.equal(Number(await gate.getAttribute("data-phase")), phase);
+    assert.equal(await time.inputValue(), "24");
+    await gate.click();
+    const delivery = p.getByLabel("Scrub transporter delivery");
+    await p.locator("canvas[data-extent=track-ring-2][data-target=ring-2]").waitFor();
+    assert.equal(Number(await delivery.inputValue()), Math.round(100 * phase));
+    await p.locator('input[aria-valuetext="Stays outside"]').waitFor();
+    const store = p.getByRole("button", { name: "Store glucose", exact: true });
+    assert.ok(await store.isDisabled());
+    await click("Usual");
+    await ready();
+    await p.locator('input[aria-valuetext="Inside cell"]').waitFor();
+    assert.ok(await store.isEnabled());
+    await click("Back to storage");
+    await glass.filter({ hasText: "Inside cell" }).waitFor();
+    await click("Resume motion");
+    await p.waitForFunction(
+      (start) =>
+        Math.abs(
+          Number(document.querySelector<HTMLElement>('[data-loupe="fibre-entry"] button')?.dataset.phase) -
+            start,
+        ) > 0.06,
+      phase,
+    );
+    await click("Freeze motion");
+    await p.waitForTimeout(280);
+    const stopped = await gate.getAttribute("data-phase");
+    await p.waitForTimeout(410);
+    assert.equal(await gate.getAttribute("data-phase"), stopped);
+    assert.equal(await time.inputValue(), "24");
+    await time.fill("0");
+    await bar.filter({ hasText: "No sample" }).waitFor();
+    assert.equal(await p.locator('[data-loupe="fibre-entry"]').count(), 0);
+  }
 }
