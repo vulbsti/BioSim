@@ -1398,7 +1398,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
-        const autoPlace = !item.slot || item.key === "portal-unit" || item.key === "starch";
+        const autoPlace =
+          !item.slot || item.key === "portal-unit" || item.key === "starch" || item.key === "entry-cell";
         if (autoPlace) positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
         if (!locating && autoPlace) pointToSite(link, spot, dx, dy, side);

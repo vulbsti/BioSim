@@ -2,7 +2,7 @@ import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
-import { heldBrush } from "./brushStudy";
+import { heldBrush, entryAtCell } from "./brushStudy";
 import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -2286,6 +2286,32 @@ export default function Body() {
         animate(false);
         clockFor(replays, entry, false)?.seek(contactAt);
       }
+    }
+    if (
+      depth?.kind === "brush" &&
+      !depth.blocked &&
+      contactAt !== undefined &&
+      next.startsWith("villus~") &&
+      inTransit(frame, "glucose")
+    ) {
+      const step = studyFor("gut", next, id, mixed);
+      if (step?.transfer === "glucose" && entryAtCell(step.parent)) {
+        pauseClocks();
+        animate(false);
+        pick("absorption");
+        const sugar = clockFor(replays, step, false);
+        sugar?.seek(contactAt);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) sugar?.toggle();
+      }
+    }
+    if (
+      depth?.kind === "villus" &&
+      contactAt !== undefined &&
+      next.startsWith("brush~") &&
+      entryAtCell(depth.parent)?.view === next
+    ) {
+      pauseClocks();
+      clockFor(replays, studyFor("gut", next, id, mixed), false)?.seek(contactAt);
     }
     if (depth?.kind === "mixing" && contactAt !== undefined && next.startsWith("villus~")) {
       const entry = studyFor("gut", next, id, mixed);

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [What happens after the food tears?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.91&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=0&full=1) · [PR 1050](https://github.com/vulbsti/BioSim/pull/1050). Choose **Watch sorting**. One squeeze ends with the large piece turning back and the small flake beyond the ring. Choose either piece, **Follow food** into the intestine or go back to the exact tear.
+**Current work.** [Follow a sugar from starch into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 1051](https://github.com/vulbsti/BioSim/pull/1051). Open the **Starch** circle, press **Follow maltose**, then **Follow to blood**. Watch the pair split, follow the gold ring through the cell into a vessel, then choose **To portal vein**. Try removing sodium at the end of the entry step.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect a flake from the outlet past the duct opening onto a receiving intestinal fold. Look for a visible change in the food, then follow dissolved sugar into a cell and on into blood. Check that someone starting from the body can find the same route.
+**Next visible work.** Look at the first bend from the height of the meal. Improve the coarse, dark villi, the streaks coming from the ducts and the food surface as the wave reaches the wall. Keep selection tied to the visible tissue and verify the wet tip from the wider journey. Then start from the body and investigate whether a visitor can reach the same sequence and see the downstream response.
 
-**Verification so far.** The 1049 suite passed 701 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Checked the tear, opening, pause, separate return clocks, saved link and no crossing at minute zero in Chromium at desktop and phone sizes. Rechecked camera position and canvas size across selections in portrait, landscape and desktop layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Checked the starch window, stop and restart, sodium comparison, carrier opening, cell, portal vein and return from a saved link on desktop and phone layouts. Verified stable framing at six widths and 34 related model and geometry tests. Rechecked both earlier routes to the enzymes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep one glucose ring in view from the final cut to the vessel · [PR 1051](https://github.com/vulbsti/BioSim/pull/1051)
+
+Keep an open cell beside the enlarged brush border when space allows. Its gold ring moves with the transporter and stays outside when sodium is removed. Follow to blood finishes the current entry, changes scale with the ring already on the inner side and shows its onward passage between red cells. Normal replay stays at the carrier. Pausing cancels the trip. A shared view keeps the angle and cut of the carrier on the way back. A minute without glucose uptake offers no crossing.
 
 ### 30 December · Take a loose edge to the stomach outlet · [PR 1050](https://github.com/vulbsti/BioSim/pull/1050)
 

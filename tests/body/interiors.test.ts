@@ -2687,9 +2687,9 @@ test("Binding preserves the five rings and four bridge lengths. One cut releases
 });
 
 import border from "../../app/body/brush.json" with { type: "json" };
-import { brushAt, brushScene } from "../../app/body/brush";
+import { brushAt, cellEntryPhase, brushScene } from "../../app/body/brush";
 import { sodiumAddress } from "../../app/body/depth";
-import { brushEntry, heldBrush } from "../../app/body/brushStudy";
+import { beyondBrush, entryAtCell, brushEntry, heldBrush } from "../../app/body/brushStudy";
 import { glucoseExitAt, glucoseExit } from "../../app/body/glucoseExit";
 test("GLUT2 returns to the same exit on a villus and keeps its gradient local", () => {
   const bend = "bend~bend!antrum%21cutaway!leaf-27321!open~leaf-27321~glucose-972300-base";
@@ -2813,6 +2813,33 @@ test("A held glucose entry can return to a single wet villus on the bend or fart
       null,
     );
   }
+});
+test("A maltose product can leave the carrier for an open cell without isolating the gold ring", () => {
+  const start = address("pan-amylase", address("bend", "antrum~cutaway", "flake") + "~starch-1000000");
+  const view = address("brush", start, "glucose");
+  const pose = [0.37, 0.1, 0.94, 0.04, -0.024, 0.013];
+  const next = beyondBrush(view, 0.974152, 73, "sglt", pose.join(","));
+  const cell = studyFor("gut", next, "meal", true)!;
+  assert.equal(cell.kind, "villus");
+  assert.equal(cell.transfer, "glucose");
+  assert.equal(cell.target, "");
+  assert.deepEqual(entryAtCell(cell.parent), { view, phase: 0.974152, cut: 73, zone: "sglt", pose });
+  for (const bad of ["1000001-73-sglt", "974152-101-sglt", "974152-73-pylorus"])
+    assert.equal(entryAtCell(cell.parent.replace("974152-73-sglt", bad)), undefined);
+  assert.equal(entryAtCell(cell.parent.replace("~from-entry-", "~absent~from-entry-")), undefined);
+  assert.equal(entryAtCell(cell.parent.replace("pan-amylase", "other")), undefined);
+  let prev = 0;
+  for (let n = 0; n <= 1000; n++) {
+    const event = brushAt(n / 1000);
+    const at = cellEntryPhase(event),
+      blocked = cellEntryPhase(brushAt(n / 1000, true));
+    assert.ok(at >= prev && at <= 0.27);
+    if (!event.free) assert.equal(at, 0);
+    if (event.inside) assert.equal(at, 0.27);
+    assert.ok(blocked < 0.178);
+    prev = at;
+  }
+  assert.equal(prev, 0.27);
 });
 test("A sodium-free brush border still frees both sugars but the transporter does not complete entry", () => {
   const path = address("pan-amylase", address("amylase", address("chew", "body", "saliva")));

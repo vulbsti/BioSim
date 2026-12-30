@@ -59,6 +59,26 @@ export function heldBrush(parent: string) {
   };
 }
 
+// The molecular demonstration and the cut villus have separate
+// replays. A visit through the transporter keeps the entry face and
+// its presentation, but never carries the isolated site into the cell.
+export function beyondBrush(view: string, phase: number, cut: number, zone: string, orbit?: string | null) {
+  const pose = cameraOrbit(orbit ?? null);
+  const hold =
+    [Math.round(phase * 1e6), Math.round(cut), zone].join("-") + (pose ? "_" + pose.join(",") : "");
+  return address("villus", view + "~from-entry-" + hold) + "~~glucose";
+}
+export function entryAtCell(parent: string) {
+  const mark = /~from-entry-(\d{1,7})-(\d{1,3})-(lining-cell|maltase|sglt)(?:_([\d.e,+-]{1,130}))?$/.exec(
+    parent,
+  );
+  if (!mark || +mark[1] > 1e6 || +mark[2] > 100) return;
+  const view = parent.slice(0, mark.index);
+  const from = unpackStudy(view);
+  if (from.name !== "brush" || from.sample || !from.parent.startsWith("pan-amylase~")) return;
+  return { view, phase: +mark[1] / 1e6, cut: +mark[2], zone: mark[3], pose: cameraOrbit(mark[4] ?? null) };
+}
+
 export function brushStudy(parent: string, target: string, blocked: boolean): Study {
   const list: (Site & { at: number })[] = [
     {
