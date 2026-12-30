@@ -307,7 +307,7 @@ export const fibreSteps: Moment[] = [
     start: 0,
     at: 0.117,
     name: "At the torn edge",
-    what: "Plant walls contain long sugar chains. Some of that fibre reaches the colon. The amber rings mark part of one long chain.",
+    what: "Some plant fibre reaches the colon. These enlarged rings show part of one sugar chain in a plant wall.",
   },
   {
     start: 0.158,
@@ -317,12 +317,18 @@ export const fibreSteps: Moment[] = [
   },
   {
     start: 0.265,
-    at: 0.339,
-    name: "Fermentation",
-    what: "Microbes use the sugars for energy. The warm tint marks a series of invisible reactions. Several microbes can share this work.",
+    at: 0.326,
+    name: "Inside the microbe",
+    what: "Look inside the green microbe. It breaks down sugar in many steps. The gold pairs mark carbon atoms. Their carriers are hidden.",
   },
   {
-    start: 0.386,
+    start: 0.358,
+    at: 0.391,
+    name: "Making butyrate",
+    what: "The two pairs join. After further reactions their four carbons form the backbone of butyrate. Microbes can share this work.",
+  },
+  {
+    start: 0.43,
     at: 0.472,
     name: "Butyrate leaves",
     what: "The gold chain is a new molecule. Its four gold carbons and two orange oxygens mark butyrate, one possible product. Hydrogens are hidden.",
@@ -347,6 +353,12 @@ export const fibreSteps: Moment[] = [
   },
 ];
 const contents: Site[] = [
+  {
+    id: "acetyl",
+    name: "Carbon pairs",
+    color: "#ffcf4a",
+    note: "Each gold pair shows two carbons from an acetyl group. In one fermentation pathway two such groups join. Further reactions produce butyrate. The replay skips intermediate molecules and can stand for work shared by several microbes.",
+  },
   {
     id: "mitochondria",
     name: "Mitochondria",

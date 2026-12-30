@@ -44523,4 +44523,53 @@ async function inspectMovingTissue(
     await click("Ejection");
     await p.getByRole("button", { name: "Inspect aortic valve" }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.326",
+    );
+    await ready();
+    const field = p.locator("canvas[data-extent=with-butyrate]"),
+      bar = p.getByLabel("Follow fibre to fuel");
+    const title = (label: string) =>
+      p.locator(".stepCaption .currentStep").filter({ hasText: label }).waitFor();
+    await field.waitFor();
+    await title("Inside the microbe");
+    await p.waitForTimeout(500);
+    const pose = await field.getAttribute("data-camera"),
+      box = (await field.boundingBox())!;
+    const k = Math.min(box.width / 15.5, box.height / 10.9);
+    const pick = async (dx: number, dy: number, id: string) => {
+      const x = box.x + box.width / 2 + dx * k,
+        y = box.y + box.height / 2 - dy * k;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+    };
+    await pick(-1.94, -0.22, "acetyl");
+    assert.equal(await field.getAttribute("data-camera"), pose);
+    assert.equal(await bar.inputValue(), "33");
+    await click("Next replay step");
+    await title("Making butyrate");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await p.getByRole("button", { name: "Carbon pairs", exact: true }).waitFor({ state: "hidden" });
+    for (const label of ["Butyrate leaves", "Through mucus", "Fuel for the lining", "Inside the cell"]) {
+      await click("Next replay step");
+      await title(label);
+    }
+    await click("Food edge");
+    await title("At the torn edge");
+    await click("Next replay step");
+    await title("A smaller piece");
+    await click("Next replay step");
+    await title("Inside the microbe");
+    await p.getByRole("button", { name: "Carbon pairs", exact: true }).waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await field.getAttribute("data-camera"), pose);
+    await click("Back to microbes");
+    await click("Remove fibre");
+    await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
+    assert.equal(await bar.count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Carbon pairs", exact: true }).count(), 0);
+  }
 }

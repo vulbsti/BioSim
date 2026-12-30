@@ -840,6 +840,68 @@ test("a product formed beside a torn wall reaches one lining cell while the samp
     s.dispose();
   }
 });
+test("a cut in the microbe exposes two selectable carbon pairs, then the product leaves the cut", () => {
+  const f = timeline("meal", 75),
+    supply = arrivals(f),
+    s = floraScene();
+  const path = "flora~flora!colon~~product";
+  const d = studyFor("gut", path, "meal")!;
+  const state = colonAt(supply, 12, false, true);
+  atSample(d, state);
+  const pairs = s.group.children.filter((o) => o.name === "acetyl");
+  const product = s.group.children.find((o) => o.name === "fuel" && !(o instanceof T.InstancedMesh))!;
+  const show = (q: number, scene = d) => {
+    s.update(f[120], 0, 0, scene.target, 1, q, false, scene);
+    s.group.updateMatrixWorld();
+  };
+  const gap = () => pairs[1].position.distanceTo(pairs[0].position);
+  const hit = (o: T.Object3D) => {
+    const ray = new T.Raycaster(o.position.clone().add(new T.Vector3(0, 0, 31)), new T.Vector3(0, 0, -1));
+    return s.pick(ray);
+  };
+  try {
+    const events = stepsOf(d);
+    for (const [i, event] of events.entries()) {
+      assert.equal(stepAt(events, event.at), i);
+      assert.equal(d.replay?.label(event.at), event.name);
+    }
+    assert.equal(pairs.length, 2);
+    show(0.117);
+    assert.ok(pairs.every((o) => !o.visible));
+    show(0.326);
+    const before = gap(),
+      view = s.follow!.clone();
+    assert.ok(before > 2.4 && !product.visible);
+    for (const o of pairs) {
+      assert.ok(o.visible);
+      assert.equal(hit(o), "acetyl");
+    }
+    const inspect = studyFor("gut", targetAddress(d, "acetyl"), "meal")!;
+    atSample(inspect, state);
+    assert.equal(inspect.title, "Carbon pairs");
+    show(0.326, inspect);
+    assert.ok(view.equals(s.follow!));
+    show(0.367);
+    assert.ok(gap() < before - 0.8);
+    assert.ok(!product.visible);
+    show(0.391);
+    assert.ok(pairs.every((o) => !o.visible));
+    assert.ok(product.visible);
+    assert.equal(hit(product), "fuel");
+    const centre = product.position.clone();
+    show(0.482);
+    assert.ok(product.position.y < centre.y - 2);
+    show(0.326);
+    assert.equal(gap(), before);
+    const missing = studyFor("gut", targetAddress(d, "acetyl"), "meal")!;
+    atSample(missing, colonAt(supply, 12, false, false));
+    show(0.326, missing);
+    assert.ok(!missing.fuelStep && !missing.target && !missing.sites.some((s) => s.id === "acetyl"));
+    assert.ok(!product.visible && pairs.every((o) => !o.visible));
+  } finally {
+    s.dispose();
+  }
+});
 test("the cut follows the receiving colonocyte and clipped surfaces cannot intercept its organelles", () => {
   const d = studyFor("gut", "flora~flora!colon~~product", "meal")!;
   const frames = timeline("meal", 75),
