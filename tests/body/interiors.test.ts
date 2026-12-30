@@ -1840,6 +1840,11 @@ import { chamber, diameterFraction, regionAt } from "../../app/simulation/smallA
 import { bronchioleScene, lumen } from "../../app/body/bronchiole";
 import { sweep, upstream, fleck, filmTravel, filmHeight } from "../../app/body/clearance";
 import { brush, segments as hairLinks, tangents } from "../../app/body/ciliaryStroke";
+// Measure the centreline, excluding the short overlap at each bent joint.
+function hairAxis(m: T.Matrix4) {
+  const y = new T.Vector3().setFromMatrixColumn(m, 1);
+  return y.setLength(y.length() - 0.85 * new T.Vector3().setFromMatrixColumn(m, 0).length());
+}
 test("Airway cilia flex below the film on return without shortening or slipping along the cell", () => {
   const angles = new Float32Array(hairLinks);
   function pose(t: number) {
@@ -1870,9 +1875,7 @@ test("Airway cilia flex below the film on return without shortening or slipping 
       for (let j = 0; j < hairLinks; j++) {
         mesh.getMatrixAt(k + j, m);
         const mid = new T.Vector3().setFromMatrixPosition(m);
-        const y = new T.Vector3().setFromMatrixColumn(m, 1);
-        const radius = new T.Vector3().setFromMatrixColumn(m, 0).length();
-        y.setLength(y.length() - 0.85 * radius);
+        const y = hairAxis(m);
         const start = mid.clone().addScaledVector(y, -0.5);
         if (j) assert.ok(start.distanceTo(tip) < 0.00002);
         else base = start;
@@ -1970,6 +1973,79 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
 });
 import { breathAt } from "../../app/body/breathing";
 
+import { airwayRow, cellOnFilm } from "../../app/body/airwayRow";
+import { strokeAt, perCell as tuftHairs } from "../../app/body/ciliaryStroke";
+test("Each airway section exposes existing ciliated cells with the same root and stroke on selection", () => {
+  for (let id = 1; id <= 84; id++) {
+    const row = airwayRow(id),
+      seen = cellOnFilm(row.nearest)!;
+    assert.equal(seen.id, id);
+    assert.ok(Math.abs(seen.site.u - row.mid) * 111 < 4);
+    for (const [column, tuft] of row.byColumn) {
+      assert.equal(tuft.column, column);
+      assert.ok(tuft.u >= row.low && tuft.u <= row.high);
+      assert.ok(tuft.theta >= row.front && tuft.theta <= row.front + row.width);
+      assert.equal(cellOnFilm(row.cell(tuft))?.site, tuft);
+    }
+  }
+  for (const key of ["tuft-33-0", "tuft-33-18", "tuft-0-19", "tuft-85-19", "tuft-33-019"])
+    assert.equal(cellOnFilm(key), undefined);
+  const f = timeline("run", 60)[48],
+    scene = bronchioleScene();
+  const target = airwayRow(33).nearest,
+    site = cellOnFilm(target)!.site;
+  assert.equal(target, "tuft-33-19");
+  assert.ok(strokeAt(site, 0.45) < 0.37 && strokeAt(site, 0.54) > 0.37);
+  const path = "bronchiole~activity!FJ2458~" + target;
+  const d = studyFor("lungs", path, "run")!;
+  assert.equal(d.title, "Ciliated cell");
+  try {
+    for (const loss of [0, 50]) {
+      const branch = chamber(f.breaths, loss);
+      const render = (t: number, held?: number) => {
+        scene.update(
+          f,
+          0,
+          0,
+          target,
+          1,
+          0,
+          false,
+          { ...d, branch, filmAt: 33, blocked: held !== undefined, ciliaAt: held },
+          breathAt(f, t),
+        );
+        scene.group.updateMatrixWorld();
+        const section = scene.group.getObjectByName("film section")!;
+        const [dim, bright] = section.getObjectsByProperty("name", "cilia") as T.InstancedMesh<
+          T.BufferGeometry,
+          T.MeshStandardMaterial
+        >[];
+        assert.equal(bright.count, tuftHairs * hairLinks);
+        assert.ok(dim.material.opacity < bright.material.opacity);
+        const m = new T.Matrix4();
+        bright.getMatrixAt(0, m);
+        const root = new T.Vector3()
+          .setFromMatrixPosition(m)
+          .addScaledVector(hairAxis(m), -0.5)
+          .applyMatrix4(bright.matrixWorld);
+        bright.getMatrixAt(hairLinks - 1, m);
+        const tip = new T.Vector3()
+          .setFromMatrixPosition(m)
+          .addScaledVector(hairAxis(m), 0.5)
+          .applyMatrix4(bright.matrixWorld);
+        return { root, tip };
+      };
+      const push = render(0.45),
+        back = render(0.54),
+        frozen = render(0.45, 0.54);
+      assert.ok(push.root.distanceTo(back.root) < 0.00002);
+      assert.ok(push.tip.distanceTo(back.tip) > 1);
+      assert.deepEqual(frozen, back);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 import { filmFleck } from "../../app/body/airwayStudy";
 test("The film section opens at the same fleck and holds the wall during both phases of the breath", () => {
   const f = timeline("run", 60)[48],

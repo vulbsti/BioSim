@@ -37,8 +37,13 @@ export function filmHeight(u: number, a: number, travel: number) {
   const x = 2 * pi * (6 * u + travel);
   return 1.59 + 0.077 * cos(11 * a + x) + 0.054 * sin(3 * a + 2 * x);
 }
-export function lining(scene: Section, point: Surface, include?: (u: number, a: number) => boolean) {
-  const { mat, move } = brush(scene, point, include);
+export function lining(
+  scene: Section,
+  point: Surface,
+  include?: (u: number, a: number) => boolean,
+  hairs = brush(scene, point, include),
+) {
+  const { mat, move } = hairs;
   // Irregular specks embedded at the top of the film. These are the
   // only free grains here, so a tap and a dragged breath track the same dust.
   function dustShape(detail: number) {

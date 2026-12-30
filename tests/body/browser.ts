@@ -44112,4 +44112,59 @@ async function inspectMovingTissue(
     assert.equal(await p.getByLabel("Travel along the bronchus").inputValue(), "95");
     assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "34");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~cilia&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.45&branchAt=95&full=1&still=1",
+    );
+    await ready();
+    const cut = p.locator("canvas[data-extent=film-33][data-camera]");
+    await cut.waitFor();
+    await p.waitForTimeout(430);
+    const initial = await cut.getAttribute("data-camera");
+    const frame = (await cut.boundingBox())!;
+    const touch = async (x: number, y: number, cell: number) => {
+      const u = frame.x + frame.width * x,
+        v = frame.y + frame.height / 2 + frame.width * y;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await cut.and(p.locator("[data-target=tuft-33-" + cell + "]")).waitFor();
+      assert.equal(await cut.getAttribute("data-camera"), initial);
+    };
+    const badge = p.locator(".dustStudy .strokeLabel");
+    const one = p.getByRole("button", { name: "One cell", exact: true });
+    // Cell bodies, their tufts and the keyboard route share one identity.
+    await touch(0.535, 0.12, 19);
+    await badge.filter({ hasText: "Push toward throat" }).waitFor();
+    assert.equal(await one.getAttribute("aria-pressed"), "true");
+    await touch(0.375, 0.106, 17);
+    await touch(0.545, -0.043, 19);
+    await touch(0.613, 0.118, 20);
+    await badge.filter({ hasText: "Return below film" }).waitFor();
+    await one.click();
+    await p.locator("canvas[data-target='']").waitFor();
+    await one.focus();
+    await p.keyboard.press("Enter");
+    await cut.and(p.locator("[data-target=tuft-33-19]")).waitFor();
+    const phase = p.getByLabel("Airway breath phase");
+    await phase.fill("54");
+    await badge.filter({ hasText: "Return below film" }).waitFor();
+    await click("Stop cilia");
+    await phase.fill("45");
+    const hold = badge.filter({ hasText: "Held · Return below film" });
+    await hold.waitFor();
+    assert.equal(await cut.getAttribute("data-camera"), initial);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")?.endsWith("~tuft-33-19~still-540000"));
+    await p.goto(link);
+    await ready();
+    await hold.waitFor();
+    await click("Restart cilia");
+    await badge.filter({ hasText: "Push toward throat" }).waitFor();
+    await click("From above");
+    await p.locator("canvas[data-extent=lining][data-target=cilia]").waitFor();
+    assert.equal(await phase.inputValue(), "45");
+    assert.equal(await one.count(), 0);
+  }
 }

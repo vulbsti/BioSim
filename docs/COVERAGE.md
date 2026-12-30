@@ -432,6 +432,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[One ciliated cell](TOURS.md#lungs-and-oxygen)** in a small airway. Touch a shaft or its cell body in Side view. The selected tuft and cell stand out together. The label follows that cell's stroke even as neighbouring tufts enter another part of the cycle. The position of each root comes from the lining. The cut brings one exposed tier of cells into a common plane.
+
 **[Pause the cilia mid-stroke](TOURS.md#lungs-and-oxygen)** and reverse the air. The trapped dust stays with the film. A saved view carries the phase of the stopped stroke separately from the breathing phase and the two positions along the airway.
 
 **[Touch a tube through an open lobe](TOURS.md#lungs-and-oxygen)** · The windpipe and the supplying side of the main fork share a moving highlight with the visible branches. Touching an exposed branch tests its expanded surface before the neighbouring lung shell. The named route, camera and breath stay together. The highlight illustrates one airway. Other branches still carry air, and the volume is for both lungs.

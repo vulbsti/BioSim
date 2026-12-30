@@ -1,3 +1,4 @@
+import { cellOnFilm } from "./airwayRow";
 import type { Study, Site } from "./depth";
 import { address, unpackStudy } from "./studyAddress";
 import { cellCount } from "./oxygenCarrier";
@@ -24,7 +25,7 @@ const parts: Site[] = [
     id: "cilia",
     name: "Cilia",
     color: "#f6dca4",
-    note: "The hairs push mucus toward the throat, then bend back below it. In Lining view, stop the cilia and see which motion depends on them. Five slow sweeps stand in for many faster strokes.",
+    note: "The hairs push mucus toward the throat, then bend back below it. In Side view, tap a tuft or choose One cell to follow its stroke. Five slow sweeps stand in for many faster strokes.",
   },
   {
     id: "stream",
@@ -59,6 +60,7 @@ export function airwayStudy(parent: string, target: string, sample?: string): St
   const ciliaAt = sample === "still" ? 0 : held ? Number(held[1]) / 1e6 : undefined;
   const stopped = ciliaAt !== undefined;
   const grain = fleckId(target);
+  const tuft = cellOnFilm(target);
   const arm = target === "upper" || target === "lower";
   const s = parts.find((p) => p.id === target);
   return {
@@ -66,17 +68,23 @@ export function airwayStudy(parent: string, target: string, sample?: string): St
     parent: parent || "activity",
     blocked: stopped,
     ciliaAt,
-    target: grain || arm ? target : (s?.id ?? ""),
+    target: grain || arm || tuft ? target : (s?.id ?? ""),
     targetGroup: grain ? "mucus" : arm ? "sacs" : undefined,
-    title: grain
-      ? "Dust fleck " + grain
-      : arm
-        ? target === "upper"
-          ? "Upper branch"
-          : "Lower branch"
-        : (s?.name ?? "Inside a small airway"),
-    note:
-      stopped && (grain || (!s && !arm) || s?.id === "mucus" || s?.id === "cilia")
+    title: tuft
+      ? "Ciliated cell"
+      : grain
+        ? "Dust fleck " + grain
+        : arm
+          ? target === "upper"
+            ? "Upper branch"
+            : "Lower branch"
+          : (s?.name ?? "Inside a small airway"),
+    note: tuft
+      ? (stopped
+          ? "The hairs and the film are held together. Restart the cilia to watch this one cell work. "
+          : "These hairs reach into the green film as they push left toward the throat. They bend low on the way back. ") +
+        "The amber cluster just under the roots shows mitochondria. They help supply energy for beating."
+      : stopped && (grain || (!s && !arm) || s?.id === "mucus" || s?.id === "cilia")
         ? "The cilia are still. The trapped dust and film stay where you stopped them even as the air reverses. Restart the cilia to see their position at the current breath phase. This example leaves out coughing and other ways mucus moves."
         : grain
           ? "This fleck is caught in mucus. Ride with it or choose Side view to watch cilia push the film left toward the throat, even while you breathe in. Stop the cilia to compare the same breath."

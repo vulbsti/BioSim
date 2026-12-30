@@ -17,9 +17,15 @@ export function brushSite(i: number, j: number) {
     dy = fract((x + z + 2 * d) * (y + d));
   return { u: (i + 0.18 + 0.64 * dx) / columns, theta: 2 * pi * ((j + 0.18 + 0.64 * dy) / rows - 0.5) };
 }
-const sites = Array.from({ length: (columns - 3) * rows }, (_, i) => {
+export const tufts = Array.from({ length: (columns - 3) * rows }, (_, i) => {
   const site = brushSite(1 + Math.floor(i / rows), i % rows);
-  return { ...site, bias: noise(i + 15), rank: noise(i + 307), length: 1.98 + 0.29 * noise(i * 7) };
+  return {
+    ...site,
+    column: 1 + Math.floor(i / rows),
+    bias: noise(i + 15),
+    rank: noise(i + 307),
+    length: 1.98 + 0.29 * noise(i * 7),
+  };
 })
   .filter((s) => s.rank < 0.35 && s.u < 0.966)
   .sort((a, b) => a.rank - b.rank);
@@ -42,7 +48,12 @@ export function tangents(time: number, angles: Float32Array) {
     angles[i] = Math.max(-1.415, Math.min(1.415, 0.68 * tilt + flex));
   }
 }
-const perCell = 16;
+export type Tuft = (typeof tufts)[number];
+export function strokeAt(site: Tuft, phase: number) {
+  const local = phase * 5 - site.u * 10 + site.theta * 0.52 + 0.073 * site.bias;
+  return local - Math.floor(local);
+}
+export const perCell = 16;
 const roots = Array.from({ length: perCell }, (_, i) => {
   const a = i * 2.4 + 0.35 * noise(11 * i),
     d = Math.sqrt((i + 0.4) / perCell);
@@ -56,13 +67,19 @@ const roots = Array.from({ length: perCell }, (_, i) => {
   };
 });
 
-export function brush(scene: Section, point: Surface, include?: (u: number, a: number) => boolean) {
+export function brush(
+  scene: Section,
+  point: Surface,
+  include?: (u: number, a: number) => boolean,
+  section?: () => number,
+  single = false,
+) {
   const mat = spot(0xf5c9ac, 0.021);
   mat.roughness = 0.45;
   const g = new T.CylinderGeometry(0.94, 1, 1, 5, 1, true);
   const mesh = scene.add(
     "cilia",
-    new T.InstancedMesh(g, mat, (include ? 256 : sites.length) * perCell * segments),
+    new T.InstancedMesh(g, mat, (single ? 1 : include ? 256 : tufts.length) * perCell * segments),
   );
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.renderOrder = 1;
@@ -78,16 +95,18 @@ export function brush(scene: Section, point: Surface, include?: (u: number, a: n
   const basis = new T.Matrix4();
   function move(phase: number, arc: number, radius: Inside, close: boolean) {
     let next = 0;
-    for (const site of sites) {
+    for (const site of tufts) {
       if (!close && site.rank > (arc === pi ? 0.088 : 0.173)) break;
-      const { u, theta: a, length, bias } = site;
+      const { u, theta: a, length } = site;
       if (Math.abs(a) > arc - 0.03 || (include && !include(u, a))) continue;
-      const local = phase * 5 - u * 10 + a * 0.52 + 0.073 * bias;
-      tangents(local, angles);
+      tangents(strokeAt(site, phase), angles);
       const step = (length * (1 - smooth(0.865, 0.995, u))) / segments;
+      // In the cut, lay the exposed sites on a single cell-thick strip.
+      // Lengthwise positions and each site's local phase are unchanged.
+      const base = section ? section() : a;
       for (const hair of roots) {
         const along = u + hair.du,
-          theta = a + hair.da;
+          theta = base + hair.da;
         const c = cos(theta),
           s = sin(theta);
         point(along, theta, radius(along, theta) + 0.067, r);
@@ -134,5 +153,5 @@ export function brush(scene: Section, point: Surface, include?: (u: number, a: n
     mesh.instanceMatrix.needsUpdate = true;
     mesh.boundingSphere = null;
   }
-  return { mat, move };
+  return { mat, move, mesh };
 }
