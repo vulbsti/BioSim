@@ -1,3 +1,4 @@
+import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
@@ -882,7 +883,9 @@ export default function Body() {
       ? pairLens
       : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
-  const insideSignalSplit = focus === "vessels" && view.startsWith("iliac~" + insulinParent + "~");
+  const insideSignalSplit =
+    (focus === "vessels" && view.startsWith("iliac~" + insulinParent + "~")) ||
+    (focus === "muscle" && fromArtery(view));
   const signalReplay = useSignalReplay(
     initialSignal,
     watch && config.id === "meal",
@@ -2285,6 +2288,31 @@ export default function Body() {
       pick("insulin");
       clockFor(replays, studyFor("vessels", next, id), false)?.seek(0.39);
       return;
+    }
+    if (depth?.iliac?.insulin && next.startsWith("insulin-arrival~") && fromArtery(next)) {
+      pauseClocks();
+      choose("muscle");
+      study(next);
+      pick("insulin");
+      clockFor(replays, studyFor("muscle", next, id), false)?.seek(0.135);
+      return;
+    }
+    if (
+      (depth?.kind === "insulin-arrival" || depth?.kind === "uptake") &&
+      next === depth.parent &&
+      fromArtery(view)
+    ) {
+      const prior = previousScale(next);
+      if (prior) {
+        const organ = prior.fork ? "vessels" : "muscle";
+        const scene = studyFor(organ, prior.view, id);
+        pauseClocks();
+        if (organ !== focus) choose(organ);
+        study(prior.view);
+        pick(siteTrace(scene) ?? "insulin");
+        clockFor(replays, scene, false)?.seek(prior.phase);
+        return;
+      }
     }
     if (depth?.iliac?.insulin && next === insulinParent) {
       clip?.pause();

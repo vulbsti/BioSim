@@ -1310,6 +1310,29 @@ test("A surface patch expands through a smooth neck without changing the vesicle
     assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
   }
 });
+test("The capillary and receptor keep separate return positions on the arterial route", async () => {
+  const { afterArtery, atBinding, fromArtery, previousScale } =
+    await import("../../app/body/insulinArrivalStudy");
+  for (const id of ["FJ3464", "FJ3565"]) {
+    const artery = studyFor("vessels", insulinSplit(id)!, "meal")!;
+    const view = targetAddress(artery, "plasma");
+    const arrival = afterArtery(view, 0.812);
+    const scene = studyFor("muscle", arrival, "meal")!;
+    assert.equal(scene.back, "Back to artery");
+    const lining = targetAddress(scene, "lining");
+    const inner = atBinding(lining, 0.539);
+    const membrane = studyFor("muscle", inner, "meal")!;
+    assert.equal(membrane.back, "Back to capillary");
+    assert.ok(fromArtery(targetAddress(membrane, "receptor")));
+    assert.deepEqual(previousScale(membrane.parent), { fork: false, view: lining, phase: 0.539 });
+    assert.deepEqual(previousScale(scene.parent), { fork: true, view, phase: 0.812 });
+  }
+  assert.equal(previousScale("iliac~arterial-insulin~~from-right~at-300"), undefined);
+  assert.equal(previousScale("iliac~arterial-insulin~~to-left~at-1001"), undefined);
+  const plain = "insulin-arrival~reserve!inside";
+  assert.equal(atBinding(plain, 0.8), address("uptake", plain));
+  assert.equal(fromArtery(atBinding(plain, 0.8)), false);
+});
 test("In muscle, blood and the fibre are separated by an inspectable capillary lining", async () => {
   const { arrivalScene } = await import("../../app/body/insulinArrival");
   const { arrivalSteps } = await import("../../app/body/insulinArrivalStudy");

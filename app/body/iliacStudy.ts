@@ -74,7 +74,9 @@ export function iliacSteps(view: IliacView): Moment[] {
           start: 0.77,
           at: 0.94,
           name: "Toward the " + side + " leg",
-          what: "Farther on, an internal branch feeds the pelvis. The external branch continues toward the thigh.",
+          what: view.insulin
+            ? "Smaller arteries lead to muscle. Choose Muscle capillary to see how insulin leaves the blood."
+            : "Farther on, an internal branch feeds the pelvis. The external branch continues toward the thigh.",
         },
       ];
 }
