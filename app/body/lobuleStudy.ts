@@ -379,14 +379,16 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
         ? "Insulin reaches this cell from the blood channel. Follow its uptake or open the cell to look at its stores."
         : amino
           ? "Amino acids reach liver cells from the fluid around the blood channels. The reading covers the whole liver."
-          : "This is a hepatocyte. It can take sugar from nearby blood and store it as glycogen. Open the cell to inspect the stores."
+          : "This is a hepatocyte. Glucose can enter or leave it. Gold in the blood marks sugar from the meal. The wave at the edge shows net movement of all glucose across the liver."
       : canal !== undefined
         ? "A fine space between liver cells collects bile. This channel leads to a small duct near the incoming blood vessels. Choose Trace bile to follow a release."
         : inside
           ? (selected?.note ??
             "Ride behind the bright red cell. Drag to look around. Choose Side stream to stop where another vessel joins, or select the lining to see how small molecules get through.")
           : cell
-            ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
+            ? inlet === "glucose"
+              ? "The red cell stays in blood. Gold traces sugar from the meal. A wave crosses the edge in the direction of net glucose transfer for the whole liver. Try Track glucose to follow one crossing."
+              : "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
             : (site?.note ??
               (inlet
                 ? "Follow " +

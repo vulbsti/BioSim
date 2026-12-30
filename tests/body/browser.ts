@@ -44742,4 +44742,61 @@ async function inspectMovingTissue(
       await slow.close();
     }
   }
+  {
+    // Hold the red cell still. The two clocks must be independent.
+    const route =
+      "case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1";
+    await p.goto(url + "?" + route);
+    await ready();
+    const field = p.locator(".bodyScene:not([data-preparing]) canvas[data-camera][data-extent=lobule-ride]");
+    const rail = p.getByLabel("Red cell passage", { exact: true });
+    const info = p.getByRole("group", { name: "Glucose exchange across the whole liver" });
+    const jump = info.getByRole("button");
+    await field.waitFor();
+    await info.getByText(/Glucose in.*126.3 mg/).waitFor();
+    assert.match(await info.innerText(), /Glycogen \+119.3 mg/);
+    const camera = await field.getAttribute("data-camera");
+    const extent = await field.boundingBox();
+    const image = async () => {
+      await p.waitForTimeout(410);
+      return field.screenshot();
+    };
+    const initial = await image();
+    await jump.click();
+    await info.getByText(/Glucose out.*39.8 mg/).waitFor();
+    const same = async () => {
+      await field.waitFor();
+      assert.equal(await field.getAttribute("data-camera"), camera);
+      assert.deepEqual(await field.boundingBox(), extent);
+      assert.equal(await rail.inputValue(), "49");
+    };
+    await same();
+    assert.ok(await frameChanged(initial, await image()));
+    await click("Liver cells");
+    await p.locator("canvas[data-target^=plate-]").waitFor();
+    const cell = await field.getAttribute("data-target");
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "back to blood" }).waitFor();
+    await click("Track glucose");
+    await p.locator(".bodyScene:not([data-preparing]) canvas[data-tissue=sinusoid-wall]").waitFor();
+    await p.locator(".spot").filter({ hasText: "Glucose leaves the liver" }).waitFor({ state: "attached" });
+    await click("Back to lobule");
+    await same();
+    assert.match(await jump.innerText(), /24:00/);
+    await jump.click();
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "into liver cells" }).waitFor();
+    assert.equal(await field.getAttribute("data-target"), cell);
+    await same();
+    await p.goto(url + "?" + route.replace("t=48", "t=20"));
+    await ready();
+    await info.getByText(/Glucose in/).waitFor();
+    assert.match(await info.innerText(), /Glycogen −/);
+    await p.goto(url + "?" + route.replace("t=48", "t=0"));
+    await ready();
+    await info.getByText("No interval yet").waitFor();
+    assert.doesNotMatch(await info.innerText(), / mg/);
+    await p.goto(url + "?" + route.replace("portal-glucose", "portal-amino"));
+    await ready();
+    await field.waitFor();
+    assert.equal(await info.count(), 0);
+  }
 }

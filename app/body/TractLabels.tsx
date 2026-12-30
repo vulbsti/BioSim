@@ -1,8 +1,67 @@
 import type { Camera } from "three";
 import { targetAddress, type Study } from "./depth";
-import { display, type Frame } from "./model";
+import { display, timeLabel, type Frame } from "./model";
+import { cargoAt, exchangeExample } from "./sinusoidCargo";
+import { mg } from "./hepaticFuel";
 import { sampleReading } from "./lobuleStudy";
 import { openings, tractAt } from "./lobularPaths";
+
+// The replay slider follows a red cell, so it replaces the meal clock.
+// Leave the local clock and camera alone when comparing meal times.
+export function LiverExchange({
+  frame,
+  frames,
+  seek,
+  back,
+}: {
+  frame: Frame;
+  frames: Frame[];
+  back?: number;
+  seek: (n: number) => void;
+}) {
+  const other = back ?? exchangeExample(frames, frame);
+  const example = frames[other];
+  const interval = frame.liverFuel;
+  const direction = cargoAt("glucose", frame).direction;
+  const change = example ? cargoAt("glucose", example).direction : 0;
+  return (
+    <div
+      className="liverFlux"
+      role="group"
+      aria-label="Glucose exchange across the whole liver"
+      data-flow={direction}
+    >
+      <div>
+        <span>
+          Whole liver · {timeLabel(frame.time)}
+          {interval ? " · last " + Math.round(interval.seconds) + " s" : ""}
+        </span>
+        <b>
+          {direction === 1
+            ? "Glucose in"
+            : direction === -1
+              ? "Glucose out"
+              : interval
+                ? "No net transfer"
+                : "No interval yet"}
+          {interval && direction !== 0 ? "  " + mg(Math.abs(interval.exchange)) : ""}
+        </b>
+        {interval && (
+          <span>
+            Glycogen {interval.net < 0 ? "−" : interval.net > 0 ? "+" : ""}
+            {mg(Math.abs(interval.net))}
+          </span>
+        )}
+      </div>
+      {example && (
+        <button type="button" onClick={() => seek(other)}>
+          {back !== undefined ? "Return" : change === 1 ? "See uptake" : "See release"}
+          <span>{timeLabel(example.time)}</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function tractNumber(zone: string) {
   return /^portal-tract-[1-5]$/.test(zone) ? Number(zone.at(-1)) : 0;

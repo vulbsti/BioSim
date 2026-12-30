@@ -17,6 +17,45 @@ export function cargoAt(kind: LiverPass["kind"], f: Frame): LiverPass {
   return { kind, direction: net > 1e-7 ? 1 : net < -1e-7 ? -1 : 0 };
 }
 
+export function exchangeCaption(f: Frame) {
+  const d = cargoAt("glucose", f).direction;
+  if (!d)
+    return f.liverFuel
+      ? "No net glucose transfer in this interval. The red cell stays in the channel."
+      : "Move the meal clock forward to compare uptake and release.";
+  const net = f.liverFuel!.net;
+  return (
+    (d === 1
+      ? "The amber wave goes from blood into liver cells. "
+      : "The violet wave carries glucose back to blood. ") +
+    (Math.abs(net) < 1e-7
+      ? "Glycogen stores hold steady."
+      : net > 0
+        ? "The liver builds more glycogen than it breaks down."
+        : d === 1
+          ? "The liver is still breaking down more glycogen than it builds."
+          : "The liver draws on its glycogen stores.")
+  );
+}
+
+// The replay holds one red cell at the same place while the meal
+// clock changes. Compare with the clearest example of the opposite
+// direction in this particular run, when that direction occurs.
+export function exchangeExample(frames: Frame[], current: Frame) {
+  const sign = cargoAt("glucose", current).direction;
+  let best = -1,
+    amount = 1e-7;
+  frames.forEach((f, i) => {
+    const net = f.liverFuel?.exchange ?? 0;
+    const strength = sign === 0 ? Math.abs(net) : -sign * net;
+    if (strength > amount) {
+      amount = strength;
+      best = i;
+    }
+  });
+  return best;
+}
+
 // A local demonstration. The direction of the glucose example follows
 // the signed exchange over the last interval. Amino acids are followed
 // only as far as the tissue fluid, where the tracer reports an amount.

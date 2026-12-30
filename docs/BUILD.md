@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Choose a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1) · [PR 1079](https://github.com/vulbsti/BioSim/pull/1079). Press **Villi** as soon as the controls appear. Wait for the highlighted projection. Choose **One villus → Follow uptake**. Switch from glucose to fat near the end and then go back to the original projection.
+**Current work.** [Compare two moments in a liver channel](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1) · [PR 1080](https://github.com/vulbsti/BioSim/pull/1080). Choose **Liver cells**, scrub the local replay, then choose **See release**. The blood stays on course while the wave at the wall reverses. Try **Track glucose → Back to lobule → Return**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show exchange at the cell surfaces beside the narrow blood channels in a liver lobule. Follow the model’s net direction at four and 24 minutes. Make it possible to compare in place and keep the proportion from this meal distinct from exchange of all glucose. Check what happens with neither an interval nor a tracer.
+**Next visible work.** Enter the same blood channel. The tracer and the transfer disappear when the camera goes through the wall. Carry the activity into the lining. Make the illuminated area selectable, show where glucose can cross, and follow it through a pore. Preserve the point of entry, route and time when coming back out. Check a quiet start and a different nutrient. Then test what can be discovered directly from the body.
 
-**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. Both suites are running on 1078. The browser walk stopped twice on 1076. Both affected journeys now pass separately. On desktop and portrait phone layouts selected a villus while waiting, cancelled by returning to the organ, tried the whole nutrient ride and both stomach currents. Chose an individual strand in the colon and a liver cell during opening. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The two early selections from the 1076 walkthrough passed separately on 1079. The remaining browser walk is running on 1079. Nine focused checks passed. Inspected a 24 minute example, a switch to 2:30, a ten minute interval with opposite signs for uptake and storage, a zero start and an amino acid control. Returned through a pore to the same cell and camera. Tapped the same liver cell on desktop, portrait and short landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See glucose leave the liver as well as enter it · [PR 1080](https://github.com/vulbsti/BioSim/pull/1080)
+
+Carry signed glucose exchange across the actual edges where a blood channel meets liver tissue. The opposite example comes from the same simulation. Hold the red cell and camera while switching the meal clock. Use the whole liver balance to distinguish glucose crossing from glycogen gained or lost. Keep the meal tracer separate. Carry a comparison back through an excursion to the pore.
 
 ### 30 December · Keep the first selection when the wall is still opening · [PR 1079](https://github.com/vulbsti/BioSim/pull/1079)
 

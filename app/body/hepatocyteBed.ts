@@ -88,11 +88,16 @@ export function fittedCells(banks: Bank[]) {
       .map((b) => ({ dx: b.x - x, dy: b.y - y, d2: (b.x - x) ** 2 + (b.y - y) ** 2 }))
       .filter((b) => b.d2 > 0);
     const banks = local.map((b) => ({
+      channel: b.progress !== undefined,
       dx: b.x - x,
       dy: b.y - y,
       d2: (b.x - x) ** 2 + (b.y - y) ** 2 - b.radius * b.radius,
     }));
     const angle = (i: number) => turn + (2 * pi * i) / sectors;
+    // Keep the blood-facing part of each polygon. A cell may border
+    // two channels, or touch neighbours only. The corner ducts and vessels
+    // are excluded from the exchange view.
+    const facesBlood = new Uint8Array(sectors);
     const lengths = Array.from({ length: sectors }, (_, i) => {
       const u = cos(angle(i)),
         v = sin(angle(i));
@@ -101,9 +106,13 @@ export function fittedCells(banks: Bank[]) {
         const along = u * dx + v * dy;
         if (along > 0) r = Math.min(r, (0.5 * d2) / along);
       }
-      for (const { dx, dy, d2 } of banks) {
+      for (const { dx, dy, d2, channel } of banks) {
         const along = u * dx + v * dy;
-        if (along > 0 && along * along > d2) r = Math.min(r, along - Math.sqrt(along * along - d2));
+        if (along <= 0 || along * along <= d2) continue;
+        const gap = along - Math.sqrt(along * along - d2);
+        if (gap >= r) continue;
+        r = gap;
+        facesBlood[i] = channel ? 1 : 0;
       }
       return r;
     });
@@ -127,7 +136,7 @@ export function fittedCells(banks: Bank[]) {
       const c = shade * tone;
       colors.push(c * 1.05, c * (0.87 + 0.25 * noise(144 + seed)), c);
       uv.push(fraction * cos(a - turn), fraction * sin(a - turn));
-      contact.push(progress, uptake, face);
+      contact.push(progress, uptake, face, fraction === 0 ? 0 : facesBlood[i]);
     }
     point(0, 0, 0.046, 1, 1);
     for (const [layer, params] of profile.entries()) {
@@ -145,7 +154,7 @@ export function fittedCells(banks: Bank[]) {
   geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("contactAt", new T.Float32BufferAttribute(contact, 3));
+  geometry.setAttribute("contactAt", new T.Float32BufferAttribute(contact, 4));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return { geometry, sites };
