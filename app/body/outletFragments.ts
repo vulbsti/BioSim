@@ -36,7 +36,7 @@ function tornSurface(g: T.BufferGeometry, paint: T.MeshStandardMaterial, large: 
     colors = g.getAttribute("color");
   const shell = new T.BufferAttribute(new Float32Array(p.count * 2), 2);
   const flesh = new T.Color(large ? 0xffdfae : 0xffedc8),
-    crust = new T.Color(0x903810);
+    crust = new T.Color(0x7f280a);
   const c = new T.Color();
   const pockets = Array.from({ length: large ? 115 : 78 }, (_, i) => {
     const v = Math.floor(noise(i + 32) * p.count);
@@ -98,20 +98,21 @@ function tornSurface(g: T.BufferGeometry, paint: T.MeshStandardMaterial, large: 
      float pore=.57*cell+.28*granule+.15*speck+.095*torn.y;
      float pit=smoothstep(.597,.739,pore);
      float lip=smoothstep(.49,.579,pore)*(1.-smoothstep(.58,.655,pore));
-     float roughBread=.43+.57*torn.x;
+     float roughBread=.60+.40*torn.x;
      float cavity=max(pit,.74*torn.y);
      vec3 crumb=diffuseColor.rgb;
      crumb=mix(crumb,crumb*vec3(1.25,1.53,1.97)+vec3(.19,.157,.087),.93*torn.x);
-     diffuseColor.rgb=crumb*(.84+.33*granule+.34*lip*roughBread)*(1.-.68*cavity);
+     diffuseColor.rgb=crumb*(.765+.338*granule+.28*lip*roughBread)*(1.-.68*cavity);
      bumpHeight=.27*bumpHeight+roughBread*(.16*lip-.52*pit+.21*granule+.09*speck);
      #include <roughnessmap_fragment>
-     roughnessFactor=mix(.325,.67,.73*torn.x+.27*pit);
+     roughnessFactor=mix(.462,.735,.73*torn.x+.27*pit);
    `,
         )
         .replace(
           "#include <opaque_fragment>",
           `
-     outgoingLight=(outgoingLight+vec3(.081,.049,.013)*torn.x)*(1.-.21*cavity);
+     outgoingLight=(outgoingLight+vec3(.09,.058,.021)*torn.x)*(1.-.24*cavity);
+outgoingLight/=1.+.65*max(0.,max(outgoingLight.r,outgoingLight.g)-.66);
      #include <opaque_fragment>
    `,
         );
