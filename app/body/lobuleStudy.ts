@@ -1,3 +1,4 @@
+import { sectionCell } from "./liverSites";
 import { namedBranch } from "./hepaticBranches";
 import { branchContext } from "./liverConnections";
 import { display, mealStoreLabel, type Case, type Metric } from "./model";
@@ -261,12 +262,17 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   const canal = /^canal-(?:[0-9]|1[0-9]|2[0-3])$/.test(target) ? Number(target.slice(6)) : undefined;
   // Blood measurements in this view do not measure the release of bile.
   for (const s of sites) if (s.id === "bile") delete s.trace;
-  const site = sites.find((s) => s.id === (canal !== undefined ? "bile" : target));
+  const plate = sectionCell(target);
+  const site = sites.find((s) => s.id === (plate ? "tissue" : canal !== undefined ? "bile" : target));
   const role =
     target === "artery" ? "supply" : target === "central" ? "hepatic" : target === "bile" ? "ducts" : "";
   const context = meal && !inlet && !signal ? branchContext(role) : undefined;
   const cell = cellRoute(target);
-  const inflow = signal && sample === "inflow" && !cell && canal === undefined;
+  const inflow =
+    signal &&
+    (sample === "inflow" || (!!plate && /^inflow-edge-[0-5]$/.test(sample ?? ""))) &&
+    !cell &&
+    canal === undefined;
   const inside =
     !!cell && (sample === "inside" || sample === "side" || sample === "red" || sample === "lining");
   const parts: Site[] = [
@@ -306,8 +312,16 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     lumen: inside || undefined,
     sites: inside ? parts : sites,
     canal,
-    target: cell || canal !== undefined ? target : (site?.id ?? ""),
-    targetGroup: inside ? (selected?.id ?? "") : cell ? "blood" : canal !== undefined ? "bile" : undefined,
+    target: plate || cell || canal !== undefined ? target : (site?.id ?? ""),
+    targetGroup: plate
+      ? "tissue"
+      : inside
+        ? (selected?.id ?? "")
+        : cell
+          ? "blood"
+          : canal !== undefined
+            ? "bile"
+            : undefined,
     lobularCell: cell,
     replay: inflow
       ? {
@@ -331,8 +345,9 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
               label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
             }
           : undefined,
-    title:
-      canal !== undefined
+    title: plate
+      ? "Liver cell " + plate
+      : canal !== undefined
         ? "Bile channel"
         : inside
           ? (selected?.name ?? "Inside a liver vessel")
@@ -346,8 +361,13 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
                 : signal
                   ? "Where does insulin go?"
                   : "Two directions in one lobule")),
-    note:
-      canal !== undefined
+    note: plate
+      ? signal
+        ? "Insulin reaches this cell from the blood channel. Follow its uptake or open the cell to look at its stores."
+        : amino
+          ? "Amino acids reach liver cells from the fluid around the blood channels. The reading covers the whole liver."
+          : "This is a hepatocyte. It can take sugar from nearby blood and store it as glycogen. Open the cell to inspect the stores."
+      : canal !== undefined
         ? "A fine space between liver cells collects bile. This channel leads to a small duct near the incoming blood vessels. Choose Trace bile to follow a release."
         : inside
           ? (selected?.note ??

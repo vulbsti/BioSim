@@ -30,6 +30,7 @@ export type InteriorScene = {
     y: number,
   ) => string | undefined;
   visibleStrand?: (camera: T.PerspectiveCamera) => string | undefined;
+  visibleCell?: (camera: T.PerspectiveCamera) => string | undefined;
   // A visible contact in the liquid, for the release or the intestinal wave.
   atLiquid?: (camera: T.PerspectiveCamera, projectedTip?: T.Vector2) => string | undefined;
   wetSite?: (camera: T.PerspectiveCamera) => { key: string; seconds: number } | undefined;

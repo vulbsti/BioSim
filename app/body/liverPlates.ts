@@ -2,7 +2,7 @@ import * as T from "three";
 import { noise, cos, sin, smooth, v3, tissue } from "./tissue";
 import { channel, scatter, type Section } from "./cells";
 import { cut, insideCell, sectionSurface, nuclearEnvelope, type CutCell, type Seed } from "./cellSection";
-import { cellsPerPlate, liverCells } from "./liverSites";
+import { cellsPerPlate, liverCells, twoNuclei } from "./liverSites";
 
 // A section across two one-cell-thick plates. Blood channels run along
 // both faces. Length and depth are illustrative, with the narrow gap
@@ -100,8 +100,7 @@ export function hepaticWindow(id: string, close = false) {
 }
 
 function nuclei(c: CutCell) {
-  const i = liverCells.indexOf(c.id),
-    paired = i === 1 || i === 10;
+  const paired = twoNuclei(c.id);
   return (paired ? [-1, 1] : [0]).map((k) => ({
     x: c.x + 2.41 * cos(c.seed * 0.3) + 3.62 * k,
     d: c.d + 1.57 * sin(c.seed * 0.66) + 3.85 * k,
