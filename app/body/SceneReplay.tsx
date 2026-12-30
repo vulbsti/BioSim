@@ -212,6 +212,7 @@ export function ReplayPlayer({
     next = event[index + 1];
   const atLining = d.transfer && (d.kind === "tunnel" || d.kind === "bend" || d.kind === "villus");
   const selected = atLining ? d.crossingPart : undefined;
+  const beside = d.lobularCell?.held !== undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const wall = d.kind === "vessel-wall" && !!d.target;
   // Keep the time control about the travelling sample. The selected
@@ -297,6 +298,12 @@ export function ReplayPlayer({
       {/* Share a grid cell so changes of line count during playback
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
+        {d.lobularCell?.besideNote && !d.lumen && (
+          <div className={beside ? "currentStep" : undefined} aria-hidden={!beside}>
+            <strong>Beside the channel</strong>
+            <p>{d.lobularCell.besideNote}</p>
+          </div>
+        )}
         {d.kind === "filter-wall" && filterCaptions}
         {d.kind === "gastric-fluid" &&
           !d.byGel &&
@@ -342,8 +349,10 @@ export function ReplayPlayer({
         {event.map((moment, i) => (
           <div
             key={moment.start}
-            className={!wall && !sideBranch && !selected && i === index ? "currentStep" : undefined}
-            aria-hidden={wall || !!sideBranch || !!selected || i !== index}
+            className={
+              !beside && !wall && !sideBranch && !selected && i === index ? "currentStep" : undefined
+            }
+            aria-hidden={beside || wall || !!sideBranch || !!selected || i !== index}
           >
             <strong>{moment.name}</strong>
             {(continueSugar || onRelease) && i === event.length - 1 ? (

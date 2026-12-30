@@ -387,6 +387,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[Stop beside a cell during a blood passage](TOURS.md#pancreas-and-liver)** · Pick a liver cell or its nucleus while travelling with a red cell. The camera holds that spot even when you move the blood replay. **Follow red cell** returns to the moving disc. The meal clock keeps its own time. The passage illustrates one route and does not measure flow speed.
+
 **[Select a single hepatocyte](TOURS.md#pancreas-and-liver)** · A touch on the nucleus and a touch on the cell around it have the same owner. The other cells fade. **Inside cell** opens a representative cut from the storage study. The slot and amount of glycogen in one drawn cell are illustrative. The readings are for the liver as a whole.
 
 **[What is beside the liver’s blood channels?](TOURS.md#pancreas-and-liver)** · The edges of the cells now meet each other and trace the bends of the vessels. Compare **Liver cells** with **One red cell** at the edge of a lobule. Travel with the red cell to see how the plates flank its route. The six-sided section is a teaching example.

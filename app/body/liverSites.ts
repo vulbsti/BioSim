@@ -19,14 +19,19 @@ export function plateExample(n: number) {
 export function twoNuclei(id: string) {
   return id === liverCells[1] || id === liverCells[10];
 }
-// A shared close-up stores its own camera. Keep the inlet the visitor
-// came from in the parent address so Back returns to the same edge.
-export function sectionInlet(view: string): number | undefined {
+// The close-up stores its own camera. Remember the approach in the
+// parent address so the first Back on a shared link can restore it.
+export function besideChannel(sample?: string) {
+  const m = /^beside-(0|[1-9]\d?)-(0|[1-9]\d{0,5}|1000000)$/.exec(sample ?? "");
+  if (m) return { index: Number(m[1]), at: Number(m[2]) / 1e6 };
+}
+export function sectionOrigin(view: string) {
   while (view) {
     const { name, parent, target, sample } = unpackStudy(view);
     if (name === "sinusoids") {
-      const match = sectionCell(target) && /^(?:inflow-)?edge-([0-5])$/.exec(sample ?? "");
-      return match ? Number(match[1]) : undefined;
+      if (!sectionCell(target)) return;
+      const edge = /^(?:inflow-)?edge-([0-5])$/.exec(sample ?? "");
+      return { inlet: edge ? Number(edge[1]) : undefined, beside: besideChannel(sample) };
     }
     view = parent;
   }

@@ -43877,4 +43877,58 @@ async function inspectMovingTissue(
     await click("One liver cell");
     await check();
   }
+  {
+    // Touch a neighbour during the ride. The camera now belongs to the
+    // selected liver cell until the visitor chooses to follow blood again.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal~cell-0&phase=.76&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=lobule-ride&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=lobule-ride]"),
+      bar = p.getByLabel("Red cell passage", { exact: true });
+    await cv.waitFor();
+    await p.waitForTimeout(580);
+    const before = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const x = b.x + b.width * 0.5,
+      y = b.y + b.height * 0.5 - 2.6 * Math.min(b.width / 11, b.height / 10.1);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const check = async (phase: string) => {
+      await p.locator("canvas[data-target=plate-257][data-extent=lobule-ride]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.deepEqual(await cv.boundingBox(), b);
+      assert.equal(await bar.inputValue(), phase);
+    };
+    await check("76");
+    await click("Inside cell");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("t"), "24");
+    assert.ok(new URL(href).searchParams.get("view")?.includes("plate-257!beside-0-760000"));
+    await p.goto(href);
+    await ready();
+    await click("Back to lobule");
+    await check("76");
+    await bar.fill("52");
+    await p.waitForTimeout(450);
+    await check("52");
+    await click("Follow red cell");
+    await p.locator("canvas[data-target=cell-0][data-extent=lobule-ride]").waitFor();
+    await p.waitForFunction(
+      (prev) =>
+        document.querySelector("canvas[data-extent=lobule-ride]")?.getAttribute("data-camera") !== prev,
+      before,
+    );
+    assert.equal(await bar.inputValue(), "52");
+    const moved = await cv.getAttribute("data-camera");
+    await click("Liver cells");
+    await p.locator("canvas[data-target^=plate-][data-extent=lobule-ride]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), moved);
+    await click("Pull back");
+    await p.locator("canvas[data-target^=plate-][data-extent=lobule-map]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+  }
 }
