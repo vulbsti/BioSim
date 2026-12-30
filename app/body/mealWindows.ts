@@ -645,6 +645,19 @@ export function compileVisible(
   return programs.slice(prior);
 }
 
+// Read uniforms together, before a large draw can block the next query.
+// The caller polls this from its existing animation loop. Without KHR
+// the first draw still completes each program in the usual way.
+export function programsReady(renderer: T.WebGLRenderer, work: ReturnType<typeof compileVisible>) {
+  const gl = renderer.getContext(),
+    ext = gl.getExtension("KHR_parallel_shader_compile");
+  return () => {
+    if (!ext || gl.isContextLost()) return true;
+    if (!work.every((q) => gl.getProgramParameter(q.program, ext.COMPLETION_STATUS_KHR))) return false;
+    for (const q of work) q.getUniforms();
+    return true;
+  };
+}
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   const network = metabolicStudy("islet", "meal", "", "", true);
   // chamberContents masks blood to the exposed chamber with stencil bits.
@@ -736,16 +749,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(before);
         group.visible = visible;
       }
-      const gl = renderer.getContext(),
-        ext = gl.getExtension("KHR_parallel_shader_compile");
-      // Query the links together before new draw calls are in the
-      // queue. Reading one after each first draw can stall on that draw.
-      return () => {
-        if (!ext || gl.isContextLost()) return true;
-        if (!work.every((q) => gl.getProgramParameter(q.program, ext.COMPLETION_STATUS_KHR))) return false;
-        for (const q of work) q.getUniforms();
-        return true;
-      };
+      return programsReady(renderer, work);
     },
     // The branch in the circle is drawn from a different camera than
     // the chest. Cast through its last rendered frame, including its

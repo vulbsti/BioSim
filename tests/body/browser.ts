@@ -30567,7 +30567,17 @@ async function followEventsFromBody(
       ["rv", "Ejection", "pulmonary"],
     ]) {
       await menu.selectOption(side);
+      // The valve may already be open at the incoming time. Both
+      // the cut and the phase marker must belong to the requested
+      // frame before we check that selecting the valve preserves it.
+      await p.locator('canvas[data-target="' + side + '"]').waitFor();
+      const before = await beat.inputValue();
       await click(phase);
+      await p.waitForFunction(
+        (prior) =>
+          document.querySelector<HTMLInputElement>('[aria-label="Scrub one heartbeat"]')?.value !== prior,
+        before,
+      );
       const tag = p.locator('.valveLabel[data-valve="' + id + '"][data-open=true] button');
       await tag.waitFor();
       const section = await cut.inputValue(),

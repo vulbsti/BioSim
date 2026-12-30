@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare one glucose at the muscle surface](http://localhost:3016/body/?case=meal&dose=75&live=1&t=48&still=1&watch=insulin&trace=action&phase=.89) · [PR 1066](https://github.com/vulbsti/BioSim/pull/1066). **Compare entry** goes from the whole body directly to one matched address. The change in sensitivity matters at glucose 4 but the same two examples agree at glucose 2.
+**Current work.** [Open a meal](http://localhost:3016/body/?case=meal&dose=75&live=1&t=48&still=1) and choose **Insulin response** · [PR 1067](https://github.com/vulbsti/BioSim/pull/1067). During the first opening you can still change view while the pancreas and muscle graphics are prepared.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fix the first visit to Insulin response. The test GPU spent several seconds waiting for new shader programs when going from a meal to the insulin route. Measure a cold switch and a repeat separately, including the actual tissue images and responsive input. Then walk through the stomach cut and ride from the meal overview.
+**Next visible work.** Look through the stomach inlet in both directions. Replace the uniform, glittering tube with a smoother folded lining and recognizable transition to the stomach. Keep the swallowed portion and its timing intact. Then follow a bite, a gland and a passenger from the ride itself.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Tested from a meal at 320×568, 390×844, 568×320 and 1366×768. At minute 24 the same glucose crosses only at usual sensitivity. A second site crosses in both. At zero the shortcut disappears. A cold 320 run timed out and passed on retry with the viewer ready. First-use latency remains open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse checks passed. The long walkthrough reached a valve timing assertion after the airway fix. The valve sequence passed separately on 1067 and the remaining scenarios resumed on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. The production meal → glucose comparison and all four valves passed at 1366×768 and 390×844. A cold 390 px trace on integrated graphics showed a longest blocking task of about 0.85 s during entry, down from 6.7 s. The view still took several seconds to finish. A repeat was much quicker. Checked pictures during the wait and after it, and cancellation under a simulated slow link. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep navigation available while opening insulin response · [PR 1067](https://github.com/vulbsti/BioSim/pull/1067)
+
+Submit the full body and both live window materials before drawing the first muscle frame. On browsers with parallel shader compilation, poll from the existing animation loop, hide unpositioned controls and release the wait on navigation. Also wait for the requested heartbeat before testing valve selection. The valve can already be open at the previous time.
 
 ### 30 December · Compare entry from the circled sugar on the body · [PR 1066](https://github.com/vulbsti/BioSim/pull/1066)
 
