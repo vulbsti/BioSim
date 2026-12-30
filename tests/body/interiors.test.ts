@@ -10426,6 +10426,16 @@ test("The enlarged crossing starts on a wet part of the same fold and takes a ma
     assert.ok(patch.visible);
     const tip = portalPoint().applyMatrix4(core.matrix);
     assert.ok(pos().distanceTo(tip) < 1e-5);
+    // At the handoff, the enlarged film must actually meet the entry point.
+    const film = patch.children.find(
+      (o) => o instanceof T.Mesh && o.geometry.hasAttribute("color"),
+    ) as T.Mesh;
+    const sheet = film.geometry.getAttribute("position");
+    const vertex = new T.Vector3();
+    let gap = Infinity;
+    for (let i = 0; i < sheet.count; i++)
+      gap = Math.min(gap, vertex.fromBufferAttribute(sheet, i).distanceTo(tip));
+    assert.ok(gap < 1e-5, k + " at the brush border, gap " + gap);
     const surface = (
       core.parent!.children.filter(
         (x) => x.name === "contents" && !(x instanceof T.InstancedMesh),
