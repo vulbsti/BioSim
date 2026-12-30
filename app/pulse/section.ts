@@ -79,6 +79,22 @@ export const pickGLSL = `
  float emphasis(float key){return focus<.5||abs(focus-key)<.1?1.:.17;}
 `;
 
+// The pulmonary lining uses a CPU morph so a tap hits the same
+// narrowing wall that is visible through the valve. Use the chamber
+// axis below, in the atlas coordinate frame before the heart turns.
+const rvBase = new T.Vector3(-20, -29, 10);
+const rvAxis = new T.Vector3(32, -16, 31).normalize();
+export function rightWallOffset(p: T.Vector3, radial: T.Vector3) {
+  radial.subVectors(p, rvBase);
+  const along = radial.dot(rvAxis);
+  radial.addScaledVector(rvAxis, -along);
+  return radial.multiplyScalar(
+    T.MathUtils.smoothstep(along, -3, 18) *
+      (1 - T.MathUtils.smoothstep(radial.length(), 15, 34)) *
+      (1 - T.MathUtils.smoothstep(p.x - p.z, -10, 10)),
+  );
+}
+
 // The wall, its cut face, supporting structures and flow share this motion.
 // Pull the inner wall radially toward each chamber's long axis. Keep the
 // valve ring and outer epicardium anchored to the shared twist. This is a
@@ -93,7 +109,10 @@ vec3 narrow(vec3 q,vec3 axis,float fraction){
 }
 void deform(inout vec3 p,inout vec3 n,float squeeze,float atrium){
  vec3 l=narrow(p-vec3(8.,-27.,-18.),normalize(vec3(29.,-24.,32.)),shortening.x);
- vec3 r=narrow(p-vec3(-20.,-29.,10.),normalize(vec3(32.,-16.,31.)),shortening.y);
+ vec3 r=narrow(p-vec3(${rvBase
+   .toArray()
+   .map((v) => v.toFixed(1))
+   .join(",")}),vec3(${rvAxis.toArray().join(",")}),shortening.y);
  p-=mix(r,l,smoothstep(-10.,10.,p.x-p.z));
  contract(p,n,squeeze,atrium);
 }

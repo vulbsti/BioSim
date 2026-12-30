@@ -41798,4 +41798,49 @@ async function inspectTissueConnections(
       assert.equal(await stomach.getAttribute("aria-pressed"), "true");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.27&still=1&angle=pulmonary-root&full=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="pulmonary-root"][data-camera]');
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const bar = p.getByLabel("Approach the pulmonary valve");
+    await bar.fill("1000");
+    await cv.and(p.locator('[data-trunk-position="1"]')).waitFor();
+    await p.waitForTimeout(480);
+    const eye = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    // Tap through the actual opening. The far muscle wall owns the hit.
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await cv.and(p.locator("[data-target=rv]")).waitFor();
+    const rates = p.locator(".lungRates b");
+    const held = rates.nth(2);
+    await held.waitFor();
+    const amount = await held.innerText();
+    assert.ok(+amount > 0 && +(await rates.first().innerText()) > 0);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await beat.fill("330");
+    await p.locator('canvas[data-beat="0.33"]').waitFor();
+    assert.ok(+(await held.innerText()) < +amount);
+    await beat.fill("270");
+    await click("Ventricle");
+    await p.locator("canvas[data-extent=in-rv-pulmonary][data-target=rv]").waitFor();
+    assert.equal(await p.locator(".insideVolume em").innerText(), amount);
+    await click("Other side");
+    await cv.and(p.locator('[data-target=rv][data-trunk-position="1"]')).waitFor();
+    assert.equal(await beat.inputValue(), "270");
+    assert.equal(await held.innerText(), amount);
+    await click("Relax");
+    await p.locator(".chamberDial[data-stage=Closed]").waitFor();
+    assert.equal(await rates.first().innerText(), "0");
+    assert.ok(+(await rates.nth(1).innerText()) > 0);
+    await click("Left anterior");
+    await cv.and(p.locator("[data-target=FJ2417]")).waitFor();
+    assert.equal(await rates.count(), 2);
+  }
 }

@@ -14,7 +14,7 @@ export function outletStudy(parent: string, target: string): Study {
     {
       id: "rv",
       name: "Ventricular outlet",
-      note: "Blood leaves the right ventricle here. The smooth funnel below the three cusps narrows toward the valve.",
+      note: "Watch the right ventricle empty as blood comes through the opening. Scrub the beat and compare how much remains inside with how fast blood passes the valve.",
     },
     ...cuspNames.map(([id, label], i) => ({
       id,
@@ -38,7 +38,7 @@ export function outletStudy(parent: string, target: string): Study {
     title: site?.name ?? "Inside the pulmonary trunk",
     note:
       site?.note ??
-      "Follow the two streams toward the lungs, then turn to face the valve behind you. Scrub one beat. Can the valve close while blood still flows to the lungs?",
+      "Follow the two streams toward the lungs, then turn to face the valve. Choose Eject and tap the wall through the opening. When the valve closes, does blood still flow toward the lungs?",
     metrics: ["venousContent", "content"],
     back: parent.startsWith("chambers") ? "Back to chambers" : "Back to lung vessels",
     reading: (f) =>
