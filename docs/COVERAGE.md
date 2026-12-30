@@ -413,6 +413,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[Compare what reaches the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealCirculating&sampleAt=lobule&organ=liver&scope=body)** · Keep the lobule selected and change **Carbs** to **Protein**. The same two windows now show the villus absorbing protein products and the portal vein carrying meal amino acids. **Carbs** restores the meal and total glucose curves. Time, the selected site and the villus slider stay put. The lymph route for **Fat** leaves this comparison.
+
 **[Inside the blood channel](TOURS.md#pancreas-and-liver)** · The view at red cell height shares the inlet and outlet readings and the direction of exchange with the open lobule. Touch the lining to see one crossing in detail. Go back to the same membrane, cell and meal minute.
 
 **[Watch the liver change direction](TOURS.md#pancreas-and-liver)** · Ride beside a red cell with the glucose tracer. Choose a time when the net movement of all glucose across the liver is reversed. The wave at the blood-facing edge changes direction. The meal tracer in the plasma, net glucose transfer and change in glycogen are separate quantities.

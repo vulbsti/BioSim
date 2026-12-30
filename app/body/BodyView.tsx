@@ -4148,6 +4148,12 @@ export function BodyView(props: Props) {
       wide !== "meal" &&
       !fitMeal &&
       (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat")));
+  // Changing a tracer in a selected portal sample keeps both ends in
+  // place. A liver lobule cannot stand in for the lymph route of food fat.
+  const comparePortal =
+    downstream &&
+    destination === "portal" &&
+    (props.selectedSection?.key === "lobule" || props.selectedSection?.key === "absorb");
   const experimentPair = useMemo(
     () =>
       liveSections(props.id, portion, followUptake, downstream, drinking, () => across.current, walkOverview),
@@ -27255,11 +27261,15 @@ export function BodyView(props: Props) {
                         props.trace(
                           atStores
                             ? storageFor(n)
-                            : n === "Carbs"
-                              ? "glucose"
-                              : n === "Fat"
-                                ? "stomachFat"
-                                : "stomachProtein",
+                            : comparePortal && n !== "Fat"
+                              ? n === "Carbs"
+                                ? "mealCirculating"
+                                : "proteinCirculating"
+                              : n === "Carbs"
+                                ? "glucose"
+                                : n === "Fat"
+                                  ? "stomachFat"
+                                  : "stomachProtein",
                         )
                       }
                       aria-pressed={portion === n}
