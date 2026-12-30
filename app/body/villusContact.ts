@@ -241,6 +241,21 @@ export function washContact(
       float ends=smoothstep(.025,.31,v)*(1.-smoothstep(.7,.99,v));
       float bank=1.-smoothstep(.65+.135*ends,.95+.05*ends,x);
       float wet=ends*smoothstep(.03,.34,x)*bank;
+      ${
+        isolated
+          ? ""
+          : `
+      // Seen along the wall, the near return of the liquid used to
+      // overlap its surface several times. Thin the viewed side of
+      // the section and soften its rim with the same moving texture.
+      float side=smoothstep(.51,.89,v+.028*(medium-.5));
+      float lip=smoothstep(.65,.83,x);
+      float thickness=1.-smoothstep(.714,.97,x);
+      float facing=abs(dot(normalize(vViewPosition),normalize(vNormal)));
+      float thin=smoothstep(.01,.43,facing);
+      wet*=thickness*(1.-side*mix(.69,1.,lip))*mix(1.,thin,smoothstep(.57,.74,x));
+      `
+      }
       vec3 local=(brushSpace*vec4(posLocal,1.)).xyz;
       float window=length(vec2((local.y-.46)/1.55,local.z/(1.53+.94*max(local.x,0.))));
       diffuseColor.a*=wet*mix(1.,smoothstep(.82,1.58,window),smoothstep(-.85,.19,local.x));
@@ -257,7 +272,14 @@ export function washContact(
         diffuseColor.rgb*=.67+.58*pulp+.17*trace;
         bumpHeight=.17*medium+.19*pores+.07*speck+.41*pulp+.23*trace+.14*foam;
         `
-            : ""
+            : `
+        vec3 flow=vec3(2.1,4.4,3.2)*posLocal-vec3(4.5*washPhase,0.,.31*washPhase);
+        float eddy=tissueField(.81*flow+medium*.56);
+        float filaments=tissueField(2.48*flow+vec3(1.61*eddy,.91*medium,2.42*eddy));
+        float beads=smoothstep(.69,.94,filaments*.77+speck*.23);
+        diffuseColor.rgb*=.66+.39*eddy+.34*filaments+.16*beads;
+        bumpHeight=.17*medium+.17*pores+.125*speck+.36*eddy+.27*filaments+.14*beads;
+        `
         }
     `,
       );
@@ -369,7 +391,7 @@ export function washContact(
         const front = isolated ? smooth(0.68, 0.997, v) : 0;
         // Keep a column on the entry point and gather the rows
         // around it. The camera can see between rows at this scale.
-        const off = v - 0.475;
+        const off = (j - Math.round(0.475 * film.columns)) / film.columns;
         const x = isolated ? -8.5 * (1 - u) * (1 - 0.54 * u) : -5.26 * (1 - u);
         const side = off > 0 ? 0.32 * Math.tanh(off / 0.32) : off;
         const z = isolated ? 9.6 * side * (0.59 + 0.98 * Math.abs(side)) * width : off * 5.73 * width;
@@ -380,9 +402,9 @@ export function washContact(
         // Cut back from the brush in a rounded arc. Earlier, sharp
         // lateral waves folded this edge back across itself.
         const bank =
-          (isolated ? Math.hypot(0.39, z) - 0.39 : Math.sqrt(0.77 + z * z) - 0.88) * smooth(0.59, 0.97, u);
+          (isolated ? Math.hypot(0.39, z) - 0.39 : Math.hypot(0.88, z) - 0.88) * smooth(0.59, 0.97, u);
         sample.x -=
-          (isolated ? 0.48 + 0.046 * cos(2 * z + 3 * t) : 0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) *
+          (isolated ? 0.48 + 0.046 * cos(2 * z + 3 * t) : 0.465 + 0.044 * cos(2 * z + 3 * t) + 0.017 * wave) *
           bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
         sample.y -= (isolated ? 6.74 : 2.95) * depth;
@@ -392,7 +414,15 @@ export function washContact(
               (isolated ? 0.083 : 0.14) * cos(5 * z - 4 * t + depth) +
               (isolated ? 0.031 : 0.092) * wave) +
           0.65 * depth * depth;
-        if (!isolated) sample.z += 0.09 * depth * sin(13 * z + wave);
+        if (!isolated) {
+          // Round the lip where the film turns down. At the brush the
+          // meniscus and incoming material must still meet exactly.
+          const bend = 0.56 * smooth(0.04, 1.1, Math.abs(z));
+          const edge = Math.max(0, 1 - (Math.abs(x) + depth * 2.95) / Math.max(bend, 0.001));
+          sample.x -= 0.25 * bend * edge * edge;
+          sample.y -= 0.25 * bend * edge * edge;
+          sample.z += 0.048 * depth * sin(5 * z + wave);
+        }
         if (isolated) {
           sample.x -= 0.29 * Math.sin(Math.PI * depth);
           sample.z += depth * 0.064 * sin(depth * 8 + 2 * z);

@@ -236,6 +236,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Contact with the lining](TOURS.md#intestines-and-digestion)** The enlarged moving liquid joins the rest of the passage at a rounded edge. The meniscus touches the same cell as the tracer for all four materials. It shows the contact in section. Local ripples and the thin viewing edge are illustrative.
+
 **[Stay with the same drainage branch](TOURS.md#intestines-and-digestion)**. A crossing reached from a named jejunum or ileum highlights its branches in the body. The whole route remains visible. Following a meal into the liver or along the duct can return through those branches to that crossing. A change to the other stretch opens a separate example. No regional rates are inferred.
 
 **[Stay with glucose at the brush border](TOURS.md#intestines-and-digestion)**. The tracking camera frames the incoming material and the active lining cell together, whether reached from a wet fold or a film. The nearby vessel becomes more transparent for a view into the open cell, then regains its tint as the material enters tissue fluid. The view changes the illustration only.

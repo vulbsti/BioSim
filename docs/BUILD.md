@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow glucose from a selected villus to its branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=gut&organ=gut&view=tunnel~tunnel!passage%2521surface%252521jejunum%252521activity%2521villus-6546!villus-6546!wet-0~villus-6546~glucose&full=1&still=1&angle=gut-contact-track&phase=.91) · [PR 1029](https://github.com/vulbsti/BioSim/pull/1029). Choose **To portal vein**, **Open liver branches**, **Back to route** and **Back to uptake**.
+**Current work.** [See the wet edge against one cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=fatDigest&organ=gut&view=tunnel~tunnel!surface%2521ileum%2521activity!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&full=1&still=1&phase=.075) · [PR 1030](https://github.com/vulbsti/BioSim/pull/1030). Move through the first two steps. Compare glucose and fat without leaving this villus.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the liquid around the surface of a villus. In the fat journey through the ileum an angular surface can cross between the material and the wall. Check the moving meniscus at cell scale, including the water and glucose routes and a pause with no uptake.
+**Next visible work.** Follow the passage out of the ileum. Make the route from the small intestine to a later colon sample visible and reversible. Protect the distinction between a representative section, the two-hour experiment and a separate slow transit clock.
 
-**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the section in nested addresses and across the first bend. Exercised blood and lymph through the liver and duct, switched sections, and checked the material, camera, clock and replay on return. Also checked a drink through a villus into the gut veins. Whole-intestine and portal readings retain their scope. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1026 rerun passed 692 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Inspected the approach from a phone with fat and glucose and a wide screen with water. Checked six contact and selection tests including all four materials at entry and the loss of contact at zero uptake. Replayed the production crossing and selection on two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · The surface of the liquid at a villus · [PR 1030](https://github.com/vulbsti/BioSim/pull/1030)
+
+Round the enlarged moving edge and thin its near side when seen along the lining. Pin one vertex to the cell where the material arrives. The earlier return crossed the view repeatedly at low angles, especially during the approach in the ileum.
 
 ### 30 December · Keep the bowel section on a trip into blood or lymph · [PR 1029](https://github.com/vulbsti/BioSim/pull/1029)
 
