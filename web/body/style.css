@@ -7240,9 +7240,15 @@
   .whole .bodyScene.study.fittedRows.villous:has(canvas[data-crossing]) > .sites {
     width: min(100%, 552px);
   }
-  @media (max-width: 378px) {
+  @media (max-width: 475px) {
     .whole .bodyScene.study.fittedRows.villous:has(canvas[data-crossing]) > .sites {
       width: min(100%, 304px);
+      & > button {
+        padding-inline: 4px;
+        font-size: 11px;
+        flex-grow: 1;
+        justify-content: center;
+      }
     }
   }
   .whole .bodyScene.study.fittedRows > .opening {

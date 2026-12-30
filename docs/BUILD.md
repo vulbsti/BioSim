@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow sodium through the same lining cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1090](https://github.com/vulbsti/BioSim/pull/1090). Tap the purple pump above the gold ring. Step back to **In with glucose**, then forward to **Three out** and **Two in**. The viewport and the local clock stay put as you choose the pump. Tap **Sodium pump** again to keep following glucose.
+**Current work.** [Inside an absorptive cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~mitochondria~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1091](https://github.com/vulbsti/BioSim/pull/1091). Tap a folded mitochondrion to restore the rest of the section. Pick the nucleus, then the bristles. Compare glucose with a fat package without moving the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the lining cell a recognisable brush, membranes and folded mitochondria. Let someone select the source of ATP without losing the glucose crossing. Check that the added detail leaves room for the sugar, fat package and both transporters.
+**Next visible work.** From a selected mitochondrion open an inner fold. Inspect an ATP motor and return to the same cell, same angle and same moment. Separate this example from the colon’s later clock and avoid attributing cellular ATP production to a blood test.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Ten focused checks passed. Picked the pump, stepped through ion exchange, reopened a saved view, switched nutrients and checked the original carrier and nucleus picks on desktop and touch. Also checked the change in control layout at 320 and 379 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Eleven focused checks passed. Selected a folded organelle and the surrounding cell at separate points. Replayed the pump, both carriers, the glucose and fat comparison, and the trip from a selected villus and back with mouse and touch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See and select the structures inside an intestinal lining cell · [PR 1091](https://github.com/vulbsti/BioSim/pull/1091)
+
+Replace the scattered capsules with grouped mitochondria that expose membrane folds. Root the brush in a terminal web and add the envelope of the nucleus and adjacent membranes. Preserve the central path for cargo and the existing transporters. Let visitors inspect the mitochondria and see the other parts fade. The anatomy is an enlarged illustration. The gut wall test waits for the first displayed frame before touching a projection.
 
 ### 30 December · Trace the sodium that enters with glucose in a single villus · [PR 1090](https://github.com/vulbsti/BioSim/pull/1090)
 

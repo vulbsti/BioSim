@@ -25952,7 +25952,16 @@ async function traceMaterialsAcrossScales(
     await ready();
     const cv = p.locator("canvas[data-extent=gut-lining]"),
       card = p.locator(".villusPick");
+    await cv
+      .and(p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]"))
+      .waitFor();
     await click("Hide controls");
+    await p.waitForFunction(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".bodyScene canvas");
+      if (!canvas) return false;
+      const rect = canvas.getBoundingClientRect();
+      return Math.abs(canvas.width / canvas.height - rect.width / rect.height) < 0.01;
+    });
     const b = (await cv.boundingBox())!,
       pose = await cv.getAttribute("data-camera");
     const x = b.x + b.width * 0.5,
@@ -34733,7 +34742,8 @@ async function inspectLocalReplays(
     await bar.and(p.locator('[aria-valuetext="Across the lining"]')).waitFor();
     assert.equal(await cv.getAttribute("data-target"), "brush");
     await hit(-3.25, 0.41, "base", /tissue fluid/i);
-    await hit(1.07, 2.11, "cell", /glucose/);
+    await hit(1.07, 2.11, "mitochondria", /ATP/);
+    await hit(0.28, 1.69, "cell", /glucose/);
     await kind.selectOption("fat");
     await p.locator("canvas[data-target=cell][data-crossing=fat]").waitFor();
     await p
