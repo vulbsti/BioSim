@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Meal to cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=activity&still=1&full=1) · [PR 980](https://github.com/vulbsti/BioSim/pull/980). Starting from Exercise, switch to **Meal**, tap an open loop and choose **Enter intestine**. **Follow glucose** travels with the material. Try **Whole villus** to orient yourself or **Frame cell** to watch what enters it. Return to the intestine and then the body. Change the meal or minute and try again.
+**Current work.** [Exercise to Meal](http://localhost:3016/body/) · [PR 981](https://github.com/vulbsti/BioSim/pull/981). Choose **Meal**, then tap the open coils below the stomach. The cut can prepare during the calculation and the organ gets a frame before the first detailed window is constructed. While waiting you can still select another experiment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the cold switch from Exercise to Meal. An early test read the exercise camera under the new controls. Determine whether an old body is actually presented after the experiment changes and make the first useful image arrive sooner if possible. Then inspect glucose leaving the cell through the blue exit.
+**Next visible work.** Follow the glucose leaving an intestinal cell. Look at the blue exit from both sides, inspect its interaction with glucose and get back to the same cell and contact time. Keep the absence of a measured local glucose gradient explicit.
 
-**Verification so far.** The full 975 suite passed. Newer checks and the remainder of the multi-hour browser walk are still running. Cold changes of system can take seconds. Started at the home page at 1366 and 390 px. Selected food-filled loops in place, checked zero and 24 min, followed glucose and verified both return cameras. Also tried protein, fat and water in staging and reran the existing bowel surface and section checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 979 suite passed 661 Body and 18 Pulse tests. The long browser walk continues. A paired fresh-context trial reduced the delay to the animation callback after the first meal draw from 4.3 to 2.4 s. The second close-up went live after 6.5 s compared with 7.8. These vary with load. At 1366 and 390 px, held the meal request, switched to Water, released the older result and returned via Meal, Heat and Exercise. Checked the same camera, correct selections and live close-ups. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Present the working body before building the detailed digestive windows · [PR 981](https://github.com/vulbsti/BioSim/pull/981)
+
+Prepare the bowel volume while waiting for the requested experiment and give the digestive cut a render opportunity before constructing the first detailed lens. The volume depends only on the registered geometry. Rendering and hit targets still use the current experiment. The old camera read came from a check before the next draw. The sampled screen recording showed the controls and body changing together.
 
 ### 30 December · Follow the selected nutrient from the whole intestine · [PR 980](https://github.com/vulbsti/BioSim/pull/980)
 
