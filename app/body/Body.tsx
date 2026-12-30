@@ -74,6 +74,7 @@ import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { HeatOutput } from "./SweatSignal";
 import { carrierId } from "./fibreExchange";
 import { pocketId } from "./airwayStudy";
+import { branchCue } from "./LungGuide";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
@@ -1650,6 +1651,7 @@ export default function Body() {
     !depth.target
   );
   if (branch.unit && depth) depth.branch = branch.unit;
+  const tubeOrigin = inTube && branch.id ? branchCue(branch.id) : undefined;
   if (id === "meal" && depth?.kind === "chambers" && depth.parent === "blood-trip") {
     const amino = nutrient === "Protein";
     depth.back = "Back to blood map";
@@ -5297,6 +5299,8 @@ export default function Body() {
                 <KidneyLabel right={depth.kidneySide === "right"} />
               ) : depth.carbonLoop ? (
                 depth.scope
+              ) : tubeOrigin ? (
+                tubeOrigin.name + " · " + tubeOrigin.region + " · Example"
               ) : (
                 (locationCaptions[depth.kind] ??
                 (focus ? organs[focus][0] + " · " : "") + "Representative tissue")
@@ -6048,6 +6052,7 @@ export default function Body() {
                 : inspecting || depth
                   ? {
                       title,
+                      tubeOrigin,
                       note: branch.tip?.unit
                         ? "A smaller opening slows air moving through this passage. Early in exhalation, the sacs it supplies can still be filling. Switch between narrow and open at the same instant to see which way the air moves."
                         : (atOrgan?.note ?? note),

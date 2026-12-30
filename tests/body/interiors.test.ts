@@ -7681,7 +7681,7 @@ test("The whole colon and its enlarged sample share one later clock and keep all
   assert.equal(quick.station, long.station);
 });
 import { pocketId } from "../../app/body/airwayStudy";
-import { airwayOrigin } from "../../app/body/bronchialRoutes";
+import { airwayOrigin, airwaySample } from "../../app/body/bronchialRoutes";
 test("A duct, its sac and its red cell retain the current named airway across nested views", () => {
   const origin = "activity~FJ2453";
   const tube = address("bronchiole", origin, "lower");
@@ -7692,6 +7692,12 @@ test("A duct, its sac and its red cell retain the current named airway across ne
   }
   const changed = address("air-entry", origin) + "~~to-FJ2458";
   assert.equal(airwayOrigin(address("bronchiole", changed)), "FJ2458");
+  const patch = origin + "~wall~tips-3";
+  const pocket = address("air-sac", address("alveoli", address("bronchiole", patch)));
+  assert.equal(airwaySample(pocket).key, airwaySample(patch).key);
+  assert.notEqual(airwaySample(pocket).key, airwaySample(origin).key);
+  assert.notEqual(airwaySample(pocket).key, airwaySample(origin + "~wall~tips-2").key);
+  assert.equal(airwaySample(address("air-entry", patch) + "~~to-FJ2458").key, "FJ2458");
   assert.equal(airwayOrigin(address("bronchiole", "activity~FJ90000")), "");
   assert.equal(airwayOrigin(address("air-sac", "surface")), "");
 });

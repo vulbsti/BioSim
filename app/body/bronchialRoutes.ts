@@ -79,18 +79,24 @@ export const segmentEntry = 95;
 // A wall sample can be several levels below the named bronchus.
 // Decode each parent in turn. The visitor may have switched branches
 // while looking down the bronchus, without changing their return path.
-export function airwayOrigin(view: string) {
+export function airwaySample(view: string) {
   while (view) {
     const { name, parent, sample } = unpackStudy(view);
     const route = name === "air-entry" && sample?.startsWith("to-");
     if (name === "activity" || route) {
       const id = route ? sample!.slice(3) : parent;
-      return branches.some((b) => b.id === id) ? id : "";
+      if (!branches.some((b) => b.id === id)) break;
+      const patch = name === "activity" && sample?.match(/^tips-([1-9]\d*)$/)?.[1];
+      return { id, key: patch ? id + "/" + patch : id };
     }
     if (!["air-entry", "bronchiole", "alveoli", "air-sac", "hemoglobin"].includes(name)) break;
     view = parent;
   }
-  return "";
+  return { id: "", key: "" };
+}
+
+export function airwayOrigin(view: string) {
+  return airwaySample(view).id;
 }
 
 export function branchTo(id: string) {

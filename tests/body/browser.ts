@@ -41603,4 +41603,46 @@ async function inspectTissueConnections(
     await p.locator("canvas[data-target^=leaf-]").waitFor();
     assert.equal(await starch.count(), 0);
   }
+  {
+    // Moving the slider directly used to narrow every other branch as well.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455&still=1&full=1&phase=.21",
+    );
+    await ready();
+    const loss = p.getByLabel("Airway diameter loss"),
+      here = p.locator(".spotInfo .branchTitle small"),
+      choose = p.getByLabel("Travel to a lung branch"),
+      cycle = p.getByLabel("Airway breath phase");
+    const visit = async (id: string, location: string, expected: number) => {
+      await click("Back to branch");
+      await choose.selectOption(id);
+      await click("Small airway");
+      await here.filter({ hasText: location }).waitFor();
+      assert.equal(await loss.inputValue(), String(expected));
+      assert.equal(await cycle.inputValue(), "45");
+    };
+    await here.filter({ hasText: "Right lower · Base · side" }).waitFor();
+    await cycle.fill("45");
+    await loss.fill("36");
+    await visit("FJ2453", "Right upper · Front", 0);
+    await p.locator('.airwayFlow[data-flow="out"]').waitFor();
+    await loss.fill("18");
+    await visit("FJ2455", "Right lower · Base · side", 36);
+    await p.locator('.airwayFlow[data-flow="in"]').waitFor();
+    await click("Duct");
+    await p.locator('canvas[data-tissue="alveoli"]').waitFor();
+    await here.filter({ hasText: "Right lower · Base · side" }).waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("narrow"), "36");
+    await p.keyboard.press("Escape");
+    await click("Back to airway");
+    await visit("FJ2453", "Right upper · Front", 18);
+    await p.goto(saved);
+    await ready();
+    await click("Back to airway");
+    assert.equal(await loss.inputValue(), "36");
+    await visit("FJ2453", "Right upper · Front", 0);
+  }
 }
