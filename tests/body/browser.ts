@@ -40646,4 +40646,73 @@ async function inspectTissueConnections(
     await map.waitFor({ state: "hidden" });
     assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), "in-lv-mitral");
   }
+  {
+    // Start outside. The cut needs to stay selectable for a whole beat.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body");
+    await ready();
+    const wall = p.getByLabel("Open the heart wall");
+    await wall.waitFor({ timeout: 60000 });
+    await click("Fully open heart wall");
+    const rooms = p.getByRole("group", { name: "Blood in the chambers" });
+    const cam = p.locator('.bodyScene canvas[data-tissue="chambers"][data-camera]');
+    await cam.waitFor();
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const pick = p.getByLabel("Inspect a heart structure");
+    const side = p.getByLabel("Heart viewpoint");
+    const set = async (n: number) => {
+      await beat.fill(String(n));
+      await p.waitForFunction(
+        (t) =>
+          Math.abs(Number(document.querySelector<HTMLCanvasElement>(".bodyScene canvas")?.dataset.beat) - t) <
+          0.001,
+        n / 1000,
+      );
+    };
+    await rooms.waitFor();
+    for (const n of [180, 313, 450, 520, 615, 715, 898, 990]) {
+      await set(n);
+      assert.equal(await rooms.locator("button:visible").count(), 4);
+    }
+    await set(715);
+    const pose = await cam.getAttribute("data-camera");
+    const lens = p.getByRole("button", { name: "Inspect mitral valve" });
+    await rooms.locator('[data-room="lv"] button').click();
+    await lens.waitFor();
+    assert.equal(await pick.inputValue(), "lv");
+    assert.equal(await cam.getAttribute("data-camera"), pose);
+    const seated = p.locator('.valveLabel[data-valve="mitral"]');
+    await seated.locator("small", { hasText: "Open" }).waitFor();
+    const wide = (p.viewportSize()?.width ?? 0) >= 360;
+    const window = p.locator(".valveLabel[data-window]");
+    if (wide) await window.waitFor();
+    const box = (await lens.boundingBox())!;
+    const frame = () =>
+      p.screenshot({
+        clip: {
+          x: box.x + box.width * 0.22,
+          y: box.y + box.height * 0.22,
+          width: box.width * 0.56,
+          height: box.height * 0.56,
+        },
+      });
+    const filling = wide ? await frame() : null;
+    await set(265);
+    await seated.locator("small", { hasText: "Closed" }).waitFor();
+    if (filling) assert.ok(await frameChanged(filling, await frame(), 20));
+    await lens.click();
+    await p.locator('canvas[data-target="mitral"]').waitFor();
+    assert.equal(await cam.getAttribute("data-camera"), pose);
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await beat.inputValue(), "265");
+    await click("Enter");
+    await side.waitFor();
+    assert.equal(await side.inputValue(), "in-lv-mitral");
+    await click("Back to section");
+    await rooms.waitFor();
+    assert.equal(await cam.getAttribute("data-camera"), pose);
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await beat.inputValue(), "265");
+    await rooms.locator('[data-room="rv"] button').click();
+    await p.getByRole("button", { name: "Inspect tricuspid valve" }).waitFor();
+  }
 }
