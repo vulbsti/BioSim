@@ -22146,3 +22146,50 @@ test("A belt observation does not survive its removal or become a branch setting
   for (const view of ["activity", "activity~FJ2453~wall", "activity~belt-left~wall", "activity~belt-other"])
     assert.equal(signalView(view), undefined);
 });
+
+test("Torn bite faces shed smaller scraps that ride the liquid and keep their source at both scales", () => {
+  const meal = timeline("meal", 75),
+    water = timeline("drink", 600);
+  for (const [i, scene] of [stomachScene(), gastricVista()].entries()) {
+    const study = studyFor("stomach", i ? "antrum~cutaway~bite-7" : "cutaway~cutaway~~pool", "meal", false)!;
+    const pulp = scene.group.children.find((o) => o.userData.pulpFrom) as T.InstancedMesh;
+    const pose = (n: number, phase = 0, target = "", frames = meal) => {
+      scene.update(frames[n], 0, 0, target, 0.84, phase * squeezeSeconds, false, study);
+      scene.group.updateMatrixWorld(true);
+      return pulp.instanceMatrix.array.slice(0, pulp.count * 16);
+    };
+    try {
+      assert.ok(pulp);
+      assert.equal(pose(0).length, 0);
+      const separated = pose(24);
+      assert.ok(pulp.visible && pulp.count > 0);
+      assert.ok(
+        Array.from(pulp.userData.pulpFrom as Uint8Array)
+          .slice(0, pulp.count)
+          .includes(7),
+      );
+      assert.deepEqual(pose(24, 0, "bite-7"), separated);
+      assert.notDeepEqual(pose(24, 0.36, "bite-7"), separated);
+      assert.ok(pose(48).length > separated.length);
+      assert.equal(pose(24, 0, "", water).length, 0);
+      assert.ok(!pulp.visible);
+      assert.deepEqual(pose(24), separated);
+      if (!i) {
+        const camera = new T.PerspectiveCamera(passageEye.fov, 1, 0.01, 250),
+          ray = new T.Raycaster();
+        camera.position.z = passageEye.radius;
+        camera.updateMatrixWorld(true);
+        ray.setFromCamera(new T.Vector2(0.01535, -0.06312), camera);
+        assert.ok(
+          ray.intersectObjects(
+            scene.group.children.filter((o) => o.visible && o.name),
+            false,
+          )[0].object === pulp,
+        );
+        assert.equal(scene.pick(ray), "bite-7");
+      }
+    } finally {
+      scene.dispose();
+    }
+  }
+});

@@ -4,6 +4,8 @@ import { entryAt } from "./inlet";
 import { underMeal } from "./underMeal";
 import * as T from "three";
 import { pitSites, pitNumber, releaseAt } from "./gastricPits";
+import { mealPulp } from "./mealPulp";
+import { biteId } from "./receiving";
 import { biteAnchor, boluses, mixingPool } from "./bolus";
 import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import {
@@ -680,6 +682,13 @@ export function gastricVista(): InteriorScene {
   const follow = v3();
   let tracked = 0,
     lastPit = 0;
+  const height = (p: T.Vector3) => {
+    const s = section(p.z, wave);
+    const half = poolHeight(s, 0, current, wave).half;
+    const u = T.MathUtils.clamp((p.x - s.x) / Math.max(0.1, half), -1, 1);
+    return poolHeight(s, u, current, wave).y;
+  };
+  const pulp = mealPulp(scene, { height });
   const bites = boluses(
     scene,
     true,
@@ -692,12 +701,8 @@ export function gastricVista(): InteriorScene {
     {
       wake,
       spots,
-      height: (p) => {
-        const s = section(p.z, wave);
-        const half = poolHeight(s, 0, current, wave).half;
-        const u = T.MathUtils.clamp((p.x - s.x) / Math.max(0.1, half), -1, 1);
-        return poolHeight(s, u, current, wave).y;
-      },
+      height,
+      release: pulp.release,
     },
   );
   const below = underMeal(scene, scope, outlet[0]);
@@ -831,7 +836,10 @@ export function gastricVista(): InteriorScene {
     shape(load, m);
     current = load;
     wave = m;
+    pulp.start(dive < 0 && !load.water && load.amountVisible ? load.fill : 0, m.phase, biteId(target));
     bites(load, m.phase);
+    pulp.seal();
+    if (biteId(target)) food.material.depthWrite = true;
     if (tracked) {
       const b = biteAnchor(tracked, load, m.phase);
       surface(section(b.z, wave), b.u, load, wave, follow);

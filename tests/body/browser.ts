@@ -40715,4 +40715,33 @@ async function inspectTissueConnections(
     await rooms.locator('[data-room="rv"] button').click();
     await p.getByRole("button", { name: "Inspect tricuspid valve" }).waitFor();
   }
+  {
+    // Target a small flake that has separated from the large faces.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=24&organ=stomach&view=cutaway~cutaway~~pool&pose=0,0,1,0,0,0&angle=gastric-cavity&cut=84&phase=0&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="gastric-cavity"][data-camera]');
+    await cv.waitFor({ timeout: 60000 });
+    const time = p.getByLabel("Experiment time");
+    const box = (await cv.boundingBox())!;
+    const pose = await cv.getAttribute("data-camera");
+    const lift =
+      box.width <= 740 && box.height >= 370 ? Math.min(104, Math.max(12, 0.36 * box.height - 130)) : 0;
+    await p.mouse.click(box.x + box.width * 0.5 + 0.007675 * box.height, box.y + 0.53156 * box.height - lift);
+    await p.locator('canvas[data-target="bite-7"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "24");
+    await click("Follow this bite");
+    await p.locator('canvas[data-extent="at-bite-7"][data-target="bite-7"]').waitFor();
+    await click("Together · 0:00");
+    assert.equal(await time.inputValue(), "0");
+    await click("Apart · 12:00");
+    assert.equal(await time.inputValue(), "24");
+    await click("Back to cutaway");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "24");
+  }
 }
