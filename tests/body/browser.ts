@@ -14306,7 +14306,8 @@ async function inspectSharedControls(
       arm = p.getByLabel("Travel along the bronchus");
     await travel.waitFor();
     await phase.waitFor();
-    await p.waitForTimeout(370);
+    await room.locator("canvas[data-extent=air-inside][data-camera]").waitFor();
+    await p.locator(".bodyScene.immersed:not([data-preparing])").waitFor();
     const before = await cv.getAttribute("data-camera");
     const touch = async (sign: number) => {
       const a = (await cv.boundingBox())!;
@@ -34675,7 +34676,8 @@ async function inspectLocalReplays(
     await p.waitForTimeout(560);
     const pose = await cv.getAttribute("data-camera");
     const box = (await cv.boundingBox())!;
-    const size = Math.min(box.width / 27, box.height / 23.5);
+    // The ride is closest to the cell halfway through it.
+    const size = 1.78 * Math.min(box.width / 27, box.height / 23.5);
     const hit = async (dx: number, dy: number, part: string, caption: RegExp) => {
       const x = box.x + box.width / 2 + dx * size,
         y = box.y + box.height / 2 + dy * size;
@@ -37703,7 +37705,7 @@ async function inspectTissueConnections(
     await p.waitForTimeout(620);
     const b = (await cv.boundingBox())!;
     const pose = await cv.getAttribute("data-camera");
-    const span = Math.min(b.height, (b.width * 23.5) / 27);
+    const span = 1.32 * Math.min(b.height, (b.width * 23.5) / 27);
     const hit = { position: { x: b.width / 2 - 0.3 * span, y: b.height / 2 - 0.06 * span } };
     if (p.viewportSize()!.width < 711) await cv.tap(hit);
     else await cv.click(hit);
@@ -37744,7 +37746,7 @@ async function inspectTissueConnections(
     await p.waitForTimeout(660);
     const box = (await cv.boundingBox())!;
     const pose = await cv.getAttribute("data-camera");
-    const span = Math.min(box.height, (box.width * 23.5) / 27);
+    const span = 1.32 * Math.min(box.height, (box.width * 23.5) / 27);
     const hole = { position: { x: box.width / 2 - 0.102 * span, y: box.height / 2 } };
     if (p.viewportSize()!.width < 711) await cv.tap(hole);
     else await cv.click(hole);
