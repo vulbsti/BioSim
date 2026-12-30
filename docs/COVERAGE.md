@@ -432,6 +432,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Touch a tube through an open lobe](TOURS.md#lungs-and-oxygen)** · The windpipe and the supplying side of the main fork share a moving highlight with the visible branches. Touching an exposed branch tests its expanded surface before the neighbouring lung shell. The named route, camera and breath stay together. The highlight illustrates one airway. Other branches still carry air, and the volume is for both lungs.
+
 **[Find a branch on the chest](TOURS.md#lungs-and-oxygen)** · Hover on a visible airway, or hold it with one finger. Its name, matching label and pointer light together. Tap the dot to select the branch in place. Turn the chest around to separate nearby branches in depth.
 
 **[Cut through one breathing patch](TOURS.md#lungs-and-oxygen)** The feeding tube and pockets open together in the round view. The wall setting follows the selected tip through a visit to its airway or a shared link. The tiny surface pattern illustrates the tissue and carries no local flow measurement.

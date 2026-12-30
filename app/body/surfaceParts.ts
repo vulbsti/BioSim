@@ -189,6 +189,13 @@ export function partEntry(organ: Region | null, part: Detail, trial: Case, mixed
   return { label, destination };
 }
 
+// The cut shown on selecting a lobe exposes the very same named
+// branches as the airway explorer. The trachea has a different action.
+export function lobeSupply(part: Detail | null) {
+  const id = part?.key === "lungs" ? part.site?.action?.[1] : undefined;
+  return id?.startsWith("tree-") ? id : undefined;
+}
+
 export function lobeView(branch: Detail | null) {
   if (!branch || branch.key !== "bronchi") return;
   const lobe = lobes.find(

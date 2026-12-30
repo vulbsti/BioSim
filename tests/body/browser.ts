@@ -43976,4 +43976,50 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-meal-place=lymph]").waitFor();
     assert.equal(await time.inputValue(), "24");
   }
+  {
+    // The top of the right lower lobe wraps behind the upper one.
+    // Tapping these exposed tubes used to pick the covering lobe.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.16&view=surface~BP3D3-FMA7337&angle=chest&pose=0,0.0149983,0.9998875,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=chest]"),
+      air = p.getByLabel("Scrub one breath");
+    const surface = p.locator('canvas[data-part="surface~BP3D3-FMA7337"][data-air-link=tree-7337]');
+    await surface.waitFor();
+    await p.getByText("Tap a branch", { exact: true }).first().waitFor();
+    await p.waitForTimeout(480);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const pick = async (dx: number, dy: number, seg: string) => {
+      const x = box.x + box.width * 0.5 - dx * box.height,
+        y = box.y + box.height * (0.5 + dy);
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-part=" + seg + "][data-air-link=" + seg + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await air.inputValue(), "16");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await p
+        .locator('.branchLens[data-flow="Air in"][data-segment=' + seg + "]")
+        .waitFor({ state: "attached" });
+      await air.fill("78");
+      await p.locator('.branchLens[data-flow="Air out"]').waitFor({ state: "attached" });
+      await click("Show lobe");
+      await surface.waitFor();
+      assert.equal(await air.inputValue(), "78");
+      await air.fill("16");
+      await p.waitForTimeout(430);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await pick(0.116, -0.109, "FJ2459");
+    await pick(0.126, 0.016, "FJ2455");
+    await click("Left lower lobe");
+    await p.locator("canvas[data-air-link=tree-7371]").waitFor();
+    await click("Left lower lobe");
+    await p.locator("canvas[data-extent=chest]:not([data-air-link])").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
 }

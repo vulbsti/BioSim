@@ -43,7 +43,7 @@ import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
-import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/surfaceParts";
+import { branchFamily, exteriorList, lobeView, lobeSupply, partEntry } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { beadAge, skinClock, evaporates, beadPresent } from "../../app/body/skinSurface";
 import {
@@ -4164,6 +4164,85 @@ async function inspectWorkingSurfaces(
     }
     assert.equal(supplied.size, 5);
     assert.ok(totals.size > 9);
+    // The selected surface should open the same five groups. A ray
+    // against any exposed branch must resolve to its grouped name,
+    // even when the branch is behind the edge of an adjacent lobe.
+    const lobes = exteriorList(detailsFor(lung), "lungs").filter((part) => lobeSupply(part));
+    assert.equal(lobes.length, 5);
+    const chest = new T.Matrix4().makeRotationY(-0.27);
+    const castAt = (point: T.Vector3) =>
+      new T.Raycaster(point.clone().add(new T.Vector3(0, 0, 370)), new T.Vector3(0, 0, -1));
+    for (const shell of lobes) {
+      const id = lobeSupply(shell)!;
+      const family = branches.filter((b) => b.group === id);
+      const inlet = family[0].main;
+      const other = inlet === "FJ2450" ? "FJ2539" : "FJ2450";
+      followAirway(airway, id, bearings());
+      assert.ok(lit(inlet) > 0.04 && lit(other) === 0 && lit("FJ2541") === 1);
+      paint(
+        body,
+        null,
+        f,
+        f,
+        0,
+        cycle.full,
+        -1,
+        "run",
+        false,
+        "Activity",
+        75,
+        null,
+        shell,
+        0,
+        false,
+        "lungs",
+        false,
+        cycle,
+      );
+      assert.ok(br.visible && br.material.transparent);
+      assert.equal(br.material.uniforms.air.value.x, 3);
+      assert.equal(br.material.uniforms.air.value.z, cycle.flow);
+      const opened = lobeWindow(body, id)!;
+      try {
+        const strength = br.material.uniforms.breath.value;
+        opened.update(chest, strength, cycle.full, cycle.flow);
+        opened.group.updateMatrixWorld(true);
+        for (const branch of family) {
+          const choice = selectedPart(options, branch.id)!;
+          const piece = choice.pieces!.at(-1)!;
+          const vertex = airway.index!.getX(piece.start + piece.count - 1);
+          const p = new T.Vector3().fromBufferAttribute(airway.attributes.position, vertex);
+          respiratoryPose(p, strength);
+          const hit = opened.branchAt(castAt(p.applyMatrix4(chest)), 0.003);
+          assert.ok(
+            family.some((b) => b.id === hit?.id),
+            branch.id,
+          );
+        }
+      } finally {
+        opened.dispose();
+      }
+    }
+    paint(
+      body,
+      "lungs",
+      f,
+      f,
+      0,
+      cycle.full,
+      0,
+      "run",
+      false,
+      "Activity",
+      75,
+      null,
+      null,
+      0,
+      false,
+      null,
+      false,
+      cycle,
+    );
     followAirway(airway, "FJ2541", bearings());
     assert.equal(lit("FJ2541"), 0);
     assert.equal(lit("FJ2450") + lit("FJ2539"), 2);

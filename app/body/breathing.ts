@@ -102,6 +102,10 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
           wall,
         ).toArray(xyz, i * 3);
         if (slop && m.name === "bronchi") {
+          // The posed buffer stays in object space for triangle tests.
+          // The fallback ray and its returned point are in world space,
+          // including the torso transform during a moving stride.
+          v.applyMatrix4(m.matrixWorld);
           const distance = ray.ray.distanceSqToPoint(v) / ray.ray.origin.distanceToSquared(v);
           if (distance < best) {
             best = distance;
@@ -118,7 +122,7 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
       // exact ray misses everything, allow a small screen-space hit margin.
       if (!hits.length && closest >= 0 && g.index) {
         const entry = g.index.array.indexOf(closest);
-        const point = v.fromArray(xyz, closest * 3);
+        const point = v.fromArray(xyz, closest * 3).applyMatrix4(m.matrixWorld);
         if (entry >= 0)
           nearby = {
             distance: ray.ray.origin.distanceTo(point),
