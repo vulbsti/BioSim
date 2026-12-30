@@ -20725,7 +20725,10 @@ export function BodyView(props: Props) {
                 <Narrow unit={depth.branch} change={props.constrict} />
               )}
               <BreathStrip
-                compare={!!depth.branch && (airway || airDuct || fillingPair)}
+                compare={
+                  !!depth.branch &&
+                  (airway || airDuct || fillingPair || (localSac && depth.branch.narrow > 0))
+                }
                 label={
                   nasal
                     ? "Upper airway breath phase"
@@ -24423,12 +24426,20 @@ export function BodyView(props: Props) {
         <div className="dropLabels fillingLabels" role="group" aria-label="Air spaces at the same instant">
           <span>
             <AirwaySection narrow={0} />
-            Open airway <b />
+            Open airway{" "}
+            <strong className="sacFill">
+              <b />
+              <output aria-live="off" title="Filling relative to an open breath" />
+            </strong>
             {gasDirection}
           </span>
           <span>
             <AirwaySection narrow={depth.branch.narrow} />
-            {depth.branch.narrow ? depth.branch.narrow + "% narrower" : "Open airway"} <b />
+            {depth.branch.narrow ? depth.branch.narrow + "% narrower" : "Open airway"}{" "}
+            <strong className="sacFill">
+              <b />
+              <output aria-live="off" title="Filling relative to an open breath" />
+            </strong>
             {gasDirection}
             {!!depth.branch.narrow &&
               (!depth.target || !!spaceId(depth.target) || depth.target === "tissue") && (

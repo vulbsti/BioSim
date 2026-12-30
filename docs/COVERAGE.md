@@ -404,6 +404,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[One patch, two routes to the same breath](TOURS.md#lungs-and-oxygen)** Enter **Air sac** directly from a named branch or from the duct it supplies. Maintain that site's local timing and comparison. In the paired views, read each region's filling relative to its own open breath alongside whether it is filling or emptying. The oxygen rate still belongs to both lungs.
+
 **[Touch a branch tip while you can still see the whole body](TOURS.md#lungs-and-oxygen)** The round branch view uses its own camera to pick the actual moving pink clusters. The airway menu offers the same patches. **Enter branch** still follows the named tube. Each patch has its own local example. Return to the body to compare it with the complete breath.
 
 **[Hold a view from behind](TOURS.md#lungs-and-oxygen)** · Look at a particular patch from the chest, then move closer. Keep that side facing you. Changing patches or clearing the selection leaves a local adjustment attached to its original site. A shared link includes only the selected site’s setting.

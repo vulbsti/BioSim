@@ -281,7 +281,7 @@ export function BreathStrip({
         onInput={(e) => seek(Number(e.currentTarget.value) / 100)}
       />
       {compare && <span className="openFlow">Open · in</span>}
-      <output>Phase</output>
+      <output title="Position in the breath">Phase</output>
     </div>
   );
 }

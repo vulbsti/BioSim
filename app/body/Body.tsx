@@ -86,6 +86,7 @@ import { carrierId } from "./fibreExchange";
 import { pocketId } from "./airwayStudy";
 import { branchCue } from "./LungGuide";
 import { useSmallAirway, UnitCompare } from "./Airway";
+import { regionalSac } from "./bronchialRoutes";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
 import { showWall } from "./wallStudy";
@@ -1210,11 +1211,7 @@ export default function Body() {
   );
   const inTube =
     focus === "lungs" && !step && !preview && ["bronchiole", "alveoli"].includes(view.split("~")[0]);
-  const fromTube =
-    focus === "lungs" &&
-    !step &&
-    !preview &&
-    /^(?:air-sac~|hemoglobin~air-sac!)(bronchiole|alveoli)/.test(view);
+  const fromTube = focus === "lungs" && !step && !preview && regionalSac(view);
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(
     inTube || fromTube,
@@ -1699,7 +1696,7 @@ export default function Body() {
     !depth.target
   );
   if (branch.unit && depth) depth.branch = branch.unit;
-  const tubeOrigin = inTube && branch.id ? branchCue(branch.id) : undefined;
+  const tubeOrigin = (inTube || fromTube) && branch.id ? branchCue(branch.id) : undefined;
   if (id === "meal" && depth?.kind === "chambers" && depth.parent === "blood-trip") {
     const amino = nutrient === "Protein";
     depth.back = "Back to blood map";
@@ -7253,7 +7250,7 @@ export default function Body() {
               <>
                 <b>
                   {depth?.cellPair && "Half · "}
-                  {readingName(k)}
+                  {depth?.branch && k === "uptake" ? "O₂ · both lungs" : readingName(k)}
                 </b>
                 <strong>{noInterval ? "—" : rateLabel(frame, k) + " " + desc[1]}</strong>
               </>

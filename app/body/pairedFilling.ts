@@ -55,7 +55,7 @@ function place(camera: T.PerspectiveCamera, lens: T.PerspectiveCamera, box: Box)
 function show(detail: InteriorScene, depth: Study, f: Frame, phase: number, second: boolean) {
   const { fill, action } = fillingAt(depth.branch!, phase, second);
   detail.update(f, 0, fill, depth.target, 1, 0, false, { ...depth, pairedFilling: true }, breathAt(f, phase));
-  return action;
+  return { action, fill };
 }
 export function drawFilling(
   renderer: T.WebGLRenderer,
@@ -96,8 +96,12 @@ export function drawFilling(
   try {
     for (const second of [false, true]) {
       const box = panel(w, h, second);
-      const action = show(detail, depth, f, phase, second);
-      const label = labels?.children[+second]?.querySelector("b");
+      const { action, fill } = show(detail, depth, f, phase, second);
+      const group = labels?.children[+second];
+      const label = group?.querySelector("b");
+      const level = group?.querySelector("output");
+      const percent = Math.round(fill * 100) + "%";
+      if (level && level.textContent !== percent) level.textContent = percent;
       if (label && label.textContent !== action) {
         label.textContent = action;
         label.dataset.action = action;

@@ -43006,4 +43006,56 @@ async function inspectMovingTissue(
     assert.equal(await canvas.getAttribute("data-camera"), restored);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Taking the short route to a sac must retain the patch's delayed
+    // ventilation. Oxygen uptake belongs to the experiment in both views.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454~spot-109&still=1&tip=1&narrow=40&phase=.475",
+    );
+    await ready();
+    const glass = p.locator(".branchLens[data-rect][data-segment=FJ2454]");
+    await glass.waitFor();
+    const measure = await glass.locator("small").innerText();
+    assert.match(measure, /^Filling · /);
+    await click("Inspect patch 109");
+    await p.getByLabel("Inspect a tissue patch").waitFor();
+    await click("Air sac");
+    const phase = p.getByLabel("Air sac breath phase");
+    await p.locator(".airwayFlow[data-flow=in] .openFlow[data-flow=out]").waitFor();
+    assert.equal(await phase.inputValue(), "48");
+    const total = p.locator(".readout strong").first();
+    const uptake = await total.innerText();
+    assert.match(await p.locator(".readout").innerText(), /O₂ · both lungs/);
+    await click("Compare air");
+    const actions = p.locator(".fillingLabels b");
+    const levels = p.locator(".fillingLabels output");
+    await actions.nth(1).waitFor();
+    await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    assert.deepEqual(await actions.allTextContents(), ["Emptying", "Filling"]);
+    const values = await levels.allTextContents();
+    assert.equal(values[1], measure.split(" · ")[1]);
+    assert.ok(parseInt(values[0]) > parseInt(values[1]));
+    const loss = p.getByLabel("Airway diameter loss");
+    assert.equal(await loss.inputValue(), "40");
+    await loss.fill("0");
+    await p.locator(".fillingLabels b[data-action=Emptying]").nth(1).waitFor();
+    assert.deepEqual(await levels.allTextContents(), [values[0], values[0]]);
+    assert.equal(await total.innerText(), uptake);
+    await loss.fill("40");
+    await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    assert.deepEqual(await levels.allTextContents(), values);
+    await click("Link to this view");
+    const urlAt = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(urlAt).searchParams.get("view")!.includes("tips-109"));
+    await p.goto(urlAt);
+    await ready();
+    await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    assert.deepEqual(await levels.allTextContents(), values);
+    assert.equal(await phase.inputValue(), "48");
+    await click("One view");
+    await click("Back to lungs");
+    assert.equal(await p.getByLabel("Inspect a tissue patch").inputValue(), "108");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
