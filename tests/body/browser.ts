@@ -19642,6 +19642,22 @@ async function inspectWorkingStructures(
     await active("stomach");
     assert.equal(await menu.inputValue(), "stomach");
     await accessible();
+    // A pointer or a tap can leave hover active until the next selection.
+    const enter = p.getByRole("button", { name: "Enter stomach", exact: true });
+    await enter.hover();
+    await p.waitForTimeout(220);
+    const contrast = await enter.evaluate((button) => {
+      const s = getComputedStyle(button);
+      const [bg, ink] = [s.backgroundColor, s.color].map((color) => {
+        const [r, g, b] = color
+          .match(/\d+/g)!
+          .map((n) => Number(n) / 255)
+          .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      });
+      return (bg + 0.05) / (ink + 0.05);
+    });
+    assert.ok(contrast >= 4.5, "Read the action against its light background");
     const eye = await cv.getAttribute("data-camera");
     for (const key of ["liver", "pancreas", "gut"]) {
       await menu.selectOption(key);
@@ -19657,8 +19673,19 @@ async function inspectWorkingStructures(
     assert.equal(await p.getByLabel("Bowel sections").inputValue(), "surface~duodenum~activity");
     assert.equal(await cv.getAttribute("data-camera"), eye);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-    await p.locator(".spotInfo summary").click();
-    assert.match(await p.locator(".spotInfo p").innerText(), /first bend/);
+    const summary = p.locator(".spotInfo summary"),
+      note = p.locator(".spotInfo p"),
+      wide = p.viewportSize()!.width >= 1120 && p.viewportSize()!.height >= 600;
+    // The connection card is already open beside the body on a wide screen.
+    assert.equal(await note.isVisible(), wide);
+    if (!wide) await summary.click();
+    await note.waitFor();
+    assert.match(await note.innerText(), /first bend/);
+    await summary.click();
+    await note.waitFor({ state: "hidden" });
+    await summary.click();
+    await note.waitFor();
+    assert.match(await note.innerText(), /first bend/);
     await menu.selectOption("stomach");
     await active("stomach");
     assert.ok(!(await p.locator(".spotInfo p").isVisible()));
