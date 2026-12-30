@@ -53,9 +53,37 @@ export function tissueSites(branch: Detail) {
 export function distalTissue(branch: Detail, breath: T.IUniform) {
   const sites = tissueSites(branch);
   if (!sites.length) return;
+  return tissueMesh(
+    sites.map((s, index) => ({ ...s, index })),
+    breath,
+    false,
+  );
+}
+
+// Preserve the ordering and shape of each segment's own samples. One
+// instanced draw covers the open tree without rebuilding each lobe.
+export function tissueOverview(branches: Detail[]) {
+  const sites = branches.flatMap((branch) =>
+    tissueSites(branch).map((s, index) => ({ ...s, branch, index })),
+  );
+  if (!sites.length) return;
+  const mesh = tissueMesh(sites, { value: 0 }, true);
+  mesh.material.transparent = true;
+  mesh.material.depthWrite = false;
+  mesh.renderOrder = 1;
+  mesh.visible = false;
+  return { mesh, sites };
+}
+
+function tissueMesh(
+  sites: { end: T.Vector3; direction: T.Vector3; index: number }[],
+  breath: T.IUniform,
+  overview: boolean,
+) {
   const material = new T.ShaderMaterial({
     uniforms: {
       breath,
+      cover: { value: 1 },
       chosen: { value: -1 },
       local: { value: 0 },
       flow: { value: 0 },
@@ -114,6 +142,7 @@ ${lighting}
 varying float which;
 uniform float flow;
 uniform bool inspect;
+uniform float cover;
 #ifdef SAMPLE
 varying vec3 resting;
 uniform float local;
@@ -166,22 +195,22 @@ void main(){
  }
  c=mix(c,vec3(1.,.69,.55),.82*(1.-smoothstep(.002,.039,section)));
 #endif
- gl_FragColor=vec4(c,which<0.?.4:1.);
+ gl_FragColor=vec4(c,(which<0.?.4:1.)*cover);
 }`,
   });
-  const mesh = new T.InstancedMesh(terminalCluster(), material, sites.length);
+  const mesh = new T.InstancedMesh(terminalCluster(overview ? "overview" : false), material, sites.length);
   mesh.name = "Tissue at fitted airway tips";
   mesh.frustumCulled = false;
   const axis = new T.Vector3(0, 0, 1),
     pose = new T.Object3D();
-  sites.forEach(({ end, direction }, i) => {
+  sites.forEach(({ end, direction, index: i }, instance) => {
     pose.position.copy(end);
     pose.quaternion.setFromUnitVectors(axis, direction);
     pose.rotateZ(noise(i) * Math.PI * 2);
     const r = 2.4 + 0.84 * noise(i + 7);
     pose.scale.set(r * (0.84 + 0.28 * noise(i + 45)), r * 0.87, r * 1.04);
     pose.updateMatrix();
-    mesh.setMatrixAt(i, pose.matrix);
+    mesh.setMatrixAt(instance, pose.matrix);
   });
   return mesh;
 }
@@ -283,10 +312,10 @@ export function centreOfPatch(tissue: Patches, i: number, point: T.Vector3, basi
   respiratoryPose(point, u.breath.value).applyMatrix4(tissue.matrixWorld);
   return 0.99 * factor * basis.getMaxScaleOnAxis() * tissue.matrixWorld.getMaxScaleOnAxis();
 }
-export function pickPatch(tissue: Patches, ray: T.Raycaster, margin: number) {
+export function pickPatch(tissue: Patches, ray: T.Raycaster, margin: number, limit = Infinity) {
   const p = new T.Vector3(),
     basis = new T.Matrix4();
-  let within = Infinity,
+  let within = limit,
     near = Infinity,
     hit = -1,
     other = -1;

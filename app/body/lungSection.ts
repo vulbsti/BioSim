@@ -1,7 +1,8 @@
 import * as T from "three";
 import { lighting } from "../surfaces/light";
 import { lobules } from "./lungSurface";
-import { picked, type Detail } from "./explore";
+import { picked, detailsFor, groupBranches, type Detail } from "./explore";
+import { pickPatch, tissueOverview } from "./branchTissue";
 import { respiratoryPose, respiratoryHits } from "./breathing";
 import { contour, section } from "./incision";
 
@@ -68,7 +69,8 @@ const tissueMaterial = () =>
     }`,
   });
 
-export function lungSection(surface: T.BufferGeometry) {
+export function lungSection(surface: T.BufferGeometry, tree?: T.BufferGeometry) {
+  const tips = tree && tissueOverview(groupBranches(detailsFor(tree)));
   const lobes = surface.userData.details as Detail[];
   const material = tissueMaterial();
   const supplied = material.clone();
@@ -92,6 +94,11 @@ export function lungSection(surface: T.BufferGeometry) {
     old = -1;
   function update(amount: number, scale: number, selected: boolean, target?: string) {
     const z = lungPlane(amount);
+    if (tips) {
+      tips.mesh.visible = !selected && amount > 79;
+      tips.mesh.material.uniforms.breath.value = scale;
+      tips.mesh.material.uniforms.cover.value = 0.5 * T.MathUtils.smoothstep(amount, 79, 99);
+    }
     material.uniforms.dim.value = +selected;
     material.uniforms.expansion.value = scale;
     supplied.uniforms.expansion.value = scale;
@@ -125,7 +132,14 @@ export function lungSection(surface: T.BufferGeometry) {
     last = amount;
     old = scale;
   }
-  function pick(ray: T.Raycaster, shell: T.Mesh, tree: T.Mesh, margin: number, at: number, scale: number) {
+  function pick(
+    ray: T.Raycaster,
+    shell: T.Mesh,
+    tree: T.Mesh,
+    margin: number,
+    at: number,
+    scale: number,
+  ): (Detail & { patchIndex?: number }) | undefined {
     const hit = respiratoryHits(ray, [tree], margin)[0];
     const cap = group.visible
       ? ray.intersectObjects(
@@ -148,6 +162,16 @@ export function lungSection(surface: T.BufferGeometry) {
     });
     const onCut = !!cap && (!outer || cap.distance < outer.distance);
     const wall = onCut ? cap : outer;
+    if (tips?.mesh.visible && tips.mesh.material.uniforms.cover.value >= 0.29) {
+      // A direct tap reaches the cluster only on this side of an
+      // airway, the remaining parenchyma or the cut face.
+      const limit = Math.min(wall?.distance ?? Infinity, hit?.distance ?? Infinity);
+      const spot = pickPatch(tips.mesh, ray, 0, limit);
+      if (spot >= 0) {
+        const { branch, index } = tips.sites[spot];
+        return { ...branch, patchIndex: index };
+      }
+    }
     return hit && (!wall || hit.distance <= wall.distance)
       ? picked(tree.geometry, hit.faceIndex ?? -1)
       : onCut
@@ -158,10 +182,17 @@ export function lungSection(surface: T.BufferGeometry) {
   }
   return {
     group,
+    tips,
     update,
     pick,
     dispose() {
       for (const { mesh } of cuts) mesh.geometry.dispose();
+      if (tips) {
+        tips.mesh.removeFromParent();
+        tips.mesh.geometry.dispose();
+        tips.mesh.material.dispose();
+        tips.mesh.dispose();
+      }
       material.dispose();
       supplied.dispose();
     },

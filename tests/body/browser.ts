@@ -42590,4 +42590,44 @@ async function inspectMovingTissue(
     await click("Close lung wall");
     await p.getByLabel("Lobes & windpipe").waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&phase=.45&still=1&full=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      wall = p.getByLabel("Open the lungs"),
+      menu = p.getByLabel("Inspect breathing structure"),
+      phase = p.getByLabel("Scrub one breath");
+    await wall.waitFor();
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    await p.waitForTimeout(450);
+    const camera = () => cv.getAttribute("data-camera");
+    const start = await camera();
+    await wall.fill("100");
+    await p.getByText("Tap a pink tip", { exact: true }).waitFor();
+    await p.waitForTimeout(440);
+    const box = (await cv.boundingBox())!,
+      span = Math.min(box.height, 1.103 * box.width);
+    // The middle lobe patch is nearer than the lower one at this angle.
+    const x = box.x + box.width / 2 - 0.25 * span,
+      y = box.y + box.height / 2 + 0.137 * span;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p
+      .locator(".branchLens[data-segment=FJ2451]")
+      .getByRole("button", { name: "Inspect patch 13" })
+      .waitFor();
+    assert.equal(await menu.inputValue(), "patch-12");
+    assert.equal(await camera(), start);
+    assert.equal(await phase.inputValue(), "45");
+    await click("Clear patch");
+    assert.equal(await menu.inputValue(), "FJ2451");
+    await menu.selectOption("");
+    await p.getByText("Tap a pink tip", { exact: true }).waitFor();
+    await wall.fill("65");
+    assert.equal(await p.getByText("Tap a pink tip", { exact: true }).count(), 0);
+    assert.equal(await camera(), start);
+    await click("Close lung wall");
+    await p.getByLabel("Lobes & windpipe").waitFor();
+    assert.equal(await phase.inputValue(), "45");
+  }
 }

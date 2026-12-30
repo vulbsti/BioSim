@@ -186,11 +186,11 @@ for (const name of surfaces)
     }
   });
 test("the acinar tree is one enclosed surface with folds and an attached inlet", () => {
-  for (const close of [false, true]) {
+  for (const close of ["overview", false, true] as const) {
     const g = terminalCluster(close),
       p = g.getAttribute("position"),
       light = g.getAttribute("exposure");
-    assert.ok(p.count > 900 && p.count < (close ? 57000 : 18000));
+    assert.ok(p.count > 900 && p.count < (close === "overview" ? 3000 : close ? 57000 : 18000));
     assert.ok([...g.getAttribute("normal").array].every(Number.isFinite));
     assert.ok([...p.array].every(Number.isFinite));
     assert.equal(p.count, light.count);
@@ -4098,6 +4098,7 @@ async function inspectWorkingSurfaces(
         assert.deepEqual(where(i), before);
         const ray = new T.Raycaster(camera.position, before.point.clone().sub(camera.position).normalize());
         assert.equal(pickPatch(patches, ray, 0), i);
+        assert.equal(pickPatch(patches, ray, 0, 1), -1);
         const base = "activity~" + branch.id + "~wall~BP3D3-FMA" + branch.group.slice(5);
         const inPlace = spotView(base, i);
         assert.equal(pinnedPatch(inPlace, n), i);
