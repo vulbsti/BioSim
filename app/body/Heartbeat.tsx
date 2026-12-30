@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { Detail } from "./explore";
 import type { Frame } from "./model";
 import type { outflowAt } from "./arterialCycle";
+import { localHeartReading } from "./chamberSection";
 import type { HeartCycle } from "../simulation/heart";
 import { pumpKeys, pumpSteps, pumpReading, type PumpPick } from "./beat";
 
@@ -56,15 +57,7 @@ export function useCycle(
   }, [active, f]);
   return cycle;
 }
-export function readBeat(
-  el: HTMLDivElement | null,
-  c: HeartCycle,
-  phase: number,
-  key?: PumpPick,
-  arch?: ReturnType<typeof outflowAt>,
-) {
-  if (!el) return;
-  const bar = el.querySelector("input")!;
+function outsideReading(c: HeartCycle, phase: number, key?: PumpPick, arch?: ReturnType<typeof outflowAt>) {
   const { label, state, detail, value } = arch
     ? {
         label: "Valve " + Math.round(arch.valve.flux),
@@ -74,16 +67,38 @@ export function readBeat(
       }
     : pumpReading(c, phase, key);
   const amount = Math.round(value) + (arch ? " mmHg" : " mL");
+  return { label, stage: state, amount, detail };
+}
+export function readBeat(
+  el: HTMLDivElement | null,
+  c: HeartCycle,
+  phase: number,
+  key?: PumpPick,
+  arch?: ReturnType<typeof outflowAt>,
+  section?: string,
+) {
+  if (!el) return;
+  const bar = el.querySelector("input")!;
+  const {
+    label,
+    stage: state,
+    amount,
+    detail,
+  } = section ? localHeartReading(c, phase, section) : outsideReading(c, phase, key, arch);
   const name = label + " · " + state + " · " + amount + " · " + detail;
   if (bar.getAttribute("aria-valuetext") !== name) {
     el.querySelector("strong")!.textContent = state;
     el.querySelector("output")!.textContent = amount;
-    el.querySelector("small")!.textContent = label + " · " + detail;
+    const gap = section && amount.endsWith(" mmHg");
+    el.querySelector("small")!.textContent = gap
+      ? label.replace(/ valve$/, "") + " · pressure gap"
+      : label + " · " + detail;
+    el.title = name;
     bar.setAttribute("aria-valuetext", name);
   }
   el.dataset.phase = String(phase);
   el.dataset.stage = state;
-  el.dataset.part = key ?? "";
+  el.dataset.part = section || key || "";
   el.dataset.rate = String(c.point.heartRate);
   bar.value = String(Math.round(phase * 100));
 }

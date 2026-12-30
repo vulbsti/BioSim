@@ -1249,6 +1249,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Which rooms are filling?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725)** Touch an upper chamber in the small circle, then the chamber below it. The first can be emptying while the second fills. On the left of the picture, touch a pale cord. Read the tricuspid valve’s pressure gap, measured before the valve minus after it. Drag the beat back to see it close. Choose **Chambers** for the attachments, then **Back to body** to keep your place.
+
 **[Open the heart from the outside](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1)** Drag **Closed** toward **Open**. Look for the two upper rooms, then pick one by the small dot at the end of its line. Compare its volume with the room below as you play a beat. Use **Four chambers** for a straight look and **Return angle** to come back.
 
 **[Where do the pale cords lead?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.26&still=1&cut=94&full=1)** Tap a pale strand in the fan on the right of the image. Follow it down to the bright muscle. Drag the beat between filling and ejection. Watch how the edges of the valve meet while the cords stay attached. Enter the ventricle for the view from below. This cutaway preserves both filling valves and their supports. The cord branches are drawn for illustration.

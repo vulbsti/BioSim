@@ -462,6 +462,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[Touch the working heart from the body](TOURS.md#heart-and-blood-vessels)** A chamber reports its own volume, pressure and action. A flap, cord or papillary muscle reports the open or closed state and signed pressure difference across its valve. The number belongs to the valve. This model does not estimate tension on individual cords. A shared wall or ridge without a named side reports blood held in both ventricles.
+
 **[From the surface to all four chambers](TOURS.md#heart-and-blood-vessels)** · Start with the arch and its branches in view. The surface angle also exposes both atria as the front wall peels away. Tapping the end of a chamber label selects that chamber even on a small display. Turn the heart by hand and check the same slider. It should leave the chosen angle alone.
 
 **[Keep the cords attached](TOURS.md#heart-and-blood-vessels)** · Opening the heart keeps both inlet valves, their cords and the five supporting heads together through the beat. Staging a dissection sacrifices an exact flat slice here. A tap on the wall within four screen pixels of a visible strand can catch it. Direct hits on flaps and red cells still win. The cord paths are illustrative.

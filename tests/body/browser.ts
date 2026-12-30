@@ -13257,17 +13257,27 @@ try {
         await p.waitForTimeout(300);
       };
       const heart = kind === "chambers";
+      const beat = p.locator(".pulsePhase input");
+      let held: string | null = null;
       if (heart) {
-        for (const [x, y, id] of [
-          [0.365, 0.63, "rv"],
-          [0.62, 0.374, "la"],
-          [0.375, 0.38, "ra"],
-          [0.592, 0.64, "lv"],
+        for (const [x, y, id, reading] of [
+          [0.351, 0.499, "tricuspid", "Tricuspid valve · Open"],
+          [0.61, 0.494, "mitral", "Mitral valve · Open"],
+          [0.31, 0.69, "rv", "Right ventricle · Filling"],
+          [0.62, 0.374, "la", "Left atrium · Emptying"],
+          [0.375, 0.38, "ra", "Right atrium · Emptying"],
+          [0.592, 0.64, "lv", "Left ventricle · Filling"],
+          [0.365, 0.63, "tricuspid-front", "Tricuspid valve · Open"],
         ] as const) {
           await hit(x, y);
           assert.equal(await cv.getAttribute("data-inset"), "chambers." + id);
           assert.equal(await cv.getAttribute("data-beat"), "0.725");
+          const value = (await beat.getAttribute("aria-valuetext"))!;
+          assert.ok(value.startsWith(reading), value);
+          assert.ok(reading.includes("valve") ? value.includes("mmHg · Upstream") : value.includes("mL · "));
+          assert.equal(await cv.getAttribute("data-camera"), eye);
         }
+        held = await beat.getAttribute("aria-valuetext");
       } else await hit(0.5, 0.5);
       assert.equal(await cv.getAttribute("data-camera"), eye);
       const key = (await cv.getAttribute("data-inset"))!;
@@ -13276,7 +13286,10 @@ try {
       if (phone) await entry.tap();
       else await entry.click();
       await p.locator('canvas[data-target="' + key.split(".")[1] + '"]').waitFor();
-      if (heart) assert.equal(await cv.getAttribute("data-beat"), "0.725");
+      if (heart) {
+        assert.equal(await cv.getAttribute("data-beat"), "0.725");
+        assert.equal(await p.locator(".chamberDial input").getAttribute("aria-valuetext"), held);
+      }
       await click("Back to body");
       await slot.waitFor();
       await p.waitForTimeout(450);
@@ -13284,6 +13297,7 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), eye);
       assert.equal(await clock.inputValue(), at);
       if (heart) {
+        assert.equal(await beat.getAttribute("aria-valuetext"), held);
         await click("Link to this view");
         const link = await p.getByLabel("View link", { exact: true }).inputValue();
         assert.equal(new URL(link).searchParams.get("sampleAt"), key);
@@ -13291,6 +13305,15 @@ try {
         await ready();
         await slot.waitFor();
         assert.equal(await cv.getAttribute("data-inset"), key);
+        assert.equal(await beat.getAttribute("aria-valuetext"), held);
+        const restored = (await cv.getAttribute("data-camera"))!;
+        const beforeLink = eye!.split(",").map(Number);
+        assert.ok(restored.split(",").every((v, i) => Math.abs(Number(v) - beforeLink[i]) < 0.002));
+        await beat.fill("19");
+        await p.locator('.pulsePhase[data-part="tricuspid-front"][data-stage="Closed"]').waitFor();
+        assert.match((await beat.getAttribute("aria-valuetext"))!, /Tricuspid valve · Closed · -\d+ mmHg/);
+        assert.equal(await clock.inputValue(), at);
+        assert.equal(await cv.getAttribute("data-camera"), restored);
       }
     }
   }

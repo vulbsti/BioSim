@@ -10605,6 +10605,7 @@ export function BodyView(props: Props) {
       let archLight: T.Vector4 | undefined;
       let beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
 
+      const pickedHeart = inset?.study.kind === "chambers" ? inset.study.target : undefined;
       if (pumping && vessels && beatCycle.current) {
         const c = beatCycle.current;
         if (!pump) {
@@ -10618,7 +10619,7 @@ export function BodyView(props: Props) {
         signalArrived.current = true;
         const key = pumpKey(live.current.view.split("~")[1]);
         pump.update(c, t, key);
-        readBeat(pumpBar.current, c, t, key);
+        readBeat(pumpBar.current, c, t, key, undefined, pickedHeart);
         const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
@@ -10680,7 +10681,7 @@ export function BodyView(props: Props) {
             (live.current.bloodVisit?.sample === "returning" ? "rv" : undefined);
           const arch = key === "aortic" ? outflowAt(c, beatPhase.current) : undefined;
           if (arch) archLight = archMotion?.(arch);
-          readBeat(pumpBar.current, c, beatPhase.current, key, arch);
+          readBeat(pumpBar.current, c, beatPhase.current, key, arch, pickedHeart);
         }
         const t = beatPhase.current;
         oldCycle = c;
