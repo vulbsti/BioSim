@@ -5016,6 +5016,9 @@ export function BodyView(props: Props) {
     );
     return () => cancelAnimationFrame(request);
   }, [state, sectionSet, staged, !!together]);
+  const atDuctMouth =
+    depth?.kind === "bend" && withinBend(zone) && ["papilla", "pancreas", "bile"].includes(depth.target);
+  const ductRoom = "(min-width:1024px) and (min-height:560px)";
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
@@ -5026,13 +5029,15 @@ export function BodyView(props: Props) {
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
     const fillingSource =
       depth.arrival !== undefined && depth.lumen && (depth.target === "juice" || cutPit(depth.target) > 0);
-    if (info && (depth.biteProtein || fillingSource)) {
+    if (info && (depth.biteProtein || fillingSource || atDuctMouth)) {
       // Leave the paired samples and their captions clear. The note
       // can still be opened by hand on a tablet or a short phone.
       const room = matchMedia(
-        fillingSource
-          ? "(max-width:740px) and (min-height:740px), (min-width:1180px) and (min-height:560px)"
-          : "(min-height: 740px)",
+        atDuctMouth
+          ? ductRoom
+          : fillingSource
+            ? "(max-width:740px) and (min-height:740px), (min-width:1180px) and (min-height:560px)"
+            : "(min-height: 740px)",
       );
       const fit = () => {
         info.open = room.matches;
@@ -5055,7 +5060,7 @@ export function BodyView(props: Props) {
     };
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [maximized, depth?.target, props.view, state]);
+  }, [maximized, depth?.target, props.view, state, atDuctMouth]);
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -14168,18 +14173,20 @@ export function BodyView(props: Props) {
                           !!depth?.target &&
                           !depth.insulinInflow &&
                           window.matchMedia(
-                            bendTip ||
-                              (depth.kind === "tunnel" &&
-                                (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
-                              ? "(min-width: 900px) and (min-height:560px)"
-                              : (inStomach && (pit > 0 || travelPit > 0)) ||
-                                  submerged ||
-                                  inColon ||
-                                  downTube ||
-                                  airDuct ||
-                                  (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
-                                ? "(min-width:741px)"
-                                : "(min-width:741px), (min-height:740px)",
+                            atDuctMouth
+                              ? ductRoom
+                              : bendTip ||
+                                  (depth.kind === "tunnel" &&
+                                    (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
+                                ? "(min-width: 900px) and (min-height:560px)"
+                                : (inStomach && (pit > 0 || travelPit > 0)) ||
+                                    submerged ||
+                                    inColon ||
+                                    downTube ||
+                                    airDuct ||
+                                    (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
+                                  ? "(min-width:741px)"
+                                  : "(min-width:741px), (min-height:740px)",
                           ).matches
                         : !!tissueRoom &&
                           window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
@@ -15980,7 +15987,11 @@ export function BodyView(props: Props) {
                   <button
                     type="button"
                     className="depthBack"
-                    onClick={() => moveInBend(bendSeat === "in-bend" ? "one-portion" : "in-bend")}
+                    onClick={() => {
+                      if (bendSeat === "face-ducts" && props.id === "meal" && depth.target !== "flake")
+                        study(address("bend", depth.parent, "flake"));
+                      moveInBend(bendSeat === "in-bend" ? "one-portion" : "in-bend");
+                    }}
                   >
                     {bendSeat === "face-ducts"
                       ? "Follow food"
@@ -16018,6 +16029,22 @@ export function BodyView(props: Props) {
                     }}
                   >
                     Meet the lining
+                  </button>
+                ) : bendSeat === "in-bend" &&
+                  depth.target === "flake" &&
+                  canFollowPortion &&
+                  props.digestion.mixed ? (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      props.freeze();
+                      live.current.moving = false;
+                      study(address("bend", depth.parent, "papilla"));
+                      moveInBend("face-ducts");
+                    }}
+                  >
+                    Face the ducts
                   </button>
                 ) : inspectingBend && tipNutrients.length > 0 ? (
                   <button className="depthBack membraneEntry" onClick={() => followNutrient(tipNutrients[0])}>

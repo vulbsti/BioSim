@@ -250,6 +250,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Approach the ducts from the food](TOURS.md#intestines-and-digestion)** · The two streams spread over the passing wave. **Face the ducts** holds the viewpoint at the shared opening as you rewind. **Follow food** resumes the portion at that same instant.
+
 **[From maltose into blood](TOURS.md#intestines-and-digestion)** On a meal with glucose uptake, enter the pair released by pancreatic amylase. The cell view and the transporter follow the same ring. Try **No sodium** at the last step. Both show glucose outside and the onward journey becomes unavailable. Restore sodium, then choose **Follow to blood**. The local comparison leaves the meal clock and organ totals alone.
 
 **[Contact with the lining](TOURS.md#intestines-and-digestion)** The enlarged moving liquid joins the rest of the passage at a rounded edge. The meniscus touches the same cell as the tracer for all four materials. It shows the contact in section. Local ripples and the thin viewing edge are illustrative.

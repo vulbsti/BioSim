@@ -8344,6 +8344,17 @@ dialog.circuitList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     width: min(100%, 370px);
+    /* Split fat adds a fifth control. Keep Back and the camera above
+       the three actions without overflowing a centred scroll area. */
+    &:has(.mixAtDuct) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      & > :is(button, select) {
+        grid-column: span 3;
+      }
+      &:has(> button:nth-of-type(4)) > button:not(:first-of-type) {
+        grid-column: span 2;
+      }
+    }
     & > :is(button, select) {
       width: 100%;
       max-width: none;

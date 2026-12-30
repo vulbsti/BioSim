@@ -14309,9 +14309,24 @@ test("Both pancreatic juice and bile leave the papilla and reach the meal in sec
       e instanceof T.Mesh && ["bile", "pancreas"].includes(e.name) && !(e.geometry instanceof T.TubeGeometry),
   );
   assert.equal(streams.length, 2);
-  const food = (s.group.getObjectByName("portion") as T.Mesh).geometry.getAttribute("position");
+  const surface = (s.group.getObjectByName("portion") as T.Mesh).geometry;
+  const food = surface.getAttribute("position");
   const sample = new T.Vector3(),
     tip = new T.Vector3();
+  // Test the rendered triangles. A stream ending near a vertex can still
+  // hang in the air when the leading edge of the wave passes underneath.
+  const index = surface.getIndex()!;
+  const face = new T.Triangle();
+  function landingDistance() {
+    let distance = Infinity;
+    for (let i = 0; i < index.count; i += 3) {
+      face.a.fromBufferAttribute(food, index.getX(i));
+      face.b.fromBufferAttribute(food, index.getX(i + 1));
+      face.c.fromBufferAttribute(food, index.getX(i + 2));
+      distance = Math.min(distance, face.closestPointToPoint(tip, sample).distanceTo(tip));
+    }
+    return distance;
+  }
   for (const lumen of [false, true]) {
     const study = { ...studyFor("gut", "bend~cutaway~papilla", "meal", true)!, followPortion: lumen, lumen };
     for (const minute of [1, 48, 120]) {
@@ -14330,6 +14345,15 @@ test("Both pancreatic juice and bile leave the papilla and reach the meal in sec
         assert.ok(distance < 0.55, "reaches moving meal surface");
       }
     }
+    if (lumen)
+      for (const phase of [0.24, 0.52, 0.73, 0.91]) {
+        s.update(meals[48], 0, 0, "papilla", 1, phase * squeezeSeconds, false, study);
+        for (const jet of streams) {
+          const points = jet.geometry.getAttribute("position");
+          tip.fromBufferAttribute(points, points.count - 1);
+          assert.ok(landingDistance() < 0.092, `${jet.name} stays in the moving film at ${phase}`);
+        }
+      }
     for (const jet of streams) {
       s.update(meals[48], 0, 0, jet.name, 1, 3, false, study);
       assert.ok(jet.material.opacity > 3 * streams.find((other) => other !== jet)!.material.opacity);
@@ -15640,6 +15664,10 @@ test("The two colored bands cross their duct ends at the papilla and move in a f
   camera.position.z = passageEye.radius;
   camera.updateMatrixWorld();
   const projected = lookAtOpening();
+  const lining = room.group.children.find(
+    (m): m is T.InstancedMesh => m instanceof T.InstancedMesh && m.name === "folds",
+  )!;
+  let neighbours: number | undefined;
   const previous = new Map<string, T.Vector3>();
   try {
     for (const u of [0.28, 0.642, 0.92]) {
@@ -15648,6 +15676,9 @@ test("The two colored bands cross their duct ends at the papilla and move in a f
       const mound = room.group.getObjectByName("papilla")!;
       assert.ok(mound.position.distanceTo(ductOpening.origin) < 1e-6);
       assert.ok(mound.parent!.matrix.equals(projected));
+      assert.ok(lining.visible && lining.count > 0);
+      neighbours ??= lining.count;
+      assert.equal(lining.count, neighbours, "the wall stays in view as the meal passes");
       for (const jet of jets) {
         const points = jet.geometry.getAttribute("position");
         const uv = jet.geometry.attributes.uv;
