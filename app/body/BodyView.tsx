@@ -4433,6 +4433,10 @@ export function BodyView(props: Props) {
       : depth?.kind === "mixing"
         ? mixStep(depth.target, props.frame)
         : undefined;
+  const pairedRelease = paired && props.metric === "release";
+  const releaseAtPair = useRef(pairedRelease ? (mark?.moment ?? 0.52) : 0.52);
+  const releaseRail = useRef<HTMLInputElement>(null);
+  const differenceOnly = pairedRelease && props.sensitivity?.site === "extra";
   const pairedDelivery = paired && props.metric === "action";
   const uptakeWindow = monitoring && !paired && !!props.watch?.effect;
   const closeSite = pairedDelivery && props.sensitivity?.site;
@@ -9027,6 +9031,7 @@ export function BodyView(props: Props) {
       oldStride = -1,
       oldRide = -1,
       oldDrop = -1,
+      oldReleaseAtPair = -1,
       lastUse = -1,
       lastSkinPass = -1,
       lastFilm = -1,
@@ -9181,6 +9186,7 @@ export function BodyView(props: Props) {
       const followingResponse = mode === "uptake" && zone === "follow-uptake";
       const ridingGlucose = mode === "uptake" ? trackedGlucose(zone) : undefined;
       const viewedGlucose = mode === "uptake" ? (ridingGlucose ?? sampleAtSite(zone)) : undefined;
+      const releasingPair = showPair && !branch && live.current.metric === "release";
       const deliveryNow =
         mode === "uptake" || uptakeWindowActive || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
@@ -9993,6 +9999,7 @@ export function BodyView(props: Props) {
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
         (!deliveryNow || deliveryAt.current === oldDrop) &&
+        (!releasingPair || releaseAtPair.current === oldReleaseAtPair) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         !!swallow?.filling === fillingBody &&
         (swallow?.held ?? "") === heldMouthful &&
@@ -10297,6 +10304,22 @@ export function BodyView(props: Props) {
         if (stage && stage.textContent !== label) stage.textContent = label;
       }
       if (moving && mode === "islet") isletAt.current = (isletAt.current + dt / 9.2) % 1;
+      if (releasingPair) {
+        if (moving) releaseAtPair.current = (releaseAtPair.current + dt / 4.6) % 1;
+        oldReleaseAtPair = releaseAtPair.current;
+        const phase = releaseAtPair.current;
+        fieldProgress(
+          releaseRail.current,
+          phase,
+          phase < 0.36
+            ? "Packets approach the cell surface"
+            : phase < 0.67
+              ? "Packets open"
+              : phase < 0.94
+                ? "Insulin enters blood"
+                : "End of the example",
+        );
+      }
       if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
@@ -13142,7 +13165,7 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             live.current.metric,
             obtain,
-            deliveryAt.current,
+            releasingPair ? releaseAtPair.current : deliveryAt.current,
             live.current.sensitivity?.match,
             live.current.sensitivity?.site,
           );
@@ -14184,6 +14207,7 @@ export function BodyView(props: Props) {
             </details>
           ) : paired ? (
             <PairCaption
+              extraOnly={differenceOnly}
               match={props.sensitivity?.match}
               reference={props.reference}
               frame={props.frame}
@@ -25351,7 +25375,13 @@ export function BodyView(props: Props) {
                   magnify={props.sensitivity?.magnify}
                   site={props.sensitivity?.site}
                   match={props.sensitivity?.match}
-                  inspect={(slot, x, y) => props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y))}
+                  inspect={(slot, x, y) => {
+                    if (pairedRelease) {
+                      live.current.moving = false;
+                      props.freeze();
+                    }
+                    props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y));
+                  }}
                   select={(key) => {
                     live.current.moving = false;
                     props.freeze();
@@ -25393,6 +25423,45 @@ export function BodyView(props: Props) {
                           </button>
                         ))
                       )}
+                    </div>
+                  )}
+                  {pairedRelease && (
+                    <div className="pairedDelivery">
+                      <button
+                        type="button"
+                        aria-label={props.moving ? "Pause both releases" : "Play both releases"}
+                        onClick={() => {
+                          if (props.moving) props.freeze();
+                          else {
+                            if (releaseAtPair.current >= 0.94) releaseAtPair.current = 0;
+                            props.toggleMotion();
+                          }
+                        }}
+                      >
+                        {props.moving ? <Pause size={14} /> : <Play size={14} />}
+                        {props.moving ? "Pause" : "Play"}
+                      </button>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        aria-label="Scrub both insulin releases"
+                        ref={releaseRail}
+                        defaultValue={Math.round(100 * releaseAtPair.current)}
+                        onInput={(e) => {
+                          live.current.moving = false;
+                          props.freeze();
+                          releaseAtPair.current = Number(e.currentTarget.value) / 100;
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-pressed={differenceOnly}
+                        title="Hide release events shared by both samples"
+                        onClick={() => props.sensitivity?.magnify?.(differenceOnly ? "" : "extra")}
+                      >
+                        Extra only
+                      </button>
                     </div>
                   )}
                   {pairedDelivery && (
@@ -26519,28 +26588,30 @@ export function BodyView(props: Props) {
                                                 bowelOpen ||
                                                 bowelPanel
                                               ? (gastricTime.current / squeezeSeconds) % 1
-                                              : delivery || pairedDelivery || uptakeWindow
-                                                ? deliveryAt.current
-                                                : pulling
-                                                  ? contraction.current
-                                                  : protein
-                                                    ? peptideAt.current
-                                                    : depth?.kind === "mixing"
-                                                      ? dropAt.current
-                                                      : nasal ||
-                                                          lungWindow ||
-                                                          lungPanel ||
-                                                          breathing ||
-                                                          airway ||
-                                                          airDuct ||
-                                                          atSac ||
-                                                          lungSource ||
-                                                          depth?.kind === "pleural-film" ||
-                                                          depth?.kind === "pleura" ||
-                                                          depth?.airPair ||
-                                                          zone === "oxygen"
-                                                        ? airPhase.current
-                                                        : undefined;
+                                              : pairedRelease
+                                                ? releaseAtPair.current
+                                                : delivery || pairedDelivery || uptakeWindow
+                                                  ? deliveryAt.current
+                                                  : pulling
+                                                    ? contraction.current
+                                                    : protein
+                                                      ? peptideAt.current
+                                                      : depth?.kind === "mixing"
+                                                        ? dropAt.current
+                                                        : nasal ||
+                                                            lungWindow ||
+                                                            lungPanel ||
+                                                            breathing ||
+                                                            airway ||
+                                                            airDuct ||
+                                                            atSac ||
+                                                            lungSource ||
+                                                            depth?.kind === "pleural-film" ||
+                                                            depth?.kind === "pleura" ||
+                                                            depth?.airPair ||
+                                                            zone === "oxygen"
+                                                          ? airPhase.current
+                                                          : undefined;
                 if (trip.active) trip.pause();
                 if (props.signalReplay?.active) {
                   props.freeze();

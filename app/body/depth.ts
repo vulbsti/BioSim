@@ -494,6 +494,9 @@ export type Study = {
   lipaseSite?: number;
   ridingLobule?: boolean;
   ridingGlucose?: string;
+  // First illustrated release to draw in a matched secretion replay.
+  // Zero shows the whole group. A positive index omits shared events.
+  releaseFrom?: number;
   pairedStore?: { sharedGrams: number; oneGranule: boolean };
   storeRing?: string;
   liverSugar?: number;

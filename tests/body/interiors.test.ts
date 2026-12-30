@@ -23323,3 +23323,53 @@ test("Juice crosses the rising pool before digestion and stays on the selected o
     mat.dispose();
   }
 });
+
+import { extraPackets } from "../../app/body/isletSites";
+test("A paired islet hides shared events without moving extra granules or changing circulating blood", () => {
+  const scene = isletScene();
+  const a = timeline("meal", 75, false, null, "mixed")[120],
+    b = timeline("meal", 75, false, "sensitivity", "mixed")[120];
+  const d = studyFor("pancreas", "islet", "meal", true)!;
+  const packets = scene.group.children.find(
+    (o) => o.name === "granules" && !o.userData.cell && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const matrices = (o: T.InstancedMesh) => Array.from(o.instanceMatrix.array.slice(0, o.count * 16));
+  const draw = (f: typeof a, from: number | undefined, phase = 0.39, target = "") => {
+    scene.update(f, 0, 0, target, 1, phase, false, { ...d, releaseFrom: from });
+    const snapshot = (name: string) =>
+      scene.group.children
+        .filter((o) => o.name === name && o instanceof T.InstancedMesh)
+        .flatMap((o) => matrices(o as T.InstancedMesh));
+    return { events: matrices(packets), released: snapshot("insulin"), blood: snapshot("blood") };
+  };
+  try {
+    const old = draw(b, undefined);
+    const first = releaseCount(a.release),
+      n = releaseCount(b.release);
+    assert.equal(n - first, 14);
+    const whole = draw(b, 0),
+      shared = draw(a, 0),
+      extra = draw(b, first);
+    assert.equal(whole.events.length, n * 16);
+    assert.deepEqual(whole.events, [...shared.events, ...extra.events]);
+    assert.equal(draw(a, first).events.length, 0);
+    assert.deepEqual(whole.blood, extra.blood);
+    assert.deepEqual(whole.blood, shared.blood);
+    assert.deepEqual(draw(b, first), extra);
+    let count = 0;
+    for (const cell of betaNames) {
+      const total = extraPackets(b.release, a.release, cell);
+      assert.equal(draw(b, first, 0.39, cell).events.length, 16 * total);
+      count += total;
+    }
+    assert.equal(count, n - first);
+    assert.equal(extraPackets(b.release, a.release, "beta-5"), 1);
+    assert.equal(extraPackets(4.9, 4.2), 0);
+    assert.equal(draw(a, first, 0.61).released.length, 0);
+    assert.ok(draw(b, first, 0.61).released.length > 0);
+    assert.deepEqual(draw(b, first), extra);
+    assert.deepEqual(draw(b, undefined), old);
+  } finally {
+    scene.dispose();
+  }
+});

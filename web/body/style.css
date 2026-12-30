@@ -8197,6 +8197,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.44fr);
   gap: 10px;
 }
+.whole .tissueComparison.releasing .tissuePair {
+  grid-template-columns: minmax(0, 2.75fr) minmax(0, 1fr);
+}
+.whole .tissueComparison.releasing .pairedDelivery button[aria-pressed="true"] {
+  background: #92ead9;
+  border-color: transparent;
+  color: #102433;
+}
 .whole .tissuePair [data-tissue-slot] {
   position: relative;
   border: 1px solid #66809460;

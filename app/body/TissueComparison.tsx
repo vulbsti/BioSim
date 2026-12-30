@@ -2,17 +2,19 @@ import { ArrowUpRight, ListFilter, Maximize2, Minimize2, X } from "lucide-react"
 import { pairedRing, pairedStudy, type TissueMatch } from "./pairedMeal";
 import { glucoseSamples, sampleAtSite, recruitment } from "./recruitment";
 import { muscleLayers } from "./uptakeStudy";
-import { betaNames } from "./isletSites";
+import { betaNames, extraPackets } from "./isletSites";
 import { display, type Frame, type Metric } from "./model";
 import type { WatchResponse, SensitivityChoice } from "./Insulin";
-import { matchNote, responseNote } from "./InsulinResponse";
+import { extraReleaseNote, matchNote, responseNote } from "./InsulinResponse";
 
 export function PairCaption({
+  extraOnly,
   match,
   frame,
   reference,
   metric,
 }: {
+  extraOnly: boolean;
   match?: TissueMatch;
   frame: Frame;
   reference: Frame;
@@ -40,7 +42,10 @@ export function PairCaption({
       <section>
         <strong>{label}</strong>
         <p>
-          {match ? matchNote(match, reference, frame, stores) : responseNote(reference, frame, metric, true)}
+          {(extraOnly ? extraReleaseNote(reference, frame, match) : undefined) ??
+            (match
+              ? matchNote(match, reference, frame, stores)
+              : responseNote(reference, frame, metric, true))}
         </p>
         <small>
           {stores
@@ -81,6 +86,7 @@ export function TissueComparison({
   select: (key: string) => void;
   clear: () => void;
 }) {
+  const extraOnly = metric === "release" && site === "extra";
   const extra = Math.abs(Number(display(reference, "mealMuscle")) - Number(display(frame, "mealMuscle")));
   const probe =
     metric === "action" && !site && (!match || (match.kind === "uptake" && sampleAtSite(match.id)))
@@ -88,7 +94,7 @@ export function TissueComparison({
       : undefined;
   return (
     <div
-      className={"tissueComparison" + (site ? " oneCrossing" : "")}
+      className={"tissueComparison" + (metric === "release" ? " releasing" : site ? " oneCrossing" : "")}
       role="group"
       aria-label="Same meal at two insulin sensitivities"
     >
@@ -97,6 +103,13 @@ export function TissueComparison({
           const half = i === 1;
           const ring = match?.kind === "uptake" ? sampleAtSite(match.id) : undefined;
           const response = recruitment(f, 1);
+          const releases = extraOnly
+            ? extraPackets(
+                f.release,
+                (half ? reference : frame).release,
+                match?.kind === "islet" ? match.id : "",
+              )
+            : 0;
           const name = half ? "Half sensitivity" : "Usual";
           return (
             <div className="tissueTrial" key={name}>
@@ -115,19 +128,19 @@ export function TissueComparison({
                   aria-pressed={metric === "action"}
                   aria-label={name + " insulin action"}
                 >
-                  Effect <strong>{display(f, "action")}×</strong>
+                  Response <strong>{display(f, "action")}×</strong>
                 </button>
               </div>
               <div className="tissuePair">
                 {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => {
                   const islet = kind === "islet";
-                  if (site && islet) return null;
+                  if (site && !extraOnly && islet) return null;
                   return (
                     <div
                       key={kind}
                       data-half={half}
                       data-tissue-slot={kind}
-                      data-site={site || undefined}
+                      data-site={extraOnly ? undefined : site || undefined}
                       data-focused={match?.kind === kind}
                       onClick={(e) => {
                         if (e.target === e.currentTarget) inspect(e.currentTarget, e.clientX, e.clientY);
@@ -185,7 +198,11 @@ export function TissueComparison({
                         }
                       >
                         {islet
-                          ? display(f, "release") + "× release"
+                          ? extraOnly
+                            ? releases
+                              ? "+" + releases + (releases === 1 ? " packet" : " packets")
+                              : "No extra"
+                            : display(f, "release") + "× release"
                           : kind === "uptake"
                             ? site
                               ? ""
