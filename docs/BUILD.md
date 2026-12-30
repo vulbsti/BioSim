@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Pause the cilia mid-stroke](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~cilia&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.72&branchAt=95&full=1&still=1) · [PR 1064](https://github.com/vulbsti/BioSim/pull/1064). Reverse the air while keeping a grain of dust fixed in its mucus film. Reopen a saved ride and return to the same locations in both branches.
+**Current work.** [See one cell push and return](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~tuft-33-19&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.45&branchAt=95&full=1&still=1) · [PR 1065](https://github.com/vulbsti/BioSim/pull/1065). Touch a tuft or its cell body. Follow its stroke in place, stop the cilia and switch to a neighbour while the air keeps moving.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stand at the cut edge of the airway lining. At phone scale a row of uniform cells and a few pale strokes make it hard to tell which cell drives the film. Show the working tuft attached to its cell, select it in place and make the working and return strokes distinguishable. Revisit the broader body experience after this section.
+**Next visible work.** Return to the whole body. Follow an insulin response from the meal without a saved link. Look for the actual tissue change and whether the same camera and moment survive a comparison on both a phone and a wide screen.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Five airway checks passed. Tested controls, frozen and moving frames, a shared ride and the return to 53% and 95% at 320, 390, 768 and 1366 pixels. Rechecked the previous dust selection and ride on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Six focused airway checks cover the 84 sections, a fixed root, changing tip and held stroke at two diameters. Checked three cells, touch, keyboard, sharing and return at 320, 390, 768 and 1366 pixels. Rotated the cut at 0% and 50% narrowing. The earlier saved ride passed at 320 and 1366. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Select the cell beneath a tuft in the airway · [PR 1065](https://github.com/vulbsti/BioSim/pull/1065)
+
+In the side section of a small airway the body of an individual cell, its roots and its moving hairs can be inspected together. A local label follows each stroke. The cut presents one tier from the existing lining, with illustrative amber clusters under the roots. Selection keeps the camera and the breath. Link, pause and restart preserve the individual cell.
 
 ### 30 December · Hold a ciliary stroke separately from the breath · [PR 1064](https://github.com/vulbsti/BioSim/pull/1064)
 

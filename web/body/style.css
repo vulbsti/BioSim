@@ -15493,6 +15493,21 @@ body:has(.whereAtlas[open]) {
   transform: translateX(-50%);
   white-space: nowrap;
 }
+.whole .bodyScene .dustStudy .strokeLabel {
+  position: absolute;
+  top: calc(100% + 5px);
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  border-radius: 9px;
+  color: #ffda97;
+  background: #111f2ee0;
+  pointer-events: none;
+}
+.whole .bodyScene .dustStudy .strokeLabel:empty {
+  display: none;
+}
 .whole .bodyScene .dustStudy button {
   background: #14242ded;
   color: #d6edef;

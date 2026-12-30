@@ -1,3 +1,5 @@
+import { airwayRow, cellOnFilm } from "./airwayRow";
+import { strokeAt } from "./ciliaryStroke";
 import { brushEntry, heldBrush, beyondBrush, entryAtCell } from "./brushStudy";
 import { brushAt, cellEntryPhase, cellWindow } from "./brush";
 import { fromSmallDuct } from "./pancreaticJourneyStudy";
@@ -3135,6 +3137,8 @@ export function BodyView(props: Props) {
   const downTube = airway && tubeView === "bore";
   const ridingDust = airway ? fleckId(tubeView) : 0;
   const profileDust = airway ? filmFleck(tubeView) : 0;
+  const selectedTuft = profileDust && airway ? cellOnFilm(depth.target) : undefined;
+  const strokeLabel = useRef<HTMLSpanElement>(null);
   const filmAnchor = airway ? fleckId(depth.target) || ridingDust || profileDust || 33 : 0;
   const rideAnchor = airway ? fleckId(depth.target) || profileDust || 30 : 0;
   function airwayAngle(next: string) {
@@ -3144,6 +3148,7 @@ export function BodyView(props: Props) {
     if (anchor && !fleckId(depth.target) && !["mucus", "cilia", "lining"].includes(depth.target))
       study(variant(depth, ciliaSetting(depth.ciliaAt), "dust-" + anchor));
     else if (fleckId(next) && next !== depth.target) study(variant(depth, ciliaSetting(depth.ciliaAt), next));
+    else if (selectedTuft && !anchor) study(variant(depth, ciliaSetting(depth.ciliaAt), "cilia"));
   }
   const atSac = depth?.kind === "air-sac";
   const lungSource = depth?.lungCell;
@@ -10769,6 +10774,15 @@ export function BodyView(props: Props) {
         );
         el.dataset.flow = direction;
         el.dataset.phase = String(oldResp);
+        if (mode === "bronchiole" && depth && strokeLabel.current) {
+          const tuft = cellOnFilm(depth.target);
+          if (tuft) {
+            const t = strokeAt(tuft.site, depth.ciliaAt ?? oldResp);
+            const label =
+              (depth.blocked ? "Held · " : "") + (t < 0.37 ? "← Push toward throat" : "Return below film →");
+            if (strokeLabel.current.textContent !== label) strokeLabel.current.textContent = label;
+          }
+        }
         el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
         if (mode === "alveoli" && cellBar.current && pocketCell(target))
           showCarrier(cellBar.current, pocketCell(target), oldResp, f);
@@ -21200,6 +21214,7 @@ export function BodyView(props: Props) {
                   depth.target === "cilia" ||
                   !!fleckId(depth.target)) && (
                   <div className="dustStudy">
+                    {selectedTuft && <span ref={strokeLabel} className="strokeLabel" />}
                     <button
                       type="button"
                       onClick={() => airwayAngle(profileDust ? "lining" : "film-" + filmAnchor)}
@@ -22992,6 +23007,18 @@ export function BodyView(props: Props) {
                     </button>
                   ),
                 )
+            )}
+            {profileDust > 0 && airway && (
+              <button
+                type="button"
+                aria-pressed={!!selectedTuft}
+                onClick={() =>
+                  study(targetAddress(depth, selectedTuft ? depth.target : airwayRow(profileDust).nearest))
+                }
+              >
+                <i style={{ background: "#ffd077" }} />
+                One cell
+              </button>
             )}
             {depth.kind === "kidney" && !depth.renalTrip && !renalIllustration() && (
               <button

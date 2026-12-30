@@ -1,9 +1,10 @@
 import * as T from "three";
-import { diorama, sheet, tissue, v3, pi, noise, cos, sin, smooth } from "./tissue";
-import { scatter } from "./cells";
+import { diorama, sheet, tissue, v3, pi } from "./tissue";
+import { airwayRow, cellOnFilm } from "./airwayRow";
+import { ciliatedWall } from "./ciliatedWall";
 import { fleck, filmHeight, filmTravel, lining, type Inside, type Surface } from "./clearance";
 import { airwayLining, airwayFilm } from "./airwayLining";
-import { columns } from "./ciliaryStroke";
+import { brush, columns, perCell, segments } from "./ciliaryStroke";
 
 // Hold the wall at the midpoint of this fleck's journey. The section is
 // cut out of the same folded tube and rotated so that mucus moves left.
@@ -16,23 +17,46 @@ export function filmProfile(point: Surface) {
     high = 0,
     front = 0,
     lastId = 0,
+    lastSelected = 0,
     lastNarrow = -1;
   const width = 0.244;
   const visible = (u: number, a: number) => u >= low && u <= high && a >= front && a <= front + width;
-  const clear = lining(s, point, visible);
+  const cells = ciliatedWall(s, point);
+  // Resolve a hit on any segment of a shaft to its attached cell.
+  const order: number[] = [];
+  let row: ReturnType<typeof airwayRow>;
+  const plane = () => front + 0.024;
+  const background = brush(
+    s,
+    point,
+    (u, a) => {
+      if (!visible(u, a)) return false;
+      const i = Math.floor(u * columns);
+      if (row.byColumn.get(i)?.theta !== a || i === lastSelected) return false;
+      order.push(i);
+      return true;
+    },
+    plane,
+  );
+  const clear = lining(s, point, visible, background);
+  const shafts = background.mesh;
+  const solo = brush(
+    s,
+    point,
+    (u, a) => row.byColumn.get(lastSelected)?.u === u && row.byColumn.get(lastSelected)?.theta === a,
+    plane,
+    true,
+  );
+  solo.mat.color.setHex(0xffe58b);
+  solo.mat.emissive.setHex(0xffbf36);
+  solo.mat.emissiveIntensity = 0.33;
   const { mat } = airwayLining(),
     { film, slide } = airwayFilm();
-  const edge = tissue(0xf2988a, "edge", 0.42, 2.4, 0.089);
   const roof = sheet(158, 15),
-    face = sheet(360, 47),
     gel = sheet(160, 18),
     rim = sheet(160, 9);
-  const nucleus = tissue(0x713049, "vessel", 0.48, 2.7, 0.07);
-  const bodies = scatter(s, "lining", new T.SphereGeometry(1, 20, 14), nucleus, 28);
-  const grain = tissue(0x451938, "vessel", 0.42, 2.3, 0.036);
-  const dots = scatter(s, "lining", new T.SphereGeometry(1, 10, 7), grain, 56);
   s.add("lining", new T.Mesh(roof.g, mat));
-  s.add("lining", new T.Mesh(face.g, edge));
+
   film.transparent = true;
   film.depthWrite = false;
   film.opacity = 0.61;
@@ -62,41 +86,12 @@ export function filmProfile(point: Surface) {
     uv.needsUpdate = true;
     grid.finish();
   }
-  function profile(r: Inside, a0: number) {
+  function profile(r: Inside) {
     sample(roof, (u, t) => {
       const a = front + width * t;
       point(u, a, r(u, a), p);
       return a;
     });
-    // Scalloped apical surfaces lead into neighbouring cell bodies.
-    sample(face, (u, t, k) => {
-      const col = u * columns + 0.067 * sin(9 * t + 45 * u) * t;
-      const phase = col - Math.floor(col);
-      const round = sin(pi * phase);
-      const border = smooth(0, 0.28, round);
-      const tone =
-        (0.56 + 0.41 * border) *
-        (0.74 + 0.2 * noise(Math.floor(col) + 31) + 0.1 * cos(22 * t)) *
-        (1 - 0.48 * t);
-      face.color.setXYZ(k, tone, tone * (0.82 + 0.18 * round), tone * (0.95 + 0.14 * t));
-      const a = front - 0.018 * round * smooth(0, 0.12, t);
-      point(u, a, r(u, front) + 4.5 * t, p);
-      return front;
-    });
-    for (let i = Math.ceil(low * columns - 0.5); i + 0.5 < high * columns; i++) {
-      const u = (i + 0.5) / columns;
-      const d = 1.51 + noise(i + 301) * 1.75;
-      const a = front - 0.017;
-      const long = 0.58 + 0.34 * noise(i + 13);
-      point(u, a, r(u, front) + d, p);
-      bodies.put(p.x, p.y, p.z, 0.43 + 0.12 * noise(i), long, 0.113, 0, pi * 0.5 + a0);
-      for (const delta of [-0.22, 0.22]) {
-        point(u + 0.001 * sin(18 * i + delta * 7), a - 0.006, r(u, front) + d + long * delta, p);
-        dots.put(p.x, p.y, p.z, 0.092 * noise(i + 89) + 0.048, 0.11, 0.04, 0, pi * 0.5 + a0);
-      }
-    }
-    bodies.end();
-    dots.end();
   }
   function update(
     id: number,
@@ -112,25 +107,39 @@ export function filmProfile(point: Surface) {
     // Keep the longitudinal fold on this meridian. Open out the
     // neighbouring ridges in depth so the film never hides its own cut.
     const r: Inside = (u) => radius(u, a);
-    if (lastId !== id || lastNarrow !== narrow) {
-      const mid = Math.max(0.128, Math.min(0.842, anchor.u));
-      low = Math.max(0.006, mid - 0.176);
-      high = Math.min(0.993, mid + 0.176);
-      front = Math.max(-arc, Math.min(arc - width, a - 0.048));
+    const seat = cellOnFilm(patch);
+    const selected = seat?.id === id ? seat.site.column : 0;
+    if (selected) patch = "cilia";
+    if (lastId !== id || lastNarrow !== narrow || lastSelected !== selected) {
+      row = airwayRow(id);
+      const { mid } = row;
+      ({ low, high, front } = row);
       s.group.rotation.x = -pi * 0.5 - a;
       point(mid, a, r(mid, a), p);
       s.group.position.copy(p.applyEuler(s.group.rotation)).negate();
-      profile(r, a);
+      profile(r);
+      cells.build(id, a, r, selected);
+      lastSelected = selected;
       lastId = id;
       lastNarrow = narrow;
     }
     s.focus(patch);
-    const under = patch && patch !== "lining";
-    for (const m of [mat, edge, nucleus, grain]) {
-      m.opacity = under ? 0.68 : 1;
-      m.depthWrite = true;
-    }
+    const under = !!patch && patch !== "lining";
+    mat.opacity = selected ? 0.29 : under ? 0.68 : 1;
+    mat.depthWrite = true;
+    cells.focus(selected, under);
+    order.length = 0;
     clear(beat, arc, r, patch, chosen, true);
+    solo.mesh.visible = !!selected;
+    if (selected) solo.move(beat, arc, r, true);
+    // The selected bundle stays opaque while its neighbours recede.
+    if (patch === "cilia") {
+      const m = shafts.material;
+      if (m.transparent !== !!selected) m.needsUpdate = true;
+      m.transparent = !!selected;
+      m.opacity = selected ? 0.24 : 1;
+      m.depthWrite = !selected;
+    }
     const travel = filmTravel(beat);
     slide(travel);
     liquid.opacity = patch === "lining" ? 0.12 : 0.32;
@@ -150,6 +159,29 @@ export function filmProfile(point: Surface) {
       return front - 0.125 * (1 - t);
     });
   }
+  // The spaces between individual shafts can be narrower than a
+  // pixel. Measure to the current segments, including on a rotated cut.
+  function nearTuft(ray: T.Raycaster) {
+    let best = 0.135 ** 2,
+      column = 0;
+    const m = new T.Matrix4(),
+      a = v3(),
+      b = v3();
+    const line = ray.ray.clone().applyMatrix4(m.copy(s.group.matrixWorld).invert());
+    for (const mesh of [shafts, solo.mesh]) {
+      if (!mesh.visible) continue;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        a.set(0, -0.5, 0).applyMatrix4(m);
+        b.set(0, 0.5, 0).applyMatrix4(m);
+        const d = line.distanceSqToSegment(a, b);
+        if (d >= best) continue;
+        best = d;
+        column = mesh === solo.mesh ? lastSelected : order[Math.floor(i / (perCell * segments))];
+      }
+    }
+    return row.byColumn.get(column);
+  }
   return {
     group,
     update,
@@ -158,7 +190,28 @@ export function filmProfile(point: Surface) {
       // Dust embedded in the translucent gel takes precedence over its surface.
       const grain = ray.intersectObject(s.group.getObjectByName("mucus")!, false)[0];
       if (grain?.instanceId !== undefined) return "dust-" + (grain.instanceId + 1);
-      return s.pick(ray);
+      const hits = s.hits(ray);
+      const shaft = hits.find((h) => h.object.name === "cilia");
+      if (shaft?.instanceId !== undefined) {
+        const column =
+          shaft.object === solo.mesh
+            ? lastSelected
+            : order[Math.floor(shaft.instanceId / (perCell * segments))];
+        const tuft = row.byColumn.get(column);
+        if (tuft) return row.cell(tuft);
+      }
+      const near = nearTuft(ray);
+      if (near) return row.cell(near);
+      const hit = hits[0];
+      if (hit?.object.name === "lining") {
+        const col = hit.object.userData.column;
+        const tuft =
+          col !== undefined
+            ? row.byColumn.get(col)
+            : cells.pick((s.group.worldToLocal(p.copy(hit.point)).x + 72) / 111);
+        if (tuft) return row.cell(tuft);
+      }
+      return hit?.object.name;
     },
   };
 }
