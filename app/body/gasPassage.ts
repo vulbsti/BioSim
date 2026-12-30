@@ -46,5 +46,8 @@ export function crossingAt(oxygen: boolean, toBlood: boolean, position: number, 
   const z = -0.22 * (1 - t) + 0.28 * t + 0.055 * jitter * sin(i * 2 + 4 * t + position * 2 * pi);
   const place =
     side * (y - surfaceHeight(x, side)) > 0 ? "air" : side * (y - axis(x)) > bore(x) ? "wall" : "blood";
-  return { id, t, jitter, sample, point: { x, y, z, place } };
+  // The path uses an unwrapped cell index, even across the end of a breath.
+  // Recover the same one-based ID used by the moving capillary meshes.
+  const receiving = oxygen && toBlood ? (((cell % cellCount) + cellCount) % cellCount) + 1 : undefined;
+  return { id, t, jitter, sample, point: { x, y, z, place, receiving } };
 }

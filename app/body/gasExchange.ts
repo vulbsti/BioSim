@@ -133,6 +133,7 @@ export function exchangeScene(): InteriorScene {
       const riding = study?.carrier ?? 0;
       const chosen = cellId(target);
       const trace = study?.gasPassage && (target === "oxygen" || target === "carbon");
+      d.group.userData.receiving = undefined;
       d.focus(
         trace ? "" : target,
         chosen
@@ -242,6 +243,8 @@ export function exchangeScene(): InteriorScene {
             gas.at(x, atHeight(x, y), point.z * t, 3 * time + i * 5.2, radius * 0.89);
             continue;
           }
+          if (trace && point.receiving && t >= 0.92 && point.place === "blood")
+            d.group.userData.receiving = cells[point.receiving - 1];
           gas.at(point.x, atHeight(point.x, point.y), point.z, 3 * time + i * 5.2, radius);
         }
       }

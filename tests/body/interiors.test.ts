@@ -5938,6 +5938,17 @@ test("An enlarged gas follows the same crossing in either direction and stops at
             scene.update(frame, 0, b.full, gas, 1, 0, false, { ...state, gasPassage: true }, b);
             const obj = scene.group.getObjectByName(gas) as T.InstancedMesh;
             assert.equal(obj.count, oxygen ? 2 : 3);
+            const focus = scene.group.userData.receiving as T.Mesh | undefined;
+            if (oxygen && i === 100) {
+              assert.ok(focus && mark.receiving);
+              assert.equal(focus.userData.ride, "red-" + mark.receiving);
+              assert.equal(mark.place, "blood");
+              assert.ok(Math.abs(focus.position.x - mark.x) < 0.02);
+              assert.ok(
+                Math.abs(focus.position.x - (2 * cellTransit(mark.receiving, phase) - 1) * sacSpan) < 1e-6,
+              );
+              assert.equal(gasCrossingAt(true, false, phase).point!.receiving, undefined);
+            } else assert.equal(focus, undefined);
             const m = new T.Matrix4(),
               v = new T.Vector3();
             for (let k = 0; k < obj.count; k++) {

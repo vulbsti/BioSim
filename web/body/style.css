@@ -15421,10 +15421,10 @@ body:has(.whereAtlas[open]) {
   grid-row: 1 / span 2;
   width: 100%;
 }
-.whole .bodyScene .fillingLabels span:has(.referenceEdge) {
+.whole .bodyScene .fillingLabels span:has(.referenceEdge, .gasDirection) {
   grid-template-columns: clamp(29px, 3.5vw, 44px) max-content max-content;
 }
-.whole .bodyScene .fillingLabels .referenceEdge {
+.whole .bodyScene .fillingLabels :is(.referenceEdge, .gasDirection) {
   grid-row: 1 / span 2;
   grid-column: 3;
   color: #9bffeb;
@@ -15434,16 +15434,24 @@ body:has(.whereAtlas[open]) {
   margin-left: 8px;
   gap: 6px;
 }
+.whole .bodyScene .fillingLabels .gasDirection {
+  border-left: 1px solid #8cc8d660;
+  padding-left: 10px;
+  color: #8ce9f8;
+}
+.whole .bodyScene .fillingLabels .gasDirection[data-gas="carbon"] {
+  color: #ffca70;
+}
 .whole .bodyScene .fillingLabels .referenceEdge::before {
   content: "";
   width: 24px;
   border-top: 2px dashed currentColor;
 }
 @container (max-width: 420px) {
-  .whole .bodyScene .fillingLabels:not(.stack) span:has(.referenceEdge) {
+  .whole .bodyScene .fillingLabels:not(.stack) span:has(.referenceEdge, .gasDirection) {
     grid-template-columns: 29px max-content;
   }
-  .whole .bodyScene .fillingLabels:not(.stack) .referenceEdge {
+  .whole .bodyScene .fillingLabels:not(.stack) :is(.referenceEdge, .gasDirection) {
     grid-column: 2;
     grid-row: 3;
     margin: 1px 0 0;

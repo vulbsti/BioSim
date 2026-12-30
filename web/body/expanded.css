@@ -120,6 +120,7 @@
               .dustStudy,
               .glucoseSiteKey,
               .bronchialMap,
+              .oxygenArrival,
               .liveTissue[data-loupe="release"],
               .liveTissue[data-loupe="gland"],
               .liveTissue[data-loupe="pit"],
@@ -7764,7 +7765,7 @@ dialog.circuitList {
   }
 }
 
-.whole .bodyScene .wetVillus:not([hidden]) {
+.whole .bodyScene :is(.wetVillus, .oxygenArrival):not([hidden]) {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
@@ -7812,6 +7813,23 @@ dialog.circuitList {
   }
 }
 
+.whole .bodyScene .oxygenArrival:not([hidden]) {
+  color: #acf3ff;
+  &::before {
+    width: 34px;
+    height: 34px;
+    border-width: 1.5px;
+    box-shadow: 0 0 0 1px #143343aa;
+  }
+  & span {
+    white-space: nowrap;
+    padding: 8px 10px;
+    border-color: #97edffac;
+  }
+}
+.whole .bodyScene.sceneOnly .oxygenArrival:not([hidden]) {
+  display: none;
+}
 .whole .bodyScene .wetVillus.juiceSource:not([hidden]) {
   color: #ffdfaa;
   &::before {

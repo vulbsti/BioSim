@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Find the current branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2453~~to-FJ2455&still=1&full=1&phase=.45&narrow=36&angle=air-inside&cut=95&pose=0,0,1,0,0,0) · [PR 1012](https://github.com/vulbsti/BioSim/pull/1012). Open **Map + → Show in lungs**. The lens shows the small airway you narrowed. Compare **Reopen** with **Narrow 36%**, then **Inspect tube → Compare sacs**. **Back** still retraces the original visit.
+**Current work.** [Which cell receives the oxygen?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453%7Eoxygen&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 1013](https://github.com/vulbsti/BioSim/pull/1013). In the comparison choose **One crossing**. Play to the far side. Select the numbered red cell, follow it or open its hemoglobin. Step back and try carbon dioxide.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow oxygen and carbon dioxide from the paired air sacs through the wall. Distinguish the direction of local airflow from movement between the air and blood. Check whether selecting a gas shows a real path into the next action.
+**Next visible work.** Return to the whole-body opening on desktop and phone. Check whether a visitor can see where live tissue comes from, how the blood reaches it and which change follows a change of effort. Review all four initial experiments before choosing the next visible gap.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Seven airway checks passed. Tested the new map, outside flow, reopening, restoring from a link and both air sac views at 320, 390 and 1366 px. The existing map, patch and delay checks passed at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Six related checks passed, including the match between the oxygen endpoint and the moving cell across four starting phases. At 320, 390 and 1366 px checked matched flow, crossing, the selected cell and its reading through a link, return from hemoglobin and reverse CO₂ passage. Existing gas and paired-surface checks also passed at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Select the moving red cell at the end of the oxygen passage · [PR 1013](https://github.com/vulbsti/BioSim/pull/1013)
+
+The paired air spaces can open a single crossing directly. Both show the same whole-lung exchange while the airways fill at different rates. The oxygen path resolves the moving mesh at its endpoint. Select that cell without reframing, follow it, inspect hemoglobin and return to the same visit. A branch explanation no longer covers the selected tissue’s note.
 
 ### 30 December · Locate the downstream example on the lung · [PR 1012](https://github.com/vulbsti/BioSim/pull/1012)
 
