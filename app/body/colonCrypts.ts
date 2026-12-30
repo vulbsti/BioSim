@@ -187,7 +187,14 @@ export function cryptField(d: Section) {
   const granules = layer(d, "goblet", new T.IcosahedronGeometry(1, 0), spot(0xa2d8c7, 0.03));
   const brush = layer(d, "cells", new T.CapsuleGeometry(1, 1.4, 2, 5), spot(0xffb282, 0.025));
   const openings: T.Vector3[] = [];
-  const locations: { apex: T.Vector3; inward: T.Vector3; len: number; inner: boolean }[] = [];
+  const locations: {
+    apex: T.Vector3;
+    inward: T.Vector3;
+    len: number;
+    inner: boolean;
+    r: number;
+    span: number;
+  }[] = [];
   let index = 0;
   function cell(apex: T.Vector3, inward: T.Vector3, r: number, len: number, side?: T.Vector3, span = r) {
     const inner = !!side;
@@ -201,7 +208,7 @@ export function cryptField(d: Section) {
     // Keep the two examples of salt uptake on the surface absorptive cells.
     const absorbing = !inner && Math.abs(Math.abs(apex.x) - 26) < 8;
     if (!absorbing && noise(n + 4) < (inner ? 0.31 : 0.21)) {
-      const cup = locations.push({ apex, inward, len, inner });
+      const cup = locations.push({ apex, inward, len, inner, r, span });
       base.put(place(len * 0.5), inward, r, 0.5 * len, haze, span, side, cup);
       cups.put(
         place(0.302 * len),

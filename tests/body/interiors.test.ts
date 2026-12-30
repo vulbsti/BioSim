@@ -13989,6 +13989,62 @@ test("the crossing separates salt in a surface cell from water passing between c
     scene.dispose();
   }
 });
+test("One held goblet cell releases part of its store into a widening gel at the same hour", () => {
+  const parent = address("colon-wall", address("colon", "", "water"), "cup-137");
+  const path = address("colon-wall", parent) + "~~secrete";
+  const site = studyFor("gut", path, "meal", true)!;
+  assert.equal(site.mucusStep, 137);
+  assert.equal(site.parent, parent);
+  for (const other of ["cup-0", "cup-999", "cells", "crypt"]) {
+    const branch = address("colon-wall", address("colon-wall", "", other)) + "~~secrete";
+    assert.equal(studyFor("gut", branch, "meal", true), null);
+  }
+  const lens = studyFor("gut", targetAddress(site, "gel"), "meal", true)!;
+  assert.equal(lens.mucusStep, 137);
+  assert.equal(lens.target, "gel");
+  assert.equal(targetAddress(lens, "gel"), path);
+  const scene = colonExchangeScene();
+  const f = colonAt([{ hour: 5, share: 1 }], 6, false, true);
+  const initial = { ...f },
+    frame = timeline("meal", 75)[48];
+  const draw = (t: number, d = site) => {
+    atSample(d, f);
+    scene.update(frame, 0, 0, d.target, 1, t, false, d);
+    scene.group.updateMatrixWorld(true);
+  };
+  try {
+    draw(0.11);
+    const group = scene.group.children.find((o) => o instanceof T.Group)!;
+    const store = group.children.find((o) => o.userData.store) as T.InstancedMesh;
+    const gel = group.children.find((o) => o.userData.release) as T.Mesh;
+    const pick = (x: number, y: number) =>
+      scene.pick(new T.Raycaster(new T.Vector3(x, y, 48), new T.Vector3(0, 0, -1)));
+    const count = store.count,
+      original = store.instanceMatrix.array.slice(0, count * 16);
+    assert.ok(count > 20 && !gel.visible);
+    assert.equal(pick(0, -2), "granules");
+    assert.equal(pick(0, -8), "nucleus");
+    assert.equal(pick(4, -4), "cells");
+    const span = () => {
+      gel.geometry.computeBoundingBox();
+      return gel.geometry.boundingBox!.getSize(new T.Vector3()).x;
+    };
+    draw(0.52);
+    assert.ok(gel.visible && store.count < count);
+    const narrow = span();
+    draw(0.92, lens);
+    assert.ok(span() > narrow * 2 && store.count > 0);
+    assert.equal(pick(0, 2), "gel");
+    draw(0.11);
+    assert.deepEqual(store.instanceMatrix.array.slice(0, store.count * 16), original);
+    assert.ok(!gel.visible);
+    draw(0.11, studyFor("gut", parent, "meal", true)!);
+    assert.equal(pick(12, -4), "cup-137");
+    assert.deepEqual(f, initial);
+  } finally {
+    scene.dispose();
+  }
+});
 test("One water crossing holds the section open and keeps the selected parent", () => {
   const parent = address("colon-wall", address("colon", "", "water"), "cells");
   const at = address("colon-wall", parent) + "~~cross";

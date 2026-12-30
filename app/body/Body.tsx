@@ -1946,6 +1946,12 @@ export default function Body() {
         pick(cell?.gasToAir ? "clearance" : "muscleCarbon");
       }
     }
+    if (depth?.mucusStep) clip?.pause();
+    if (depth?.kind === "colon-wall" && !depth.mucusStep && next.endsWith("~~secrete")) {
+      passage.seek(passage.minute);
+      const cell = studyFor("gut", next, id);
+      if (cell?.mucusStep) clockFor(replays, cell, false)?.replay();
+    }
     if (depth?.fuelStep && (next === depth.parent || next.startsWith("crista~"))) {
       clip?.pause();
       if (next.startsWith("crista~")) {
@@ -3699,9 +3705,9 @@ export default function Body() {
           : address("elbow", "inside");
       return d.preset === "palm" ? address("elbow", from) + "~~turn" : from;
     }
-    if (d.preset === "crossing" && depth?.kind === "colon-wall" && !depth.waterStep)
+    if (d.preset === "crossing" && depth?.kind === "colon-wall" && !depth.waterStep && !depth.mucusStep)
       return variant({ ...depth, parent: view }, "cross", "");
-    if (d.preset === "colonWall" && depth?.waterStep) return depth.parent;
+    if (d.preset === "colonWall" && (depth?.waterStep || depth?.mucusStep)) return depth.parent;
     if (d.preset === "drops" && depth?.kind === "mixing") return variant(depth, "pair", "");
     if (d.preset === "split" && depth?.kind === "mixing") return address("lipase-cut", view);
     if (d.preset === "valveJoin" && depth?.kind === "lymph") return address("lymph-valve", view);

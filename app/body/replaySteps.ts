@@ -1,5 +1,5 @@
 import { powerSteps } from "./energy";
-import { fibreSteps } from "./colonStudy";
+import { fibreSteps, mucinSteps } from "./colonStudy";
 import { neckSteps } from "./gallbladderStudy";
 import { bileSteps, inflowSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
@@ -82,6 +82,7 @@ export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.cellFuel) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
+  if (d.mucusStep) return mucinSteps;
   if (d.kind === "vessel-wall" && d.lumen)
     return [
       {
