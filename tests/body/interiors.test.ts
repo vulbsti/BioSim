@@ -12986,6 +12986,68 @@ test("Above the lining, gastric juice reaches food. pH changes pepsin, not liqui
   }
 });
 import { glandCell, glandSeats } from "../../app/body/glandCells";
+import { chiefEvent } from "../../app/body/chiefStudy";
+import { chiefScene } from "../../app/body/chief";
+test("A gastric chief cell can dock a full granule without opening it or releasing its cargo", () => {
+  const parent = address("gland", address("antrum", "cutaway", "pit-8"), "chief-193");
+  const get = (view: string) => studyFor("stomach", view, "meal", true)!;
+  const open = get(address("chief-cell", parent, "cargo"));
+  const sealed = get(variant(open, "locked", "cargo"));
+  assert.equal(open.parent, parent);
+  assert.equal(stepsOf(sealed).length, 5);
+  assert.equal(get(targetAddress(sealed, "pore")).blocked, true);
+  assert.equal(
+    get(address("pepsin", address("chief-cell", parent, "cargo"))).parent,
+    address("chief-cell", parent, "cargo"),
+  );
+  const frame = timeline("meal", 75, false, null, "mixed")[48],
+    scene = chiefScene();
+  try {
+    let prev = 0;
+    for (let n = 0; n <= 100; n++) {
+      const t = n / 100,
+        a = chiefEvent(t),
+        b = chiefEvent(t, true);
+      assert.equal(b.dock, a.dock);
+      assert.equal(b.pore + b.released, 0);
+      assert.ok(a.released >= prev && a.released <= 1);
+      if (a.released > 0) assert.ok(a.pore > 0 && a.dock === 1);
+      prev = a.released;
+    }
+    assert.equal(prev, 1);
+    const sample = (time: number, d = open) => {
+      scene.update(frame, 0, 0, d.target, 1, time, false, d);
+      let highest = -Infinity;
+      for (const m of scene.group.children)
+        if (m instanceof T.Mesh && m.visible) {
+          if (m instanceof T.InstancedMesh) assert.ok(m.count <= m.instanceMatrix.count);
+          if (m.name !== "cargo") continue;
+          if (m instanceof T.InstancedMesh) {
+            const p = new T.Matrix4();
+            for (let i = 0; i < m.count; i++) {
+              m.getMatrixAt(i, p);
+              highest = Math.max(highest, p.elements[13]);
+            }
+          } else {
+            m.geometry.computeBoundingBox();
+            m.updateMatrix();
+            highest = Math.max(highest, m.geometry.boundingBox!.clone().applyMatrix4(m.matrix).max.y);
+          }
+        }
+      return highest;
+    };
+    const above = sample(0.74);
+    assert.ok(above > chiefEvent(0.74).top + 10);
+    for (const t of [0, 0.32, 0.4, 0.6, 0.74, 0.96]) {
+      const closed = sample(t, sealed);
+      assert.ok(closed > 10 && closed < chiefEvent(t).top);
+    }
+    assert.equal(sample(1), -Infinity);
+    assert.equal(sample(0.74), above);
+  } finally {
+    scene.dispose();
+  }
+});
 test("One secreting cell stays in the gland section and its liquid emerges on the selected side", () => {
   const scene = glandScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

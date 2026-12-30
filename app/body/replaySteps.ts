@@ -55,6 +55,7 @@ import { activationSteps, heldSteps } from "./trypsinActivationStudy";
 import { lipaseSteps } from "./lipaseStudy";
 import { lymphPulse, clearLymph } from "./lymphValveStudy";
 import { acidGateSteps } from "./gastricPumpStudy";
+import { chiefSteps } from "./chiefStudy";
 import { parietalSteps } from "./parietalStudy";
 import { duplexSteps } from "./duplexStudy";
 import { collectorSteps } from "./collectorStudy";
@@ -200,6 +201,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "beta-release") return betaSteps(!!d.blocked);
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);
   if (d.kind === "barrier") return barrierSteps(!!d.blocked);
+  if (d.kind === "chief-cell") return chiefSteps(!!d.blocked);
   if (d.kind === "parietal") return parietalSteps(!!d.blocked);
   if (d.duplex) return duplexSteps(d.duplex);
   if (d.kind === "collector") return collectorSteps(!!d.leak);

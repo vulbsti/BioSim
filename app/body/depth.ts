@@ -45,6 +45,7 @@ import { brainBarrierStudy } from "./brainBarrierStudy";
 import { juiceStudy } from "./juiceStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
+import { chiefStudy } from "./chiefStudy";
 import { parietalStudy } from "./parietalStudy";
 import { duplexStudy } from "./duplexStudy";
 import { collectorStudy } from "./collectorStudy";
@@ -277,6 +278,7 @@ export type StudyKind =
   | "antrum"
   | "acid-gate"
   | "barrier"
+  | "chief-cell"
   | "parietal"
   | "gland"
   | "pepsin"
@@ -448,6 +450,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "insulin-arrival": "Muscle · insulin arrival",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
+  "chief-cell": "Chief cell · enlarged section",
   parietal: "Parietal cell · enlarged section",
   pepsin: "Stomach · one molecule",
   "lipase-cut": "Duodenum · one molecule",
@@ -915,7 +918,13 @@ export function targetAddress(d: Study, target: string) {
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.byGel) return variant(d, d.blocked ? "gel-low" : "gel", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
-  if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
+  if (
+    d.kind === "parietal" ||
+    d.kind === "chief-cell" ||
+    d.kind === "principal" ||
+    d.kind === "pept1" ||
+    d.kind === "chromaffin"
+  )
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus)
     return variant(
@@ -1339,6 +1348,7 @@ export function studyFor(
       target,
       sample === "low",
     );
+  if (focus === "stomach" && name === "chief-cell") return chiefStudy(parent, target, sample === "locked");
   if (focus === "stomach" && name === "parietal")
     return parietalStudy(
       parent.split("~")[0] === "gland" ? parent : "gland~cutaway~parietal",

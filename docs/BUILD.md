@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [One cell under Pit 8](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway!cutaway!pit-8!inside~chief-193&angle=surface&phase=.42&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 1008](https://github.com/vulbsti/BioSim/pull/1008). Watch the violet stream from the lower right branch. Tap a coral cell on the left. Open and close the gland around it, then enter **Acid cell**. Back at the gland, clear the selection to return to the pit on the stomach fold.
+**Current work.** [A chief cell opens into the gland](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chief-cell~gland!cutaway!chief-193&angle=chief-section&phase=.63&still=1&pose=0,.08,.997,0,0,0&full=1) · [PR 1009](https://github.com/vulbsti/BioSim/pull/1009). Move to **At opening**, compare **Hold closed** with **Allow fusion**, then tap the violet contents. **One protein cut** shows a separate event after activation in acid. Go back twice to the same cell in its gland.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** A chief cell now has a visible route. Show the actual release of its precursor through the cell surface and help visitors distinguish it from protein cutting in the meal. Then follow a piece through the gastric outlet into the next tissue.
+**Next visible work.** Check what happens to a piece of food at the gastric outlet. Stay with it as it moves past the folds, meets digestive juice and reaches the absorbing cells. Keep views connected by actual material or an explicit change of sample.
 
-**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. On 320, 390 and 1366 px screens picked two individual cells by their projected locations. Tested menu selection, changing the cut, entering the pump example, returning and reloading. Checked both branches and both sides of the cut in the model and 13 related checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1006 rerun passed 681 Body and 18 Pulse checks, including the anatomical grouping of body water. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Thirteen focused checks and the stomach and gallbladder activity lists passed. Picked the cargo directly in the open section at 320, 390 and 1366 px, compared held and open at the same instant, visited pepsin and returned with the cut, target and both clocks intact. A full rerun was started on this change. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Watch a chief cell release pepsinogen · [PR 1009](https://github.com/vulbsti/BioSim/pull/1009)
+
+A section through a gastric chief cell shows a sac approaching the cell surface, opening into the juice and emptying. The held example keeps the sac sealed at the same replay time. Enter from a numbered gland cell or the stomach activities. The optional gallery now has 265 previews. The local example leaves the meal’s total enzyme, acidity and time unchanged. Activation between secretion and protein cutting is described but has no molecular replay here.
 
 ### 30 December · One source inside a gastric gland · [PR 1008](https://github.com/vulbsti/BioSim/pull/1008)
 

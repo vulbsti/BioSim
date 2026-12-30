@@ -24,7 +24,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity acid-release juice-ride submerged filling antrum gastric-fluid mucus-pulse reflux reflux-wall gland parietal acid-gate barrier pepsin",
+    "cutaway cavity acid-release juice-ride submerged filling antrum gastric-fluid mucus-pulse reflux reflux-wall gland parietal acid-gate barrier chief-cell pepsin",
     "gastric",
   ),
   area(
