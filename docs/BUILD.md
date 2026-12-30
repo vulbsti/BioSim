@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inspect a fat package in the selected villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.45&still=1&full=1) · [PR 1105](https://github.com/vulbsti/BioSim/pull/1105). Tap the rose folds or choose **Inspect → Pack fat**. Scrub through 29, 38, 45, 53 and 73%. The green membrane stays on the cell when the gold cargo goes to lymph.
+**Current work.** [Compare nutrients in the same cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.33&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1) · [PR 1106](https://github.com/vulbsti/BioSim/pull/1106). Switch from glucose to fat to amino acid at 33%. The camera and controls stay still while the sample changes. Switch again at 73% to see the different vessels.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In Travel with it, comparing materials should keep the cell steady. The separate fat and glucose paths now move that camera at the same phase. On small displays the cell also resizes when the choice changes. Verify the common view, departure to different vessels, direct picks and the return to the same fold.
+**Next visible work.** Begin the insulin source comparison below with tissue under the skin. The visual question is how insulin gets into a small vessel from outside it and how that differs from pancreatic release. Keep both paths easy to find. Check the continuing browser walk alongside the new work.
 
-**Verification so far.** All 728 Body and 20 Pulse checks passed on 1104. The browser walk on 1102 stopped at a real camera change while comparing materials in the enlarged villus. The later chapters are running separately. Passed 15 targeted checks. Tested taps on the ER, Golgi and moving cargo, rewind, caption changes and a switch to glucose at 1366, 390 and 320 pixels. The particles and column are enlarged illustrations. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full run at 1104 passed 728 Body and 20 Pulse checks. The long browser walk on 1102 reached the nutrient comparison. Its later chapters resumed from the liver. The previously failing villus journey now passes separately. Verified the switch, camera and viewport stability, cell and cargo picks, saved link, rewind and exit at 1366, 390 and 320 pixels. Eight targeted checks passed including the distinct sample positions and the subsequent switch to different vessels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -22,6 +22,14 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 | Check what is actually known | Trace a visible change back to a supplied observation, model estimate or fictional scenario. | Remove the finding or change the assumed input. Look for a remaining effect that the available evidence no longer supports. |
 
 The [coverage inventory](COVERAGE.md) tracks all 16 groups and [questions shared by several systems](COVERAGE.md#questions-across-systems). These priorities guide the next pass. Reorder them when an observed problem makes a different route more useful.
+
+### Insulin from two starting places
+
+The current meal model starts at the pancreas. The next visitor question is what changes when a sample starts in tissue under the skin. Keep the pancreatic route intact as the control.
+
+1. Open a section from the insulin route. Follow one representative sample of regular human insulin between fat cells. Show a cluster breaking up, passage through tissue fluid and entry into local blood. Tap the sample, surrounding tissue and vessel without moving the camera. Rewind or return to the same meal instant. No dosing, injection instructions or predicted arrival times.
+2. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
+3. Let the visitor follow the signal to a muscle and compare the response there. Keep route anatomy separate from the existing pancreatic readings. A quantitative response to an added source needs a separately declared, fictional exposure and a checked handoff to the circulating pool. Missing source data must leave the ordinary meal unchanged.
 
 ## How a session resumes
 
@@ -114,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the cell steady while comparing nutrients · [PR 1106](https://github.com/vulbsti/BioSim/pull/1106)
+
+Use a shared camera path during the passage through the lining. Keep the actual cargo on its own trajectory, especially at the ER and Golgi. Follow it into blood or lymph after the exit. Keep phone controls in the same rows when switching and retain the route to the original fold.
 
 ### 30 December · See the cell package fat on a selected villus · [PR 1105](https://github.com/vulbsti/BioSim/pull/1105)
 

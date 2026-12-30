@@ -7303,8 +7303,31 @@
     width: min(100%, 552px);
   }
   @media (max-width: 475px) {
+    .whole .bodyScene.study.fittedRows.villous:not(.maximized) > .depthTop button[data-ride-label] {
+      font-size: 0;
+      gap: 0;
+      white-space: nowrap;
+      padding-inline: 5px;
+      min-width: 34px;
+      @media (max-width: 356px) {
+        &[data-ride-label="‹ Back"]::before {
+          content: "‹";
+          font-size: 21px;
+          line-height: 1;
+        }
+      }
+      &::before {
+        content: attr(data-ride-label);
+        font-size: 11px;
+      }
+    }
     .whole .bodyScene.study.fittedRows.villous:has(canvas[data-crossing]) > .sites {
       width: min(100%, 304px);
+      /* Keep the route controls together below the eight common
+         structures, even when only the vessel opening applies. */
+      & > button:nth-child(n + 9) {
+        flex-basis: 44%;
+      }
       & > button {
         padding-inline: 4px;
         font-size: 11px;
