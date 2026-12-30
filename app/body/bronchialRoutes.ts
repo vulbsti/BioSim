@@ -86,7 +86,7 @@ export function airwaySample(view: string) {
     if (name === "activity" || route) {
       const id = route ? sample!.slice(3) : parent;
       if (!branches.some((b) => b.id === id)) break;
-      const patch = name === "activity" && sample?.match(/^tips-([1-9]\d*)$/)?.[1];
+      const patch = name === "activity" && view.match(/~tips-([1-9]\d*)$/)?.[1];
       return { id, key: patch ? id + "/" + patch : id };
     }
     if (!["air-entry", "bronchiole", "alveoli", "air-sac", "hemoglobin"].includes(name)) break;

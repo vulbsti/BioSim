@@ -14193,7 +14193,15 @@ export function BodyView(props: Props) {
         )}
       {state === "ready" && depth && (
         <>
-          {alongBranch && <BronchialMap id={alongBranch} progress={opening / 100} lung={lungSurface} />}
+          {alongBranch && (
+            <BronchialMap
+              id={alongBranch}
+              progress={opening / 100}
+              lung={lungSurface}
+              loss={props.airwayTip?.loss}
+              locate={organ === "lungs" ? () => study(breathingView(alongBranch)) : undefined}
+            />
+          )}
           <div
             className={
               "depthTop" +
@@ -23307,6 +23315,7 @@ export function BodyView(props: Props) {
               onClick={() => {
                 if (airwayWindow) props.enter();
                 if (props.airwayTip?.unit) {
+                  if (props.airwayTip.loss) props.airwayTip.set(props.airwayTip.loss);
                   setTube("section");
                   study(address("bronchiole", view || "surface"));
                 } else takeAirway(branchId, segmentEntry);
@@ -23348,13 +23357,17 @@ export function BodyView(props: Props) {
                 }
                 onClick={() => {
                   const tip = props.airwayTip!;
-                  const n = tip.unit?.narrow ? 0 : 40;
+                  const n = tip.unit?.narrow ? 0 : tip.unit ? tip.restore : 40;
                   if (!tip.unit) scrubBreath(betweenPeaks(chamber(props.frame.breaths, n)));
                   else scrubBreath(airPhase.current);
                   tip.set(n);
                 }}
               >
-                {props.airwayTip.unit ? (props.airwayTip.unit.narrow ? "Reopen" : "Narrow 40%") : "See delay"}
+                {props.airwayTip.unit
+                  ? props.airwayTip.unit.narrow
+                    ? "Reopen"
+                    : "Narrow " + props.airwayTip.restore + "%"
+                  : "See delay"}
               </button>
             )}
             {props.airwayTip?.unit && (
@@ -23411,6 +23424,7 @@ export function BodyView(props: Props) {
             study(patchView(view, n));
           }}
           narrow={props.airwayTip?.unit?.narrow ?? 0}
+          restore={props.airwayTip?.restore}
           change={(n) => {
             scrubBreath(airPhase.current);
             props.airwayTip?.set(n);

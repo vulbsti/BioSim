@@ -35,6 +35,7 @@ export function BranchEnds({
   select,
   back,
   narrow,
+  restore = 40,
   change,
   delay,
 }: {
@@ -44,6 +45,7 @@ export function BranchEnds({
   select: (n: number) => void;
   back: () => void;
   narrow: number;
+  restore?: number;
   change: (n: number) => void;
   delay: () => void;
 }) {
@@ -66,7 +68,9 @@ export function BranchEnds({
             See delay
           </button>
         ) : (
-          <button onClick={() => change(narrow ? 0 : 40)}>{narrow ? "Reopen" : "Narrow 40%"}</button>
+          <button onClick={() => change(narrow ? 0 : restore)}>
+            {narrow ? "Reopen" : "Narrow " + restore + "%"}
+          </button>
         )}
       </div>
       <div>

@@ -7695,6 +7695,8 @@ test("A duct, its sac and its red cell retain the current named airway across ne
   const patch = origin + "~wall~tips-3";
   const pocket = address("air-sac", address("alveoli", address("bronchiole", patch)));
   assert.equal(airwaySample(pocket).key, airwaySample(patch).key);
+  // A lung cut can also carry the original lobe before the tip selection.
+  assert.equal(airwaySample(origin + "~wall~BP7333~tips-3").key, airwaySample(patch).key);
   assert.notEqual(airwaySample(pocket).key, airwaySample(origin).key);
   assert.notEqual(airwaySample(pocket).key, airwaySample(origin + "~wall~tips-2").key);
   assert.equal(airwaySample(address("air-entry", patch) + "~~to-FJ2458").key, "FJ2458");
