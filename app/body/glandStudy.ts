@@ -1,3 +1,4 @@
+import { glandCell } from "./glandCells";
 import { address, unpackStudy } from "./studyAddress";
 import { pitNumber, cutPit, trackedPit } from "./gastricPits";
 import { display, type Case, type Frame } from "./model";
@@ -84,7 +85,9 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
       note: "Pink coils are intact. Gold pairs are shorter chains after pepsin acts. Their share follows the protein still here. Try pH 4, then pH 2 at the same minute.",
     });
   const coil = meal && mixed ? portionNumber(target) : 0;
-  const choice = sites.find((s) => s.id === (coil ? "protein" : target));
+  const cell = glandCell(target);
+  const choice = sites.find((s) => s.id === (coil ? "protein" : (cell?.kind ?? target)));
+  const destination = pit ? "Pit " + pit : "the pit";
   return {
     kind: "gland",
     opening: "Open gastric gland",
@@ -95,47 +98,66 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
       : inCavity || from.name === "antrum"
         ? "Back inside"
         : "Back to cutaway",
-    target: coil ? target : (choice?.id ?? ""),
-    targetGroup: coil ? "protein" : undefined,
+    target: cell || coil ? target : (choice?.id ?? ""),
+    targetGroup: coil ? "protein" : cell?.kind,
     sites,
-    title: coil
-      ? "Protein · Sample " + coil
-      : (choice?.name ?? (pit ? "Gastric gland · Pit " + pit : "Gastric gland")),
-    note: coil
-      ? "Ten enlarged samples illustrate the protein still here. This one is pink when joined and gold when split. Choose pH 4 to compare both settings at the same minute."
-      : (choice?.note ??
-        (pit
-          ? (selected
-              ? "Juice rises from these glands to Pit " + pit + ". The cells are enlarged. "
-              : "The circle follows juice from an example pit along a fold. Tap it to inspect the opening. ") +
-            (mixed
-              ? "At food level, try Sample 5 at 24 min. Compare pH 2 and 4."
+    title: cell
+      ? choice!.name + " cell " + cell.number
+      : coil
+        ? "Protein · Sample " + coil
+        : (choice?.name ?? (pit ? "Gastric gland · Pit " + pit : "Gastric gland")),
+    note: cell
+      ? (cell.side === -1 ? "Left" : "Right") +
+        " branch. " +
+        (cell.kind === "chief"
+          ? "This cell releases pepsinogen. The violet stream traces its route to " +
+            destination +
+            ". Acid helps turn the inactive precursor into pepsin, which cuts proteins."
+          : "This cell pumps hydrogen ions into the gland. The amber stream traces their route to " +
+            destination +
+            ". Together with chloride they make the juice acidic. Acid itself is clear.")
+      : coil
+        ? "Ten enlarged samples illustrate the protein still here. This one is pink when joined and gold when split. Choose pH 4 to compare both settings at the same minute."
+        : (choice?.note ??
+          (pit
+            ? (selected
+                ? "Juice rises from these glands to Pit " + pit + ". The cells are enlarged. "
+                : "The circle follows juice from an example pit along a fold. Tap it to inspect the opening. ") +
+              (mixed
+                ? "At food level, try Sample 5 at 24 min. Compare pH 2 and 4."
+                : meal
+                  ? "Add protein and fat to watch digestion."
+                  : "The lining can still secrete without food.")
+            : mixed
+              ? "Choose Food level and compare two fixed pH settings. Gold marks shorter chains formed by pepsin. Tap a pink coil or a gold pair to inspect it."
               : meal
-                ? "Add protein and fat to watch digestion."
-                : "The lining can still secrete without food.")
-          : mixed
-            ? "Choose Food level and compare two fixed pH settings. Gold marks shorter chains formed by pepsin. Tap a pink coil or a gold pair to inspect it."
-            : meal
-              ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
-              : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down.")),
+                ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
+                : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down.")),
     scope: "Model · stomach and intestine",
     metrics: mixed
       ? ["activePepsin", "intactProtein", "stomachPeptides", "proteinUptake"]
       : ["pepsin", "activePepsin", "stomachProtein"],
     reading: (f) =>
-      coil
-        ? (splitAt(cutShare(f), coil) ? "Two shorter pieces. " : "Still joined. ") +
-          Math.round(100 * cutShare(f)) +
-          "% of the protein still here is in shorter chains."
-        : !mixed
-          ? "No protein in this experiment. The glands can still secrete."
-          : f.time === 0
-            ? "The protein just arrived. Move the clock forward to see shorter chains accumulate."
-            : display(f, "cutProtein") +
-              " g of the original " +
-              f.proteinIn +
-              " g has been partly split so far. " +
-              display(f, "stomachPeptides") +
-              " g of that is still here.",
+      cell
+        ? cell.kind === "parietal"
+          ? "Open Acid cell to see the pumps. The selected cell stays in view as you cut."
+          : mixed
+            ? Math.round(100 * cutShare(f)) +
+              "% of the protein still here is in shorter chains. Open Food level to see them."
+            : "This sample contains no protein for pepsin to cut."
+        : coil
+          ? (splitAt(cutShare(f), coil) ? "Two shorter pieces. " : "Still joined. ") +
+            Math.round(100 * cutShare(f)) +
+            "% of the protein still here is in shorter chains."
+          : !mixed
+            ? "No protein in this experiment. The glands can still secrete."
+            : f.time === 0
+              ? "The protein just arrived. Move the clock forward to see shorter chains accumulate."
+              : display(f, "cutProtein") +
+                " g of the original " +
+                f.proteinIn +
+                " g has been partly split so far. " +
+                display(f, "stomachPeptides") +
+                " g of that is still here.",
   };
 }

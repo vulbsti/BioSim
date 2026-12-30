@@ -164,6 +164,7 @@ import { currentWindow, pairWindow } from "./juiceLife";
 import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
+import { glandSeats, glandCell } from "./glandCells";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import {
   atPool as atGastricPool,
@@ -2333,6 +2334,7 @@ export function BodyView(props: Props) {
   const atPitRim = pitAngle === "gland-mouth";
   const atFood = depth?.kind === "gland" && props.digestion.mixed && pitAngle === "food-level";
   const mealLens = depth?.biteProtein;
+  const secreting = depth?.kind === "gland" && glandCell(depth.target);
   const selectedCoil = depth?.kind === "gland" ? portionNumber(depth.target) : (mealLens ?? 0);
   const [atPole, seePole] = useState(mark?.zone === "filter-blood");
   const [atCoil, seeCoil] = useState(mark?.zone === "brush-crossing");
@@ -12132,7 +12134,7 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (mode === "gland" && depth?.gastricPit && zone !== "food-level") {
+      if (mode === "gland" && depth?.gastricPit && zone !== "food-level" && !glandCell(target)) {
         let stomach = details.get("antrum");
         if (!stomach) {
           stomach = specimens.antrum(meshes);
@@ -21523,10 +21525,34 @@ export function BodyView(props: Props) {
                       : !["thyroid", "artery"].includes(s.id)),
                 )
                 .map((s) =>
-                  depth.kind === "cutaway" &&
-                  depth.arrival === undefined &&
-                  (depth.target === "juice" || pit > 0) &&
-                  s.id === "juice" ? (
+                  depth.kind === "gland" &&
+                  (s.id === "parietal" || s.id === "chief") &&
+                  (depth.targetGroup ?? depth.target) === s.id ? (
+                    <select
+                      className="airPocketPicker"
+                      key={s.id}
+                      aria-label={"Inspect " + s.id + " cell"}
+                      value={depth.target}
+                      onChange={(e) => study(address("gland", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value={s.id}>All {s.name.toLowerCase()}</option>
+                      {[-1, 1].map((side) => (
+                        <optgroup key={side} label={(side === -1 ? "Left" : "Right") + " branch"}>
+                          {glandSeats
+                            .filter((seat) => seat.side === side && seat.kind === s.id)
+                            .map((seat) => (
+                              <option key={seat.id} value={seat.id}>
+                                {s.name} {seat.number}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  ) : depth.kind === "cutaway" &&
+                    depth.arrival === undefined &&
+                    (depth.target === "juice" || pit > 0) &&
+                    s.id === "juice" ? (
                     <select
                       key={s.id}
                       className="airPocketPicker"
@@ -24084,7 +24110,7 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {depth?.gastricPit && !atFood && state === "ready" && (
+      {depth?.gastricPit && !atFood && !secreting && state === "ready" && (
         <div className="liveTissue" data-loupe="pit">
           <i aria-hidden="true" />
           <button

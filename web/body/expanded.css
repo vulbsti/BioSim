@@ -122,6 +122,7 @@
               .bronchialMap,
               .liveTissue[data-loupe="release"],
               .liveTissue[data-loupe="gland"],
+              .liveTissue[data-loupe="pit"],
               .liveTissue[data-loupe="gastric-fluid"],
               .liveTissue.coilGlass,
               .lobularMarker,
