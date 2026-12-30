@@ -15240,7 +15240,30 @@ test("The same oxygen symbols stay on the turning cell", () => {
     d.dispose();
   }
 });
-import { organNow } from "../../app/body/organNow";
+import { bowelNow, organNow } from "../../app/body/organNow";
+test("The selected bowel loop gives the right whole-organ reading and keeps the receiving branch", () => {
+  for (const drink of [true, false]) {
+    const samples = drink ? timeline("drink", 600) : timeline("meal", 75, false, null, "mixed");
+    for (const portion of ["Carbs", "Protein", "Fat"] as const) {
+      const balance = intestinalBalance(drink, portion);
+      const where = (site: string, i = 48) => bowelNow("surface~" + site + "~activity", samples[i], balance)!;
+      assert.equal(where("duodenum").metric, balance.incoming);
+      assert.equal(where("duodenum").nextView, "jejunum");
+      assert.equal(where("large").metric, balance.held);
+      assert.equal(where("large").nextView, "ileum");
+      for (const site of ["jejunum", "ileum"]) {
+        const current = where(site);
+        assert.equal(current.metric, balance.crossing);
+        assert.equal(current.next, "vessels");
+        assert.equal(current.nextView, site);
+        assert.match(current.scope, /whole intestine/);
+        assert.match(current.note, !drink && portion === "Fat" ? /lymph/ : /blood/);
+        assert.match(where(site, 0).note, /Move time/);
+      }
+      assert.equal(where("unknown"), undefined);
+    }
+  }
+});
 test("A distant organ reports this experiment's own blood flow and leads back to digestion or filtration", () => {
   for (const [id, dose, metric, next] of [
     ["meal", 75, "gutFlow", "gut"],

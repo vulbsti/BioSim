@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Move from Exercise through Water and Heat to Meal](http://localhost:3016/body/) · [PR 1025](https://github.com/vulbsti/BioSim/pull/1025). Select the stomach, enter the cutaway, visit the outlet and go back to the same frame.
+**Current work.** [Follow water from the first bend into the gut veins](http://localhost:3016/body/?case=drink&dose=600&t=24&trace=water&live=1&still=1&organ=gut&scope=body&view=surface~duodenum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024) · [PR 1026](https://github.com/vulbsti/BioSim/pull/1026). Choose **See jejunum**, **See gut veins** and **See jejunum** again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On the body, follow water from the stomach into the jejunum. Keep the explanation and graph about the selected tissue, with the scope of the reading visible. Review how to reach the lining and get back without knowing anatomy terms.
+**Next visible work.** At Uptake on the opened intestine, help someone find the place where the contents touch a villus, inspect that precise spot and follow the crossing. Check the view at normal scale and on a small phone.
 
-**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Reproduced the mismatch, then verified the camera and rectangle across selection, entry, outlet, return, link and reload. Replayed a held meal request overtaken by water and checked all four live selections. Switching may still take several seconds on a cold graphics context. At 320 × 600 the stomach canvas grew from 185 to 313 pixels tall. Checked the folds, outlet and both clocks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Checked the section explanations and the start of the run in unit tests. Exercised both round trips, the highlighted drainage branches, rate units, camera and clock with the real controls at phone and desktop sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Let the selected bowel section explain what happens next · [PR 1026](https://github.com/vulbsti/BioSim/pull/1026)
+
+The body graph used to keep showing stomach water after selecting an absorbing stretch of bowel. The first bend now shows delivery from the stomach, the jejunum and ileum show whole gut uptake and the large intestine shows the amount remaining upstream. The short note connects each stretch to its next destination. Follow water to gut veins or a meal’s fat to the lymph duct and select the same stretch again without moving the camera or changing time.
 
 ### 30 December · Keep the experiment change visible until the first matching frame · [PR 1025](https://github.com/vulbsti/BioSim/pull/1025)
 

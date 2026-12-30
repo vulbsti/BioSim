@@ -236,6 +236,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Follow a section into its vessels](TOURS.md#intestines-and-digestion)**. On the body the selected section explains its role and offers the next connection. The graph distinguishes delivery from the stomach and uptake across the gut. These rates are totals. The simulation does not measure an individual loop.
+
 **[Where does this bend lead?](TOURS.md#intestines-and-digestion)** The stomach selection keeps the opening and the first part of the jejunum in view. Pick the receiving turn through the faded colon. Touch the preceding bend to go upstream again. Only the adjoining tissue is emphasized. The current and the changing pockets illustrate the same digestive state. They do not track individual molecules across the join.
 
 **Check the view from inside a vessel.** Turn around [a glucose molecule](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) just after it passes through a pore. Select it in place, release it and follow its passage into the wider vein. Compare [a fat particle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) on the same villus. Can you still distinguish the sample from the curved wall and tap it after turning?

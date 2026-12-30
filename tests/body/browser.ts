@@ -42160,4 +42160,64 @@ async function inspectTissueConnections(
       await tap(38, 35, "jejunum");
     }
   }
+  {
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    const clock = p.getByLabel("Experiment time"),
+      reading = p.locator("footer .readout");
+    for (const [q, part, pin, rate] of [
+      [
+        "case=drink&dose=600&t=24&trace=water&live=1&still=1&organ=gut&scope=body&view=surface~duodenum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024",
+        "jejunum",
+        "gut veins",
+        "mL/min",
+      ],
+      [
+        "case=meal&dose=75&t=48&food=mixed&trace=fatDigest&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024",
+        "ileum",
+        "lymph duct",
+        "g/min",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await cv.waitFor({ timeout: 45000 });
+      await ready();
+      const water = part === "jejunum",
+        time = water ? "24" : "48",
+        pose = await cv.getAttribute("data-camera");
+      const go = async (name: string) => {
+        const btn = p.getByRole("button", { name: "Select " + name + " in place", exact: true }).first();
+        await btn.waitFor();
+        const box = (await btn.boundingBox())!;
+        assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+        await btn.click();
+      };
+      if (water) {
+        await p.locator('canvas[data-part="surface~duodenum~activity"]').waitFor();
+        assert.match(await reading.innerText(), /From stomach/);
+        await go(part);
+      }
+      const wall = p.locator('canvas[data-preview=gut][data-part="surface~' + part + '~activity"]');
+      await wall.waitFor();
+      assert.match(await reading.innerText(), /Whole gut uptake/);
+      assert.ok((await reading.innerText()).includes(rate));
+      await go(pin);
+      await p.locator("canvas[data-preview=vessels]").waitFor();
+      await p
+        .getByRole("group", { name: "Drainage from small intestine" })
+        .getByRole("button", { name: part, pressed: true })
+        .waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await go(part);
+      await wall.waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await clock.inputValue(), time);
+      assert.match(await reading.innerText(), /Whole gut uptake/);
+      await clock.fill("0");
+      await ready();
+      const info = p.locator(".spotInfo").first();
+      if ((await info.getAttribute("open")) === null) await info.locator("summary").click();
+      await info.locator("section").waitFor();
+      assert.match(await p.locator(".spotInfo").first().innerText(), /Move time forward to see uptake/);
+    }
+  }
 }
