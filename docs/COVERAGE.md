@@ -131,6 +131,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[What is running down this fold?](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway~~fold-4&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface)** Tap a ridge in the cutaway or use **Folds** and **Pick a fold**. The ridge keeps its place while the wet highlights around it fade. **Visit fold 4** turns the view toward that ridge from inside. **Watch release** follows a pit on the chosen fold. The other folds keep their own openings. Where none are illustrated the action is absent. The seven choices at the opening belong to a complete ring of twelve example folds. The numbers are landmarks within this illustration.
+
 **[How does the wall make room?](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface)** Hold the contraction still. The folds are lower when the reservoir is full. Advance the meal clock. Look for deeper folds on the long curve and a smoother surface near the outlet. With **Folds** selected the edge of the food should remain visible. Return to the starting minute and enter **By folds**.
 
 **[Which piece gets through?](TOURS.md#mouth-and-stomach)** Keep the cut wall and both pieces visible at the same time. A tap on either label should leave the other piece identifiable. The smaller piece crosses the ring. Selecting the larger one still lets you switch to the flake for the trip to the intestine. Close the wall to hide the two markers.

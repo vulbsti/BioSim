@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch the stomach change shape](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface) · [PR 1021](https://github.com/vulbsti/BioSim/pull/1021). Hold the contraction still. Move the bottom clock from 24 minutes to 120 minutes and back. Choose **Folds**, then **By folds**. Check where the remaining contents meet the lining.
+**Current work.** [Follow one fold into the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway~~fold-4&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface) · [PR 1022](https://github.com/vulbsti/BioSim/pull/1022). Choose **Visit fold 4** then **Watch release**. Pause the film or follow it into the meal. Go back inside and select another ridge in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Touch a particular fold and follow that part of the wall as food leaves. Check that it can be identified in the opened stomach and from the inside without shifting the camera on a tap. Then follow the meal back into the body and check the first downstream change.
+**Next visible work.** On the live body, keep a portion in sight as the stomach sends it to the intestine. Check whether its destination can be identified with the windows hidden, and whether a tap explains the receiving tissue. Compare the same view before transfer and after a drink.
 
-**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 52 related checks passed on the first shape pass. The new geometry check compares relief at matching sites with the reservoir radius factored out. Compared the closed wall, cutaway, folds and pool in rendered frames. Replayed selection, meal timing, entry and return at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 39 related checks passed, including a ray cast from inside toward each exposed fold and a check of the film sources. Used the rendered wall at 320, 390 and 1366 px to select a fold, enter, reopen a saved visit, follow a release and return to that fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect one fold and follow juice from its own openings · [PR 1022](https://github.com/vulbsti/BioSim/pull/1022)
+
+Picking a gastric fold uses the same surface coordinates that shape it. Highlights on neighbouring tissue fade. Entering deliberately faces that fold and tapping inside leaves the view still. Only sources registered to the selected fold leave a visible film. The release action follows one of those sources and returns to the chosen wall. The label numbers belong to the illustration.
 
 ### 30 December · Open and gather the gastric folds as the reservoir fills and empties · [PR 1021](https://github.com/vulbsti/BioSim/pull/1021)
 

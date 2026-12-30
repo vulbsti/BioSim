@@ -162,6 +162,7 @@ import { biteSight, biteState, biteWindow, findBite } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
+import { foldNumber } from "./gastricFolds";
 import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
@@ -182,6 +183,7 @@ import {
   cutSites,
   edgeAtRelease,
   emergingPit,
+  wallSources,
   nextRelease,
   pitNumber,
   pitSites,
@@ -2167,8 +2169,15 @@ export function BodyView(props: Props) {
   // A selected fold or pool has a useful view of its own. The wall
   // position, the wave and the camera inside are independent.
   const atSurface = depth?.kind === "cutaway" && !inStomach && depth.arrival === undefined;
+  const atFold = depth?.kind === "cutaway" && depth.targetGroup === "lining";
+  const foldHere = atFold ? foldNumber(depth.target) : 0;
+  const canWatchFold = !!(inStomach && foldHere && wallSources.some((s) => s.fold === foldHere));
+  const cutFolds =
+    atFold && foldHere > 7
+      ? [...Array.from({ length: 7 }, (_, i) => i + 1), foldHere]
+      : [1, 2, 3, 4, 5, 6, 7];
   const gastricStop =
-    atSurface && depth.target === "lining"
+    atSurface && (depth.target === "lining" || atFold)
       ? 57
       : atSurface && depth.target === "meal" && gastricState(props.frame).amountVisible
         ? 95
@@ -7966,6 +7975,7 @@ export function BodyView(props: Props) {
                 target === "coarse" ||
                 target === "meal-oil" ||
                 target === "wet-piece" ||
+                !!foldNumber(target ?? "") ||
                 !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
@@ -14289,6 +14299,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
+              (atFold && inStomach ? " foldTools" : "") +
               (depth.kind === "bend" && withinBend(zone) ? " bendTools" : "") +
               (depth.kind === "chew" && !depth.papilla ? " chewingTools" : "") +
               (nasal ||
@@ -18990,14 +19001,14 @@ export function BodyView(props: Props) {
                   </button>
                 )}
                 {depth.kind === "cutaway" &&
-                  depth.target === "juice" &&
+                  (depth.target === "juice" || canWatchFold) &&
                   !travelPit &&
                   depth.arrival === undefined && (
                     <button
                       className="depthBack primaryVisit"
                       title="Follow juice from a pit down the fold"
                       onClick={() => {
-                        const source = emergingPit(gastricTime.current / squeezeSeconds);
+                        const source = emergingPit(gastricTime.current / squeezeSeconds, foldHere);
                         study(variant({ ...depth, parent: props.view }, "along-" + source, "pit-" + source));
                         props.localMotion.start();
                       }}
@@ -19040,7 +19051,11 @@ export function BodyView(props: Props) {
                     {fromBite ? "What gets through?" : "Watch sorting"}
                   </button>
                 )}
-                {liquidSample && depth.kind === "cutaway" ? (
+                {atFold && !inStomach ? (
+                  <button className="depthBack primaryVisit" onClick={() => visitInlet(false, 57)}>
+                    Visit fold {foldHere} <ChevronRight size={13} aria-hidden />
+                  </button>
+                ) : liquidSample && depth.kind === "cutaway" ? (
                   <button
                     className="depthBack primaryVisit"
                     hidden={!!landingPit && liquidSample.focus === "flake" && wetLanding !== "wet-piece"}
@@ -19131,12 +19146,13 @@ export function BodyView(props: Props) {
                 )}
                 {depth.kind === "cutaway" &&
                   !travelPit &&
+                  !canWatchFold &&
                   (inStomach || depth.target !== "entry") &&
                   (depth.targetGroup !== "meal" ||
                     !!biteState(gastricState(props.frame), biteId(depth.target))) && (
                     <button
                       className={
-                        !canSplit && !inStomach && !liquidSample && !towardIntestine && !cutPiece
+                        !canSplit && !inStomach && !atFold && !liquidSample && !towardIntestine && !cutPiece
                           ? "depthBack primaryVisit"
                           : "depthBack"
                       }
@@ -19151,6 +19167,7 @@ export function BodyView(props: Props) {
                   )}
                 {!travelPit &&
                   (inStomach || depth.kind === "antrum") &&
+                  !atFold &&
                   props.id === "meal" &&
                   !atPits &&
                   !withBite && (
@@ -22138,7 +22155,29 @@ export function BodyView(props: Props) {
                 )}
               </select>
             )}
-            {props.id === "meal" &&
+            {depth.kind === "cutaway" &&
+            !inStomach &&
+            depth.arrival === undefined &&
+            (atFold || depth.target === "lining") ? (
+              <select
+                className="airPocketPicker"
+                aria-label="Inspect a stomach fold"
+                value={depth.target}
+                onChange={(e) => {
+                  live.current.moving = false;
+                  props.freeze();
+                  study(address("cutaway", depth.parent, e.target.value));
+                }}
+              >
+                <option value="lining">{atFold ? "All folds" : "Pick a fold"}</option>
+                {cutFolds.map((n) => (
+                  <option key={n} value={"fold-" + n}>
+                    Fold {n}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              props.id === "meal" &&
               (depth.kind === "cutaway" || depth.kind === "antrum" || depth.arrival !== undefined) &&
               ((depth.kind === "cutaway" && !inStomach) ||
                 depth.target === "meal" ||
@@ -22189,7 +22228,8 @@ export function BodyView(props: Props) {
                     </option>
                   ))}
                 </select>
-              )}
+              )
+            )}
           </div>
         </>
       )}

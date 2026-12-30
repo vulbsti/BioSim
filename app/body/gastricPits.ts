@@ -1,4 +1,5 @@
 import { noise } from "./tissue";
+import { foldAt } from "./gastricFolds";
 
 // A handful of enlarged gastric pits in the body of the stomach.
 // Each mouth and film is registered to a moving fold. A pale trace
@@ -25,6 +26,13 @@ export const pitSites = [
 // straighten the wall differently. Match the illustrated openings by
 // order, transverse position and release phase, not scanner coordinates.
 export const cutSites = pitSites.filter((p) => p[3] !== -1);
+// Locate the opening once, in the same wall coordinates that seat
+// the film. A visit to a fold must never jump to a neighbouring source.
+export const wallSources = cutSites.map(([z, a]) => {
+  const angle = 0.49 + 3.22 * a,
+    origin = 3.28 + 0.043 * (100 - z);
+  return { angle, origin, fold: foldAt(origin, angle) };
+});
 export function cutPit(target: string) {
   const n = pitNumber(target);
   return n <= cutSites.length ? n : 0;
@@ -49,10 +57,11 @@ export function contractionAt(pit: number, release: number) {
 // Only the explicit Watch release action uses this. Picking a pit keeps
 // its identity and exact phase even where its film has already dispersed.
 const holdRelease = 0.88;
-export function emergingPit(phase: number) {
-  let pit = 1,
+export function emergingPit(phase: number, fold = 0) {
+  let pit = 0,
     nearest = Infinity;
   for (let n = 1; n <= cutSites.length; n++) {
+    if (fold && wallSources[n - 1].fold !== fold) continue;
     const at = releaseAt(n, phase);
     const distance = at >= holdRelease ? 1 - at : Math.abs(at - 0.055);
     if (distance < nearest) {

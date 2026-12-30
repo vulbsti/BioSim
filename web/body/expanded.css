@@ -496,6 +496,11 @@
       color: #e6faf9;
       border-color: #ddfffc52;
     }
+    & > .depthTop.foldTools button.primaryVisit {
+      color: #0a2724;
+      background: #95ebd7;
+      border-color: #adf5e7;
+    }
     & > :is(.sites, .depthTop) button:hover {
       border-color: #78e2ca;
     }
@@ -7177,6 +7182,11 @@ dialog.circuitList {
         padding: 5px 9px;
         min-height: 32px;
         font-size: 11.5px;
+      }
+      @media (max-width: 350px) {
+        &.foldTools button {
+          padding-inline: 4px;
+        }
       }
     }
   }

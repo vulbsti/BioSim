@@ -19,6 +19,15 @@ export function gastricLining(color: number, pit = false, area?: T.Vector3) {
     if (!pit)
       s.vertexShader =
         "attribute vec3 liningRest;\n" + s.vertexShader.replace("posLocal=position;", "posLocal=liningRest;");
+    if (folds) {
+      s.vertexShader =
+        "attribute float foldMask; varying float ridgeVisibility;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n ridgeVisibility=foldMask;",
+        );
+      s.fragmentShader = "varying float ridgeVisibility;\n" + s.fragmentShader;
+    }
     if (area) {
       s.uniforms.inspectBand = { value: area };
       s.fragmentShader =
@@ -58,6 +67,15 @@ export function gastricLining(color: number, pit = false, area?: T.Vector3) {
       float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
       outgoingLight/=1.+.36*max(0.,peak-.44);
       outgoingLight+=vec3(1.,.94,.91)*(.09+.91*film)*(.24*gleam+.16*sideLight+.055*rim);
+      // Dim the *lit* wet tissue. A bright glint on an adjacent fold
+      // would otherwise look like a second selection. The wall still
+      // occludes the contents on the far side of the cavity.
+      if(ridgeVisibility<.999){
+        vec3 dusk=vec3(.007,.012,.019)+vec3(.14,.20,.24)*outgoingLight/(1.+.93*outgoingLight);
+        outgoingLight=mix(dusk, outgoingLight,smoothstep(.18,.93,ridgeVisibility));
+        float rimLight=1.-smoothstep(.0,.23,abs(ridgeVisibility-.57));
+        outgoingLight+=vec3(.27,.116,.03)*rimLight;
+      }
       `
           : `outgoingLight+=vec3(1.,.91,.83)*film*(.28*gleam+.15*sideLight+.098*rim);`
       }

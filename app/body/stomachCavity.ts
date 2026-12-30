@@ -11,7 +11,7 @@ export const poolLevel = (fill: number) => -63 + 52 * fill;
 
 // The planes of the slice and the cavity share local organ coordinates.
 // Keep above the current pool. Even an empty example has the same route.
-export function stomachEye(u: number, fill: number) {
+export function stomachEye(u: number, fill: number, atFold?: T.Vector3) {
   const level = Math.max(-48, poolLevel(fill));
   const curve = (points: number[][]) =>
     new T.CatmullRomCurve3(
@@ -48,6 +48,7 @@ export function stomachEye(u: number, fill: number) {
     [12, level, -4],
     [4, level - 1, -3],
   ]);
+  if (atFold) aim.lerp(atFold, smooth(0.32, 0.56, u) * (1 - smooth(0.61, 0.84, u)));
   return viewFrom(eye, aim);
 }
 
@@ -104,7 +105,14 @@ export function cavity(s: Section) {
   dark.raycast = () => {};
   lamp.visible = dark.visible = false;
   s.group.add(lamp);
-  return (inside: boolean, progress: number, load: Load, arriving = false, ride?: Ride) => {
+  return (
+    inside: boolean,
+    progress: number,
+    load: Load,
+    arriving = false,
+    ride?: Ride,
+    atFold?: T.Vector3,
+  ) => {
     const group = s.group;
     if (!inside && group.matrixAutoUpdate) return;
     lamp.visible = dark.visible = inside;
@@ -118,7 +126,7 @@ export function cavity(s: Section) {
       ? filmEye(ride, load)
       : arriving
         ? intakeEye(progress, load.fill)
-        : stomachEye(progress, load.fill);
+        : stomachEye(progress, load.fill, atFold);
     group.matrixAutoUpdate = false;
     group.matrix.copy(frame);
     group.matrixWorldNeedsUpdate = true;

@@ -10727,6 +10727,62 @@ import {
   nextRelease,
   contractionAt,
 } from "../../app/body/gastricPits";
+test("A visit faces the chosen stomach fold. Only its openings contribute a trace", () => {
+  const scene = stomachScene(),
+    frames = timeline("meal", 75),
+    f = frames[48];
+  const g = (scene.group.getObjectByName("lining") as T.Mesh).geometry,
+    mask = g.getAttribute("foldMask");
+  const sample = (id: string) => studyFor("stomach", id, "meal")!;
+  const show = (s: NonNullable<ReturnType<typeof studyFor>>, at = f) => {
+    scene.update(at, 0, 0, s.target, s.lumen ? 0.57 : 1, 1, false, s);
+    scene.group.updateMatrixWorld(true);
+  };
+  const film = () =>
+    scene.group.children.filter((c) => c.userData.stream && c.visible).map((c) => Number(c.userData.stream));
+  try {
+    const original = sample("cutaway");
+    show(original);
+    const points = Array.from(g.getAttribute("position").array);
+    const masks: number[][] = [];
+    for (let i = 1; i <= 7; i++) {
+      const key = "fold-" + i,
+        parent = targetAddress(original, key);
+      const cut = sample(parent);
+      assert.equal(cut.targetGroup, "lining");
+      show(cut);
+      assert.deepEqual(Array.from(g.getAttribute("position").array), points);
+      const shown = film();
+      const area = Array.from(mask.array).reduce((sum: number, x: number) => sum + x, 0);
+      assert.ok(area > 240 && area < mask.count / 3);
+      masks.push(Array.from(mask.array));
+      // This fixture puts several pits near the back and leaves the
+      // ends of the cut without an illustrated mouth.
+      if (i === 4) assert.deepEqual(shown, [1, 3, 5, 6]);
+      if (i === 1 || i === 7) assert.deepEqual(shown, []);
+      for (let tick = 0; tick < 10; tick++) {
+        const pit = emergingPit(tick / 10, i);
+        assert.ok(shown.length ? shown.includes(pit) : pit === 0);
+      }
+      const visit = sample(variant({ ...cut, parent }, "inside", key));
+      assert.equal(visit.parent, parent);
+      assert.equal(visit.facingFold, i);
+      show(visit, frames[240]);
+      const eye = new T.Raycaster(new T.Vector3(0, 0, 0.23), new T.Vector3(0, 0, -1));
+      assert.equal(scene.pick(eye), key);
+      const facing = scene.group.matrix.clone();
+      show(sample(targetAddress(visit, "lining")), frames[240]);
+      assert.ok(scene.group.matrix.equals(facing));
+    }
+    for (let i = 0; i + 1 < masks.length; i++) assert.notDeepEqual(masks[i], masks[i + 1]);
+    show(sample("cutaway~~lining"));
+    assert.ok(mask.array.every((x) => x === 1));
+    assert.equal(film().length, cutSites.length);
+    assert.equal(sample("cutaway~~fold-13").target, "");
+  } finally {
+    scene.dispose();
+  }
+});
 test("Every pit retains its own highlighted film, contact and phase on the same squeeze", () => {
   const v = gastricVista(),
     f = timeline("meal", 75, false, null, "mixed")[48];
