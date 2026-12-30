@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare airflow at one air pocket](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli&narrow=40&cut=100&phase=.45&still=1&angle=air-pockets&pose=-.198,.147,.969,0,0,0) · [PR 1020](https://github.com/vulbsti/BioSim/pull/1020). Select an opening. Choose **At rim**. Move diameter loss from 40% to 0 and back. Compare the directions, enter **Air sac** and return to the same pocket.
+**Current work.** [Watch the stomach change shape](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&organ=stomach&view=cutaway&full=1&cut=100&phase=.42&pose=0,0,1,0,0,0&angle=surface) · [PR 1021](https://github.com/vulbsti/BioSim/pull/1021). Hold the contraction still. Move the bottom clock from 24 minutes to 120 minutes and back. Choose **Folds**, then **By folds**. Check where the remaining contents meet the lining.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Walk from Meal to the stomach wall on a small screen and on desktop. Review the contrast between the outside wall, the exposed lining and the interior. Keep contents, opening and local motion in agreement. Check the selection of folds against the same anatomy at a second meal time.
+**Next visible work.** Touch a particular fold and follow that part of the wall as food leaves. Check that it can be identified in the opened stomach and from the inside without shifting the camera on a tap. Then follow the meal back into the body and check the first downstream change.
 
-**Verification so far.** The full 1015 rerun passed 684 Body and 19 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 27 checks around airways and neighbouring structures passed. Replayed the failing duct case including the direction change, air sac and saved rim at 320, 390 and 1366 px. The 1020 full suite and later browser cases are running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1020 rerun passed 688 Body and 19 Pulse checks. The 1015 Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. 52 related checks passed on the first shape pass. The new geometry check compares relief at matching sites with the reservoir radius factored out. Compared the closed wall, cutaway, folds and pool in rendered frames. Replayed selection, meal timing, entry and return at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Open and gather the gastric folds as the reservoir fills and empties · [PR 1021](https://github.com/vulbsti/BioSim/pull/1021)
+
+The lining now has branching raised folds with a smoother stretch toward the outlet. Each location changes relief with the local expansion of the wall, including the moving squeeze. Small grooves stay with the surface under a moving wet highlight. Keeping the edge of the meal visible during inspection gives the visitor a reference for scale and location.
 
 ### 30 December · Keep local narrowing attached to the chosen duct · [PR 1020](https://github.com/vulbsti/BioSim/pull/1020)
 

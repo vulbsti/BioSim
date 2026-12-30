@@ -123,24 +123,33 @@ function crossSection(i: number) {
 type Section = ReturnType<typeof crossSection>;
 type Grid = ReturnType<typeof sheet>;
 function fold(t: number, a: number, range: number) {
-  // Round rugae run along the body. They divide, fade in the distal
-  // antrum and give way to a different transverse pattern in the bowel.
-  const body = range * (1 - smooth(8.4, 11.8, t));
-  const broad = 0.5 + 0.5 * cos(a);
-  const drift = 0.097 * sin(3 * a + 1.12 * t) + 0.041 * cos(7 * a - 1.51 * t) + 0.019 * sin(4.3 * t + 6 * a);
-  const path = 13 * (a + drift) + 1.54 * sin(4 * a + 0.78 * t) + 0.67 * sin(3.78 * t + 5 * a);
-  const crest = 0.5 + 0.5 * cos(path);
-  const rounded = crest * crest * (2.35 - 1.35 * crest);
-  const turn = sin(5 * a + 1.66 * t);
-  const branch = (0.5 + 0.5 * cos(24 * (a + drift) - 1.17 * sin(8 * a + 0.95 * t) - 2.7 * turn)) ** 2;
-  const rise = 0.78 + 0.16 * cos(4 * a + t) + 0.075 * sin(7 * a - 3.5 * t);
-  const vein = 0.5 + 0.5 * sin(23 * a + 2 * sin(2.5 * t + 10 * a) + 1.76 * t);
-  const transverse = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
-  const rugae =
-    body *
-    (0.68 + 0.32 * broad) *
-    (0.16 + rise * (0.68 * rounded + 0.23 * branch * turn * turn) + 0.062 * vein);
-  return rugae + (0.055 + 0.08 * vein) * (1 - smooth(12, 14, t)) + 0.55 * transverse * smooth(14, 15, t);
+  // A stable address in the stomach wall. The greater curvature
+  // (a=0) and back wall (a=pi/2) carry the deeper folds. Keep the
+  // shorter route beside the lesser curvature relatively straight.
+  const body = range * (1 - smooth(8.3, 11.6, t));
+  const fine = 0.5 + 0.5 * sin(23 * a + 2 * sin(2.5 * t + 10 * a) + 1.76 * t);
+  const cross = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
+  const base = (0.055 + 0.08 * fine) * (1 - smooth(12, 14, t)) + 0.55 * cross * smooth(14, 15, t);
+  if (!body) return base;
+  const broad = smooth(-0.98, 0.38, cos(a) + 0.29 * sin(a));
+  const slack = 0.34 + 0.66 * broad;
+  const bend = 0.119 * sin(3 * a + 1.08 * t) + 0.058 * cos(5 * a - 1.64 * t) + 0.023 * sin(4.8 * t + 4 * a);
+  const along = a + slack * bend;
+  const spine =
+    12 * along +
+    1.22 * sin(3 * a + 0.96 * t) +
+    slack * (0.79 * sin(3.26 * t + 5 * a) + 0.18 * sin(6.1 * t - 3 * a));
+  // Round shoulders rather than a stack of parallel corrugations.
+  // Where a major crest fades a lower, offset one takes its place.
+  const rise = 0.5 + 0.5 * cos(spine);
+  const crest = rise * rise * (2.46 - 1.46 * rise);
+  const divide = 0.5 + 0.5 * sin(5 * a + 1.91 * t + sin(4 * t + 2 * a));
+  const second = 0.5 + 0.5 * cos(19 * along - 2.15 * sin(4 * a + 0.95 * t) - 1.85 * sin(2.28 * t + 2 * a));
+  const seam = 0.5 + 0.5 * cos(29 * along + 1.75 * sin(3.1 * t + a) + 2.1 * cos(4 * a - 2 * t));
+  const strength = (0.62 + 0.38 * broad) * (0.86 + 0.11 * cos(4 * a + t) + 0.07 * sin(7 * a - 3.5 * t));
+  const shoulder = crest * (0.78 - 0.44 * slack * divide);
+  const fork = 0.54 * slack * divide * second * second * (1 - 0.27 * crest);
+  return base + body * (0.075 + strength * (shoulder + fork + 0.09 * seam + 0.047 * fine));
 }
 function radius(s: Section, f: number) {
   return max(0.023, (s.stretch - s.wall - s.fold * f) * s.throat);
@@ -260,7 +269,7 @@ export function stomachScene(): InteriorScene {
     skin = sheet(count, 108);
   const side = [sheet(count, 18), sheet(count, 18)];
   const lips = [sheet(8, 224), sheet(8, 224)];
-  const mucosa = gastricLining(0xd26d65),
+  const mucosa = gastricLining(0xcd766d),
     wallTone = mucosa.color.clone();
   const rest = liningCoordinates(lumen);
   const map = serosaMap();
@@ -348,8 +357,8 @@ export function stomachScene(): InteriorScene {
               const shade =
                 grid === skin
                   ? 1 - 0.12 * sin(7 * a + 2 * s.t) ** 2
-                  : (0.65 + 0.46 * f) *
-                    (0.85 + 0.12 * sin(a * 9 + s.t * 1.7) ** 2) *
+                  : (0.61 + 0.51 * f) *
+                    (0.86 + 0.1 * sin(a * 4 + s.t * 1.7) ** 2 + 0.04 * cos(7 * a + 4 * s.t)) *
                     (0.69 + 0.31 * smooth(-0.1, 0.25, 1.05 - z));
               liningColor(grid, k, shade, smooth(13.8, 15, s.t));
             }
@@ -967,7 +976,13 @@ export function stomachScene(): InteriorScene {
       }
       s.close = closure * s.inlet;
       s.stretch += 0.085 * s.inlet * (inlet?.phase.open ?? 0) - 0.09 * s.close;
-      s.fold = (0.07 + 0.13 * s.stomach) * (1 - 0.31 * load.fill) + s.inlet * (0.02 + 0.14 * s.close);
+      // As the reservoir expands, the same rugae spread and flatten.
+      // Use the local stretch to let a contracting wall gather again.
+      // Keep the inlet, pylorus and intestinal relief independent.
+      const body = s.stomach * (1 - smooth(8.3, 11.6, s.t));
+      const expanded = smooth(0.86, 1.105, s.stretch);
+      const depth = (0.07 + 0.13 * s.stomach) * (1 - 0.31 * load.fill);
+      s.fold = depth + body * (0.247 - 0.18 * expanded - depth) + s.inlet * (0.02 + 0.14 * s.close);
       // The terminal squeeze draws the inner folds closer together.
       // The outer contour travels less than the lining. The same throat
       // radius constrains the liquid section at the ring.
@@ -1031,6 +1046,14 @@ export function stomachScene(): InteriorScene {
       for (const part of group.children)
         if (part.name === "gate" && part instanceof T.Mesh)
           part.material.opacity = target === "gate" ? 1 : 0.54;
+    }
+    if (target === "lining") {
+      // Keep the meal's edge visible along the folded wall. The
+      // concealed extension of the pool still sits behind the lining.
+      syrup.opacity = inside ? 0.59 : 0.45;
+      top.material.opacity = inside ? 0.82 : 0.68;
+      lightWater.opacity = inside ? 0.42 : 0.28;
+      crumbs.material.opacity = 0.41;
     }
     if (pit || target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
