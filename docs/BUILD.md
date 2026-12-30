@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open the heart during ejection](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1) · [PR 1076](https://github.com/vulbsti/BioSim/pull/1076). During a slow opening, use **Back to heart** and drag the wall open again. A labelled preview can appear until the live view is ready.
+**Current work.** [Inside a microbe](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.326) · [PR 1077](https://github.com/vulbsti/BioSim/pull/1077). Tap a carbon pair. Step forward into **Making butyrate**. Follow the new product through mucus and the brush border, then select the folds inside the receiving cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow one piece of fibre in the colon. Check whether the visitor can tell what microbes are doing to it, find the products in the same view and follow them into the lining. Holding the hour and removing the fibre should stop the illustrated reaction without drying the passage.
+**Next visible work.** Can the visitor tell how much of the glucose in each blood sample came from this meal? The ordinary glucose chart and the meal tracer answer different questions and use different volume conventions. Show the share of the local pool from tagged mass. Check glucose and amino acids at the same site, an arterial stop and a minute before absorption.
 
-**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The same suites are running on 1075. The resumed Body browser walk, including fallback, Pulse and oxygen, finished on 1066 and the four valve checks passed separately on 1067. A fresh run of the full browser walk has started on 1076. Held the graphics readiness check open at 390×844 and 1366×768. Back restored the original camera and phase. Reopening reached all four valves. In a single pair of first visits on the test GPU the longest browser task on the heart dropped from 6.8 s to 0.75 s. The scene still took seconds to appear and the intestinal study did not load faster. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 713 Body and 20 Pulse checks passed on 1075. The browser walk is running against 1076, which includes the heart preparation and navigation changes. 12 focused checks passed. Tapped the visible pairs at 1366×768, 390×844 and 320×620 without moving the camera. Used all eight arrow stops, returned to the food and removed the fibre. Checked the opening and arrival through the brush border at intermediate phases. Entered again from a strip in the lumen and returned to the same strip and camera after seeing the colonocyte. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See carbon pairs join inside the microbe · [PR 1077](https://github.com/vulbsti/BioSim/pull/1077)
+
+Lift an enlarged sugar chain off the plant wall and bring the two freed rings into a microbe. A movable section through the same cell exposes two pairs of carbons from acetyl groups. The pairs meet before butyrate appears. This replay summarizes one route and omits intermediate reactions. It keeps the same meal hour, background community and receiving cell. Removing the tagged fibre takes away this replay.
 
 ### 30 December · Keep control while an interior opens · [PR 1076](https://github.com/vulbsti/BioSim/pull/1076)
 

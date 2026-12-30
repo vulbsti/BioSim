@@ -382,6 +382,8 @@ In-place routing of long-chain meal fat, lacteal, illustrated thoracic duct, atl
 
 ## Colon and microbiome
 
+**[What does a microbe do to this piece of food?](TOURS.md#intestines-and-digestion)** Follow two rings away from a plant wall. Tap a carbon pair in the cutaway. The next steps show the four carbons together and a product moving through mucus into the lining. The route holds the hour. Turning off fibre removes the reaction and leaves the background community in view.
+
 **[Where do the rest of the contents go?](TOURS.md#intestines-and-digestion)** From the ileum, **Colon +4h** enters the sample following the same distribution of gastric emptying. The new clock adds the assumed four hours to the last whole minute. Arrival does not debit the original meal again. Fluid and optional fermentable fibre are separate inputs. Rewind to 4h00 to see the passage before anything arrives.
 
 **[What reaches the colon and what leaves it?](TOURS.md#intestines-and-digestion)** Compare the later fibre example before and after fermentation. Inspect the wall and water movement, then find the remaining material.

@@ -1011,6 +1011,10 @@ function atGasCrossing(zone?: string) {
 
 export function BodyView(props: Props) {
   const colonClock = props.depth?.fuelStep ? props.clip : undefined;
+  const atCarbonPairs = useSyncExternalStore(colonClock?.watch ?? noSceneChange, () => {
+    const q = colonClock?.current ?? 0;
+    return q >= 0.287 && q < 0.368;
+  });
   const atColonocyte = useSyncExternalStore(
     colonClock?.watch ?? noSceneChange,
     () => (colonClock?.current ?? 0) > 0.812,
@@ -1224,6 +1228,12 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
+  useEffect(() => {
+    // Only the free pairs can be isolated. Once joined they are part
+    // of the travelling molecule, so restore context as we leave the cut.
+    if (depth?.fuelStep && depth.target === "acetyl" && !atCarbonPairs)
+      study(targetAddress(depth, depth.target));
+  }, [depth, study, atCarbonPairs]);
   const actualPlace = props.swallow
     ? swallowLocation(props.swallow.zone, props.swallow.phase)
     : !props.preview
@@ -11476,7 +11486,11 @@ export function BodyView(props: Props) {
         // Keep the brush and the base together when the cell opens.
         // Narrow views already fit the whole column at this point.
         const span = Math.max(20.8, 27.3 / camera.aspect);
-        lensZoom = 1 - (1 - Math.min(1, span / 26.64)) * T.MathUtils.smoothstep(replay.current, 0.849, 0.975);
+        const microbe = Math.max(10.9, 15.5 / camera.aspect);
+        lensZoom =
+          1 +
+          (span / microbe - 1) * (1 - T.MathUtils.smoothstep(replay.current, 0.392, 0.569)) -
+          (1 - Math.min(1, span / 26.64)) * T.MathUtils.smoothstep(replay.current, 0.849, 0.975);
       }
       if ((mode === "tunnel" || mode === "bend") && zone.startsWith("gut-contact-track") && replay) {
         const t = replay.current;
@@ -22770,9 +22784,11 @@ export function BodyView(props: Props) {
                   (s) =>
                     !depth.fuelStep ||
                     s.id === depth.target ||
-                    (atColonocyte
-                      ? !["flora", "fibre", "crypt"].includes(s.id)
-                      : !["nucleus", "mitochondria"].includes(s.id)),
+                    (s.id === "acetyl"
+                      ? atCarbonPairs
+                      : atColonocyte
+                        ? !["flora", "fibre", "crypt"].includes(s.id)
+                        : !["nucleus", "mitochondria"].includes(s.id)),
                 )
                 .filter(
                   (s) =>
