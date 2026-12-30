@@ -7697,7 +7697,8 @@ export function BodyView(props: Props) {
         if (n >= 0 || live.current.airwayPatchId >= 0) {
           const clear = live.current.airwayPatchId === n || n < 0;
           return choice(clear ? "All patches" : "Tissue patch " + (n + 1), () => {
-            if ((live.current.airwayPatchId ?? -1) >= 0) live.current.airwayTip?.set(undefined);
+            // Switching patches is an inspection, not a change to the
+            // airway. The comparison belongs to that individual site.
             study(patchView(live.current.view, clear ? -1 : n));
           });
         }
@@ -9466,6 +9467,24 @@ export function BodyView(props: Props) {
           const section = poses.get(activeFit.replace("/inside-filling/", "/filling/"));
           if (section) poses.set(fit.replace("/gastric-cavity/", "/surface/"), section);
         }
+        // Refocus on the branch from the side that the visitor is
+        // looking at. The pan and scale belong to the whole chest.
+        const approachTip =
+          reframe &&
+          sameOrgan &&
+          focus === "lungs" &&
+          !oldDepth &&
+          oldZone !== "close" &&
+          zone === "close" &&
+          oldSelection?.id === selection?.id &&
+          live.current.airwayPatchId !== undefined;
+        const branchDirection = approachTip
+          ? camera.position.clone().sub(orbit.target).normalize()
+          : undefined;
+        const tipIndex = live.current.airwayPatchId ?? -1;
+        const tipAim = new T.Vector3();
+        const atTip = branchDirection && lobar?.ends && tipIndex >= 0 && tipIndex < lobar.ends.count;
+        if (atTip && lobar?.ends) centreOfPatch(lobar.ends, tipIndex, tipAim, patchPose);
         const back = mealReady ? pose() : reframe ? poses.get(fit) : undefined;
         if (mealReady) gastricTime.current = 0;
         activeFit = fit;
@@ -9711,7 +9730,16 @@ export function BodyView(props: Props) {
             position: new T.Vector3().fromArray(entryPoint.pose),
             target: new T.Vector3().fromArray(entryPoint.pose, 3),
           });
-        else if (back) restore(back);
+        else if (branchDirection) {
+          // Leave room for the selected tip above the patch controls.
+          // Aim once. A breath, delay or new selection must not pan.
+          if (atTip)
+            tipAim
+              .sub(center)
+              .projectOnPlane(branchDirection)
+              .multiplyScalar(0.46 / distance);
+          restore({ position: branchDirection.add(tipAim), target: tipAim });
+        } else if (back) restore(back);
         else if (reframe && zone === "gut-passage" && depth?.washPosition)
           restore({ position: new T.Vector3().fromArray(depth.washPosition), target: new T.Vector3() });
         else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
@@ -23870,10 +23898,7 @@ export function BodyView(props: Props) {
           patch={airwayPatchId}
           count={patchCount}
           back={() => study(branchParent(view))}
-          select={(n) => {
-            if (airwayPatchId >= 0) props.airwayTip?.set(undefined);
-            study(patchView(view, n));
-          }}
+          select={(n) => study(patchView(view, n))}
           narrow={props.airwayTip?.unit?.narrow ?? 0}
           restore={props.airwayTip?.restore}
           change={(n) => {

@@ -39108,6 +39108,9 @@ async function inspectTissueConnections(
     await tap();
     await lens.waitFor();
     assert.equal(await tip.inputValue(), chosen);
+    // Clearing a selection leaves the narrowed airway at that same site.
+    await held();
+    await click("Reopen");
     await local.filter({ hasText: "Emptying" }).waitFor();
     assert.equal(await camera(), tree);
     await click("Return to lungs");
@@ -42651,6 +42654,25 @@ async function inspectMovingTissue(
     const patch = p.getByLabel("Inspect a tissue patch", { exact: true });
     await patch.waitFor();
     assert.equal(await patch.inputValue(), "44");
+    await p.waitForTimeout(380);
+    const close = await canvas.getAttribute("data-camera");
+    const v = close!.split(",").map(Number);
+    assert.ok(v[2] < v[5] && Math.abs(v[0] - v[3]) < 0.01, "approach from behind the left lung");
+    const line = p.locator(".patchLens > i");
+    await line.waitFor();
+    const clear = await line.evaluate((el) => {
+      const b = el.getBoundingClientRect(),
+        m = new DOMMatrix(getComputedStyle(el).transform);
+      const x = b.x + b.width / 2 + (m.a * (el as HTMLElement).offsetWidth) / 2;
+      const y = b.y + b.height / 2 + (m.b * (el as HTMLElement).offsetWidth) / 2;
+      return document.elementFromPoint(x, y)?.tagName;
+    });
+    assert.equal(clear, "CANVAS", "Controls must not cover the patch");
+    await patch.selectOption("43");
+    await p.locator(".branchEnds output", { hasText: "Emptying" }).waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), close, "select a neighbour without panning");
+    await patch.selectOption("44");
+    await p.locator(".branchEnds output", { hasText: "Filling" }).waitFor();
     await click("Return to lungs");
     await lens.locator("small", { hasText: "Filling" }).waitFor();
     assert.equal(await control.inputValue(), "patch-44");
