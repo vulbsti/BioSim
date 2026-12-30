@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Touch a pink tip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454&still=1&phase=.12) · [PR 1045](https://github.com/vulbsti/BioSim/pull/1045). Choose one in the circle or select **Patch 109** from the airway menu. Use **See delay** and compare its direction with **Both lungs**. Open the numbered patch and its feeding tube, then return. **Enter branch** below the unselected circle follows the named duct.
+**Current work.** [Hold the same patch and breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454~spot-109&still=1&tip=1&narrow=40&phase=.475) · [PR 1046](https://github.com/vulbsti/BioSim/pull/1046). Open **Patch 109**, then **Air sac** and **Compare air**. Here one region is still filling while the other empties. Drag **Diameter loss** to zero without advancing time. Read the oxygen rate for both lungs separately from the local example.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the patch to its working air spaces. Inspect the visual boundary between the supplying tube, the small cutaway, the pockets and gas exchange. Improve the detail and continuity where the interior is still hard to read. Continue the broad walkthrough and review the next uncued whole-body route.
+**Next visible work.** Improve the tissue and airflow visible in the cutaway at a branch tip. On a small screen the current opening looks like a uniform blue surface. Preserve the working inlet, relative filling, spatial origin and return. Continue checking the wider walkthrough and free exploration.
 
-**Verification so far.** The 1033 suite passed 696 Body and 20 Pulse checks and the Pulse browser walkthrough. In the later split Body walkthrough we corrected and retested the duodenum route and the whole-body heart inset. The subsequent routes resumed on a pinned 1042 build. Seven focused checks passed. Real hits on 1366, 390 and 320 px selected patch 109 from the magnifier. Tested delay, saved link, tube entry, return, independent neighbours, reopening and clearing. Rechecked the separate branch entry, lung wall, front and rear tips on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough covered the corrected duodenum and heart inset routes separately and continued on the pinned 1042 build. Five focused tests passed. Tested the direct branch, local comparison, saved view and return on 1366, 390 and 320 px. The held example showed 98% and 82% of an open breath and opposite directions. Reopening produced 98% on both sides at the same instant. The whole-lung oxygen rate did not move. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the supplying airway through air sac shortcuts · [PR 1046](https://github.com/vulbsti/BioSim/pull/1046)
+
+Taking the shortcut from the selected tissue to an air sac used to restore the global breath. Resolve the supplying branch through the saved route, including a nested hemoglobin view. Show local direction against an open reference, quantify both filling levels and identify the oxygen reading as a whole-lung estimate. A generic air sac without a known branch still uses the whole breath.
 
 ### 30 December · Inspect a branch tip before going inside the lung · [PR 1045](https://github.com/vulbsti/BioSim/pull/1045)
 

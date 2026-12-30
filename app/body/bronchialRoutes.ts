@@ -95,6 +95,18 @@ export function airwaySample(view: string) {
   return { id: "", key: "" };
 }
 
+// A sac reached straight from a named branch has the same supply as
+// one opened through its tube or duct. An unlocated air sac still
+// follows the whole breath. Keep the origin while inspecting hemoglobin.
+export function regionalSac(view: string) {
+  const first = unpackStudy(view);
+  const sac = first.name === "hemoglobin" ? unpackStudy(first.parent) : first;
+  if (sac.name !== "air-sac") return false;
+  const source = unpackStudy(sac.parent).name;
+  return (
+    source === "bronchiole" || source === "alveoli" || (source === "activity" && !!airwayOrigin(sac.parent))
+  );
+}
 export function airwayOrigin(view: string) {
   return airwaySample(view).id;
 }

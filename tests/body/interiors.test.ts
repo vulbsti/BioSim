@@ -7929,7 +7929,32 @@ test("The whole colon and its enlarged sample share one later clock and keep all
   assert.equal(quick.station, long.station);
 });
 import { pocketId } from "../../app/body/airwayStudy";
-import { airwayOrigin, airwaySample } from "../../app/body/bronchialRoutes";
+import { airwayOrigin, airwaySample, regionalSac } from "../../app/body/bronchialRoutes";
+test("A direct air sac keeps its local branch while an unlocated sac uses the whole breath", () => {
+  for (const source of [
+    "activity~FJ2454",
+    "activity~FJ2454~spot-109",
+    "activity~FJ2454~spot-109~tips-109",
+    "activity~FJ2454~wall~tips-109",
+  ]) {
+    const direct = address("air-sac", source);
+    const through = address("air-sac", address("alveoli", address("bronchiole", source)));
+    for (const route of [
+      direct,
+      through,
+      address("hemoglobin", address("air-sac", source, "red-2"), "iron") + "~here",
+    ]) {
+      assert.ok(regionalSac(route), route);
+      assert.equal(airwaySample(route).key, airwaySample(source).key);
+    }
+  }
+  for (const source of ["", "activity", "activity~belt", "activity~unknown", "activity~FJ2454x", "surface"]) {
+    assert.equal(regionalSac(address("air-sac", source)), false);
+  }
+  assert.equal(regionalSac(address("air-sac", "bronchiole")), true);
+  assert.equal(regionalSac(address("air-sac", "alveoli")), true);
+  assert.equal(regionalSac("activity~FJ2454~tips-109"), false);
+});
 test("A duct, its sac and its red cell retain the current named airway across nested views", () => {
   const origin = "activity~FJ2453";
   for (const source of ["", origin, origin + "~wall~tips-3", address("air-entry", origin) + "~~to-FJ2458"]) {

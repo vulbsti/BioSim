@@ -15550,8 +15550,16 @@ body:has(.whereAtlas[open]) {
     margin: 1px 0 0;
   }
 }
-.whole .fillingLabels b {
-  display: block;
+.whole .fillingLabels .sacFill {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+.whole .fillingLabels .sacFill output {
+  font: inherit;
+  color: #e4eff5;
+  min-width: 3ch;
+  font-weight: 550;
 }
 .whole .bodyScene .fillingLabels span b[data-action="Filling"] {
   color: #8de3ff;
