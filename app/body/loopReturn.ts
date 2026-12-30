@@ -102,16 +102,16 @@ function shape(blood: boolean, y: number) {
   return { x, z, radius };
 }
 
-function passage(scene: Section, blood: boolean, motion: Clock) {
+type Coating = (material: T.MeshStandardMaterial, face: Finish) => T.MeshStandardMaterial;
+function passage(scene: Section, blood: boolean, coatWith: Coating) {
   const name = blood ? "vessel" : "tubule";
   const coat = blood ? "endothelium" : "lining",
     edge = blood ? "vesselEdge" : "limbEdge";
-  const wall = wash(tissue(blood ? 0xad4645 : 0xcd876a, "mucosa", 0.39, 2.75, 0.19), coat, motion);
-  const lip = wash(tissue(blood ? 0xf09172 : 0xffbd8a, "edge", 0.36, 3.1, 0.17), edge, motion);
-  const film = wash(
+  const wall = coatWith(tissue(blood ? 0xad4645 : 0xcd876a, "mucosa", 0.39, 2.75, 0.19), coat);
+  const lip = coatWith(tissue(blood ? 0xf09172 : 0xffbd8a, "edge", 0.36, 3.1, 0.17), edge);
+  const film = coatWith(
     tissue(blood ? 0xa32e2b : 0x2e8690, "fluid", 0.21, 1.61, 0.075),
     blood ? "plasma" : "lumen",
-    motion,
   );
   if (blood) {
     film.transparent = true;
@@ -315,12 +315,10 @@ function interstitium(scene: Section, motion: Clock) {
   }
 }
 
-export function loopReturnScene(): InteriorScene {
-  const scene = diorama(0.18);
-  const motion = { at: { value: 0 }, supply: { value: 0 } };
-  interstitium(scene, motion);
-  const vessel = passage(scene, true, motion),
-    limb = passage(scene, false, motion);
+// The same open blood vessel is also used beside a representative tissue cell.
+// Both views retain the individual red cells and independently paint the liquid.
+export function capillarySection(scene: Section, coating: Coating) {
+  const vessel = passage(scene, true, coating);
   const cell = disc(42);
   const positions = cell.getAttribute("position");
   for (let i = 0; i < positions.count; i++) {
@@ -331,14 +329,10 @@ export function loopReturnScene(): InteriorScene {
   }
   cell.computeVertexNormals();
   const red = scatter(scene, "cells", cell, tissue(0xad1421, "vessel", 0.385, 6.6, 0.089), 9);
+
   return {
-    ...scene,
-    update(f, _dt, _breath, target, opening, phase = 0.335) {
-      scene.focus(target);
-      motion.at.value = phase;
-      motion.supply.value = Math.min(1, Math.max(0, f.reclaimed / 121));
-      vessel(opening);
-      limb(opening);
+    vessel,
+    cells(phase: number) {
       for (let i = 0; i < 8; i++) {
         const y = length * (((i + 0.115 * sin(1.58 * i) + phase * 16) % 8) / 8 - 0.5);
         const { x, z } = shape(true, y);
@@ -357,6 +351,26 @@ export function loopReturnScene(): InteriorScene {
         );
       }
       red.end();
+    },
+  };
+}
+
+export function loopReturnScene(): InteriorScene {
+  const scene = diorama(0.18);
+  const motion = { at: { value: 0 }, supply: { value: 0 } };
+  interstitium(scene, motion);
+  const coating: Coating = (m, k) => wash(m, k, motion);
+  const { vessel, cells } = capillarySection(scene, coating),
+    limb = passage(scene, false, coating);
+  return {
+    ...scene,
+    update(f, _dt, _breath, target, opening, phase = 0.335) {
+      scene.focus(target);
+      motion.at.value = phase;
+      motion.supply.value = Math.min(1, Math.max(0, f.reclaimed / 121));
+      vessel(opening);
+      limb(opening);
+      cells(phase);
     },
   };
 }

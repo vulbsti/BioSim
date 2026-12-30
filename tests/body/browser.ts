@@ -41204,4 +41204,91 @@ async function inspectTissueConnections(
     assert.equal(await camera.getAttribute("data-camera"), body);
     await checkLayout();
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1&trace=absorbed");
+    await ready();
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const minute = p.getByLabel("Compare water at another minute");
+    const tissue = p.locator("canvas[data-tissue=body-water]");
+    const wall = p.getByLabel("Open vessel and cell", { exact: true });
+    const changes = p.locator(".waterSpaces");
+    const ledger = p.getByRole("dialog", { name: "Where did the water go?" });
+    const arrows = () =>
+      changes.locator("[data-flow]").evaluateAll((els) => els.map((e) => e.getAttribute("data-flow")));
+    const seek = async (at: number) => {
+      await minute.selectOption(String(at));
+      assert.equal(await time.inputValue(), String(2 * at));
+    };
+    await click("Body water");
+    await tissue.waitFor();
+    await p.waitForTimeout(530);
+    const camera = await tissue.getAttribute("data-camera"),
+      box = (await tissue.boundingBox())!;
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await time.inputValue(), "48");
+    assert.deepEqual(await arrows(), ["1", "1"]);
+    assert.match(await changes.innerText(), /\+154 mL/);
+    const card = async (xWorld: number, id: string) => {
+      const span = Math.max(55, (45 * box.width) / box.height);
+      const x = box.x + box.width * (0.5 + (xWorld - 0.8) / span),
+        y = box.y + box.height * 0.5;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await tissue.and(p.locator('[data-target="' + id + '"]')).waitFor();
+      await p.waitForTimeout(270);
+      assert.equal(await tissue.getAttribute("data-camera"), camera);
+      assert.deepEqual(await tissue.boundingBox(), box);
+    };
+    await card(13.8, "interior");
+    await card(-1.7, "tissue");
+    await click("Between cells");
+    await tissue.and(p.locator('[data-target=""]')).waitFor();
+    await seek(0);
+    assert.deepEqual(await arrows(), ["0", "0"]);
+    await seek(100);
+    assert.deepEqual(await arrows(), ["-1", "-1"]);
+    await seek(50);
+    assert.deepEqual(await arrows(), ["-1", "1"]);
+    await click("Explain the water balance");
+    await ledger.waitFor();
+    assert.match(await ledger.innerText(), /\+299 mL/);
+    assert.match(await ledger.innerText(), /−212 mL/);
+    await click("Close water balance");
+    await wall.fill("74");
+    await click("Resume motion");
+    await p.waitForTimeout(870);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(saved).searchParams;
+    assert.equal(query.get("t"), "100");
+    assert.equal(query.get("cut"), "74");
+    assert.ok(Number(query.get("phase")) > 0);
+    await p.goto(saved);
+    await ready();
+    await tissue.waitFor();
+    assert.deepEqual(await arrows(), ["-1", "1"]);
+    assert.equal(await wall.inputValue(), "74");
+    await p.waitForTimeout(391);
+    assert.equal(await tissue.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    assert.equal(
+      new URL(await p.getByLabel("View link", { exact: true }).inputValue()).searchParams.get("phase"),
+      query.get("phase"),
+    );
+    await p.keyboard.press("Escape");
+    const follow = async (where: string, destination: string) => {
+      await click("Explain the water balance");
+      await ledger.getByRole("button", { name: where, exact: true }).click();
+      await p.getByRole("button", { name: destination, exact: true }).first().waitFor();
+      assert.equal(await time.inputValue(), "100");
+    };
+    await follow("Kidney flow", "Back to this drink");
+    await click("Back to this drink");
+    await click("Body water");
+    await tissue.waitFor();
+    await follow("Gut veins", "Select in place · Intestinal villus");
+    await click("Body water");
+    await tissue.waitFor();
+    await follow("ADH response", "Enter collecting duct");
+  }
 }

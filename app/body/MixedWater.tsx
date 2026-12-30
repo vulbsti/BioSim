@@ -1,0 +1,183 @@
+import { useRef } from "react";
+import { ArrowLeft, ArrowRight, ChevronRight, Info, X } from "lucide-react";
+import type { Frame, Metric, Series } from "./model";
+import type { Study } from "./depth";
+
+function change(n: number) {
+  const m = Math.round(Math.abs(n));
+  return (m ? (n > 0 ? "+" : "−") : "") + m + " mL";
+}
+
+function Shift({ rate, from, to }: { rate: number; from: string; to: string }) {
+  const Into = rate > 0 ? ArrowRight : ArrowLeft;
+  const value = Math.abs(rate) < 0.05 && rate !== 0 ? "<0.1" : Math.abs(rate).toFixed(1);
+  const description = rate
+    ? (rate > 0 ? from + " to " + to : to + " to " + from) + " · " + value + " mL/min"
+    : "No net shift recorded";
+  return (
+    <div
+      className="waterShift"
+      role="img"
+      aria-label={description}
+      title={description}
+      data-flow={Math.sign(rate)}
+    >
+      {rate ? <Into size={20} aria-hidden /> : <b>·</b>}
+      {value}
+    </div>
+  );
+}
+
+// Left-to-right order follows the initial camera. Both directions name
+// compartments so they remain meaningful after rotating the tissue.
+export function WaterSpaces({ frame: f, d, pick }: { frame: Frame; d: Study; pick: (part: string) => void }) {
+  function space(id: string, value: number) {
+    const s = d.sites.find((x) => x.id === id)!;
+    return (
+      <button type="button" aria-label={s.name} aria-pressed={d.target === id} onClick={() => pick(id)}>
+        <span>{s.name}</span>
+        <b>{change(value)}</b>
+      </button>
+    );
+  }
+  return (
+    <div className="waterSpaces" role="group" aria-label="Whole body water changes since the start">
+      {space("vessel", f.plasmaGain)}
+      <Shift rate={f.tissueShift} from="Plasma" to="Between cells" />
+      {space("tissue", f.betweenGain)}
+      <Shift rate={f.cellShift} from="Between cells" to="Inside cells" />
+      {space("interior", f.cellGain)}
+      <small>
+        Since start <span>Blue shows net flow · mL/min</span>
+      </small>
+    </div>
+  );
+}
+
+type Props = {
+  frame: Frame;
+  data: Series;
+  seek: (index: number) => void;
+  trace: (k: Metric) => void;
+  pick: (part: string) => void;
+};
+
+export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const minute = f.time / 60;
+  const at = (at: number) => seek(at * 2);
+  const close = () => ref.current?.close();
+  const inCells = f.cellShift > 0,
+    toBlood = f.tissueShift < 0;
+  const pattern = !f.time
+    ? "No exchange interval yet. Move the clock forward."
+    : toBlood && inCells
+      ? "The space between cells is supplying both blood and cells at the same time."
+      : toBlood && f.cellShift < 0
+        ? "Cells are releasing water. Fluid between them is returning to blood."
+        : f.tissueShift > 0 && inCells
+          ? "Plasma supplies the space between cells. Water also moves from that space into cells."
+          : "The blue arrows show the net transfer across each boundary.";
+  return (
+    <>
+      <button
+        type="button"
+        className="depthBack waterTotal"
+        aria-haspopup="dialog"
+        aria-label="Explain the water balance"
+        onClick={() => {
+          at(minute);
+          ref.current?.showModal();
+        }}
+      >
+        <span>{Math.round(f.absorbed)} mL in</span>
+        <b>Body {change(f.waterGain)}</b>
+        <Info size={14} aria-hidden />
+      </button>
+      <select
+        className="waterMinute"
+        aria-label="Compare water at another minute"
+        value={minute}
+        onChange={(e) => at(+e.target.value)}
+      >
+        {[...new Set([0, 24, 50, 100, 120, minute])]
+          .sort((a, b) => a - b)
+          .map((t) => (
+            <option key={t} value={t}>
+              {t} min
+            </option>
+          ))}
+      </select>
+      <dialog ref={ref} className="waterLedger" aria-labelledby="mixedTitle">
+        <div className="waterHeader">
+          <div>
+            {data.dose} mL drink · {minute} min · Simulation
+          </div>
+          <button type="button" aria-label="Close water balance" onClick={close}>
+            <X size={17} />
+          </button>
+        </div>
+        <h2 id="mixedTitle">Where did the water go?</h2>
+        <p>
+          {Math.round(f.water + f.intestinalWater)} mL left in the gut. The rest has mixed into the body's
+          water. We can track the change in each space, but can't tell which water came from the drink.
+        </p>
+        <dl>
+          <dt>Absorbed from this drink</dt>
+          <dd>{change(f.absorbed)}</dd>
+          <dt>Made by metabolism</dt>
+          <dd>{change(f.metabolicWater)}</dd>
+          <dt>Urine made</dt>
+          <dd>{change(-f.urineTotal)}</dd>
+          <dt>Skin and breath</dt>
+          <dd>{change(-f.evaporated)}</dd>
+          <dt>Change in body water</dt>
+          <dd>{change(f.waterGain)}</dd>
+        </dl>
+        <p>{pattern}</p>
+        <p>
+          Blue shows net shifts over 30 seconds. Return to blood includes lymph. Values are rounded whole-body
+          totals, illustrated on one patch of tissue.
+        </p>
+        <div className="waterLinks">
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              trace("absorbed");
+            }}
+          >
+            Gut veins <ChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              trace("gfr");
+            }}
+          >
+            Kidney flow <ChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              trace("adh");
+            }}
+          >
+            ADH response <ChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              pick("cells");
+            }}
+          >
+            Red cells <ChevronRight size={14} />
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}

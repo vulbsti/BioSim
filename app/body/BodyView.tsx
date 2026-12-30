@@ -92,6 +92,7 @@ import { cranialBase } from "./cranialBase";
 import { brainInPlace } from "./headSupply";
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments, ductRows, ductEdges, aqp2Sites, surfaceLabel, waterSite } from "./water";
+import { WaterBalance, WaterSpaces } from "./MixedWater";
 import { cellX as ductCellX } from "./ductWall";
 import { firing, signalState, waterNeurons } from "./vasopressin";
 import { endingView } from "./adhGranule";
@@ -1503,46 +1504,49 @@ export function BodyView(props: Props) {
   const inStomach = depth?.kind === "cutaway" && !!depth.lumen;
   const receivingView = !!props.swallow?.inside || !!depth?.facingInlet;
   const atFolds = !!depth?.esophagus?.wall;
-  const startingDepth = inMyocyte
-    ? 88
-    : depth?.kind === "vessel-wall"
-      ? 82
-      : depth?.kind === "bile-pouch"
-        ? 76
-        : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
-            depth?.elbow ||
-            depth?.kind === "joint" ||
-            depth?.kind === "menisci" ||
-            depth?.kind === "cones" ||
-            depth?.kind === "bronchiole"
-          ? 0
-          : depth?.waterStep
-            ? 11
-            : submerged
-              ? 72
-              : atFolds
-                ? 24
-                : throughCoronary
-                  ? 28
-                  : inColon
-                    ? 23
-                    : receivingView
-                      ? depth?.parent === "surface~esophagus~body"
-                        ? 86
-                        : props.swallow?.previous === "with-bite"
-                          ? 78
-                          : 58
-                      : inStomach
-                        ? 26
-                        : alongBranch
-                          ? 0
-                          : inAirway
-                            ? 3
-                            : depth?.kind === "chambers"
-                              ? 93
-                              : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
-                                ? 0
-                                : 100;
+  const startingDepth =
+    depth?.kind === "body-water"
+      ? 100
+      : inMyocyte
+        ? 88
+        : depth?.kind === "vessel-wall"
+          ? 82
+          : depth?.kind === "bile-pouch"
+            ? 76
+            : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
+                depth?.elbow ||
+                depth?.kind === "joint" ||
+                depth?.kind === "menisci" ||
+                depth?.kind === "cones" ||
+                depth?.kind === "bronchiole"
+              ? 0
+              : depth?.waterStep
+                ? 11
+                : submerged
+                  ? 72
+                  : atFolds
+                    ? 24
+                    : throughCoronary
+                      ? 28
+                      : inColon
+                        ? 23
+                        : receivingView
+                          ? depth?.parent === "surface~esophagus~body"
+                            ? 86
+                            : props.swallow?.previous === "with-bite"
+                              ? 78
+                              : 58
+                          : inStomach
+                            ? 26
+                            : alongBranch
+                              ? 0
+                              : inAirway
+                                ? 3
+                                : depth?.kind === "chambers"
+                                  ? 93
+                                  : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+                                    ? 0
+                                    : 100;
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const [bendView, seeBend] = useState(
     mark?.zone === "papilla" ||
@@ -2574,6 +2578,7 @@ export function BodyView(props: Props) {
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
+  const mixedWaterAt = useRef(resumePhase("body-water", 0));
   const inReturn = depth?.kind === "loop-return";
   const initialWater = inReturn
     ? resumePhase("loop-return", 0.335)
@@ -5868,6 +5873,10 @@ export function BodyView(props: Props) {
         size = pole ? Math.max(23, 30 / camera.aspect) : Math.max(77, 80 / camera.aspect);
         center.set(pole ? -3.1 : 0, pole ? 22.7 : -3, pole ? 10 : 0);
         camera.near = 0.08;
+      } else if (mode === "body-water") {
+        size = Math.max(45, 55 / camera.aspect);
+        center.set(0.8, 0, 0);
+        camera.near = 0.15;
       } else if (mode === "loop-return") {
         size = Math.max(59, 52 / camera.aspect);
         center.set(0, 0, 0);
@@ -9927,6 +9936,7 @@ export function BodyView(props: Props) {
           const speed = live.current.cast && !live.current.normalPulse ? 0.25 : 1;
           fluidPhase.current = (fluidPhase.current + (dt * speed * f.heartRate) / 60) % 1;
         }
+        if (mode === "body-water") mixedWaterAt.current = (mixedWaterAt.current + dt / 11.25) % 1;
         travel += dt;
         if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
           mixAt.current += dt;
@@ -10503,31 +10513,33 @@ export function BodyView(props: Props) {
             ? 0
             : depth?.pace
               ? stepAt.current
-              : mode === "loop-return"
-                ? lastFiltrate
-                : mode === "sweat" || mode === "nephron"
-                  ? mode === "nephron"
-                    ? lastFiltrate
-                    : filmAt.current
-                  : mode === "islet"
-                    ? isletAt.current
-                    : mode === "heat-path"
-                      ? oldNerve
-                      : mode === "rhythm" || usesHeartbeat(mode)
-                        ? beatPhase.current
-                        : replay || mode === "fibres" || mode === "sarcomere"
-                          ? oldDrop
-                          : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
-                            ? lastWave
-                            : mode === "uptake"
-                              ? oldDrop * deliverySeconds
-                              : mode === "proteolysis" || mode === "mixing"
-                                ? oldDrop * mixingSeconds
-                                : swallow
-                                  ? swallow.frame / 30
-                                  : mode === "reservoir"
-                                    ? travel + tubeOffset
-                                    : travel,
+              : mode === "body-water"
+                ? mixedWaterAt.current
+                : mode === "loop-return"
+                  ? lastFiltrate
+                  : mode === "sweat" || mode === "nephron"
+                    ? mode === "nephron"
+                      ? lastFiltrate
+                      : filmAt.current
+                    : mode === "islet"
+                      ? isletAt.current
+                      : mode === "heat-path"
+                        ? oldNerve
+                        : mode === "rhythm" || usesHeartbeat(mode)
+                          ? beatPhase.current
+                          : replay || mode === "fibres" || mode === "sarcomere"
+                            ? oldDrop
+                            : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
+                              ? lastWave
+                              : mode === "uptake"
+                                ? oldDrop * deliverySeconds
+                                : mode === "proteolysis" || mode === "mixing"
+                                  ? oldDrop * mixingSeconds
+                                  : swallow
+                                    ? swallow.frame / 30
+                                    : mode === "reservoir"
+                                      ? travel + tubeOffset
+                                      : travel,
           swallow?.late,
           depth?.kind === "sweat" && (depth.skinLoop !== undefined || zone.startsWith("skin-loop-"))
             ? { ...depth, skinPass: skinPass.current, loopClose: zone.startsWith("skin-loop-") }
@@ -13919,7 +13931,7 @@ export function BodyView(props: Props) {
             }
           >
             {tractOpen && props.watchingHome && !selectedPlace && !rateSplit && !monitoring && (
-              <div className={props.id === "meal" ? "mealStarts" : "sipStart"}>
+              <div className="mealStarts">
                 <button
                   className="firstReplay"
                   type="button"
@@ -13932,6 +13944,16 @@ export function BodyView(props: Props) {
                   <Play size={13} aria-hidden />
                   {props.id === "drink" ? "First sip" : "First bite"}
                 </button>
+                {props.id === "drink" && (
+                  <button
+                    type="button"
+                    className="routeReplay"
+                    data-material="Water"
+                    onClick={() => study("body-water~body")}
+                  >
+                    Body water <ChevronRight size={14} />
+                  </button>
+                )}
                 {props.id === "meal" && (
                   <button
                     type="button"
@@ -14068,7 +14090,7 @@ export function BodyView(props: Props) {
                 props.returnToBody &&
                 props.visits.here.entered === "body" &&
                 depth.parent === "body" &&
-                (depth.kind === "swallow" || depth.kind === "chew")
+                (depth.kind === "swallow" || depth.kind === "chew" || depth.kind === "body-water")
               ) &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
               (heldCircuit(depth.parent) ? (
@@ -19631,6 +19653,14 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </div>
+            ) : depth.kind === "body-water" ? (
+              <WaterBalance
+                frame={props.frame}
+                data={props.series}
+                seek={props.seekExperiment}
+                trace={props.trace}
+                pick={(part) => study(targetAddress(depth, part))}
+              />
             ) : depth.kind === "vessel-wall" ? (
               <button
                 className={"depthBack" + (depth.lumen ? "" : " primaryVisit")}
@@ -21247,6 +21277,8 @@ export function BodyView(props: Props) {
                       </button>
                     ))}
               </>
+            ) : depth.kind === "body-water" ? (
+              <WaterSpaces frame={props.frame} d={depth} pick={(part) => study(targetAddress(depth, part))} />
             ) : (fromKnee && sectionLayout !== "wide") ||
               depth.elbow ||
               (props.knee && !band) ||
@@ -25631,58 +25663,67 @@ export function BodyView(props: Props) {
                   cardiac
                 )
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = onSkin
-                  ? skinAt.current
-                  : brainPanel
-                    ? fluidPhase.current
-                    : inReturn
-                      ? waterAt.current
-                      : depth?.kind === "sweat" || together?.[0].kind === "sweat" || depth?.kind === "nephron"
-                        ? depth?.kind === "nephron"
+                const phase =
+                  depth?.kind === "body-water"
+                    ? mixedWaterAt.current
+                    : onSkin
+                      ? skinAt.current
+                      : brainPanel
+                        ? fluidPhase.current
+                        : inReturn
                           ? waterAt.current
-                          : filmAt.current
-                        : treadmill && !lungWindow
-                          ? strideAt.current
-                          : onTube
-                            ? ridePhase.current
-                            : inBladder
-                              ? bladderPhase.current
-                              : heatRoute
-                                ? nervePhase.current
-                                : depth?.kind === "islet"
-                                  ? isletAt.current
-                                  : depth?.kind === "fibres"
-                                    ? cellAtWork
-                                      ? transitFraction(passage.current, cellAtWork - 1)
-                                      : localPassage(passage.current)
-                                    : depth?.pace
-                                      ? stepAt.current
-                                      : onPortion(zone)
-                                        ? elapsedPart(gastricTime.current)
-                                        : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
-                                          ? (gastricTime.current / squeezeSeconds) % 1
-                                          : delivery || pairedDelivery || uptakeWindow
-                                            ? deliveryAt.current
-                                            : pulling
-                                              ? contraction.current
-                                              : protein
-                                                ? peptideAt.current
-                                                : depth?.kind === "mixing"
-                                                  ? dropAt.current
-                                                  : nasal ||
-                                                      lungWindow ||
-                                                      lungPanel ||
-                                                      breathing ||
-                                                      airway ||
-                                                      airDuct ||
-                                                      atSac ||
-                                                      lungSource ||
-                                                      depth?.kind === "pleural-film" ||
-                                                      depth?.kind === "pleura" ||
-                                                      depth?.airPair ||
-                                                      zone === "oxygen"
-                                                    ? airPhase.current
-                                                    : undefined;
+                          : depth?.kind === "sweat" ||
+                              together?.[0].kind === "sweat" ||
+                              depth?.kind === "nephron"
+                            ? depth?.kind === "nephron"
+                              ? waterAt.current
+                              : filmAt.current
+                            : treadmill && !lungWindow
+                              ? strideAt.current
+                              : onTube
+                                ? ridePhase.current
+                                : inBladder
+                                  ? bladderPhase.current
+                                  : heatRoute
+                                    ? nervePhase.current
+                                    : depth?.kind === "islet"
+                                      ? isletAt.current
+                                      : depth?.kind === "fibres"
+                                        ? cellAtWork
+                                          ? transitFraction(passage.current, cellAtWork - 1)
+                                          : localPassage(passage.current)
+                                        : depth?.pace
+                                          ? stepAt.current
+                                          : onPortion(zone)
+                                            ? elapsedPart(gastricTime.current)
+                                            : gastricPanel ||
+                                                tractOpen ||
+                                                openInPlace ||
+                                                bowelOpen ||
+                                                bowelPanel
+                                              ? (gastricTime.current / squeezeSeconds) % 1
+                                              : delivery || pairedDelivery || uptakeWindow
+                                                ? deliveryAt.current
+                                                : pulling
+                                                  ? contraction.current
+                                                  : protein
+                                                    ? peptideAt.current
+                                                    : depth?.kind === "mixing"
+                                                      ? dropAt.current
+                                                      : nasal ||
+                                                          lungWindow ||
+                                                          lungPanel ||
+                                                          breathing ||
+                                                          airway ||
+                                                          airDuct ||
+                                                          atSac ||
+                                                          lungSource ||
+                                                          depth?.kind === "pleural-film" ||
+                                                          depth?.kind === "pleura" ||
+                                                          depth?.airPair ||
+                                                          zone === "oxygen"
+                                                        ? airPhase.current
+                                                        : undefined;
                 if (trip.active) trip.pause();
                 if (props.signalReplay?.active) {
                   props.freeze();
@@ -25702,6 +25743,7 @@ export function BodyView(props: Props) {
                             ? archAt
                             : (props.clip?.current ?? phase);
                 if (
+                  depth?.kind === "body-water" ||
                   inReturn ||
                   onSkin ||
                   together ||

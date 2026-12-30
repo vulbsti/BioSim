@@ -314,6 +314,15 @@ export function snapshot(
     evaporated: s.insensibleLoss,
     urineTotal: s.urineTotal,
     plasma: s.plasma,
+    interstitial: s.interstitial,
+    intracellular: s.intracellular,
+    metabolicWater: s.metabolicWater,
+    waterGain: 0,
+    plasmaGain: 0,
+    betweenGain: 0,
+    cellGain: 0,
+    tissueShift: 0,
+    cellShift: 0,
     epinephrineRelease: s.secretion.epinephrine,
     adrenaline: s.hormones.epinephrine,
     cortisol: s.hormones.cortisol,
@@ -475,6 +484,16 @@ export function timeline(
     f.drinkOutflow = ((last.water - f.water) * 60) / interval;
     f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
     f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
+    // Body water is mixed. These are changes from the initial stores, not
+    // tagged amounts from the drink. Only plasma exchanges with the outside
+    // in the solver. The change downstream of each boundary therefore gives
+    // its signed net transfer over the last sample, including lymph return.
+    f.plasmaGain = f.plasma - frames[0].plasma;
+    f.betweenGain = f.interstitial - frames[0].interstitial;
+    f.cellGain = f.intracellular - frames[0].intracellular;
+    f.waterGain = f.plasmaGain + f.betweenGain + f.cellGain;
+    f.cellShift = ((f.cellGain - last.cellGain) * 60) / interval;
+    f.tissueShift = ((f.betweenGain - last.betweenGain) * 60) / interval + f.cellShift;
     // Net change in this meal's tagged stores over the last interval (g/min).
     // A muscle can be using stored fuel while new sugar is coming in.
     f.liverChange = ((f.mealLiver - last.mealLiver) * 60) / interval;
@@ -623,6 +642,10 @@ export const readings = {
   gut: ["Carbs in intestine", "g", 1],
   water: ["Stomach water", "mL", 0],
   plasma: ["Plasma volume", "mL", 0],
+  waterGain: ["Body water change", "mL", 0],
+  plasmaGain: ["Plasma change", "mL", 0],
+  betweenGain: ["Between cells", "mL", 0],
+  cellGain: ["Inside cells", "mL", 0],
   epinephrineRelease: ["Adrenaline release", "× baseline", 2],
   adrenaline: ["Adrenaline in blood", "× baseline", 2],
   cortisol: ["Cortisol", "× baseline", 2],

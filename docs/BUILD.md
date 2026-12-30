@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Glucose in blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) and [fat in lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 1002](https://github.com/vulbsti/BioSim/pull/1002). Rotate the fold. Tap the material now inside its receiving vessel. Run backward to the crossing, then onward to the wider vessel.
+**Current work.** [Where a drink goes](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body) · [PR 1003](https://github.com/vulbsti/BioSim/pull/1003). Tap the vessel, the fluid between cells and the inside of the large cell. Compare 24, [50](http://localhost:3016/body/?case=drink&dose=600&t=100&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body&still=1&phase=.37&cut=100) and 100 minutes. The arrows change direction independently. Open the totals above the tissue to see why body water changes by less than the amount absorbed and continue to gut veins, kidney flow or ADH.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In Water, connect the absorption total with the change in the three body fluid spaces. Show water moving both ways as the drink enters and urine production rises. Keep the mixed pool distinct from tagged water still in the gut. Check mass conservation, a dose comparison, late time, and the return to the same minute.
+**Next visible work.** The long browser walk reached the glucose exit on the intestinal lining. Check the path on both the duodenal fold and the downstream villus. Return to the held cell, then explicitly continue from the tissue side to the receiving vessel without implying forward transport in the reverse example. Also improve the first few seconds of the initial body view.
 
-**Verification so far.** All 674 Body and 18 Pulse checks passed on 997. In the browser repeat, 998 found the glucose visibility problem. Its remaining groups continue on 1000. First visits can take several seconds. 31 targeted unit checks passed. Replayed the original colour test without reducing either threshold. Checked visibility, a turn and a tap in both vessels at 320, 390 and 1366 px, plus the pore and flaps in the first bend. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last full suite on 1002 passed 678 Body and 18 Pulse checks. The long browser run is split across builds, including a stale expectation of an immediate portal-vein button on a GLUT2 exit. The remaining groups resumed on 1002. Seven targeted tests passed, including all 241 water samples with dose changes, lower filtration and bladder emptying, plus picks through the centre of the tissue. Checked production at 320, 390 and 1366 px for in-place taps, three flow directions, shared time, phase and wall position and the three onward links. First paint is still slow and short landscape windows may require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · From gut veins to mixed body water · [PR 1003](https://github.com/vulbsti/BioSim/pull/1003)
+
+Water now opens an exchange between plasma, the fluid bathing cells and their interiors. A wall slider opens the cell and blood vessel together. Whole-body changes and two signed shifts come from the existing three water stores. The balance keeps metabolic water, urine and other losses distinct and holds the minute across the jump to the gut, kidneys or hormone response. A shared link also holds the local blood-flow phase. The scene shows a representative patch, with no tagged drink in circulation, local rate estimate or regional allocation of lymph.
 
 ### 30 December · Keep material visible after it enters the capillary or lacteal · [PR 1002](https://github.com/vulbsti/BioSim/pull/1002)
 

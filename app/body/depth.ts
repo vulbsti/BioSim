@@ -139,6 +139,7 @@ import {
   collectingStudy,
   waterTravelStudy,
   loopReturnStudy,
+  bodyWaterStudy,
 } from "./water";
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
@@ -309,6 +310,7 @@ export type StudyKind =
   | "touch"
   | "ureter"
   | "kidney"
+  | "body-water"
   | "loop-return"
   | "nephron"
   | "water-crossing"
@@ -453,6 +455,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   gland: "Stomach body · representative gland",
   glomerulus: "Kidney filter · HRA model",
   proximal: "First coil · enlarged section",
+  "body-water": "Body water · blood and tissue",
   "loop-return": "Kidney · water returning to blood",
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
@@ -1508,6 +1511,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);
   if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target, sample);
+  if (focus === "vessels" && id === "drink" && name === "body-water") return bodyWaterStudy(target);
   if (focus === "kidneys" && name === "loop-return") return loopReturnStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
