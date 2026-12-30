@@ -40239,4 +40239,69 @@ async function inspectLocalReplays(
     await p.waitForURL(/dose=600/);
     await p.getByRole("button", { name: "Follow · Back to blood", pressed: true }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&trace=reclaimed&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.335&angle=henle&pose=0,.0149983,.9998875,0,0,0",
+    );
+    await ready();
+    const loop = p.getByLabel("Filtrate around the loop", { exact: true }),
+      clock = p.getByLabel("Experiment time");
+    await loop.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await loop.inputValue(), "34");
+    await click("Follow water into blood");
+    const pane = p.locator("canvas[data-tissue=loop-return]"),
+      t = p.getByLabel("Water returning to blood", { exact: true }),
+      cut = p.getByLabel("Open both walls", { exact: true });
+    await pane.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await t.inputValue(), "34");
+    const camera = await pane.getAttribute("data-camera");
+    const area = (await pane.boundingBox())!;
+    await p.mouse.click(area.x + area.width / 2, area.y + area.height / 2);
+    await p.locator("canvas[data-target=tissue]").waitFor();
+    await p.waitForTimeout(260);
+    assert.equal(await pane.getAttribute("data-camera"), camera);
+    assert.equal(await t.inputValue(), "34");
+    await click("Tissue");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await click("At wall");
+    await p.waitForTimeout(300);
+    assert.equal(await t.getAttribute("aria-valuetext"), "At wall");
+    const start = await pane.screenshot();
+    await click("In blood");
+    await p.waitForTimeout(320);
+    assert.equal(await t.getAttribute("aria-valuetext"), "In plasma");
+    assert.ok(await frameChanged(start, await pane.screenshot()));
+    await click("At wall");
+    await p.waitForTimeout(320);
+    assert.ok(!(await frameChanged(start, await pane.screenshot())));
+    await click("In blood");
+    await click("Red cells");
+    await cut.fill("84");
+    await p.locator('canvas[data-target="cells"]').waitFor();
+    assert.equal(await pane.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await pane.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await t.inputValue(), "54");
+    assert.equal(await pane.getAttribute("data-target"), "cells");
+    assert.equal(await cut.inputValue(), "84");
+    assert.equal(await clock.inputValue(), "48");
+    await click("Back to loop");
+    await loop.waitFor();
+    assert.equal(await loop.inputValue(), "54");
+    await p.waitForTimeout(390);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Follow water into blood");
+    await t.waitFor();
+    await click("Across");
+    await click("Back to loop");
+    await loop.waitFor();
+    assert.equal(await loop.inputValue(), "34");
+  }
 }

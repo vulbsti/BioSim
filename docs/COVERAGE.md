@@ -458,6 +458,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
+**Water returning to blood** From the open loop choose **To blood ↗**. Slide from the thin limb on the right through the tissue and into the plasma around red cells on the left. Reverse the slider. The tint and cells should retrace their positions. Tap the tissue without moving the camera. Check a shared view with a partial cut and Red cells selected. Return to the same point in the loop. This magnifies one example of exchange. The number under the chart covers both kidneys.
+
 **Picking narrow structures** In the open nephron, check both blue limbs and the return vessel between the descending side and the blood supply. The camera should stay fixed. A slight miss on the inner side of the loop should still select the tube. The empty centre should clear it.
 
 **[What gets filtered, recovered or collected?](TOURS.md#water-heat-and-salt)** Compare glucose and albumin at the filter. Trace the water response through a duct, then watch the bladder fill and empty.

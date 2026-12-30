@@ -27,6 +27,19 @@ export function loopPhase(u: number) {
 export function loopFraction(phase: number) {
   return Math.max(0, Math.min(1, 4 * phase - 1));
 }
+// The same marked stretch of descending limb in the unfolded loop and
+// the enlarged tissue. u runs down the limb. The times are fractions
+// of the local illustration, independent of the experiment clock.
+export const loopSource = (u: number) => (10.15 + 1.6 * u) / 29;
+export const tissueTransit = 0.078;
+export const loopPickup = (u: number, distance: number) => tintAt(loopSource(u)) + tissueTransit * distance;
+export function recoveryStage(phase: number) {
+  if (phase < loopPickup(0.5, 0)) return "In tubule";
+  if (phase < loopPickup(0.5, 0.16)) return "At wall";
+  if (phase < loopPickup(0.5, 0.86)) return "In tissue";
+  if (phase < loopPickup(0.5, 1) + 0.024) return "In plasma";
+  return "Up vessel";
+}
 // Magnify the last portion without changing the phase stored in a
 // shared view or the minute used to sample the two kidney rates.
 export function cupPhase(u: number) {

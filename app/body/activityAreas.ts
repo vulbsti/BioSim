@@ -88,7 +88,7 @@ export const areas = [
   area(
     "Kidneys",
     ["kidneys"],
-    "kidney nephron kidney-loop glomerulus filter-wall renal-glucose proximal distal collecting v2 pore water-crossing ureter",
+    "kidney nephron kidney-loop loop-return glomerulus filter-wall renal-glucose proximal distal collecting v2 pore water-crossing ureter",
     "renal water",
   ),
   area("Bladder", ["bladder"], "reservoir bladder-floor voiding", "urinary"),

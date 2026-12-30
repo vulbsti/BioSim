@@ -545,3 +545,51 @@ export function setWaterPath(d: Study, frame: Frame) {
     d.note =
       "This site is stored inside its cell. Follow the water past it. Return to the duct and try the same site at a time with a stronger water signal.";
 }
+
+const returnSites: Site[] = [
+  {
+    id: "tubule",
+    name: "Thin limb",
+    trace: "reclaimed",
+    color: "#78d8ed",
+    note: "Filtered fluid moves down the tube on the right. Water can leave through this stretch of its thin wall. The fluid just outside is more concentrated.",
+  },
+  {
+    id: "tissue",
+    name: "Tissue",
+    trace: "reclaimed",
+    note: "Water spreads through the fluid between the tubes. The long cells and fibres support this region of the kidney. The moving blue colour makes the transfer visible.",
+  },
+  {
+    id: "vessel",
+    name: "Vessel",
+    trace: "reclaimed",
+    color: "#f99485",
+    note: "This small vessel is on its way up through the kidney. Water enters across its lining and mixes with plasma, the liquid around the red cells.",
+  },
+  {
+    id: "cells",
+    name: "Red cells",
+    trace: "reclaimed",
+    color: "#ff7874",
+    note: "These cells stay in the blood. Look between them to see the blue tint enter the liquid and travel up the vessel.",
+  },
+];
+export function loopReturnStudy(parent: string, target: string): Study {
+  const site = returnSites.find((s) => s.id === target);
+  return {
+    kind: "loop-return",
+    parent: /^nephron(~|$)/.test(parent) ? parent : "nephron~kidney",
+    title: site?.name ?? "Water to blood",
+    target: site?.id ?? "",
+    note:
+      site?.note ??
+      "Watch blue spread from the thin tubule on the right through the tissue and into blood on the left. The two streams flow in opposite directions.",
+    scope: "One enlarged example · slow replay",
+    sites: returnSites,
+    metrics: ["reclaimed", "gfr", "urine"],
+    back: "Back to loop",
+    opening: "Open both walls",
+    reading: (f) => display(f, "reclaimed") + " mL/min returned to blood across both kidneys.",
+  };
+}

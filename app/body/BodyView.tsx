@@ -202,6 +202,7 @@ import {
 import {
   filtrateSeconds,
   filtrateStage,
+  recoveryStage,
   cupFraction,
   cupPhase,
   loopFraction,
@@ -818,7 +819,11 @@ function fieldProgress(input: HTMLInputElement | null, t: number, label: string)
 
 function showFiltrate(input: HTMLInputElement | null, phase: number, loop = false, cup = false) {
   if (!input) return;
-  const label = loop && Math.abs(phase - (0.78 * 13) / 29) < 0.005 ? "At the bend" : filtrateStage(phase);
+  const label = input.dataset.returning
+    ? recoveryStage(phase)
+    : loop && Math.abs(phase - (0.78 * 13) / 29) < 0.005
+      ? "At the bend"
+      : filtrateStage(phase);
   fieldProgress(input, loop ? loopFraction(phase) : cup ? cupFraction(phase) : phase, label);
   const caption = input.parentElement?.querySelector(".filterPlace");
   if (caption && caption.textContent !== label) caption.textContent = label;
@@ -2530,12 +2535,15 @@ export function BodyView(props: Props) {
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
-  const initialWater = resumePhase(
-    "nephron",
-    mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : mark?.zone === "renal-cup" ? 0.976 : 0.21),
-  );
+  const inReturn = depth?.kind === "loop-return";
+  const initialWater = inReturn
+    ? resumePhase("loop-return", 0.335)
+    : resumePhase(
+        "nephron",
+        mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : mark?.zone === "renal-cup" ? 0.976 : 0.21),
+      );
   const waterAt = useRef(
-    loopView(mark?.zone)
+    inReturn || loopView(mark?.zone)
       ? loopPhase(loopFraction(initialWater))
       : mark?.zone === "renal-cup"
         ? cupPhase(cupFraction(initialWater))
@@ -2543,9 +2551,11 @@ export function BodyView(props: Props) {
   );
   const nephronBar = useRef<HTMLInputElement>(null);
   const [waterView, setWaterView] = useState(
-    mark?.zone === "with-filtrate" || mark?.zone === "renal-cup" || loopView(mark?.zone)
-      ? (mark?.zone ?? "")
-      : "",
+    inReturn
+      ? "henle"
+      : mark?.zone === "with-filtrate" || mark?.zone === "renal-cup" || loopView(mark?.zone)
+        ? (mark?.zone ?? "")
+        : "",
   );
   const atLoop = depth?.kind === "nephron" && loopView(waterView);
   function showDrainage() {
@@ -2579,6 +2589,12 @@ export function BodyView(props: Props) {
     if (depth.target && !["descending", "ascending"].includes(depth.target)) study(targetAddress(depth, ""));
     cut(100);
     setWaterView("henle");
+  }
+  function holdReturn(u: number) {
+    waterAt.current = loopPhase(u);
+    showFiltrate(nephronBar.current, waterAt.current, true);
+    live.current.moving = false;
+    props.freeze();
   }
   function loopSide(side: "descending" | "ascending") {
     if (!depth) return;
@@ -5751,6 +5767,10 @@ export function BodyView(props: Props) {
         size = pole ? Math.max(23, 30 / camera.aspect) : Math.max(77, 80 / camera.aspect);
         center.set(pole ? -3.1 : 0, pole ? 22.7 : -3, pole ? 10 : 0);
         camera.near = 0.08;
+      } else if (mode === "loop-return") {
+        size = Math.max(59, 52 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.15;
       } else if (mode === "nephron" && inTube) {
         size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
         center.set(0, 0, 0);
@@ -8961,7 +8981,7 @@ export function BodyView(props: Props) {
       const { bloodTrial: bloodView, returnedBlood: returned, selectedBlood: protein } = live.current;
       const exercisingPair = !trialView && !bloodView && pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
-      const filtrate = mode === "nephron" || pair?.[0].key === "filter";
+      const filtrate = mode === "nephron" || mode === "loop-return" || pair?.[0].key === "filter";
       const withLymph = pair?.[0].key === "junction";
       const atNeck = withLymph && live.current.selectedSection?.key === "junction";
       const pickedWindow =
@@ -9820,7 +9840,7 @@ export function BodyView(props: Props) {
             1;
       }
       if (filtrate) {
-        const loop = mode === "nephron" && loopView(zone);
+        const loop = mode === "loop-return" || (mode === "nephron" && loopView(zone));
         const outlet = mode === "nephron" && zone === "renal-cup";
         if (moving && outlet) {
           const prev = cupFraction(waterAt.current);
@@ -9830,7 +9850,7 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-        } else if (moving && loop && insideLoop(zone)) {
+        } else if (moving && loop && (mode === "loop-return" || insideLoop(zone))) {
           // Keep the last view at the end of a ride. Starting again
           // goes back to the entry without changing the body clock.
           const last = loopFraction(waterAt.current);
@@ -10342,29 +10362,31 @@ export function BodyView(props: Props) {
             ? 0
             : depth?.pace
               ? stepAt.current
-              : mode === "sweat" || mode === "nephron"
-                ? mode === "nephron"
-                  ? lastFiltrate
-                  : filmAt.current
-                : mode === "islet"
-                  ? isletAt.current
-                  : mode === "heat-path"
-                    ? oldNerve
-                    : mode === "rhythm" || usesHeartbeat(mode)
-                      ? beatPhase.current
-                      : replay || mode === "fibres" || mode === "sarcomere"
-                        ? oldDrop
-                        : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
-                          ? lastWave
-                          : mode === "uptake"
-                            ? oldDrop * deliverySeconds
-                            : mode === "proteolysis" || mode === "mixing"
-                              ? oldDrop * mixingSeconds
-                              : swallow
-                                ? swallow.frame / 30
-                                : mode === "reservoir"
-                                  ? travel + tubeOffset
-                                  : travel,
+              : mode === "loop-return"
+                ? lastFiltrate
+                : mode === "sweat" || mode === "nephron"
+                  ? mode === "nephron"
+                    ? lastFiltrate
+                    : filmAt.current
+                  : mode === "islet"
+                    ? isletAt.current
+                    : mode === "heat-path"
+                      ? oldNerve
+                      : mode === "rhythm" || usesHeartbeat(mode)
+                        ? beatPhase.current
+                        : replay || mode === "fibres" || mode === "sarcomere"
+                          ? oldDrop
+                          : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
+                            ? lastWave
+                            : mode === "uptake"
+                              ? oldDrop * deliverySeconds
+                              : mode === "proteolysis" || mode === "mixing"
+                                ? oldDrop * mixingSeconds
+                                : swallow
+                                  ? swallow.frame / 30
+                                  : mode === "reservoir"
+                                    ? travel + tubeOffset
+                                    : travel,
           swallow?.late,
           ridingGlucose && depth
             ? { ...depth, ridingGlucose: ridingGlucose.id }
@@ -16332,6 +16354,20 @@ export function BodyView(props: Props) {
               </>
             )}
 
+            {atLoop && !ridingLoop && (
+              <button
+                type="button"
+                className="depthBack"
+                aria-label="Follow water into blood"
+                onClick={() => {
+                  live.current.moving = false;
+                  props.freeze();
+                  study(address("loop-return", props.view));
+                }}
+              >
+                To blood ↗
+              </button>
+            )}
             {atLoop && (
               <span className="henleTitle">
                 {depth.target === "descending"
@@ -19346,6 +19382,8 @@ export function BodyView(props: Props) {
                 ) : depth.opening ? (
                   atFolds ? (
                     "Spread lining"
+                  ) : inReturn ? (
+                    "Blood ↑ · Tubule ↓"
                   ) : depth.kind === "glut2" ? (
                     "Local example"
                   ) : depth.kind === "brush" ? (
@@ -22980,6 +23018,44 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
+      {inReturn && (
+        <div className="filteredWater" role="group" aria-label="Water moving into blood">
+          <div className="loopSides">
+            <button type="button" onClick={() => holdReturn(0.2)}>
+              At wall
+            </button>
+            <button type="button" onClick={() => holdReturn(0.34)}>
+              Across
+            </button>
+            <button type="button" onClick={() => holdReturn(0.54)}>
+              In blood
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              aria-label="Replay water return"
+              onClick={() => {
+                waterAt.current = loopPhase(0);
+                props.localMotion.start();
+              }}
+            >
+              Replay
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              aria-label="Water returning to blood"
+              data-returning="true"
+              ref={nephronBar}
+              defaultValue={Math.round(100 * loopFraction(waterAt.current))}
+              onInput={(e) => holdReturn(+e.currentTarget.value / 100)}
+            />
+            <span className="filterPlace">{recoveryStage(waterAt.current)}</span>
+          </div>
+        </div>
+      )}
       {depth?.kind === "nephron" && (
         <div className="filteredWater" role="group" aria-label="Follow filtered water">
           {atLoop ? (
@@ -25096,52 +25172,54 @@ export function BodyView(props: Props) {
                   ? skinAt.current
                   : brainPanel
                     ? fluidPhase.current
-                    : depth?.kind === "sweat" || together?.[0].kind === "sweat" || depth?.kind === "nephron"
-                      ? depth?.kind === "nephron"
-                        ? waterAt.current
-                        : filmAt.current
-                      : treadmill && !lungWindow
-                        ? strideAt.current
-                        : onTube
-                          ? ridePhase.current
-                          : inBladder
-                            ? bladderPhase.current
-                            : heatRoute
-                              ? nervePhase.current
-                              : depth?.kind === "islet"
-                                ? isletAt.current
-                                : depth?.kind === "fibres"
-                                  ? cellAtWork
-                                    ? transitFraction(passage.current, cellAtWork - 1)
-                                    : localPassage(passage.current)
-                                  : depth?.pace
-                                    ? stepAt.current
-                                    : onPortion(zone)
-                                      ? elapsedPart(gastricTime.current)
-                                      : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
-                                        ? (gastricTime.current / squeezeSeconds) % 1
-                                        : delivery || pairedDelivery || uptakeWindow
-                                          ? deliveryAt.current
-                                          : pulling
-                                            ? contraction.current
-                                            : protein
-                                              ? peptideAt.current
-                                              : depth?.kind === "mixing"
-                                                ? dropAt.current
-                                                : nasal ||
-                                                    lungWindow ||
-                                                    lungPanel ||
-                                                    breathing ||
-                                                    airway ||
-                                                    airDuct ||
-                                                    atSac ||
-                                                    lungSource ||
-                                                    depth?.kind === "pleural-film" ||
-                                                    depth?.kind === "pleura" ||
-                                                    depth?.airPair ||
-                                                    zone === "oxygen"
-                                                  ? airPhase.current
-                                                  : undefined;
+                    : inReturn
+                      ? waterAt.current
+                      : depth?.kind === "sweat" || together?.[0].kind === "sweat" || depth?.kind === "nephron"
+                        ? depth?.kind === "nephron"
+                          ? waterAt.current
+                          : filmAt.current
+                        : treadmill && !lungWindow
+                          ? strideAt.current
+                          : onTube
+                            ? ridePhase.current
+                            : inBladder
+                              ? bladderPhase.current
+                              : heatRoute
+                                ? nervePhase.current
+                                : depth?.kind === "islet"
+                                  ? isletAt.current
+                                  : depth?.kind === "fibres"
+                                    ? cellAtWork
+                                      ? transitFraction(passage.current, cellAtWork - 1)
+                                      : localPassage(passage.current)
+                                    : depth?.pace
+                                      ? stepAt.current
+                                      : onPortion(zone)
+                                        ? elapsedPart(gastricTime.current)
+                                        : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
+                                          ? (gastricTime.current / squeezeSeconds) % 1
+                                          : delivery || pairedDelivery || uptakeWindow
+                                            ? deliveryAt.current
+                                            : pulling
+                                              ? contraction.current
+                                              : protein
+                                                ? peptideAt.current
+                                                : depth?.kind === "mixing"
+                                                  ? dropAt.current
+                                                  : nasal ||
+                                                      lungWindow ||
+                                                      lungPanel ||
+                                                      breathing ||
+                                                      airway ||
+                                                      airDuct ||
+                                                      atSac ||
+                                                      lungSource ||
+                                                      depth?.kind === "pleural-film" ||
+                                                      depth?.kind === "pleura" ||
+                                                      depth?.airPair ||
+                                                      zone === "oxygen"
+                                                    ? airPhase.current
+                                                    : undefined;
                 if (trip.active) trip.pause();
                 if (props.signalReplay?.active) {
                   props.freeze();
@@ -25161,6 +25239,7 @@ export function BodyView(props: Props) {
                             ? archAt
                             : (props.clip?.current ?? phase);
                 if (
+                  inReturn ||
                   onSkin ||
                   together ||
                   depth?.kind === "sweat" ||
