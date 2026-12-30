@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Select a branch on the chest](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~tree-7333&still=1&phase=.17&angle=chest&pose=0,.015,1,0,0,0) · [PR 1058](https://github.com/vulbsti/BioSim/pull/1058). Hover or hold over the dots for Front and Top, then tap. Turn the chest around. The labels now point to distinct sites on each side of the airway tree.
+**Current work.** [Follow the space between liver cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!portal&pose=0.0728763,-0.1575704,0.984815,0,0,0&angle=portal-tract&full=1&still=1) · [PR 1059](https://github.com/vulbsti/BioSim/pull/1059). Inspect the packed plates with **Liver cells**, then follow a red cell from either inlet toward the central vein.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow an absorbed nutrient through the liver in a mixed meal. Check whether it is clear which material enters the liver cells, what leaves and how to get back to the intestine at the same minute.
+**Next visible work.** Make it possible to select one of the actual cells or its nucleus without reframing the lobule. From that cell, reach a view of storage and get back to the same location. Keep local examples distinct from whole-liver readings.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. The continuous 1053 walkthrough stopped at an airway tap. That scenario passed separately on 1058. The remaining scenarios resumed on 1056. The front and rear tests picked all 20 named branches at two breath phases on 320 and 1366 pixel screens. Checked preview without selection, direct branch picks, camera, held breath, entry, return and link restoration at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Thirteen focused checks covered the new borders, open channels, red-cell paths and response to meal input. Checked the edge of the lobule, rode a red cell through a junction from both supplies and returned from glucose inspection at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Fit the liver cell plates to the blood channels · [PR 1059](https://github.com/vulbsti/BioSim/pull/1059)
+
+Replaced the individual rounded bumps on the lobule with an irregular cut across 476 adjoining hepatocytes. The cells share borders and follow the channel walls. Some cuts pass through one or two nuclei. The blood, insulin and bile views keep their own motions and readings.
 
 ### 30 December · Separate the branch markers on the moving chest · [PR 1058](https://github.com/vulbsti/BioSim/pull/1058)
 

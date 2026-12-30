@@ -4786,6 +4786,58 @@ test("Food above the mucus, mucus release and bicarbonate replenishment can chan
 import { liverLobule } from "../../app/body/liverLobule";
 import { lobularPaths, openings } from "../../app/body/lobularPaths";
 
+test("Cut liver cells share borders and leave the branches of both inlets open", async () => {
+  const { fittedCells } = await import("../../app/body/hepatocyteBed");
+  const { cutChannels } = await import("../../app/body/sinusoidalBed");
+  const banks: import("../../app/body/sinusoidalBed").Bank[] = [];
+  const cut = cutChannels(lobularPaths(), banks);
+  const { sites, geometry } = fittedCells(banks);
+  try {
+    const positions = geometry.getAttribute("position");
+    const contact = geometry.getAttribute("contactAt");
+    assert.ok(sites.length > 300);
+    assert.equal(contact.count, positions.count);
+    assert.ok(positions.array.every(Number.isFinite));
+    const stride = positions.count / sites.length;
+    let touching = 0;
+    for (const s of sites) {
+      const { point: p, index, lengths } = s;
+      assert.ok(Math.min(...lengths) > 0.3);
+      assert.ok(Math.abs(contact.getY(index * stride) - s.uptake) < 0.00001);
+      const n = lengths.length;
+      const edge = index * stride + 1 + 3 * n;
+      for (const other of sites) {
+        if (s === other) continue;
+        const x = other.point.x - p.x,
+          y = other.point.y - p.y;
+        const d = Math.hypot(x, y);
+        if (d > 6) continue;
+        // Check the shared plane down the full width of this cut.
+        let gap = Infinity;
+        for (let j = edge; j < edge + n; j++) {
+          const along = (x * (positions.getX(j) - p.x) + y * (positions.getY(j) - p.y)) / d;
+          gap = Math.min(gap, d / 2 - along);
+        }
+        assert.ok(gap > 0);
+        if (gap < 0.08) touching++;
+      }
+    }
+    assert.ok(touching > sites.length * 1.5);
+    // The vessel centreline and the two kinds of inlet remain visible.
+    const pos = geometry.getAttribute("position");
+    for (const b of banks.filter((_, i) => i % 23 === 0)) {
+      for (const cell of sites) {
+        if (Math.abs(b.x - cell.point.x) > 5 || Math.abs(b.y - cell.point.y) > 5) continue;
+        for (let j = cell.index * stride; j < (cell.index + 1) * stride; j++)
+          assert.ok((pos.getX(j) - b.x) ** 2 + (pos.getY(j) - b.y) ** 2 > b.radius ** 2 - 0.001);
+      }
+    }
+  } finally {
+    geometry.dispose();
+    cut.arterial.dispose();
+    cut.geometry.dispose();
+  }
+});
 test("All sinusoid branches take red cells from a real portal or arterial inlet to the central outlet", async () => {
   const { bloodAt, bloodTrails, centralRadius } = await import("../../app/body/lobularPaths");
   const { channelSurface, channelResolution } = await import("../../app/body/sinusoidalBed");
