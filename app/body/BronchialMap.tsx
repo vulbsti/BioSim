@@ -71,10 +71,14 @@ export function BronchialMap({
   id,
   progress,
   lung,
+  loss,
+  locate,
 }: {
   id: string;
   progress: number;
   lung?: BufferGeometry;
+  loss?: number;
+  locate?: () => void;
 }) {
   const paths = bearings();
   const lobar = useMemo(() => (lung ? lobeProfiles(lung) : []), [lung]);
@@ -86,60 +90,71 @@ export function BronchialMap({
   const [x, y] = project(eye.x, eye.y, eye.z);
   const line = (key: string) => paths[key].map(([x, y, z]) => project(x, y, z).join(",")).join(" ");
   return (
-    <button
-      className="bronchialMap"
-      aria-label="Branch map"
-      type="button"
-      aria-expanded={expanded}
-      data-bronchus={id}
-      onClick={() => enlarge(!expanded)}
-    >
-      <svg viewBox="-152 -85 304 300" aria-hidden="true">
-        {[...lobar]
-          .sort((a, b) => Number(a.code === code) - Number(b.code === code))
-          .map(({ code: key, points }) => (
-            <polygon
-              key={key}
-              data-lobe={key}
-              points={points}
-              fill={key === code ? "#e27c5c" : "#8c8588"}
-              fillOpacity={key === code ? 0.84 : 0.31}
-              stroke={key === code ? "#ffd9a3" : "#b8b2bd"}
-              strokeWidth="1.5"
-              strokeOpacity=".74"
-            />
-          ))}
-        {expanded && (
-          <g fill="#f5e7db" fontSize={18} fontWeight={600} textAnchor="middle">
-            <text x="-124" y="-53">
-              R
-            </text>
-            <text x="124" y="-53">
-              L
-            </text>
-          </g>
-        )}
-        <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <path stroke="#658b98" strokeWidth="8" d="M0 -17V0" />
-          <g stroke="#c1cace" strokeWidth="3.5" strokeOpacity=".66">
-            {Object.keys(paths).map((k) => (
-              <polyline key={k} points={line(k)} />
+    <div className="bronchialMap" data-bronchus={id} data-open={expanded}>
+      <button
+        className="branchDiagram"
+        aria-label="Branch map"
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => enlarge(!expanded)}
+      >
+        <svg viewBox="-152 -85 304 300" aria-hidden="true">
+          {[...lobar]
+            .sort((a, b) => Number(a.code === code) - Number(b.code === code))
+            .map(({ code: key, points }) => (
+              <polygon
+                key={key}
+                data-lobe={key}
+                points={points}
+                fill={key === code ? "#e27c5c" : "#8c8588"}
+                fillOpacity={key === code ? 0.84 : 0.31}
+                stroke={key === code ? "#ffd9a3" : "#b8b2bd"}
+                strokeWidth="1.5"
+                strokeOpacity=".74"
+              />
             ))}
+          {expanded && (
+            <g fill="#f5e7db" fontSize={18} fontWeight={600} textAnchor="middle">
+              <text x="-124" y="-53">
+                R
+              </text>
+              <text x="124" y="-53">
+                L
+              </text>
+            </g>
+          )}
+          <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path stroke="#658b98" strokeWidth="8" d="M0 -17V0" />
+            <g stroke="#c1cace" strokeWidth="3.5" strokeOpacity=".66">
+              {Object.keys(paths).map((k) => (
+                <polyline key={k} points={line(k)} />
+              ))}
+            </g>
+            <polyline stroke="#75ffe1" strokeWidth="7" points={line(id.slice(2))} />
+            <circle fill="#ffd28c" stroke="#292024" strokeWidth="3.4" r="10" cx={x} cy={y} />
           </g>
-          <polyline stroke="#75ffe1" strokeWidth="7" points={line(id.slice(2))} />
-          <circle fill="#ffd28c" stroke="#292024" strokeWidth="3.4" r="10" cx={x} cy={y} />
-        </g>
-      </svg>
-      {expanded ? (
-        <>
-          <strong>{route.lobe} lobe</strong>
-          <span>{route.name} branch</span>
-          <small>Gold marks your position</small>
-        </>
-      ) : (
-        <span>Map +</span>
+        </svg>
+        {expanded ? (
+          <>
+            <strong>{route.lobe} lobe</strong>
+            <span>{route.name} branch</span>
+            <small>Gold marks your position</small>
+          </>
+        ) : (
+          <span>Map +</span>
+        )}
+        {!!loss && (
+          <span className="branchLoss">
+            {expanded ? "Small airway" : "Tube"} −{loss}%
+          </span>
+        )}
+      </button>
+      {expanded && locate && (
+        <button type="button" className="findLung" onClick={locate}>
+          Show in lungs
+        </button>
       )}
-    </button>
+    </div>
   );
 }
 export function BranchStops({ id, at, move }: { id: string; at: number; move: (n: number) => void }) {

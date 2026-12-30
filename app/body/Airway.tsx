@@ -9,32 +9,47 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
   // Keep the local comparison independent of both its neighbours and the
   // unnamed teaching example. A link carries only the sample being visited.
   const { id, key } = airwaySample(view);
-  type Setting = { loss: number; tip: boolean };
+  type Setting = { loss: number; tip: boolean; restore?: number };
   const [settings, update] = useState<Record<string, Setting>>(() => {
     const n = Number(params.get("narrow"));
     const loss = Number.isFinite(n) && n >= 0 && n <= limitNarrowing ? n : 0;
-    return { [key]: { loss, tip: !!id && params.get("tip") === "1" } };
+    const previous = Number(params.get("reclose"));
+    const restore = Number.isInteger(previous) && previous > 0 && previous <= limitNarrowing ? previous : 40;
+    return { [key]: { loss, restore, tip: !!id && params.get("tip") === "1" } };
   });
-  const { loss = 0, tip = false } = settings[key] ?? {};
+  const { loss = 0, tip = false, restore = 40 } = settings[key] ?? {};
   const tree = view.startsWith("activity~");
-  const enabled = active || (tree && tip);
+  // After a manual adjustment show the local tube in the outside lens.
+  // The comparison tour still chooses its own destination inside the airway.
+  const lens = tree && (tip || loss > 0);
+  const enabled = active || lens;
   const unit = useMemo(() => (enabled ? chamber(rate, loss) : undefined), [enabled, rate, loss]);
-  function set(loss: number, tip: boolean, destination = key) {
-    update((old) => ({ ...old, [destination]: { loss, tip } }));
+  function set(loss: number, tip: boolean, destination = key, restore?: number) {
+    update((old) => ({ ...old, [destination]: { loss, tip, restore } }));
   }
   return {
     id,
     unit,
     constrict: (n: number) => set(n, tip),
     tip:
-      id && (tree || (active && tip))
+      id && (tree || (active && tip) || view.startsWith("air-entry~"))
         ? {
-            unit: tip ? unit : undefined,
+            loss,
+            restore,
+            unit: lens || tip ? unit : undefined,
             set: (n: number | undefined, target?: string) =>
-              set(n ?? 0, n !== undefined, target ? airwaySample(target).key : key),
+              set(
+                n ?? 0,
+                n !== undefined,
+                target ? airwaySample(target).key : key,
+                n === 0 && loss ? loss : undefined,
+              ),
           }
         : undefined,
-    query: (tip ? "&tip=1" : "") + ((enabled || id) && loss ? "&narrow=" + loss : ""),
+    query:
+      (tip ? "&tip=1" : "") +
+      (tip && !loss && restore !== 40 ? "&reclose=" + restore : "") +
+      ((enabled || id) && loss ? "&narrow=" + loss : ""),
   };
 }
 export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => void }) {

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Which branch changed?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455&still=1&full=1&phase=.45&narrow=36&angle=bore&pose=0,0,1,0,0,0) · [PR 1011](https://github.com/vulbsti/BioSim/pull/1011). At the turn of a breath the smaller airway in the right lower lobe still fills. Choose **Branch**, **Right upper · Anterior**, then **Small airway**. This one starts open. Adjust its diameter and come back to the lower branch.
+**Current work.** [Find the current branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2453~~to-FJ2455&still=1&full=1&phase=.45&narrow=36&angle=air-inside&cut=95&pose=0,0,1,0,0,0) · [PR 1012](https://github.com/vulbsti/BioSim/pull/1012). Open **Map + → Show in lungs**. The lens shows the small airway you narrowed. Compare **Reopen** with **Narrow 36%**, then **Inspect tube → Compare sacs**. **Back** still retraces the original visit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** See the narrowed airway in the context of the lungs again. Preserve the local direction of flow in the outside lens. Make it possible to locate the current branch from the map after travelling to another lobe.
+**Next visible work.** Follow oxygen and carbon dioxide from the paired air sacs through the wall. Distinguish the direction of local airflow from movement between the air and blood. Check whether selecting a gas shows a real path into the next action.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Seven airway and duct checks passed. Switched between two diameter settings, compared local directions and reloaded a duct link at 320, 390 and 1366 px. At 390 and 1366 px checked that the chest and patch delay controls, rendered inlet colour, in-place camera and return still work. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Seven airway checks passed. Tested the new map, outside flow, reopening, restoring from a link and both air sac views at 320, 390 and 1366 px. The existing map, patch and delay checks passed at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Locate the downstream example on the lung · [PR 1012](https://github.com/vulbsti/BioSim/pull/1012)
+
+The map can open the current branch in context even after moving away from the entry lobe. The outside lens shows the manually changed sample while the rest of the chest keeps the same breath. Reopen and restore its actual diameter setting at fixed phase. The shared link also remembers that comparison when open.
 
 ### 30 December · Keep a diameter change in one named branch · [PR 1011](https://github.com/vulbsti/BioSim/pull/1011)
 

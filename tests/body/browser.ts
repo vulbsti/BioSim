@@ -41645,4 +41645,45 @@ async function inspectTissueConnections(
     assert.equal(await loss.inputValue(), "36");
     await visit("FJ2453", "Right upper · Front", 0);
   }
+  {
+    // The map's destination can differ from the parent of the route.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2453~~to-FJ2455&still=1&full=1&phase=.45&narrow=36&angle=air-inside&cut=95&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      lens = p.locator('.branchLens[data-segment="FJ2455"]');
+    await p.locator(".bronchialMap[data-bronchus=FJ2455]").waitFor();
+    await click("Branch map");
+    await p.locator(".bronchialMap .branchLoss").filter({ hasText: "36%" }).waitFor();
+    await click("Show in lungs");
+    await lens.locator("small").filter({ hasText: "Sacs filling" }).waitFor();
+    await p.waitForTimeout(460);
+    const camera = await cv.getAttribute("data-camera");
+    assert.equal(await lens.getAttribute("data-tip"), "36");
+    await click("Reopen");
+    await lens.locator("small").filter({ hasText: "Sacs emptying" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("view"), "activity~FJ2455");
+    assert.equal(new URL(link).searchParams.get("reclose"), "36");
+    await p.goto(link);
+    await ready();
+    await click("Narrow 36%");
+    await lens.locator("small").filter({ hasText: "Sacs filling" }).waitFor();
+    await click("Inspect this small airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "36");
+    await click("Compare sacs");
+    await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    assert.deepEqual(await p.locator(".fillingLabels b").allTextContents(), ["Emptying", "Filling"]);
+    await click("Back to airway");
+    await click("Back to lungs");
+    await lens.waitFor();
+    await click("Back to tree");
+    assert.equal(await lens.getAttribute("data-tip"), null);
+  }
 }
