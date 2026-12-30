@@ -88,6 +88,7 @@ export function TissueComparison({
 }) {
   const extraOnly = metric === "release" && site === "extra";
   const extra = Math.abs(reference.mealMuscle - frame.mealMuscle);
+  const crossingSite = metric === "action" && site ? sampleAtSite(site) : undefined;
   const probe =
     metric === "action" && !site && (!match || (match.kind === "uptake" && sampleAtSite(match.id)))
       ? pairedRing(reference, frame, match)
@@ -114,7 +115,14 @@ export function TissueComparison({
           return (
             <div className="tissueTrial" key={name}>
               <div className="trialLabel">
-                <b>{name}</b>
+                <b>
+                  {name}
+                  {crossingSite && (
+                    <span className="carrierHere" data-carrier={crossingSite.index < response.recruited}>
+                      {crossingSite.index < response.recruited ? "GLUT4 carrier" : "No carrier here"}
+                    </span>
+                  )}
+                </b>
                 <button
                   onClick={() => trace("insulin")}
                   aria-pressed={metric === "insulin"}

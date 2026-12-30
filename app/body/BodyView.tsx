@@ -26151,7 +26151,24 @@ export function BodyView(props: Props) {
                   crossing={
                     uptakeWindow &&
                     !props.signalReplay?.active && (
-                      <label className="entryClock">
+                      <div className="entryClock">
+                        {props.watch?.glucose && sensitivity?.compareRing && (
+                          <button
+                            type="button"
+                            className="compareEntry"
+                            aria-label="Compare glucose entry"
+                            title="Follow the circled glucose at both sensitivities"
+                            onClick={() => {
+                              const sample = props.watch?.glucose?.sample;
+                              if (!sample) return;
+                              live.current.moving = false;
+                              deliveryAt.current = Math.max(0.76, deliveryAt.current);
+                              sensitivity.compareRing?.(sample.id);
+                            }}
+                          >
+                            Compare entry
+                          </button>
+                        )}
                         <span ref={dropLabel}>
                           {windowStep(props.frame, deliveryAt.current, props.watch?.glucose?.sample)}
                         </span>
@@ -26169,7 +26186,7 @@ export function BodyView(props: Props) {
                             deliveryAt.current = Number(e.currentTarget.value) / 100;
                           }}
                         />
-                      </label>
+                      </div>
                     )
                   }
                   atMuscle={(binding) => {

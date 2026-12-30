@@ -44167,4 +44167,78 @@ async function inspectMovingTissue(
     assert.equal(await phase.inputValue(), "45");
     assert.equal(await one.count(), 0);
   }
+  {
+    // Begin at the ordinary meal, then compare the two outcomes for
+    // the circled glucose without advancing either timeline.
+    await p.goto(url + "?case=meal&dose=75&live=1&t=48&still=1");
+    await ready();
+    await p.locator(".bodyScene[data-state=ready] canvas[data-camera]").waitFor();
+    await click("Insulin response");
+    const phase = p.getByLabel("Scrub glucose entry at muscle");
+    const meal = p.getByLabel("Experiment time");
+    await phase.fill("89");
+    const compare = p.getByRole("button", { name: "Compare glucose entry" });
+    const body = p.locator("canvas[data-extent=insulin][data-camera]");
+    await body.waitFor();
+    await p.locator("[data-window-ring=ring-4]").waitFor();
+    const pose = await body.getAttribute("data-camera");
+    await compare.click();
+    await ready();
+    const pair = p.locator("canvas[data-paired-site=ring-4][data-match='uptake.ring-4']");
+    await pair.waitFor();
+    const cells = p.locator("[data-tissue-slot=uptake]"),
+      readings = cells.locator("strong");
+    const rail = p.getByLabel("Scrub both muscle membranes");
+    assert.equal(await rail.inputValue(), "89");
+    assert.equal(await meal.inputValue(), "48");
+    const labels = p.locator(".trialLabel .carrierHere");
+    assert.deepEqual(await labels.allTextContents(), ["GLUT4 carrier", "No carrier here"]);
+    assert.deepEqual(await readings.allTextContents(), ["Crossing", "Stays outside"]);
+    const verify = async () => {
+      await p.waitForTimeout(300);
+      for (const cell of await cells.all()) {
+        const r = (await cell.boundingBox())!;
+        assert.ok(r.height >= 68 && r.width >= 121, JSON.stringify(r));
+      }
+      const covered = await p
+        .locator(
+          ".crossingStops button, .trialLabel button, .camera button:enabled, .pairedDelivery button, .matchName, .enterTissue, .responseChoice button",
+        )
+        .evaluateAll((ns) =>
+          ns
+            .filter((n) => n.clientWidth)
+            .filter((n) => {
+              const r = n.getBoundingClientRect();
+              return !n.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+            })
+            .map((n) => n.textContent),
+        );
+      assert.deepEqual(covered, []);
+    };
+    await verify();
+    await click("Result");
+    await rail
+      .and(p.locator('[aria-valuetext="Usual: Inside cell. Half sensitivity: Stays outside"]'))
+      .waitFor();
+    await click("Half sensitivity");
+    await ready();
+    await phase.and(p.locator('[aria-valuetext="Stays outside"]')).waitFor();
+    assert.equal(await body.getAttribute("data-camera"), pose);
+    assert.equal(await meal.inputValue(), "48");
+    assert.equal(await phase.inputValue(), "99");
+    await compare.click();
+    await pair.waitFor();
+    await p.getByLabel("Match a structure in both samples").selectOption("uptake.ring-2");
+    await p.locator("canvas[data-paired-site=ring-2]").waitFor();
+    assert.deepEqual(await labels.allTextContents(), ["GLUT4 carrier", "GLUT4 carrier"]);
+    await click("Result");
+    await rail
+      .and(p.locator('[aria-valuetext="Usual: Inside cell. Half sensitivity: Inside cell"]'))
+      .waitFor();
+    await click("Usual");
+    await ready();
+    await meal.fill("0");
+    await phase.and(p.locator("[disabled]")).waitFor({ state: "attached" });
+    assert.equal(await compare.count(), 0);
+  }
 }

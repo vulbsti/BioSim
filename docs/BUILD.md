@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See one cell push and return](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~tuft-33-19&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.45&branchAt=95&full=1&still=1) · [PR 1065](https://github.com/vulbsti/BioSim/pull/1065). Touch a tuft or its cell body. Follow its stroke in place, stop the cilia and switch to a neighbour while the air keeps moving.
+**Current work.** [Compare one glucose at the muscle surface](http://localhost:3016/body/?case=meal&dose=75&live=1&t=48&still=1&watch=insulin&trace=action&phase=.89) · [PR 1066](https://github.com/vulbsti/BioSim/pull/1066). **Compare entry** goes from the whole body directly to one matched address. The change in sensitivity matters at glucose 4 but the same two examples agree at glucose 2.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the whole body. Follow an insulin response from the meal without a saved link. Look for the actual tissue change and whether the same camera and moment survive a comparison on both a phone and a wide screen.
+**Next visible work.** Fix the first visit to Insulin response. The test GPU spent several seconds waiting for new shader programs when going from a meal to the insulin route. Measure a cold switch and a repeat separately, including the actual tissue images and responsive input. Then walk through the stomach cut and ride from the meal overview.
 
-**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Six focused airway checks cover the 84 sections, a fixed root, changing tip and held stroke at two diameters. Checked three cells, touch, keyboard, sharing and return at 320, 390, 768 and 1366 pixels. Rotated the cut at 0% and 50% narrowing. The earlier saved ride passed at 320 and 1366. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** On 1058 all 706 Body and 20 Pulse tests passed. The continuous 1053 walkthrough stopped at an airway tap. The updated scenario passed on 1058 and the remaining scenarios resumed on 1056. WebGL fallback, Pulse and oxygen browser checks last passed on 1046. Tested from a meal at 320×568, 390×844, 568×320 and 1366×768. At minute 24 the same glucose crosses only at usual sensitivity. A second site crosses in both. At zero the shortcut disappears. A cold 320 run timed out and passed on retry with the viewer ready. First-use latency remains open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Compare entry from the circled sugar on the body · [PR 1066](https://github.com/vulbsti/BioSim/pull/1066)
+
+Open the circled glucose on both muscle membranes. Keep the experiment minute, show the same local instant during a crossing, and start at approach if the cell is still preparing. The two captions identify where a carrier is present. On a horizontal phone the replay controls now leave room for both membranes and the wider samples.
 
 ### 30 December · Select the cell beneath a tuft in the airway · [PR 1065](https://github.com/vulbsti/BioSim/pull/1065)
 
