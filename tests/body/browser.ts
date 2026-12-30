@@ -36707,6 +36707,16 @@ async function inspectLocalReplays(
     await p.locator('[data-loupe="food-gut"][data-rect]').waitFor();
     assert.equal(await p.getByLabel("Scrub nutrient route").inputValue(), "125");
   }
+  await inspectTissueConnections(p, click, ready, heading, frameChanged);
+}
+
+async function inspectTissueConnections(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+) {
   {
     // Enter each route directly from the meal. No saved path or organ.
     await p.goto(url);
@@ -38816,6 +38826,32 @@ async function inspectLocalReplays(
       instant = await phase.inputValue();
     const volume = await p.locator(".airControl output").textContent();
     assert.ok(+chosen >= 0 && +instant > 42);
+    // Look inside the cut, excluding the rim, leader and labels. A change
+    // of text or of the larger airway tree cannot satisfy this check.
+    const inletColour = async () =>
+      p.evaluate(
+        async (src) => {
+          const bitmap = new Image();
+          bitmap.src = "data:image/png;base64," + src;
+          await bitmap.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 100;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(bitmap, 0, 0, 100, 100);
+          const data = ctx.getImageData(16, 57, 15, 15).data;
+          let blue = 0,
+            gold = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const contrast = data[i + 2] - data[i];
+            if (contrast > 16 && data[i + 1] > 95) blue++;
+            if (contrast < -58 && data[i + 1] > 95) gold++;
+          }
+          return { blue, gold };
+        },
+        (await lens.screenshot()).toString("base64"),
+      );
+    const filling = await inletColour();
+    assert.ok(filling.blue > 20 && filling.blue > filling.gold, JSON.stringify(filling));
     const airway = await cv.screenshot();
     await click("Reopen");
     await local.filter({ hasText: "Emptying" }).waitFor();
@@ -38824,6 +38860,8 @@ async function inspectLocalReplays(
     assert.equal(await phase.inputValue(), instant);
     assert.equal(await p.locator(".airControl output").textContent(), volume);
     assert.ok(await frameChanged(airway, await cv.screenshot()));
+    const releasing = await inletColour();
+    assert.ok(releasing.gold > 20 && releasing.gold > releasing.blue, JSON.stringify(releasing));
     await click("Narrow 40%");
     await held();
     await click("Link to this view");

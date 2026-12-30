@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Catch gastric juice as it meets food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.904&full=1) · [PR 987](https://github.com/vulbsti/BioSim/pull/987). **Juice mixes** selects the source in place. **By folds** looks at that same Pit 8. Use **Follow juice** to move with the release. In **Explore**, search for **vasa recta** to see how water passes out of a kidney tubule.
+**Current work.** [See a patch of lung fill late](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 988](https://github.com/vulbsti/BioSim/pull/988). Choose **Branch tips → See delay**. The tree turns gold as air leaves. Blue in the section marks air still entering the smaller opening. **Reopen** widens it and changes the direction at this same instant. Scrub one breath and watch the pockets expand. **Inspect tube** goes to the airway feeding them.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the close-up of branch tips in the lung. The illustration currently shows isolated mottled bulbs. Make the branching and air spaces within one selected territory easier to understand. Check attachment to the moving airway and the effect of a slower breath at neighboring sites.
+**Next visible work.** Follow a visitor from the whole body to a selected part on a phone and a laptop. Make it easier to understand what that structure is doing before choosing a closer view. Keep the organ and adjacent targets visible, preserve the original zoom and test the way back.
 
-**Verification so far.** A missing kidney activity found by the full 985 run now passes the catalog checks. The 987 suite is running. The browser walk was checked in sections across builds, with earlier failing scenarios rerun separately. The final section passed on 986, including WebGL fallback, Pulse and the oxygen journey. A cold switch can still take seconds. Thirty targeted checks passed, including the anatomical catalog, projection and ray picks. Tested holding the point of contact, entering the stream and returning in place. Searched for the new renal entry and returned at the same minute and loop phase on 1366, 390 and 320 px screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 987 run passed 669 Body and 18 Pulse checks. The full 988 unit suite is running. The long browser walk passed in sections across builds through 986. Cold loads and experiment changes can still take seconds. Verified a single connected surface with no open edges at both scales. On 1366, 390 and 320 px screens checked the blue and gold regions inside the cut, a tap at the leader, the same breath phase and camera across reopening, entry, return and a saved link. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Look into the tissue at the ends of the airway tree · [PR 988](https://github.com/vulbsti/BioSim/pull/988)
+
+Join the side pockets and ends of the branching ducts into a single moving surface. Section the selected patch along its inlet in the round window. Keep the shape, expansion, narrowing and direction tied to that patch. Draw the fine surface only in the window. Split the last long group of browser checks to keep the TypeScript compiler within its call stack.
 
 ### 30 December · Pick a mixing stream in the stomach and find renal exchange in Explore · [PR 987](https://github.com/vulbsti/BioSim/pull/987)
 

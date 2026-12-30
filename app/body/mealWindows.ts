@@ -724,7 +724,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       span: number,
       airway = false,
       site?: T.Vector3,
-      sample?: InteriorScene,
+      sample?: Pick<InteriorScene, "group"> & { acinar?: boolean },
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -751,7 +751,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         named
           ? Math.min(271, w * 0.315, h * 0.366, h - low - tail)
           : site
-            ? Math.min(271, w * 0.313, h * 0.392, h - 98)
+            ? sample?.acinar && w >= 670 && h >= 405
+              ? Math.min(327, w * 0.339, h * 0.527, h - 142)
+              : Math.min(271, w * 0.313, h * 0.392, h - 98)
             : airway
               ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
               : sample
@@ -841,11 +843,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         culled = part.frustumCulled,
         visible = sample?.group.visible;
       if (sample) {
-        const { offset, scale } = airway ? { offset: [42, 0, 0], scale: 244 } : oxygenWindows[1];
+        const { offset, scale } = sample.acinar
+          ? { offset: [0, 0, 0], scale: 3.66 }
+          : airway
+            ? { offset: [42, 0, 0], scale: 244 }
+            : oxygenWindows[1];
         magnifier.position.fromArray(offset);
         magnifier.position.z += scale / (2 * Math.tan((magnifier.fov * Math.PI) / 360));
         magnifier.quaternion.identity();
-        if (airway) {
+        if (airway && !sample.acinar) {
           // Keep both sets of sacs in frame at peak filling. A fixed
           // distance preserves their change in size through a breath.
           magnifier.position.x -= magnifier.position.z * 0.16;
@@ -864,7 +870,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setViewport(x, h - y - size, size, size);
         renderer.autoClear = false;
         face.material.uniforms.locator.value = 0;
-        face.material.uniforms.displayCoded.value = sample ? 0 : 1;
+        face.material.uniforms.displayCoded.value = sample && !sample.acinar ? 0 : 1;
         face.material.uniforms.muted.value = 0;
         renderer.render(face, plane);
       } finally {

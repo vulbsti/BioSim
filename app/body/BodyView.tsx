@@ -8505,7 +8505,6 @@ export function BodyView(props: Props) {
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
     const exampleAirway = studyFor("lungs", "bronchiole~activity", "run")!;
-    let openAirway: ReturnType<typeof chamber> | undefined;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
@@ -12572,14 +12571,12 @@ export function BodyView(props: Props) {
         lungPatch !== undefined &&
         lungPatch >= 0 &&
         lobar?.patches &&
+        lobar.windowAtTip &&
         lobar.group.visible &&
         !mode
       ) {
-        if (openAirway?.breaths !== f.breaths) openAirway = chamber(f.breaths, 0);
-        const unit = live.current.airwayTip?.unit ?? openAirway;
-        const small = responseSection("bronchiole");
-        exampleAirway.branch = unit;
-        small.update(f, 0, breath, "", 1, 0, false, exampleAirway, cycle);
+        const small = lobar.windowAtTip;
+        small.update(lungPatch, live.current.airwayTip?.unit?.narrow ?? 0);
         centreOfPatch(lobar.patches, lungPatch, p, patchPose);
         loupes ??= mealWindows(renderer, canvas);
         loupes.part(camera, patchLens.current, lobar.group, lobar.bounds, 1, true, p, small);

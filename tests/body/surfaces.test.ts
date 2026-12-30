@@ -7,6 +7,7 @@ import {
 import { ductEnds } from "../../app/body/inletGeometry";
 import { followAirway, suppliedLobe, lobeWindow } from "../../app/body/LungGuide";
 import { branchParent, patchView, selectedPatch, filling } from "../../app/body/BranchEnds";
+import { terminalCluster } from "../../app/body/terminalCluster";
 import { pickPatch, centreOfPatch, examplePatch } from "../../app/body/branchTissue";
 import { chamber } from "../../app/simulation/smallAirway";
 import { airwayTips } from "../../app/body/arbor";
@@ -177,6 +178,42 @@ for (const name of surfaces)
       assert.ok(Math.abs(max - min - size[i]) < 5);
     }
   });
+test("the acinar tree is one enclosed surface with folds and an attached inlet", () => {
+  for (const close of [false, true]) {
+    const g = terminalCluster(close),
+      p = g.getAttribute("position"),
+      light = g.getAttribute("exposure");
+    assert.ok(p.count > 900 && p.count < (close ? 57000 : 18000));
+    assert.ok([...g.getAttribute("normal").array].every(Number.isFinite));
+    assert.ok([...p.array].every(Number.isFinite));
+    assert.equal(p.count, light.count);
+    assert.ok(Math.min(...light.array) < 0.6 && Math.max(...light.array) > 0.95);
+    const neighbours = new Map<string, Set<string>>(),
+      edges = new Map<string, number>();
+    const vertex = (i: number) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1e5)).join(",");
+    let inlet = false;
+    for (let i = 0; i < p.count; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const a = vertex(i + j),
+          b = vertex(i + ((j + 1) % 3));
+        if (!neighbours.has(a)) neighbours.set(a, new Set());
+        neighbours.get(a)!.add(b);
+        const edge = [a, b].sort().join("/");
+        edges.set(edge, (edges.get(edge) ?? 0) + 1);
+        if (p.getZ(i + j) < -0.5 && Math.hypot(p.getX(i + j), p.getY(i + j)) < 0.14) inlet = true;
+      }
+    assert.ok(inlet);
+    assert.ok(
+      [...edges.values()].every((n) => n === 2),
+      "each edge should have exactly two adjoining faces",
+    );
+    const connected = new Set([vertex(0)]);
+    for (const v of connected) for (const u of neighbours.get(v)!) connected.add(u);
+    assert.equal(connected.size, neighbours.size, "no detached sacs or closed bubbles inside the tissue");
+    g.dispose();
+  }
+});
+
 test("rejects truncated, incompatible and out-of-bounds surface data", () => {
   const data = asset("liver");
   assert.throws(() => decodeSurface(data.slice(0, 6)), /Invalid display/);
