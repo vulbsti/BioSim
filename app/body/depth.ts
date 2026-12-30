@@ -478,6 +478,7 @@ export type Study = {
   lipaseSite?: number;
   ridingLobule?: boolean;
   ridingGlucose?: string;
+  pairedStore?: { sharedGrams: number; oneGranule: boolean };
   storeRing?: string;
   liverSugar?: number;
   canal?: number;

@@ -1,13 +1,62 @@
-import { ArrowUpRight, ListFilter, X } from "lucide-react";
+import { ArrowUpRight, ListFilter, Maximize2, Minimize2, X } from "lucide-react";
 import { pairedRing, pairedStudy, type TissueMatch } from "./pairedMeal";
 import { glucoseSamples, sampleAtSite, recruitment } from "./recruitment";
 import { muscleLayers } from "./uptakeStudy";
 import { betaNames } from "./isletSites";
 import { display, type Frame, type Metric } from "./model";
 import type { WatchResponse, SensitivityChoice } from "./Insulin";
+import { matchNote, responseNote } from "./InsulinResponse";
+
+export function PairCaption({
+  match,
+  frame,
+  reference,
+  metric,
+}: {
+  match?: TissueMatch;
+  frame: Frame;
+  reference: Frame;
+  metric: Metric;
+}) {
+  const action = metric === "action",
+    stores = metric === "mealMuscle";
+  const moreInsulin = frame.insulin > reference.insulin;
+  const finding =
+    moreInsulin && action && recruitment(frame, 1).recruited < recruitment(reference, 1).recruited
+      ? "More insulin, fewer carriers"
+      : moreInsulin && stores && frame.mealMuscle < reference.mealMuscle - 0.005
+        ? "More insulin, less stored"
+        : "Same meal, same minute";
+  const label = match?.title ?? (stores ? "Glycogen" : action ? "Muscle carriers" : "Insulin response");
+  return (
+    <details className="spotInfo pairExplanation" key={match?.key ?? metric}>
+      <summary aria-label={"About " + label}>
+        <span className="compareHeading">
+          <b>{finding}</b>
+        </span>
+        <span className="pairName">{label}</span>
+        <span aria-hidden="true">ⓘ</span>
+      </summary>
+      <section>
+        <strong>{label}</strong>
+        <p>
+          {match ? matchNote(match, reference, frame, stores) : responseNote(reference, frame, metric, true)}
+        </p>
+        <small>
+          {stores
+            ? "Choose Carriers to see how sugar enters the muscle."
+            : action
+              ? "Carrier counts illustrate the response. The slider moves both samples together."
+              : "Illustrated samples from the same meal at the same minute."}
+        </small>
+      </section>
+    </details>
+  );
+}
 
 export function TissueComparison({
   site,
+  magnify,
   reference,
   frame,
   watch,
@@ -20,6 +69,7 @@ export function TissueComparison({
   children,
 }: {
   site?: string;
+  magnify?: SensitivityChoice["magnify"];
   reference: Frame;
   frame: Frame;
   watch: WatchResponse;
@@ -31,6 +81,7 @@ export function TissueComparison({
   select: (key: string) => void;
   clear: () => void;
 }) {
+  const extra = Math.abs(Number(display(reference, "mealMuscle")) - Number(display(frame, "mealMuscle")));
   const probe =
     metric === "action" && !site && (!match || (match.kind === "uptake" && sampleAtSite(match.id)))
       ? pairedRing(reference, frame, match)
@@ -76,7 +127,7 @@ export function TissueComparison({
                       key={kind}
                       data-half={half}
                       data-tissue-slot={kind}
-                      data-site={kind === "uptake" && site ? site : undefined}
+                      data-site={site || undefined}
                       data-focused={match?.kind === kind}
                       onClick={(e) => {
                         if (e.target === e.currentTarget) inspect(e.currentTarget, e.clientX, e.clientY);
@@ -158,6 +209,22 @@ export function TissueComparison({
           );
         })}
       </div>
+      {metric === "mealMuscle" && magnify && (
+        <div className="pairedDelivery granuleLegend">
+          <button type="button" onClick={() => magnify(site ? "" : "granule")}>
+            {site ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            {site ? "All granules" : "One granule"}
+          </button>
+          {display(frame, "mealMuscle") === "0.00" && display(reference, "mealMuscle") === "0.00" ? (
+            <small>No new stores yet</small>
+          ) : (
+            <>
+              <small className="storeShared">In both</small>
+              {extra >= 0.005 && <small className="storeExtra">{extra.toFixed(2)} g more</small>}
+            </>
+          )}
+        </div>
+      )}
       {children}
     </div>
   );

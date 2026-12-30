@@ -90,6 +90,8 @@ In **Insulin response**, the window at the thigh follows a vesicle up to the sur
 
 **What to check next**
 
+[Compare the new glycogen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&watch=insulin&trace=mealMuscle&pair=1&compare=sensitivity&site=granule&match=reserve.glycogen). Look for gold in both samples and blue where more is stored. Tap a blue branch twice. Neither panel should move. Tap the name above the pair to see how it works. At minute zero only the older cores should remain. The branches illustrate the relative amounts stored from the meal across all skeletal muscles. The position of each branch is illustrative.
+
 **[Between blood and muscle](TOURS.md#insulin-and-storage).** Search **Watch insulin reach a muscle** in Explore or use the capillary at the arterial stop to find the vessel lining and step into the tissue fluid. Select the muscle receptor and enter the binding view. The crossing itself stays hidden because the mechanism is uncertain.
 
 **[Insulin at muscle](TOURS.md#insulin-and-storage).** Stop at the muscle response. The two windows cover the same membrane at the same moment. Select the receptor or the glucose carriers without leaving the route. Each caption opens its corresponding close-up. With half sensitivity, the moving step under Glucose entry sits above the muscle response and its difference from usual. The step follows the route control. The response follows the experiment clock. At rest there should be no extra carriers or example of meal sugar entering.

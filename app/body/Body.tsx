@@ -619,7 +619,13 @@ export default function Body() {
     initialFocus && params.get("scope") === "body" ? markedView?.bloodAt : undefined,
   );
   const [pairLens, setPairLens] = useState(() =>
-    paired ? (sampleAtSite(params.get("site") ?? "")?.id ?? "") : "",
+    !paired
+      ? ""
+      : launchMetric === "mealMuscle" && params.get("site") === "granule"
+        ? "granule"
+        : launchMetric === "action"
+          ? (sampleAtSite(params.get("site") ?? "")?.id ?? "")
+          : "",
   );
   const [matching, selectPair] = useState(() =>
     paired || (watch && start.id === "meal" && launchMetric === "action") ? (params.get("match") ?? "") : "",
@@ -848,7 +854,10 @@ export default function Body() {
   const compareInsulin =
     watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
   const pairMode = paired && compareInsulin;
-  const pairSite = pairMode && !focus && metric === "action" ? pairLens : "";
+  const pairSite =
+    pairMode && !focus && (pairLens === "granule" ? metric === "mealMuscle" : metric === "action")
+      ? pairLens
+      : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
   const signalReplay = useSignalReplay(
     initialSignal,
@@ -4136,7 +4145,7 @@ export default function Body() {
   const note = branchPatches
     ? "Touch a pink cluster. Narrow its small airway and drag through a breath. Compare when the patch and the whole chest begin to empty. The clusters illustrate tissue beyond the mapped branches."
     : tissueMatch
-      ? matchNote(tissueMatch, normal, reduced)
+      ? matchNote(tissueMatch, normal, reduced, k === "mealMuscle")
       : transfer
         ? transfer.note(frame)
         : oxygenOverview
@@ -6123,7 +6132,8 @@ export default function Body() {
                     run(false);
                     animate(false);
                     setPairLens(site);
-                    if (site) selectPair("uptake." + site);
+                    if (site === "granule") selectPair("reserve.glycogen");
+                    else if (site) selectPair("uptake." + site);
                   },
                   inspectTissue(key) {
                     if (key.startsWith("islet.")) setPairLens("");

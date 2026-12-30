@@ -52,6 +52,14 @@ function frameSample(
   const islet = kind === "islet",
     transport = kind === "uptake";
   lens.aspect = width / height;
+  if (kind === "reserve" && site === "granule") {
+    // Hold the middle core at a fixed scale, even before the first
+    // glucose arrives. Its neighbours stay in the wider sample.
+    const span = Math.max(57, 47 / lens.aspect);
+    lens.position.set(-1, -19, 9 + span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+    lens.updateProjectionMatrix();
+    return;
+  }
   const ring = transport && sampleAtSite(site);
   if (ring) {
     // This address is fixed in the membrane, independent of recruitment.
@@ -145,6 +153,16 @@ export function drawPairedMeal(
   renderer.setScissorTest(true);
   const crossing =
     site && sampleAtSite(site) ? { ...uptakeStudy("reserve~inside", site), ridingGlucose: site } : undefined;
+  const stores =
+    metric === "mealMuscle"
+      ? {
+          ...pairedStudy("reserve"),
+          pairedStore: {
+            sharedGrams: Math.min(usual.mealMuscle, half.mealMuscle),
+            oneGranule: site === "granule",
+          },
+        }
+      : undefined;
   const slots = board.querySelectorAll<HTMLElement>("[data-tissue-slot]");
   try {
     for (const slot of slots) {
@@ -186,7 +204,7 @@ export function drawPairedMeal(
         1,
         transport ? phase * deliverySeconds : undefined,
         false,
-        transport ? crossing : undefined,
+        transport ? crossing : islet ? undefined : stores,
       );
       renderer.render(detail.group, lens);
       if (transport && !site)
@@ -216,7 +234,7 @@ export function drawPairedMeal(
       1,
       kind === "uptake" ? phase * deliverySeconds : undefined,
       false,
-      kind === "uptake" ? crossing : undefined,
+      kind === "uptake" ? crossing : kind === "reserve" ? stores : undefined,
     );
     detail.group.updateMatrixWorld(true);
     const point = new T.Vector2(

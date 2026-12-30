@@ -162,7 +162,7 @@
         max-width: 100%;
         text-overflow: ellipsis;
       }
-      & > .spotInfo {
+      & > .spotInfo:not(.pairExplanation) {
         width: 100%;
         max-width: 100%;
         position: relative;

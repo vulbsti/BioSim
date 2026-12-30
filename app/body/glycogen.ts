@@ -9,7 +9,7 @@ import type { Frame } from "./model";
 // a different scale so that the much smaller new contribution can be seen.
 export const unitsPerGram = 64;
 export const sites = [v3(-80, -23, 8), v3(-41, -28, 9), v3(-1, -18, 8), v3(40, -26, 9), v3(80, -19, 8)];
-type Unit = { p: T.Vector3; r: number; angle: number };
+type Unit = { site: number; p: T.Vector3; r: number; angle: number };
 function branch(site: number, spoke: number) {
   const center = sites[site],
     seed = 33.6 * site + 17.81 * spoke;
@@ -23,7 +23,7 @@ function branch(site: number, spoke: number) {
       const a = dir + 0.36 * cos(i + seed) + 0.19 * sin(t);
       const d = 1.82 + 0.27 * cos(t * 3.17);
       p = p.clone().add(v3(d * cos(a), d * sin(a), depth + 0.51 * sin(1.7 * t)));
-      units.push({ p, r: 1.27 + 0.27 * noise(5 + t), angle: a });
+      units.push({ site, p, r: 1.27 + 0.27 * noise(5 + t), angle: a });
     }
     return p;
   }
@@ -67,10 +67,14 @@ export function granules(scene: Section, beneath?: T.Group) {
   );
   const grains = scatter(scene, "glycogen", ball, spot(beneath ? 0xbc6932 : 0xffb633, 0.26), chains.length);
   const edges = scatter(scene, "glycogen", ball, spot(beneath ? 0xd38445 : 0xffdb77, 0.39), chains.length);
+  // In paired muscle samples the same cumulative amounts occupy the
+  // same addresses. Tint only growth beyond the smaller of the two.
+  const excess = beneath ? undefined : scatter(scene, "glycogen", ball, spot(0x32ddff, 0.62), chains.length);
   if (beneath) for (const layer of [cores, older, grains, edges]) beneath.add(layer.mesh);
-  return (f: Frame) => {
+  return (f: Frame, comparison?: import("./depth").Study["pairedStore"]) => {
     const reserve = Math.cbrt(max(0, f.muscleStore - f.mealMuscle) / 400);
     for (const [index, p] of sites.entries()) {
+      if (comparison?.oneGranule && index !== 2) continue;
       cores.put(p.x, p.y, p.z, 5.5 * reserve, 5.5 * reserve, 4.8 * reserve);
       for (let i = 0; i < 106; i++) {
         const a = i * 2.39996 + index,
@@ -89,12 +93,17 @@ export function granules(scene: Section, beneath?: T.Group) {
       }
     }
     const filled = min(chains.length, max(0, f.mealMuscle * unitsPerGram));
+    const shared = comparison ? comparison.sharedGrams * unitsPerGram : filled;
     for (let i = 0; i < filled; i++) {
-      const { p, r, angle } = chains[i];
+      const { p, r, angle, site } = chains[i];
+      if (comparison?.oneGranule && site !== 2) continue;
       const radius = r * Math.cbrt(sat(filled - i));
-      const batch = i % 3 === 1 ? edges : grains;
+      // A fractional tip keeps its true volume and takes the colour
+      // that accounts for most of it. Never add a missing counterpart.
+      const batch = excess && i + 0.5 * sat(filled - i) > shared ? excess : i % 3 === 1 ? edges : grains;
       batch.put(p.x, p.y, p.z, radius * 1.08, radius * 0.94, radius, angle);
     }
     for (const m of [cores, older, grains, edges]) m.end();
+    excess?.end();
   };
 }

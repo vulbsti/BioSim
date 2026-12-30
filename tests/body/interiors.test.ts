@@ -5364,6 +5364,54 @@ test("Every organ has a relevant view on each clock. Shared activities stay acce
   assert.ok(near("parathyroids", "drink").includes("distal"));
 });
 import { chains, unitsPerGram } from "../../app/body/glycogen";
+test("Paired storage marks only extra meal growth and enlarges the same core without moving any unit", () => {
+  const usual = timeline("meal", 75, false, null, "mixed");
+  const half = timeline("meal", 75, false, "sensitivity", "mixed");
+  const scene = storageScene(true);
+  function capture(f: (typeof usual)[number], other?: (typeof usual)[number], oneGranule = false) {
+    const pairedStore = other
+      ? { sharedGrams: Math.min(f.mealMuscle, other.mealMuscle), oneGranule }
+      : undefined;
+    scene.update(f, 0, 0, "glycogen", 1, undefined, false, { ...pairedStudy("reserve"), pairedStore });
+    const units: string[] = [],
+      blue: string[] = [];
+    scene.group.traverseVisible((mesh) => {
+      if (!(mesh instanceof T.InstancedMesh) || mesh.name !== "glycogen") return;
+      const tint = mesh.material.color;
+      for (let i = 0; i < mesh.count; i++) {
+        const m = new T.Matrix4();
+        mesh.getMatrixAt(i, m);
+        const pos = m.toArray().slice(12, 15).join();
+        units.push(pos);
+        if (tint.b > tint.r) blue.push(pos);
+      }
+    });
+    return { units: units.sort(), blue: blue.sort() };
+  }
+  for (const i of [0, 48, 120, 190]) {
+    const a = usual[i],
+      b = half[i];
+    const wide = capture(a, b),
+      normal = capture(a);
+    assert.deepEqual(wide.units, normal.units);
+    assert.equal(normal.blue.length, 0);
+    const close = capture(a, b, true);
+    const other = capture(b, a, true);
+    assert.equal(other.blue.length, 0);
+    assert.equal(
+      close.units.length,
+      chains.slice(0, Math.ceil(a.mealMuscle * unitsPerGram)).filter((u) => u.site === 2).length,
+    );
+    for (const p of close.units) assert.ok(wide.units.includes(p));
+    for (const p of other.units) assert.ok(close.units.includes(p));
+    for (const p of close.blue) assert.ok(wide.blue.includes(p));
+    if (i === 0) assert.deepEqual(close, { units: [], blue: [] });
+    else assert.ok(close.blue.length > 0 && close.blue.length < close.units.length);
+    assert.deepEqual(capture(a, b), wide);
+  }
+  scene.dispose();
+});
+
 test("Meal-derived branches grow in place at one scale and delivery stops without adding to the store", () => {
   const ordinary = timeline("meal", 75, false, null, "mixed"),
     weak = timeline("meal", 75, false, "sensitivity", "mixed");
