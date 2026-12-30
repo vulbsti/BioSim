@@ -21571,6 +21571,43 @@ test("a meal crosses both sides of the pump only during the four solved openings
   }
 });
 
+test("Each visible mitochondrial section can be picked on the meal fibre and traced back from the motor", async () => {
+  const { powerSite } = await import("../../app/body/muscleNetwork");
+  const { muscleFuelScene } = await import("../../app/body/muscleFuel");
+  const fibre = muscleFuelScene();
+  const f = timeline("meal", 75, false, null, "mixed")[24];
+  try {
+    fibre.update(f, 0, 0, "", 1);
+    fibre.group.updateMatrixWorld(true);
+    const places = fibre.group.userData.powerSites as T.Vector3[];
+    assert.equal(places.length, 24);
+    const eye = new T.Vector3(0, 0, 400);
+    for (const [index, point] of places.entries()) {
+      const id = "mito-" + (index + 1);
+      const target = point.clone().applyMatrix4(fibre.group.matrixWorld);
+      assert.equal(fibre.pick(new T.Raycaster(eye, target.sub(eye).normalize())), id);
+      const view = address("reserve", "blood-trip", id);
+      const site = studyFor("muscle", view, "meal")!;
+      assert.equal(powerSite(site.target), index + 1);
+      assert.equal(site.targetGroup, "tissue");
+      fibre.update(f, 0, 0, id, 1);
+      for (const m of fibre.group.children) {
+        if (m instanceof T.Mesh && m.userData.energySite)
+          assert.equal(m.material.opacity === 1, m.name === id);
+      }
+      const open = address("mitochondrion", view),
+        fold = address("crista", open);
+      const motor = address("synthase", fold);
+      assert.equal(studyFor("muscle", motor, "meal")!.parent, fold);
+      assert.equal(studyFor("muscle", fold, "meal")!.parent, open);
+      assert.equal(studyFor("muscle", open, "meal")!.parent, view);
+    }
+    for (const id of ["mito-0", "mito-25", "mito-01", "mito-2x"]) assert.equal(powerSite(id), 0);
+  } finally {
+    fibre.dispose();
+  }
+});
+
 test("Individual stripes on the meal fibre isolate one interval of the original mesh", async () => {
   const { muscleFuelScene } = await import("../../app/body/muscleFuel");
   const { stripeAt } = await import("../../app/body/striatedSample");

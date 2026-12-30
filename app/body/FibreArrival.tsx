@@ -115,8 +115,15 @@ export function alignFibreSite(board: HTMLElement, canvas: HTMLCanvasElement, ca
   };
 }
 
-export function stripeLens(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera, group: Group) {
-  const centre = group.userData.stripePoint as Vector3 | undefined;
+export function fibreCutaway(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: Camera,
+  group: Group,
+  power: number,
+) {
+  const centre = (power ? group.userData.powerSites?.[power - 1] : group.userData.stripePoint) as
+    Vector3 | undefined;
   if (!centre) return;
   const site = centre.clone().applyMatrix4(group.matrixWorld);
   const p = site.clone().project(camera);
@@ -132,6 +139,16 @@ export function stripeLens(board: HTMLElement, canvas: HTMLCanvasElement, camera
     board.classList.contains("maximized") || window.innerWidth <= 960 ? 12 : 40,
   );
   if (!slot) return;
+  if (power)
+    return {
+      key: "fibre-energy",
+      kind: "mitochondrion",
+      point: site.toArray(),
+      slot,
+      scale: 12.6,
+      direction: [0.03, 0.12, 1],
+      posed: true,
+    } as const;
   return {
     key: "fibre-band",
     kind: "sarcomere",

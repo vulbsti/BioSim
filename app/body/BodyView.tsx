@@ -481,7 +481,8 @@ import { deliveryPins, tracerReading } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
 import { stripeAt } from "./striatedSample";
-import { FibreArrival, alignFibreSite, fibreOrigin, stripeLens } from "./FibreArrival";
+import { powerSite } from "./muscleNetwork";
+import { FibreArrival, alignFibreSite, fibreOrigin, fibreCutaway } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import {
   arrivalSite,
@@ -4554,6 +4555,11 @@ export function BodyView(props: Props) {
     depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
   const heldStripe = depth?.kind === "reserve" ? stripeAt(depth.target) : undefined;
+  const heldPower = depth?.kind === "reserve" ? powerSite(depth.target) : 0;
+  const openFibreDetail = () => {
+    if (heldPower) setOpenings((old) => ({ ...old, mitochondrion: 90 }));
+    study(address(heldPower ? "mitochondrion" : "sarcomere", props.view));
+  };
   const fibreSample = enteringMuscle ? sampleAtSite(depth?.target ?? "") : undefined;
   // Start at a site which actually receives a carrier in the usual
   // example. Use that same example for the address on either setting.
@@ -8152,7 +8158,9 @@ export function BodyView(props: Props) {
           });
         return choice(tissueName(d, target), () => {
           if (
-            (d.kind === "reserve" && target && (sampleAtSite(target) || stripeAt(target))) ||
+            (d.kind === "reserve" &&
+              target &&
+              (sampleAtSite(target) || stripeAt(target) || powerSite(target))) ||
             (d.kind === "nephron" && target)
           ) {
             live.current.moving = false;
@@ -12570,18 +12578,24 @@ export function BodyView(props: Props) {
         }
       }
       if (mode === "reserve") {
-        const unit = board.querySelector<HTMLElement>('[data-loupe="fibre-band"]');
+        const unit = board.querySelector<HTMLElement>(
+          '[data-loupe="fibre-band"],[data-loupe="fibre-energy"]',
+        );
         if (unit) {
-          const lens = stripeLens(board, canvas, camera, details.get(mode)!.group);
+          const lens = fibreCutaway(board, canvas, camera, details.get(mode)!.group, powerSite(target));
           unit.hidden = !lens;
           if (lens) {
-            if (moving) contraction.current = (contraction.current + dt / repeatSeconds) % 1;
-            const q = responseSection("sarcomere");
-            q.update(f, 0, breath, "", 1, contraction.current);
+            const q = responseSection(lens.kind);
+            if (lens.kind === "mitochondrion") {
+              q.update(f, moving ? dt : 0, breath, "", 0.9);
+            } else {
+              if (moving) contraction.current = (contraction.current + dt / repeatSeconds) % 1;
+              q.update(f, 0, breath, "", 1, contraction.current);
+              unit.dataset.phase = contraction.current.toFixed(4);
+            }
             q.group.visible = false;
             loupes ??= mealWindows(renderer, canvas);
             loupes.draw(camera, board, f, 0, null, [lens], () => q);
-            unit.dataset.phase = contraction.current.toFixed(4);
           }
         }
         const glass = board.querySelector<HTMLElement>('[data-loupe="fibre-entry"]');
@@ -17333,15 +17347,11 @@ export function BodyView(props: Props) {
                     : "Follow glucose out"}
               </button>
             )}
-            {depth.kind === "reserve" && (heldStripe || depth.target === "tissue") ? (
-              <button
-                type="button"
-                className="depthBack primaryVisit"
-                onClick={() => study(address("sarcomere", props.view))}
-              >
+            {depth.kind === "reserve" && (heldStripe || heldPower || depth.target === "tissue") ? (
+              <button type="button" className="depthBack primaryVisit" onClick={openFibreDetail}>
                 <span className="fibreInvitation">
                   <span aria-hidden="true">Follow glucose in</span>
-                  <span>One contraction</span>
+                  <span>{heldPower ? "Energy inside" : "One contraction"}</span>
                 </span>
               </button>
             ) : (
@@ -17388,16 +17398,25 @@ export function BodyView(props: Props) {
                 {nearStores ? "Whole cell" : "See granules"}
               </button>
             )}
-            {(depth.kind === "lobule" || depth.kind === "reserve") && (
+            {depth.kind === "reserve" && depth.target === "tissue" ? (
               <button
                 className="depthBack branchButton"
-                onClick={() => {
-                  const split = releasingAt(props.frame, depth.kind === "reserve", depth.target);
-                  study(address("branch-tip", props.view) + (split ? "~~split" : ""));
-                }}
+                onClick={() => study(targetAddress(depth, "mito-1"))}
               >
-                One branch
+                Find energy
               </button>
+            ) : (
+              (depth.kind === "lobule" || depth.kind === "reserve") && (
+                <button
+                  className="depthBack branchButton"
+                  onClick={() => {
+                    const split = releasingAt(props.frame, depth.kind === "reserve", depth.target);
+                    study(address("branch-tip", props.view) + (split ? "~~split" : ""));
+                  }}
+                >
+                  One branch
+                </button>
+              )
             )}
             {depth.kind === "lobule" && !depth.hepatocyte && (
               <select
@@ -20865,21 +20884,27 @@ export function BodyView(props: Props) {
               ) : (
                 <LobuleSamples depth={depth} study={study} frame={props.frame} />
               ))}
-          {heldStripe && (
-            <div className="liveTissue sampleGlass" data-loupe="fibre-band" data-unit={depth.target}>
+          {(heldStripe || !!heldPower) && (
+            <div
+              className="liveTissue sampleGlass"
+              data-loupe={heldPower ? "fibre-energy" : "fibre-band"}
+              data-unit={depth.target}
+            >
               <i aria-hidden="true" />
               <button
                 className="glass"
-                aria-label={"Open sarcomere " + (heldStripe.column + 1)}
-                onClick={() => study(address("sarcomere", props.view))}
+                aria-label={
+                  heldStripe ? "Open sarcomere " + (heldStripe.column + 1) : "Open mitochondrion " + heldPower
+                }
+                onClick={openFibreDetail}
               >
                 <span className="insideGlass">
-                  <span>One pull ↗</span>
+                  <span>{heldPower ? "Inside ↗" : "One pull ↗"}</span>
                 </span>
               </button>
             </div>
           )}
-          {atFibre && !heldStripe && (
+          {atFibre && !heldStripe && !heldPower && (
             <FibreArrival sample={fibreProbe} depth={depth} frame={props.frame} study={study} />
           )}
           {atFibre &&

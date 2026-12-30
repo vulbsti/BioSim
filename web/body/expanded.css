@@ -135,6 +135,7 @@
               .liveTissue[data-loupe="entry-cell"],
               .liveTissue[data-loupe="fibre-entry"],
               .liveTissue[data-loupe="fibre-band"],
+              .liveTissue[data-loupe="fibre-energy"],
               .fibreArrival,
               .supplyMarks
             )

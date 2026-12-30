@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inspect one of the stripes under the carriers](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip~unit-8-11&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1056](https://github.com/vulbsti/BioSim/pull/1056). Choose **One contraction**, then **Relax** and **Pull**. Select **Z discs** to track the ends. Return to the fibre and the blood map at the same meal minute.
+**Current work.** [From muscle fuel to a working motor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip~mito-1&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1) · [PR 1057](https://github.com/vulbsti/BioSim/pull/1057). Pick an orange section, open a fold and remove the gradient at the motor. Restore it, follow ATP to a pull and return to the same part of the fibre.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the spaces between the threads. Replace the uniform orange ovals with readable mitochondrial structures and let a visitor inspect one, enter a fold, follow ATP use and return to the same place on the meal fibre.
+**Next visible work.** Resolve the right apical airway tap in the whole-body walkthrough. Compare the drawn airway with its label and the actual pick at chest scale, then recheck on a phone and a desktop.
 
-**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A new continuous 1053 walkthrough is in progress. Six focused tests covered the selected triangles, their neighbours and the older transport and contraction paths. Picked the actual stripe, compared its camera and bounds, held a pull and returned to minute 12 and the same blood route at 320, 390 and 1366 pixels. Rechecked the earlier glucose journey. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1049 suite passed 701 Body and 20 Pulse tests. The split Body walkthrough, with individual fixes retested along the way, finished its remaining scenarios on 1046. That build also passed WebGL fallback, Pulse and the oxygen journey at 1366 and 390 pixels. A continuous 1053 run stopped at a right upper airway tap. The remaining cases are running on 1056 while that target is checked separately. Nine focused tests passed, including hits on all 24 sections. A browser picked one on the mesh, opened the motor, removed and restored the gradient, followed ATP to a pull, checked the opening on return and came back to the same fibre and blood route at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect the mitochondria between the stripes of a muscle fibre · [PR 1057](https://github.com/vulbsti/BioSim/pull/1057)
+
+Replaced the repeated orange ovals with cut sections that bend and branch around the contracting threads. Pick a section on the tissue or use Find energy, then open it explicitly. The return trip restores the opening, the selected section and the held meal.
 
 ### 30 December · Each stripe is an addressable part of the fibre · [PR 1056](https://github.com/vulbsti/BioSim/pull/1056)
 
