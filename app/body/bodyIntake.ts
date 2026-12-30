@@ -186,6 +186,10 @@ function travellingBite(scene: Scene, parent: T.Group) {
           new T.InstancedMesh(source.geometry.clone(), source.material, 1),
           shapes,
         );
+        // A clone still in the esophagus must not inherit a settled
+        // piece's waterline from the first instance in the pool.
+        mesh.geometry.getAttribute("poolPlane").setXYZW(0, 0, 1, 0, 1000);
+        mesh.geometry.getAttribute("crumbCore").setXYZW(0, 0, 0, 0, 0);
         mesh.userData.fragment = index;
         mesh.setMatrixAt(0, new T.Matrix4());
         part = pieces[index] = { source, mesh, matrix: new T.Matrix4() };
@@ -327,10 +331,15 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
           group: pieces,
           add: <M extends T.Mesh>(name: string, m: M) => scene.add(name, m, pieces),
         };
-        food = boluses(local, false, (bite, _, out) => {
-          out.set(bite.z, bite.u, bite.spin);
-          return 1;
-        });
+        food = boluses(
+          local,
+          false,
+          (bite, _, out) => {
+            out.set(bite.z, bite.u, bite.spin);
+            return 1;
+          },
+          { height: brothHeight },
+        );
       }
       // Keep each group of 19 fragments in the same order as the
       // section. The first rests low, then earlier bites move out of the

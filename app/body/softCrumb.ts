@@ -270,12 +270,60 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
       `,
         );
   };
+  // All the food in the pool sees the local waterline, including
+  // fragments which have not been picked. The larger inspection
+  // material above also resolves shadows from its 18 neighbours.
+  paint.customProgramCacheKey = () => "settling-crumb";
+  paint.onBeforeCompile = function (sh, r) {
+    finish.call(this, sh, r);
+    sh.vertexShader =
+      "attribute vec4 poolPlane,crumbCore; varying float shelter;\n" +
+      sh.vertexShader.replace(
+        "#include <project_vertex>",
+        `
+      vec4 at=instanceMatrix*vec4(position,1.);
+      abovePool=dot(at,poolPlane);
+      vec3 delta=(at.xyz-crumbCore.xyz)*crumbCore.w;
+      vec3 n=normalize(mat3(instanceMatrix)*normal);
+      float exposed=clamp(.56+.64*dot(n,delta)*inversesqrt(.01+dot(delta,delta)),0.,1.);
+      float outer=smoothstep(.44,1.35,length(delta));
+      shelter=mix(.24+.76*exposed,1.,outer);
+      if(crumbCore.w<=0.)shelter=1.;
+      #include <project_vertex>
+      `,
+      );
+    sh.fragmentShader =
+      "varying float shelter;\n" +
+      sh.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      // The liquid rises unevenly up the porous edge. The exposed
+      // ridges keep their own colour as a film catches the light.
+      float line=abovePool+.53*(crust-.52)+.32*(pores-.5);
+      float damp=1.-smoothstep(-.35,3.35+2.5*soaked,line);
+      float lip=exp(-6.4*line*line);
+      vec3 eye=normalize(vViewPosition);
+      vec3 filmNormal=normalize(mix(normal,normalize(vNormal)*faceDirection,.85));
+      vec3 shine=reflect(-eye,filmNormal);
+      float edge=pow(1.-clamp(dot(eye,filmNormal),0.,1.),3.);
+      float glint=pow(max(0.,dot(shine,normalize(vec3(-.5,.62,.8)))),45.);
+      float sheet=pow(max(0.,dot(shine,normalize(vec3(.51,.04,1.)))),28.);
+      float film=clamp(.29+.24*soaked+.49*damp+.57*glaze,0.,1.);
+      float streak=pow(max(0.,dot(shine,normalize(vec3(.33,.82,-.56)))),24.);
+      float poresOpen=smoothstep(.49,.78,crust*.52+.26*cells+.22*fissure);
+      outgoingLight*=shelter*(1.-.74*poresOpen)*mix(vec3(.87,.69,.49),vec3(.29,.105,.04),damp);
+      outgoingLight+=vec3(.98,.92,.74)*shelter*((.27*edge+1.23*glint+.37*sheet+.58*streak)*film+lip*(.18+.34*glint));
+      #include <opaque_fragment>
+      `,
+      );
+  };
+  const plane = new T.Vector4();
   const tmp = v3();
   function reset() {
     for (const p of planes) p.set(0, 1, 0, 1000);
     for (const spot of spots) spot.w = 0;
   }
-  function wet(j: number, p: T.Vector3, height: (q: T.Vector3) => number) {
+  function wet(j: number, p: T.Vector3, height: (q: T.Vector3) => number, picked = true) {
     const y = height(p);
     tmp.copy(p);
     tmp.x += 0.24;
@@ -283,7 +331,9 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
     tmp.copy(p);
     tmp.z += 0.24;
     const dz = (height(tmp) - y) / 0.24;
-    planes[j].set(-dx, 1, -dz, dx * p.x + dz * p.z - y);
+    plane.set(-dx, 1, -dz, dx * p.x + dz * p.z - y);
+    if (picked) planes[j].copy(plane);
+    return plane;
   }
   return { lit, reset, wet };
 }

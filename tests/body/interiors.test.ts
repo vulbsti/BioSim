@@ -11933,6 +11933,42 @@ test("Filling from inside keeps the incoming bite, liquid impact and wall in the
       assert.ok(!eye.equals(s.group.matrixWorld));
     }
   }
+  // Before any selection, each floating piece has a film at its own
+  // contact with the pool. Compare against the rendered triangles,
+  // independently of the height sampler that supplies the material.
+  const liquid = new T.Mesh(top.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  const down = new T.Vector3(0, -1, 0),
+    pos = new T.Vector3(),
+    ray = new T.Raycaster();
+  const plane = new T.Vector4(),
+    matrix = new T.Matrix4();
+  for (const t of [116, 165, 231]) {
+    mark(t, 0.8);
+    top.geometry.computeBoundingSphere();
+    let above = 0,
+      below = 0;
+    for (const group of parts) {
+      const coat = group.geometry.getAttribute("poolPlane");
+      assert.ok(coat instanceof T.InstancedBufferAttribute);
+      for (let i = 0; i < group.count; i++) {
+        plane.fromBufferAttribute(coat, i);
+        assert.equal(plane.y, 1);
+        // Fragments seen only through the section have a flat reference.
+        if (Math.hypot(plane.x, plane.z) < 0.001) continue;
+        group.getMatrixAt(i, matrix);
+        pos.copy(group.geometry.boundingSphere!.center).applyMatrix4(matrix);
+        const distance = plane.x * pos.x + pos.y + plane.z * pos.z + plane.w;
+        const y = pos.y;
+        ray.set(pos.setY(140), down);
+        const hit = ray.intersectObject(liquid, false)[0];
+        assert.ok(hit && Math.abs(y - hit.point.y - distance) < 0.01);
+        if (distance > 0) above++;
+        else below++;
+      }
+    }
+    assert.ok(above > 10 && below > 10);
+  }
+  liquid.material.dispose();
   const pose = mark(165, 0.94, false);
   assert.ok(front.visible);
   assert.equal(parts.length, 19);

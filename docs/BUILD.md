@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Look at the meal from the outside](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1) · [PR 1039](https://github.com/vulbsti/BioSim/pull/1039). Choose **Intestine**, **Duodenum** and **Open bend**. Return to the same spot. The explanation is open on wide screens. On phones tap the name to open it.
+**Current work.** [Watch the incoming food meet the pool](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=80&full=1&still=1) · [PR 1040](https://github.com/vulbsti/BioSim/pull/1040). Move **Stomach filling** slowly. Look for the wet edge on each piece before selection. Compare the section and the view from inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare what the food looks like before and after selecting a bite. Check the contact between the gastric fluid and each moving piece at first arrival, after several bites and during mixing. Keep the wet boundary visible before a pick.
+**Next visible work.** Follow the food from an unlabelled touch in the filling stomach. Verify that a piece stays selected at the change to digestion and that touching a nearby piece does not move the camera. Look for abrupt jumps or lost context at the change of clock.
 
-**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Repeated the expanded stomach, intestine, duodenum and lung route with checks for camera, time, explanation visibility, pointer contrast and usable controls at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Checked individual contact planes against intersections with the actual pool triangles at three arrival frames. Replayed body, arrival, breakup and rewind at 1366 and 390 px. Compared early and late held frames and the final filling view against digestion at minute zero. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep fragments in contact with the moving gastric fluid before selection · [PR 1040](https://github.com/vulbsti/BioSim/pull/1040)
+
+Sample the tangent of the liquid under each floating fragment in the body replay, the stomach and its mixing region. Darken food at the contact and soften reflections across the damp surface. Keep food in transit separate until it reaches the stomach. Preserve motion, picking, timing and the held bite.
 
 ### 30 December · Read the selected organ and its entry action on small phones · [PR 1039](https://github.com/vulbsti/BioSim/pull/1039)
 
