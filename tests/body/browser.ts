@@ -44251,4 +44251,60 @@ async function inspectMovingTissue(
     await phase.and(p.locator("[disabled]")).waitFor({ state: "attached" });
     assert.equal(await compare.count(), 0);
   }
+  {
+    // The ride is open for passage. A deliberate look back from the
+    // pool uses the before-meal clock, then returns to the held wave.
+    const drink = p.viewportSize()!.width >= 711;
+    await p.goto(
+      url +
+        (drink
+          ? "?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=9&phase=.34&full=1"
+          : "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=9&phase=.34&full=1"),
+    );
+    await ready();
+    const spot = p.getByLabel("Travel inside stomach"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    const wall = p.locator("canvas[data-extent=gastric-cavity][data-camera]");
+    await wall.waitFor();
+    await p.waitForTimeout(380);
+    const eye = await wall.getAttribute("data-camera"),
+      box = (await wall.boundingBox())!;
+    const x = box.x + 0.26 * box.width,
+      y = box.y + 0.56 * box.height;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const selected = p.locator("canvas[data-target=entry]");
+    const check = async () => {
+      await selected.waitFor();
+      assert.equal(await wall.getAttribute("data-camera"), eye);
+      assert.equal(await spot.inputValue(), "9");
+      assert.equal(await wave.inputValue(), "34");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await check();
+    await click(drink ? "Watch a sip enter" : "Watch a bite enter");
+    const rail = p.getByLabel((drink ? "Sip" : "Bite") + " 7 arrival", { exact: true });
+    const cv = p.locator("canvas[data-extent=inside-filling]");
+    await cv.waitFor();
+    await rail.waitFor();
+    await p.waitForTimeout(370);
+    await click("At inlet");
+    assert.equal(await rail.inputValue(), "156");
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /Inlet opens|enters/);
+    await p.waitForTimeout(310);
+    const open = await cv.screenshot();
+    await click("Try late");
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /7 waits/);
+    assert.equal(await rail.inputValue(), "156");
+    await p.waitForTimeout(320);
+    assert.ok(!open.equals(await cv.screenshot()));
+    await click("Falling");
+    assert.equal(await rail.inputValue(), "165");
+    await click("Landed");
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /7 of 12/);
+    await click("Back to inlet");
+    await wall.waitFor();
+    await p.waitForTimeout(470);
+    await check();
+  }
 }

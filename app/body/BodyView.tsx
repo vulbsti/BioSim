@@ -704,7 +704,7 @@ type Props = {
   knee?: ReturnType<typeof import("./KneePlayer").useKnee>;
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
-  startSwallow: (parent: string) => void;
+  startSwallow: (parent: string, atInlet?: boolean) => void;
   firstMouthful: () => void;
   seeDigestion: (region: "stomach" | "gut") => void;
   preview: Region | null;
@@ -2224,6 +2224,13 @@ export function BodyView(props: Props) {
   // A new visit can start a ride. Re-entry restores the exact spot
   // without sending the visitor down the passage again.
   const gastricLaunch = useRef(false);
+  const viewingEntry =
+    depth?.kind === "cutaway" &&
+    inStomach &&
+    !depth.facingInlet &&
+    depth.target === "entry" &&
+    (props.id === "meal" || props.id === "drink") &&
+    props.series.dose > 0;
   const offerDescent =
     maximized && depth?.kind === "cutaway" && !inStomach && !depth.target && depth.arrival === undefined;
   const firstDescent = offerDescent && openings["gastric-travel"] === undefined;
@@ -2322,6 +2329,7 @@ export function BodyView(props: Props) {
   const swallowCut = props.swallow?.wall ? wallCut : routeCut;
   const setSwallowCut = props.swallow?.wall ? setWallCut : setRouteCut;
   const swallowing = depth?.kind === "swallow";
+  const singleEntry = depth?.inletReplay && props.swallow?.follow;
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
   const [fromVein, lookUpDuct] = useState(mark?.zone === "from-vein");
@@ -9660,7 +9668,11 @@ export function BodyView(props: Props) {
         }
         const reframe = fit !== activeFit;
         if (reframe && activeFit && distance > 0) poses.set(activeFit, pose());
-        const mealReady = isReceiving(oldZone) && depth?.kind === "cutaway";
+        // Returning to the inlet travels back to the held meal. Only
+        // continuing to the start of digestion resets the contraction.
+        const backAtInlet =
+          depth?.kind === "cutaway" && depth.target === "entry" && depth.lumen && !depth.facingInlet;
+        const mealReady = isReceiving(oldZone) && depth?.kind === "cutaway" && !backAtInlet;
         // Filling and digestion can share either the section or the
         // seat opposite the inlet. Keep the outside pose for Back.
         if (mealReady && oldZone === "inside-filling" && depth?.facingInlet) {
@@ -10440,6 +10452,9 @@ export function BodyView(props: Props) {
           }
         } else if (
           !mealTurn &&
+          // The swallow has its own clock. Hold the stomach contraction
+          // until the visitor returns to the meal.
+          depth?.kind !== "swallow" &&
           mode !== "gastric-fluid" &&
           zone !== "bend-tip" &&
           !depth?.parent.includes("leaf-")
@@ -19078,13 +19093,19 @@ export function BodyView(props: Props) {
                   </>
                 ) : zoomAt === "filling" ? (
                   <>
-                    <button className="depthBack primaryVisit" onClick={props.follow}>
-                      Digestion at 0:00 →
-                    </button>
+                    {!singleEntry && (
+                      <button className="depthBack primaryVisit" onClick={props.follow}>
+                        Digestion at 0:00 →
+                      </button>
+                    )}
                     <button onClick={() => props.swallow?.seeInside(!receivingView)}>
                       {receivingView ? "Cutaway" : "Watch inside"}
                     </button>
-                    <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>‹ One swallow</button>
+                    {!singleEntry && (
+                      <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>
+                        ‹ One swallow
+                      </button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -19794,6 +19815,14 @@ export function BodyView(props: Props) {
                       Reflux
                     </button>
                   )}
+                {viewingEntry && (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => props.startSwallow(props.view, true)}
+                  >
+                    {props.id === "meal" ? "Watch a bite enter" : "Watch a sip enter"}
+                  </button>
+                )}
                 {offerDescent && (
                   <button
                     className="depthBack primaryVisit"
@@ -19960,6 +19989,7 @@ export function BodyView(props: Props) {
                 {depth.kind === "cutaway" &&
                   !travelPit &&
                   !canWatchFold &&
+                  !viewingEntry &&
                   (inStomach || depth.target !== "entry") &&
                   (depth.targetGroup !== "meal" ||
                     !!biteState(gastricState(props.frame), biteId(depth.target))) && (
@@ -19979,6 +20009,7 @@ export function BodyView(props: Props) {
                     </button>
                   )}
                 {!travelPit &&
+                  !viewingEntry &&
                   (inStomach || depth.kind === "antrum") &&
                   !atFold &&
                   props.id === "meal" &&
@@ -20000,7 +20031,9 @@ export function BodyView(props: Props) {
                   <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                     One protein cut
                   </button>
-                ) : offerDescent || (depth.target === "meal-oil" && props.frame.gutFat > 0.05) ? null : (
+                ) : viewingEntry ||
+                  offerDescent ||
+                  (depth.target === "meal-oil" && props.frame.gutFat > 0.05) ? null : (
                   <button className="depthBack" onClick={() => study(address("gland", props.view))}>
                     One gland
                   </button>

@@ -1589,6 +1589,13 @@ export default function Body() {
   }
   if (depth?.kind === "swallow" && replay.filling) {
     receivingStudy(depth, id, mixed, replay.frame / lastSwallowFrame, view.split("~")[2] ?? "", replay.late);
+    if (!depth.target && replay.follow && depth.inletReplay) {
+      depth.title = id === "drink" ? "Before the drink" : "Before the meal";
+      depth.note =
+        "Watch the inlet open before the " +
+        (id === "drink" ? "sip" : "bite") +
+        " reaches it. Pause at the inlet and try a later opening. Back to inlet returns to the same moment of digestion.";
+    }
     if (replay.inside) {
       depth.lumen = true;
       depth.opening = "Look around the filling stomach";
@@ -1598,7 +1605,7 @@ export default function Body() {
       else if (depth.targetGroup === "juice" && !replay.follow)
         depth.note =
           "The gland empties through this pit. Replay flow to see the juice reach the pool. Face the pit to find it on the wall.";
-      if (!depth.target)
+      if (!depth.target && !(replay.follow && depth.inletReplay))
         depth.note =
           "Tilt up to the inlet or look down to the rising surface. Use the filling replay to follow each arrival before the meal clock starts.";
     }
@@ -1935,12 +1942,18 @@ export default function Body() {
             : fatPath === "adipose"
               ? "See fat storage"
               : undefined;
-  function startSwallow(parent: string) {
+  function startSwallow(parent: string, atInlet = false) {
     run(false);
     expand(false);
     if (!focus || preview) choose("stomach");
     if (parent === "body" && watchHome && !focus) rememberEntry("body");
-    replay.start(parent.startsWith("chew"));
+    if (atInlet) {
+      // Open the existing single-arrival replay from the opposite wall.
+      // Batch seven lands above a partially filled pool.
+      animate(false);
+      replay.arrive();
+      replay.watchArrival(7);
+    } else replay.start(parent.startsWith("chew"));
     study(address("swallow", parent));
   }
   const facial = focus === "face" ? faceActivity(view, id, preview) : undefined;

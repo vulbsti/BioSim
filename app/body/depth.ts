@@ -609,6 +609,7 @@ export type Study = {
   arrival?: number;
   beforeInlet?: boolean;
   facingInlet?: boolean;
+  inletReplay?: boolean;
   submerged?: boolean;
   followCrust?: boolean;
   waterStep?: boolean;
@@ -1351,8 +1352,14 @@ export function studyFor(
   }
   if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
     return refluxStudy(parent, target, id === "drink", sample);
-  if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
-    return swallowStudy(id === "drink", parent, target);
+  if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink")) {
+    const view = swallowStudy(id === "drink", parent, target);
+    if (parent.startsWith("cutaway~") && parent.endsWith("~entry~inside")) {
+      view.inletReplay = true;
+      view.back = "Back to inlet";
+    }
+    return view;
+  }
   if (focus === "stomach" && name === "acid-gate") {
     const child = studyFor("stomach", parent.split("~")[0] === "parietal" ? parent : "parietal", id, mixed)!;
     const off = sample === "locked" || !!child.blocked;
@@ -1823,7 +1830,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       id: "entry",
       name: "Inlet",
       note: inside
-        ? "The esophagus pushes each mouthful through this inlet. Move toward the folds to see where it arrives."
+        ? "Look for the wavy edge where the pale esophagus meets the redder stomach. This passage stays open for the ride. It normally opens for each swallow."
         : "Muscle in the esophagus pushes each mouthful down to this inlet. Open Swallow to replay one bite or sip before the clock starts.",
     },
     {

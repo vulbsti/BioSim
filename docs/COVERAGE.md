@@ -145,6 +145,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Stomach inlet](TOURS.md#mouth-and-stomach)** · Touch the pale wall to see where the lining changes. Look back from below as a bite or sip enters. Usual and delayed opening can be compared at one instant, then return to the same contraction.
+
 **[From filling to breakdown](TOURS.md#mouth-and-stomach)** · At minute zero over the meal, **Mix to 12:00** follows the first minutes after filling. Freeze motion to isolate the gradual changes. The time and the individual bite remain available on the way to the outlet.
 
 **[Where do the torn pieces go?](TOURS.md#mouth-and-stomach)** Select a fragment or its loose edge in gastric juice. **Watch sorting** opens one slow squeeze at this meal minute. Pick either example size, follow the small flake on its way into the gut or go back to the instant of the tear. At minute zero the outlet has no crossing to replay.
