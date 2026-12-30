@@ -530,6 +530,9 @@ export type Study = {
   refill?: import("../simulation/remodel").Refill;
   leak?: boolean;
   skinBead?: number;
+  skinLoop?: number;
+  skinPass?: number;
+  loopClose?: boolean;
   skinSource?: number;
   patch?: import("./sweatPatch").PatchId;
   duplex?: import("../simulation/duplex").ValveView;
@@ -1509,7 +1512,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
-  if (option[0] === "sweat") return sweatStudy(parent, target);
+  if (option[0] === "sweat") return sweatStudy(parent, target, sample);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney")
     return sample === "drain" && /^(nephron|kidney)(~|$)/.test(parent)

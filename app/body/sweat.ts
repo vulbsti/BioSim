@@ -1,6 +1,7 @@
 import { display, type Frame } from "./model";
 import type { Study, Site } from "./depth";
 import { chosenSkin } from "./skinSite";
+import { loopNumber, usualLoop } from "./dermalLoops";
 import { sat } from "./tissue";
 export function glandState(f: Frame) {
   return {
@@ -36,7 +37,7 @@ const parts: Site[] = [
     id: "vessel",
     trace: "skinFlow",
     name: "Blood",
-    note: "Tiny vessels bring warm blood close to the surface. Their visible motion follows the change in total skin blood flow.",
+    note: "Follow the ringed red cell up a loop in the dermis, just beneath the outer skin. It turns and returns to a draining vessel. The skin tint and pace reflect blood flow to the entire skin. Neither shows a local temperature.",
   },
   {
     id: "drop",
@@ -60,12 +61,14 @@ const parts: Site[] = [
     note: "The fine mist stands for invisible water vapor. Evaporation draws heat from the skin. Compare cooling while the air temperature stays fixed.",
   },
 ];
-export function sweatStudy(parent: string, target: string): Study {
+export function sweatStudy(parent: string, target: string, sample?: string): Study {
+  const skinLoop = target === "vessel" ? (loopNumber(sample) ?? usualLoop) : undefined;
   const site = parts.find((s) => s.id === target);
   const patch = chosenSkin(parent);
   const skinBead = patch?.bead;
   return {
     kind: "sweat",
+    skinLoop,
     skinBead,
     skinSource: patch?.source,
     sites: parts,
@@ -73,11 +76,14 @@ export function sweatStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? (skinBead !== undefined ? "At the sweat pore" : "Sweat gland"),
     scope: "Whole skin and body",
-    back: parent.startsWith("sweat-duct")
-      ? "Back to duct"
-      : parent.startsWith("heat-path")
-        ? "Back to signal"
-        : "Back to skin",
+    back:
+      parent === "body"
+        ? "Back to body"
+        : parent.startsWith("sweat-duct")
+          ? "Back to duct"
+          : parent.startsWith("heat-path")
+            ? "Back to signal"
+            : "Back to skin",
     opening: "Open the skin",
     note:
       site?.note ??
@@ -91,15 +97,19 @@ export function sweatStudy(parent: string, target: string): Study {
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]
         : ["sweat", "cooling", "skinFlow", "temp"],
     reading: (f) =>
-      target === "salt"
-        ? "The whole skin loses " +
-          display(f, "saltSweat") +
-          " mg of sodium in sweat. The enlarged crystals illustrate drying. This example assumes 25 mmol of sodium per liter of sweat."
-        : Math.round(f.efficiency * 100) +
-          "% evaporation assumed. " +
-          display(f, "cooling") +
-          " W of cooling. " +
-          display(f, "runoff") +
-          " mL of sweat has run off since the start.",
+      skinLoop !== undefined
+        ? "Skin flow " +
+          display(f, "skinFlow") +
+          " L/min. The loop and red cells are enlarged. The replay illustrates direction, not measured cell speed."
+        : target === "salt"
+          ? "The whole skin loses " +
+            display(f, "saltSweat") +
+            " mg of sodium in sweat. The enlarged crystals illustrate drying. This example assumes 25 mmol of sodium per liter of sweat."
+          : Math.round(f.efficiency * 100) +
+            "% evaporation assumed. " +
+            display(f, "cooling") +
+            " W of cooling. " +
+            display(f, "runoff") +
+            " mL of sweat has run off since the start.",
   };
 }

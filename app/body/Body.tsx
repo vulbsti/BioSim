@@ -2471,6 +2471,14 @@ export default function Body() {
       inspectRoute();
       return;
     }
+    if (id === "heat" && !focus && next === "sweat~~vessel") {
+      choose("skin");
+      if (watchHome) rememberEntry("body");
+      study(next);
+      run(false);
+      pick("skinFlow");
+      return;
+    }
     if (next === "heat-path~body" && (!focus || preview)) {
       choose("skin");
       study(next);

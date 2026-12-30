@@ -22387,3 +22387,74 @@ test("Torn bite faces shed smaller scraps that ride the liquid and keep their so
     }
   }
 });
+
+import {
+  bloodLeg,
+  dermalBed,
+  height as localSkinHeight,
+  loopNumber,
+  railJoint,
+  usualLoop,
+} from "../../app/body/dermalLoops";
+import { skinTint } from "../../app/body/heatControl";
+
+test("each dermal loop rises beneath the surface and joins the supply to the drain", () => {
+  const cut = sweatScene();
+  const f = timeline("heat", 38)[48];
+  const bed = dermalBed();
+  assert.equal(bed.length, 16);
+  cut.update(f, 0, 0, "", 1, 0.42);
+  cut.group.updateMatrixWorld(true);
+  const rays = bed.map(({ curve, along, crown }, i) => {
+    const root = curve.getPoint(0),
+      end = curve.getPoint(1);
+    assert.ok(root.distanceTo(new T.Vector3(...railJoint(root.x, "supply"))) < 0.11);
+    assert.ok(end.distanceTo(new T.Vector3(...railJoint(end.x, "drain"))) < 0.11);
+    let prev = -1;
+    for (let t = 0; t <= 100; t++) {
+      const at = along(t / 100);
+      assert.ok(at > prev && at >= 0 && at <= 1);
+      const p = curve.getPointAt(at);
+      assert.ok(p.y < localSkinHeight(p.x, p.z) - 1);
+      prev = at;
+    }
+    assert.ok(crown.y > Math.max(root.y, end.y) + 7);
+    const p = cut.group.localToWorld(crown.clone());
+    const ray = new T.Raycaster(p.add(new T.Vector3(0, 0, 64)), new T.Vector3(0, 0, -1));
+    assert.equal(cut.pick(ray), "loop-" + (i + 1));
+    return ray;
+  });
+  cut.update(f, 0, 0, "", 0, 0.42);
+  cut.group.updateMatrixWorld(true);
+  for (const ray of rays) assert.equal(cut.pick(ray), "skin");
+  cut.dispose();
+});
+test("a dermal loop keeps the cell and sweat positions independent in a shared view", () => {
+  const view = "sweat~~vessel~loop-2";
+  const d = studyFor("skin", view, "heat")!;
+  assert.equal(d.skinLoop, 1);
+  assert.equal(loopNumber("loop-17"), undefined);
+  assert.equal(studyFor("skin", "sweat~~vessel~loop-17", "heat")!.skinLoop, usualLoop);
+  assert.equal(studyFor("skin", "sweat~~coil~loop-2", "heat")!.skinLoop, undefined);
+  const mark = readView(new URLSearchParams("still=1&phase=.71&skinPass=.52&angle=skin-loop-2"))!;
+  assert.equal(mark.skinPass, 0.52);
+  assert.equal(mark.moment, 0.71);
+  assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", mark)).searchParams), mark);
+  assert.equal(readView(new URLSearchParams("still=1&skinPass=2"))!.skinPass, undefined);
+  assert.deepEqual([0, 0.27, 0.5, 0.71, 1].map(bloodLeg), [
+    "Supply",
+    "Rising",
+    "At the bend",
+    "Returning",
+    "Drain",
+  ]);
+});
+test("skin tint reflects modelled blood flow even at the same air temperature", () => {
+  const a = timeline("heat", 38),
+    b = timeline("heat", 38, false, "runoff");
+  const baseline = a[0].skinFlow;
+  assert.equal(skinTint(b[0].skinFlow, baseline), 0);
+  assert.ok(skinTint(a[48].skinFlow, baseline) > 0);
+  assert.ok(skinTint(b[48].skinFlow, baseline) > skinTint(a[48].skinFlow, baseline));
+  assert.ok(b[48].temp > a[48].temp && b[48].cooling < a[48].cooling);
+});

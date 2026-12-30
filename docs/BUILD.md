@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Walk while digesting](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=walk&live=1&pose=0.3911034,0.0138036,0.9202432,0,0,0&angle=surface&phase=0.671869&fibreAt=0.26&waveAt=0.72&wide=1&full=1&still=1) · [PR 1000](https://github.com/vulbsti/BioSim/pull/1000). Resume motion. Scrub the timeline before, during and after the walk. Tap a muscle or freeze a contraction, then enter the vessel beside the fibre. Compare **Digestion** and **Full body**.
+**Current work.** [Heat at 38 °C](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) · [PR 1001](https://github.com/vulbsti/BioSim/pull/1001). Change **Evaporates**. Compare the mist, skin colour, cooling power and core temperature. Press **Skin flow**, tap a loop and choose **One loop**. [At the bend](http://localhost:3016/body/?case=heat&dose=38&t=48&compare=runoff&organ=skin&view=sweat~~vessel~loop-9&still=1&full=1&cut=100&angle=skin-loop-9&skinPass=0.49&live=1&back=body&phase=0.63), select an adjacent loop. Return to the same instant of the sweat replay.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at Heat and Water with the same standard. Identify what can be inferred from the body alone before entering a gland or tubule. Distinguish the water lost, the cooling effect and the internal response without assigning invented local rates.
+**Next visible work.** Restore the visibility of glucose inside a villus capillary. The long 998 run found that the 73% crossing is hard to read after the new pore. Keep both the wall and the contents visible and check the same path with fat and at different angles. Then revisit Water from the whole body.
 
-**Verification so far.** All 674 Body and 18 Pulse checks passed on 997. The browser walk passed in sections through 986. Its repeat reached meal preview selection on 990 and continues on 998 after the layout fix. First visits can still take several seconds. Ran five targeted unit checks, exercised the walk from the experiment controls and checked seven window sizes. Verified samples on either side of both walking boundaries, the held stride, the two local sliders, a shared link, entry and return at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last complete unit run on 997 passed 674 Body and 18 Pulse checks. The long browser repeat progressed to the intestinal glucose visibility check on 998, with the remaining scenes running on 1000. First visits can take several seconds. Four targeted unit checks passed, including open and closed picks for all 16 loops. Checked 12 window sizes for layout and the path from the body, across two loops and back through a shared link at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · From the skin colour to a single red cell · [PR 1001](https://github.com/vulbsti/BioSim/pull/1001)
+
+Connect each of 16 dermal loops to the supplying and draining vessels. Model the overlying epidermal folds around the turns. The rate key matches the surface shader. Skin flow enters the open section and selecting a loop stays in place. A separate slider moves one ringed red cell across the bend without disturbing the sweat clock. Show the air setting and core response separately. The whole-skin flow informs the illustration. The model has no local temperature or capillary speed measurement.
 
 ### 30 December · Follow a meal in a walking body · [PR 1000](https://github.com/vulbsti/BioSim/pull/1000)
 

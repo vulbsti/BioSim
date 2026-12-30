@@ -5946,7 +5946,7 @@ dialog.circuitList {
           padding: 1px;
         }
       }
-      @media (max-width: 802px) {
+      @media (max-width: 910px) {
         & .home .brand {
           font-size: 0;
           gap: 0;
@@ -8346,6 +8346,185 @@ dialog.circuitList {
     }
     & b {
       margin-left: auto;
+    }
+  }
+}
+
+/* Air is the input. The surface hue encodes flow. Only the core
+   value is a body temperature. Keep the camera row usable on touch. */
+.whole .thermalFlow {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 5px;
+  pointer-events: none;
+  white-space: nowrap;
+  font: inherit;
+  color: #b7cddc;
+  line-height: 1.3;
+  & b {
+    color: #f5f4f1;
+    font-weight: 580;
+  }
+  & button {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid #b3d7e058;
+    border-radius: 19px;
+    padding: 6px 8px 6px 11px;
+    color: #bed4df;
+    background: #0e1e2bee;
+    line-height: 1.22;
+    font-size: inherit;
+    &:hover,
+    &:focus-visible {
+      background: #183342;
+      border-color: #8dcabd;
+    }
+    & span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    & svg {
+      margin-left: -4px;
+      color: #8ff5d2;
+    }
+  }
+  & i {
+    position: relative;
+    width: 32px;
+    height: 6px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #238fba 10%, #e57959 39%, #cf3c30 80%);
+  }
+  & em {
+    position: absolute;
+    transform: translateX(-50%);
+    height: 10px;
+    width: 4px;
+    top: -2px;
+    background: white;
+    border-radius: 3px;
+    box-shadow: 0 0 2px #031321;
+  }
+}
+.whole .sweatTools .wetPatch.skinStream {
+  color: #ffcc9d;
+  background: #171723ee;
+  border-color: #ffcd8b77;
+}
+@media (max-width: 1119px) and (min-height: 560px), (max-width: 567px) {
+  .whole .thermalFlow {
+    display: grid;
+    grid-template-columns: min-content auto;
+    gap: 1px 5px;
+    bottom: calc(100% + 5px);
+    font-size: 11px;
+    line-height: 1.1;
+    & button {
+      grid-area: 1/2/3/3;
+      justify-self: end;
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 1px 3px;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 12px;
+      & span {
+        gap: 4px;
+      }
+      & svg {
+        grid-area: 1/2/3/3;
+      }
+      & i {
+        width: 22px;
+        height: 5px;
+      }
+    }
+  }
+}
+@media (max-width: 365px) {
+  .whole .thermalFlow {
+    font-size: 10px;
+    bottom: calc(100% + 4px);
+    & button {
+      font-size: 10px;
+      gap: 1px;
+      padding: 3px 5px;
+      & i {
+        width: 17px;
+      }
+    }
+  }
+}
+@media (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
+  .whole .thermalFlow {
+    width: min(44vw, 355px);
+    bottom: 40px;
+    left: auto;
+    right: calc(100% - 100vw + var(--edge) * 2);
+    font-size: 10.5px;
+    & button {
+      padding: 5px 7px;
+      gap: 4px;
+    }
+    & i {
+      width: 20px;
+    }
+  }
+}
+
+@media (max-width: 468px) {
+  .lab.whole .bodyScene.maximized:has(.thermalFlow) > .camera:has(.viewHistory) {
+    gap: 0;
+    margin-left: -2px;
+    & .viewHistory {
+      margin: 0;
+      padding: 0;
+    }
+    & > button,
+    & .viewHistory button {
+      width: clamp(24px, 7.4vw, 35px);
+      padding-inline: 0;
+    }
+  }
+  .whole .bodyScene:has(.viewHistory) .thermalFlow button {
+    padding-inline: 4px;
+    grid-template-columns: auto;
+    & span {
+      gap: 3px;
+    }
+    & i {
+      width: 17px;
+    }
+    & svg {
+      display: none;
+    }
+  }
+}
+
+@media (min-width: 1120px) and (min-height: 560px) {
+  .whole .mealStage.maximized .thermalFlow {
+    left: calc(100vw - var(--edge) * 2 - 100%);
+    bottom: 46px;
+  }
+}
+@media (min-width: 568px) and (max-width: 655px) and (max-height: 559px) {
+  .whole .thermalFlow {
+    font-size: 10px;
+    gap: 3px;
+    & button {
+      padding-inline: 4px;
+      & svg {
+        display: none;
+      }
     }
   }
 }

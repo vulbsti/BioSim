@@ -12,6 +12,7 @@ export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
   const frozen = params.get("still") === "1";
   const tubeSite = params.get("tubeSite");
+  const skinPass = bounded(params, "skinPass", 1);
   const jetAt = bounded(params, "jetAt", 1);
   const bloodAt = bounded(params, "bloodAt", 1);
   const bloodFrom = bloodAt !== undefined ? params.get("bloodFrom") : undefined;
@@ -51,6 +52,7 @@ export function readView(params: URLSearchParams) {
     ...(params.get("angle") === "urine-ride" && tubeSite && /^(urine|muscle|lining)$/.test(tubeSite)
       ? { tubeSite }
       : {}),
+    ...(skinPass !== undefined ? { skinPass } : {}),
     ...(jetAt !== undefined ? { jetAt } : {}),
     ...(bloodAt !== undefined ? { bloodAt } : {}),
     ...(bloodFrom?.startsWith("sinusoids~") ? { bloodFrom } : {}),
@@ -119,6 +121,7 @@ export function viewLink(url: string, mark: ViewMark) {
   for (const name of [
     "airAt",
     "fibreAt",
+    "skinPass",
     "ring",
     "waveAt",
     "mixAt",
