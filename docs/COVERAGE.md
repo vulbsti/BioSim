@@ -394,7 +394,7 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
-**[Pick from both lungs](TOURS.md#lungs-and-oxygen)** · At the open end of the lung slider, the visible pink tips in all 19 segments are selectable. A foreground airway can hide a more distant cluster. Rotate to reveal it or choose its branch. The pink tissue is a simplified model attached to generated branch ends. Some areas, particularly near the bases, are still sparsely covered.
+**[Pick from both lungs](TOURS.md#lungs-and-oxygen)** · At the open end of the lung slider, the visible pink tips in all 19 segments are selectable. A foreground airway can hide a more distant cluster. Rotate to reveal it or choose its branch. The pink tissue is a simplified model attached to generated branch ends. Fine extensions reach into the thinner tissue near the diaphragm. The small branches and the patch sizes are illustrative. The source trees and the outer lobes come from different fits. Some branches still end abruptly, especially near the outer lower rim and the tongue-shaped part of the left upper lobe. A visible gap in this view has no clinical meaning.
 
 **[Select breathing tissue without leaving the lungs](TOURS.md#lungs-and-oxygen)** · Each of the 19 named segments can show the illustrative patches around its fitted ends. Tap a pink cluster to get the same moving specimen as the close-up. Only that example responds to its narrowing control. The nearby clusters and the chest continue their original breath. An open sample and a narrowed sample can be selected at the same instant. No regional measurement is implied.
 

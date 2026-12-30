@@ -930,7 +930,9 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
-**[Start with both lungs open](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~~wall&phase=.45&still=1&cut=100&full=1)** · Touch a pink tip. See which branch feeds it while the other branches fade. **Clear patch** shows the rest of that branch. Select **Airways** to see the whole tree again. The breath stays where you stopped it.
+**[Find the back of the left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0)** · Start at a tiny patch near the bottom. Choose **See delay**, then **Patch 45**. Check which tube reaches it, then go back to **Lungs**. The added tissue follows the first five samples in this branch so older links keep their original numbering.
+
+**[Start with both lungs open](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~~wall&phase=.45&still=1&cut=100&full=1)** · Touch a pink tip. See which branch feeds it while the other branches fade. **Clear patch** shows the rest of that branch. Select **All airways** to see the whole tree again. The breath stays where you stopped it.
 
 **[Which tip is still filling?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2455~wall~spot-20&phase=.45&still=1&cut=100&full=1)** Choose **See delay**. The chest reads **Exhale** while the selected sample is still filling. Try **Reopen** without moving the breath slider. Pick a different pink cluster or use the list. Choose **Patch 20** in the lens for a closer look and **Lungs** to go back. The percentage compares the patch’s change in volume with its full change in an open breath. This illustrates a possible delay in one small airway.
 

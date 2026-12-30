@@ -42630,4 +42630,30 @@ async function inspectMovingTissue(
     await p.getByLabel("Lobes & windpipe").waitFor();
     assert.equal(await phase.inputValue(), "45");
   }
+  {
+    // One of the added left basal tips. Its saved address follows the
+    // original samples even when its parent has several mesh ranges.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      control = p.getByLabel("Inspect breathing structure"),
+      lens = p.locator(".branchLens[data-segment=FJ2446]");
+    await lens.getByRole("button", { name: "Inspect patch 45" }).waitFor();
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    const start = await canvas.getAttribute("data-camera");
+    assert.equal(await control.inputValue(), "patch-44");
+    await click("See delay");
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    await click("Inspect patch 45");
+    const patch = p.getByLabel("Inspect a tissue patch", { exact: true });
+    await patch.waitFor();
+    assert.equal(await patch.inputValue(), "44");
+    await click("Return to lungs");
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    assert.equal(await control.inputValue(), "patch-44");
+    assert.equal(await canvas.getAttribute("data-camera"), start);
+  }
 }

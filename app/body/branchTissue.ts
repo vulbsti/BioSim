@@ -48,7 +48,11 @@ void main(){
 // Representative patches at the ends of the display tree. One patch
 // does not stand for a measured unit or a count of microscopic sacs.
 export function tissueSites(branch: Detail) {
-  return (branch.pieces ?? [branch]).flatMap((p) => airwayTips(p.id));
+  // Saved links count patches across all the pieces of a segment.
+  // Append the extra sites after the last original piece, in atlas order.
+  return (branch.pieces ?? [branch])
+    .flatMap((p) => airwayTips(p.id))
+    .sort((a, b) => Number(a.extra) - Number(b.extra));
 }
 export function distalTissue(branch: Detail, breath: T.IUniform) {
   const sites = tissueSites(branch);
@@ -76,7 +80,7 @@ export function tissueOverview(branches: Detail[]) {
 }
 
 function tissueMesh(
-  sites: { end: T.Vector3; direction: T.Vector3; index: number }[],
+  sites: { end: T.Vector3; direction: T.Vector3; index: number; extra: boolean }[],
   breath: T.IUniform,
   overview: boolean,
 ) {
@@ -203,11 +207,12 @@ void main(){
   mesh.frustumCulled = false;
   const axis = new T.Vector3(0, 0, 1),
     pose = new T.Object3D();
-  sites.forEach(({ end, direction, index: i }, instance) => {
+  sites.forEach(({ end, direction, index: i, extra }, instance) => {
     pose.position.copy(end);
     pose.quaternion.setFromUnitVectors(axis, direction);
     pose.rotateZ(noise(i) * Math.PI * 2);
-    const r = 2.4 + 0.84 * noise(i + 7);
+    // Smaller peripheral clusters fit the thinner tissue at the edges.
+    const r = (extra ? 0.75 : 1) * (2.4 + 0.84 * noise(i + 7));
     pose.scale.set(r * (0.84 + 0.28 * noise(i + 45)), r * 0.87, r * 1.04);
     pose.updateMatrix();
     mesh.setMatrixAt(instance, pose.matrix);

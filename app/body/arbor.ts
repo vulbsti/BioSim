@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import extension from "./airwayTree.json" with { type: "json" };
+import infill from "./airwayInfill.json" with { type: "json" };
 import { v3, pi, cos, sin } from "./tissue";
 
 // Fine paths are an illustration, regenerated from the atlas with
@@ -8,11 +9,18 @@ import { v3, pi, cos, sin } from "./tissue";
 // named segmental bronchus it extends. Coordinates are in 0.1 mm.
 export type Branch = [number[], number[][]];
 const trees = extension as unknown as Record<string, Branch[]>;
+const additions = infill as unknown as Record<string, Branch[]>;
+function branches(id: string) {
+  const base = trees[id.slice(2)],
+    extra = additions[id.slice(2)];
+  return extra ? [...(base ?? []), ...extra] : base;
+}
 // Use the very same leaf test as the fitted tube. The terminal wall
 // tapers around this point. No second set of endpoints is generated.
 export function airwayTips(id: string) {
-  const sites: { end: T.Vector3; direction: T.Vector3 }[] = [];
-  for (const [base, paths] of trees[id.slice(2)] ?? []) {
+  const sites: { end: T.Vector3; direction: T.Vector3; extra: boolean }[] = [];
+  const original = trees[id.slice(2)]?.length ?? 0;
+  for (const [index, [base, paths]] of (branches(id) ?? []).entries()) {
     const parents = new Set(paths.map(([j]) => j));
     paths.forEach(([parent, x, y, z], i) => {
       if (parents.has(i)) return;
@@ -20,13 +28,13 @@ export function airwayTips(id: string) {
       const start = v3()
         .fromArray(parent < 0 ? base : paths[parent], parent < 0 ? 0 : 1)
         .multiplyScalar(0.1);
-      sites.push({ end, direction: end.clone().sub(start).normalize() });
+      sites.push({ end, extra: index >= original, direction: end.clone().sub(start).normalize() });
     });
   }
   return sites;
 }
 export function extendTree(body: T.BufferGeometry, id: string) {
-  return extendTips(body, trees[id.slice(2)]);
+  return extendTips(body, branches(id));
 }
 export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefined, dir = 0) {
   if (!additions) return body;

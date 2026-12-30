@@ -14,10 +14,9 @@ def unit(v):
     return v / max(1e-8, distance(v))
 
 
-def inside(v, tri):
+def inside(v, tri, step=2.5):
     # Voxelize by counting surface crossings along z, then retain a
     # few mm of tissue between the fine branches and the outer surface.
-    step = 2.5
     origin = v.min(0) - step * 1.17
     shape = np.ceil((v.max(0) - origin) / step).astype(int) + 2
     lower = (v[tri].min(axis=1) - origin) / step
@@ -55,10 +54,10 @@ def inside(v, tri):
     return points, d
 
 
-def build(key, tree, seeds, roots, packed, radius, reach=51.0, occupied=None):
+def build(key, tree, seeds, roots, packed, radius, reach=51.0, occupied=None, tolerance=2.38):
 
     def within(p):
-        return tree.query(p)[0] < 2.38
+        return tree.query(p)[0] < tolerance
 
     starts = []
     for i, start, direction in roots[key]:
@@ -101,7 +100,7 @@ def build(key, tree, seeds, roots, packed, radius, reach=51.0, occupied=None):
                 samples = np.linspace(pos, to, 13)
                 if occupied.query(samples)[0].min() < r + 1.35:
                     return
-                if tree.query(samples)[0].max() > 2.38:
+                if tree.query(samples)[0].max() > tolerance:
                     return
             idx = len(put)
             put.append([parent, *np.rint(to * 10).astype(int).tolist(), round(100 * r)])
