@@ -1284,7 +1284,8 @@ export function BodyView(props: Props) {
           key,
           depth.kind === "villus" &&
             depth.crossingPart &&
-            (depth.crossingPart !== "sodium" || key === "glucose")
+            (depth.crossingPart !== "sodium" || key === "glucose") &&
+            (depth.crossingPart !== "packing" || key === "fat")
             ? depth.target
             : "",
         ),
@@ -22796,7 +22797,10 @@ export function BodyView(props: Props) {
                   <option value="">{depth.crossingPart ? "Clear" : "Inspect"}</option>
                   {Object.entries(liningChoices)
                     .filter(
-                      ([id]) => id !== "mitochondria" && (id !== "sodium" || depth.transfer === "glucose"),
+                      ([id]) =>
+                        id !== "mitochondria" &&
+                        id !== "packing" &&
+                        (id !== "sodium" || depth.transfer === "glucose"),
                     )
                     .map(([id, name]) => (
                       <option key={id} value={id}>

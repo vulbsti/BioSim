@@ -45292,4 +45292,58 @@ async function inspectMovingTissue(
     assert.equal(await motor.count(), 0);
     assert.equal(await crossing.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.33&angle=at-enterocyte&full=1&still=1",
+    );
+    await ready();
+    const camera = p.locator(
+      ".bodyScene:not([data-preparing]) canvas[data-camera][data-tissue=villus][data-extent=at-enterocyte]",
+    );
+    await camera.waitFor();
+    const frozen = await camera.getAttribute("data-camera");
+    const bar = p.getByLabel("Scrub absorption");
+    const selected = camera.and(p.locator("[data-target=packing]"));
+    const pack = p.getByRole("button", { name: "Pack fat", exact: true });
+    const box = (await camera.boundingBox())!;
+    const pixel = Math.min(box.width / 15.8, box.height / 10.9);
+    const x = box.x + box.width / 2 - 0.5 * pixel,
+      y = box.y + box.height / 2 - 0.53 * pixel;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await selected.waitFor();
+    await pack.click();
+    await camera.and(p.locator('[data-target=""]')).waitFor();
+    await pack.click();
+    await selected.waitFor();
+    assert.equal(await bar.inputValue(), "33");
+    assert.equal(await selected.getAttribute("data-camera"), frozen);
+    assert.equal(await bar.getAttribute("aria-valuetext"), "A new particle");
+    await click("Previous replay step");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Rebuild fat");
+    for (const name of [
+      "A new particle",
+      "Through the Golgi",
+      "Secretory vesicle",
+      "Membranes fuse",
+      "Outside the cell",
+      "Between cells",
+      "Into lymph",
+    ]) {
+      await click("Next replay step");
+      assert.equal(await bar.getAttribute("aria-valuetext"), name);
+    }
+    await bar.fill("49");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Membranes fuse");
+    await click("Travel with it");
+    await p.locator("canvas[data-target=packing][data-extent=with-nutrient]").waitFor();
+    await bar.fill("34");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "A new particle");
+    await p.getByLabel("Material to follow").selectOption("glucose");
+    await p.locator("canvas[data-crossing=glucose]").waitFor();
+    assert.equal(await pack.count(), 0);
+    assert.equal(await selected.count(), 0);
+    assert.equal(await bar.inputValue(), "34");
+  }
 }

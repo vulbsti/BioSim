@@ -180,14 +180,16 @@ const currentCaptions = ["passing", "near", "flake"].map(sampleSteps).map((steps
 }));
 // A change of nutrient should keep the cell steady on a narrow screen.
 // Size this grid for the other meal routes before the switch.
-const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
+const villusCaptions = (["glucose", "fat", "amino", "packing"] as const).map((kind) => ({
   kind,
-  labels: crossingSteps(kind).map((segment) => (
-    <div aria-hidden="true" key={kind + "-" + segment.start}>
-      <strong>{segment.name}</strong>
-      <p>{segment.what}</p>
-    </div>
-  )),
+  labels: (kind === "packing" ? crossingSteps("fat", false, "packing") : crossingSteps(kind)).map(
+    (segment) => (
+      <div aria-hidden="true" key={kind + "-" + segment.start}>
+        <strong>{segment.name}</strong>
+        <p>{segment.what}</p>
+      </div>
+    ),
+  ),
 }));
 // Selecting either the pump or the exit changes the pauses, not the clock.
 // Reserve the space before selection so the cell stays under the finger.
@@ -316,7 +318,10 @@ export function ReplayPlayer({
         {d.kind === "villus" &&
           d.transfer &&
           d.transfer !== "water" &&
-          villusCaptions.map(({ kind, labels }) => (kind !== d.transfer || selected === "sodium") && labels)}
+          villusCaptions.map(
+            ({ kind, labels }) =>
+              (kind !== (selected === "packing" ? "packing" : d.transfer) || selected === "sodium") && labels,
+          )}
         {atLining &&
           d.transfer === "glucose" &&
           (d.kind === "villus"
@@ -329,7 +334,8 @@ export function ReplayPlayer({
             .filter(
               (part) =>
                 (part !== "sodium" || d.transfer === "glucose") &&
-                (part !== "mitochondria" || d.kind === "villus"),
+                (part !== "mitochondria" || d.kind === "villus") &&
+                (part !== "packing" || (d.transfer === "fat" && d.kind === "villus")),
             )
             .map((part) => (
               <div
@@ -337,7 +343,11 @@ export function ReplayPlayer({
                 className={part === selected ? "currentStep" : undefined}
                 aria-hidden={part !== selected}
               >
-                <strong>{part === "sodium" && d.kind === "villus" ? label : crossingParts[part]}</strong>
+                <strong>
+                  {(part === "sodium" || part === "packing") && d.kind === "villus"
+                    ? label
+                    : crossingParts[part]}
+                </strong>
                 <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
               </div>
             ))}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From an intestinal cell to an ATP motor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~mitochondria~glucose&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1092](https://github.com/vulbsti/BioSim/pull/1092). Choose **Make ATP**, then **Open motor**. Remove the gradient, restore it and choose **To pump** for the step where ATP is used. **Back to fold → Back to cell** restores the original crossing instead.
+**Current work.** [Watch the cell pack fat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.33&angle=at-enterocyte&full=1&still=1) · [PR 1093](https://github.com/vulbsti/BioSim/pull/1093). Tap the rose stack or **Pack fat**. Step back to the peach network, then forward to watch a new particle take shape, pass the Golgi and leave through an opening in the cell surface. Choose **Travel with it** to see the particle enter lymph.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the fat package across the opened cell. Right now the products change shape near the exit without an obvious place of assembly. Connect rebuilding at the endoplasmic reticulum to transport and release. Preserve the rest of the ride and its handoff into lymph.
+**Next visible work.** Make the red vessel in the moving fold as easy to distinguish as the pale lymph vessel. The long walkthrough found marginal contrast near the first bend. Check adjacent moments, the full glucose trip, fat and the return to the meal. Then review where these journeys begin at body scale.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Six focused checks passed. Replayed a saved stopped motor, its pump and its original crossing, including a minute with no uptake. Tested the colon route separately in the same desktop and touch runs. Checked the original angles for water and fat and the next action at seven widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Thirteen focused checks passed. Tapped the Golgi and stepped between both carriers, the fused rim and the lacteal with mouse and touch. Checked rewind, a switch to glucose and the held camera. Compared the release frame by frame and followed the same particle into lymph. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Step through fat assembly and release at an intestinal cell · [PR 1093](https://github.com/vulbsti/BioSim/pull/1093)
+
+A visitor can tap the packaging machinery in place. Show the enlarged sample joining other lipids near the endoplasmic reticulum, a vesicle to the Golgi and a second membrane opening on the tissue side. Preserve the replay clock and keep the lymph wall visible after release. The normal seven steps and the compact fold view stay available. Use the existing illustrative uptake without adding another source of fat.
 
 ### 30 December · Visit the source and a use of ATP in the same intestinal cell · [PR 1092](https://github.com/vulbsti/BioSim/pull/1092)
 
