@@ -41284,6 +41284,18 @@ async function inspectMovingTissue(
         .locator(".currentStep")
         .filter({ hasText: part === "Flaps" ? /edges part/ : /enlarged pore/ })
         .waitFor();
+      if (part === "Pore" && p.viewportSize()!.width === 390) {
+        await inspect.selectOption("");
+        await cv.tap({ position: { x: box.width * 0.69, y: box.height * 0.5 - box.width * 0.203 } });
+        await cv.and(p.locator('[data-crossing-part="entry"]')).waitFor();
+        await p
+          .locator(".currentStep")
+          .filter({ hasText: /Protein strands/ })
+          .waitFor();
+        assert.equal(await cv.getAttribute("data-camera"), camera);
+        assert.deepEqual(await cv.boundingBox(), box);
+        assert.equal(await slide.inputValue(), t);
+      }
       await click("Link to this view");
       const link = await p.getByLabel("View link", { exact: true }).inputValue();
       await p.goto(link);

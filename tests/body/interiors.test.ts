@@ -17523,6 +17523,49 @@ test("The paired meal follows only a nutrient actually crossing the wall at this
   const marked = readView(new URLSearchParams("still=1&phase=.43&across=.59&waveAt=.21"))!;
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", marked)).searchParams), marked);
 });
+import { capillarySleeve } from "../../app/body/capillaryWall";
+test("The capillary lining has a clear path and a neighbouring screen with selectable spaces between strands", () => {
+  const s = diorama(),
+    radius = 2.2,
+    path = new T.LineCurve3(new T.Vector3(0, 0, -14), new T.Vector3(0, 0, 14));
+  const tube = capillarySleeve(
+    s,
+    { path, radius },
+    { u: 0.5, p: new T.Vector3(0, radius, 0), vessel: new T.Vector3() },
+  );
+  const ray = (x: number, z: number) => {
+    const n = new T.Vector3(Math.sin(x / radius), Math.cos(x / radius), 0);
+    return new T.Raycaster(n.clone().multiplyScalar(6).setZ(z), n.negate(), 0, 6);
+  };
+  tube.show(true);
+  s.group.updateMatrixWorld(true);
+  const screen = s.group.children.filter((m) => m.name === "pore" && m !== tube.rim);
+  const faces = s.group.children.filter((m) => m.name === "blood");
+
+  try {
+    assert.equal(ray(0, 0).intersectObjects(s.group.children, false).length, 0);
+    let window = false,
+      strand = false,
+      wall = false;
+    // Sample the near side of a straightened capillary. There must be
+    // both filament and empty space where the lining is interrupted.
+    for (let z = 2.4; z < 4.55; z += 0.12)
+      for (let x = -0.65; x < 0.62; x += 0.095) {
+        const probe = ray(x, z);
+        if (probe.intersectObjects(faces, false).length) wall = true;
+        else if (probe.intersectObjects(screen, false).length) strand = true;
+        else {
+          assert.ok(tube.screenHit(probe));
+          window = true;
+        }
+      }
+    assert.ok(window && strand && wall);
+    tube.show(false);
+    assert.ok([...faces, ...screen, tube.rim].every((m) => !m.visible));
+  } finally {
+    s.dispose();
+  }
+});
 test("The villus has a fixed capillary window facing the cell for small solutes only", () => {
   const room = villusScene(),
     g = room.group;

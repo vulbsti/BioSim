@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From a flake to the intestinal wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1) · [PR 1071](https://github.com/vulbsti/BioSim/pull/1071). Choose Watch outlet, To the ducts, To the folds, then Meet the lining. Rejoin flow returns to the flake. Follow uptake tracks a dissolved nutrient into the wall.
+**Current work.** [At a window in the intestinal capillary](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend%7Ebend%21antrum%2521cutaway%2521flake%2521crust%21leaf-27321%21open%7Eleaf-27321%7Eglucose-1000000&pose=-0.1085323%2C0.1213589%2C0.9866574%2C0%2C0%2C0&angle=gut-contact-track-bend&cut=100&phase=0.64&full=1&still=1) · [PR 1072](https://github.com/vulbsti/BioSim/pull/1072). Look for the gold ring inside a thin vessel wall. Step back to the tissue side and forward into blood. Tap a neighbouring window to see the fine screen, or switch to Food fat for the lymph route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow uptake from the flake to the villus and then into blood. The enlarged vascular window looks detached at steps 5–6. Show where the opening sits in the vessel lining, keep small solutes visible through it and check the separate fat route.
+**Next visible work.** Step out through To portal vein and track glucose. In the body, the bright vessels are much easier to see than the organs they serve. Check the liver, bowel and lungs on a small display and make their role readable through the changing route. Keep glucose distinct from oxygen and preserve the return to the cell.
 
-**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. A full run started on 1070. Three focused meal checks passed. At 360×800, 390×844 and 1366×768, the guided stops and manual rewind keep the 24-minute meal clock. The visitor can enter the villus actually touching this wave and rejoin the flake. Checked all five actions for overlap and tap access at 320×640. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The browser walkthrough continues on 1066 after the valve checks passed separately on 1067. Fallback, Pulse and oxygen browser checks last passed on 1046. Nine focused checks include a clear path through the main opening, actual gaps between the strands, rewind and fat controls. At 390×844 and 1366×768 the replay, selection, shared link and return to the wet edge preserve the held sample. A phone tap between strands opens the same inspection without a camera shift. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Where a dissolved nutrient enters blood · [PR 1072](https://github.com/vulbsti/BioSim/pull/1072)
+
+Fit a continuous lining around the existing capillary entry on the selected villus and the larger example. A thin wall with visible cell margins and nuclei surrounds an open window between smaller windows with radial protein strands. Both the strands and their gaps select the opening. The example leaves the existing paths for small solutes and fat intact. The openings and solute are magnified separately.
 
 ### 30 December · Stop the ride where something happens · [PR 1071](https://github.com/vulbsti/BioSim/pull/1071)
 

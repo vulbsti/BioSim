@@ -340,7 +340,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
     case "entry":
       return fat
         ? "The two pale edges part and meet again. The sides stay joined while the package slips into lymph."
-        : "The rim surrounds an enlarged pore in a blood vessel. A small dissolved molecule can pass through. Red cells stay inside.";
+        : "This enlarged pore is open. Protein strands span the smaller windows. Red cells stay inside the vessel.";
     case "cargo":
       return fat
         ? t < 0.165
@@ -398,7 +398,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         id: "pore",
         name: "Blood pore",
         color: "#ffa994",
-        note: "This tiny opening in a capillary lining cell is called a fenestra. Small dissolved molecules can cross the wall here. A red blood cell is far too big to fit.",
+        note: "A window in a capillary lining cell is called a fenestra. Fine protein strands cross some windows. The replay follows a small dissolved molecule through one open window. Red cells stay inside.",
       });
     const active = sites.find((s) => s.id === picked);
     const inspection = crossingPart(active?.id);
