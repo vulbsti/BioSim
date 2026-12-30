@@ -23624,7 +23624,30 @@ async function inspectTransfersAndMovement(
       await p.goto(url, { waitUntil: "domcontentloaded" });
       const pending = p.locator(".bodyScene[data-state=loading] .sampleStill");
       await pending.first().waitFor();
-      await click("Meal");
+      const opening = p.locator(".firstAnatomy");
+      if (process.env.BIOSIM_GALLERY) {
+        const check = async (id: string) => {
+          const shown = p.locator(".firstAnatomy[data-visible][data-example=" + id + "]");
+          await shown.waitFor();
+          const image = (await shown.boundingBox())!;
+          const canvas = (await p.locator(".bodyScene canvas").boundingBox())!;
+          assert.ok(Math.abs(image.y + image.height / 2 - (canvas.y + canvas.height / 2)) < 1.2);
+          assert.ok(Math.abs(image.x + image.width / 2 - (canvas.x + canvas.width / 2)) < 1.2);
+          assert.equal(await p.locator(".sampleStill img").count(), 2);
+        };
+        await check("run");
+        const clock = p.getByLabel("Experiment time");
+        await clock.fill("41");
+        await opening.waitFor({ state: "detached" });
+        await clock.fill("48");
+        await check("run");
+        await click("Heat");
+        await check("heat");
+        await click("Water");
+        await check("drink");
+        await click("Meal");
+        await check("meal");
+      } else await click("Meal");
       const open = p.getByRole("button", { name: "Enter · Stomach", exact: true });
       await open.waitFor();
       assert.equal(await pending.count(), 2);
@@ -23641,6 +23664,7 @@ async function inspectTransfersAndMovement(
         );
       }
       await open.click();
+      await opening.waitFor({ state: "detached" });
       await p.locator(".bodyScene[data-state=ready] canvas[data-tissue=cutaway]").waitFor();
       await p.getByRole("button", { name: "Watch food split" }).waitFor();
       assert.equal(await p.locator(".sampleStill").count(), 0);
@@ -23650,8 +23674,24 @@ async function inspectTransfersAndMovement(
       await p.unroute(model, pause);
     }
     await click("Back to body");
+    await p.locator(".firstAnatomy").waitFor({ state: "detached" });
     await p.locator(".bodyScene[data-state=ready] canvas[data-together=mix]").waitFor();
     await p.getByRole("button", { name: "Select in place · Stomach", exact: true }).waitFor();
+    await click("Explore");
+    await p.getByLabel("Browse by area").selectOption("Blood vessels");
+    const card = p
+      .locator("dialog.explorer .destination")
+      .filter({ hasText: "Where does absorbed water go?" });
+    await card.waitFor();
+    assert.equal(await card.count(), 1);
+    if (process.env.BIOSIM_GALLERY) {
+      await card.scrollIntoViewIfNeeded();
+      const preview = card.locator('[data-scene="vessels-body-water"] img');
+      await preview.waitFor();
+      await preview.evaluate((el: HTMLImageElement) => el.decode());
+    }
+    await click("Close explorer");
+    await p.locator("dialog.explorer").waitFor({ state: "hidden" });
   }
   {
     await p.goto(
