@@ -55,13 +55,49 @@ export const stops = [
   { name: "Folds", at: endPhase, label: "Reach the downstream folds" },
 ];
 
-export function describePortion(seconds: number) {
+// All the place names and controls refer to the crest being followed,
+// including the approach from the stomach before it reaches the ring.
+export function portionStage(seconds: number) {
   const p = seconds / squeezeSeconds;
-  if (p < releasePhase - 0.09) return "Approaching the stomach outlet";
-  if (p < releasePhase + 0.1) return "Passing through the open pylorus";
-  if (p < ductPhase - 0.16) return "Moving down the first bend";
-  if (p < ductPhase + 0.21) return "Passing the duct opening";
-  return "Turning along the intestinal folds";
+  if (p < releasePhase - 0.09) return "stomach";
+  if (p < releasePhase + 0.1) return "outlet";
+  if (p < ductPhase - 0.16) return "bend";
+  if (p < ductPhase + 0.21) return "ducts";
+  return "folds";
+}
+export type PortionStage = ReturnType<typeof portionStage>;
+export function portionPlace(step?: PortionStage) {
+  return step === "stomach" ? "Stomach" : step === "outlet" ? "Pylorus" : undefined;
+}
+export function describePortion(seconds: number) {
+  switch (portionStage(seconds)) {
+    case "stomach":
+      return "Approaching the stomach outlet";
+    case "outlet":
+      return "Passing through the open pylorus";
+    case "bend":
+      return "Moving down the first bend";
+    case "ducts":
+      return "Passing the duct opening";
+    case "folds":
+      return "Turning along the intestinal folds";
+  }
+}
+export function flakeNote(step: PortionStage, mixed: boolean) {
+  switch (step) {
+    case "stomach":
+      return "The pale piece is still in the stomach. Watch which piece follows the liquid through the ring and which stays behind.";
+    case "outlet":
+      return "The ring of muscle around the outlet opens. The flake passes with the liquid while the larger piece stays in the stomach.";
+    case "bend":
+      return "The flake is now in the first part of the small intestine. Look for the small opening in the wall ahead.";
+    case "ducts":
+      return mixed
+        ? "Bile and pancreatic juice enter the intestine here. Face the ducts to inspect either stream, or travel to the folds with the food."
+        : "The flake passes the duct opening. Look at its soft edge as the liquid carries it along the folds.";
+    case "folds":
+      return "The flake stays in the intestine. Dissolved nutrients can cross the lining. Tap a villus, one of the small projections on the folds, to see where they enter.";
+  }
 }
 
 // Extend the camera's field into the distal stomach and the start of

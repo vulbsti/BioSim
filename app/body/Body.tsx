@@ -27,7 +27,7 @@ import {
   signalOrigin,
 } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
-import { followingAllowed } from "./outletPortion";
+import { followingAllowed, flakeNote, portionPlace, type PortionStage } from "./outletPortion";
 import { entryAt } from "./inlet";
 import { usesHeartbeat } from "./beatTrace";
 import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
@@ -590,6 +590,7 @@ export default function Body() {
   const [showHome, setShowHome] = useState(() => !params.size || params.get("live") === "1");
   const layout = useStageLayout(showHome && !maximized);
   const [windows, showWindows] = useState(!markedView?.noWindows);
+  const foodRide = useState<PortionStage>();
   const atrialWallView = useState(markedView?.zone === "ra-wall");
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
     [source, load] = useState<Series>(),
@@ -1526,6 +1527,9 @@ export default function Body() {
                       (requestedDepth?.cellPair && trial !== "sensitivity")
                     ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
                     : requestedDepth;
+  const ride =
+    depth?.kind === "bend" && followingAllowed(entryAt(data.frames[i], 0)) ? foodRide[0] : undefined;
+  if (ride && depth?.target === "flake") depth.note = flakeNote(ride, mixed);
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -4338,7 +4342,9 @@ export default function Body() {
                           : depth?.kind === "colon-path" && depth.lumen
                             ? "ride"
                             : (depth?.kind ?? view.split("~")[0]);
-  const siteName = swallowing ? swallowLocation(replay.zone, replay.phase) : viewedAt(activeView);
+  const siteName = swallowing
+    ? swallowLocation(replay.zone, replay.phase)
+    : (portionPlace(ride) ?? viewedAt(activeView));
   const fermenting = later && passage.f.breakdown > 0;
   const activityCount =
     focus && stage < 0
@@ -6288,6 +6294,7 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          foodRide={foodRide}
           atrialWallView={atrialWallView}
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}

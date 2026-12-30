@@ -5,7 +5,7 @@ import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
 import { contractionAt, releaseAt } from "./gastricPits";
-import { stops, describePortion, elapsedPart, endPhase, type WallWave } from "./outletPortion";
+import { stops, portionStage, describePortion, elapsedPart, endPhase, type WallWave } from "./outletPortion";
 
 const sortingSteps = [
   ["Approach", 39, "Both pieces approach the outlet"],
@@ -151,9 +151,8 @@ export function locatePortion(bar: HTMLDivElement, seconds: number) {
   const label = describePortion(seconds);
   if (slider.getAttribute("aria-valuetext") === label) return;
   slider.setAttribute("aria-valuetext", label);
-  bar.dataset.step = String(
-    p * endPhase >= stops[1].at + 0.21 ? 2 : p * endPhase >= stops[1].at - 0.16 ? 1 : 0,
-  );
+  const stage = portionStage(seconds);
+  bar.dataset.step = String(stage === "outlet" ? 0 : stage === "ducts" ? 1 : stage === "folds" ? 2 : -1);
   bar
     .querySelectorAll("button[data-seek]")
     .forEach((b, i) => b.setAttribute("aria-pressed", String(Number(bar.dataset.step) === i)));
