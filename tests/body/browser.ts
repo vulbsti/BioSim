@@ -40856,6 +40856,16 @@ async function inspectTissueConnections(
     await map.waitFor({ state: "hidden" });
     assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), "in-lv-mitral");
   }
+  await inspectMovingTissue(p, click, ready, heading, frameChanged);
+}
+
+async function inspectMovingTissue(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+) {
   {
     // Start outside. The cut needs to stay selectable for a whole beat.
     await p.goto(url + "?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body");
@@ -42518,5 +42528,66 @@ async function inspectTissueConnections(
       assert.equal(await wall.inputValue(), "100");
       assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "715");
     }
+  }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2455~wall&phase=.45&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-air-spot='-1']"),
+      branches = p.getByLabel("Inspect breathing structure"),
+      phase = p.getByLabel("Scrub one breath"),
+      wall = p.getByLabel("Open the lungs"),
+      lens = p.locator(".branchLens[data-segment=FJ2455]"),
+      patch = p.getByLabel("Inspect a tissue patch", { exact: true });
+    await cv.waitFor();
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    await p.waitForTimeout(600);
+    const camera = () => p.locator(".bodyScene canvas").getAttribute("data-camera");
+    const start = await camera(),
+      box = (await cv.boundingBox())!,
+      span = Math.min(box.height, 1.103 * box.width);
+    // Pick the small cluster beside the outer fork of the right basal branch.
+    const x = box.x + box.width / 2 - 0.25 * span,
+      y = box.y + box.height / 2 + 0.137 * span;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await lens.locator("small", { hasText: "Emptying" }).waitFor();
+    assert.equal(await branches.inputValue(), "patch-19");
+    assert.equal(await phase.inputValue(), "45");
+    assert.equal(await camera(), start);
+    await click("See delay");
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    const held = await phase.inputValue();
+    await p.locator('.airControl[data-direction="out"]').waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    assert.equal(new URL(link).searchParams.get("view"), "activity~FJ2455~wall~spot-20");
+    await click("Inspect patch 20");
+    await patch.waitFor();
+    assert.equal(await patch.inputValue(), "19");
+    await p.locator(".branchEnds output", { hasText: "Filling" }).waitFor();
+    await click("Return to lungs");
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    assert.equal(await camera(), start);
+    assert.equal(await phase.inputValue(), held);
+    assert.equal(await wall.inputValue(), "100");
+    await branches.selectOption("patch-0");
+    await lens.locator("small", { hasText: "Emptying" }).waitFor();
+    await branches.selectOption("patch-19");
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    await click("Clear patch");
+    await cv.waitFor();
+    assert.equal(await branches.inputValue(), "FJ2455");
+    assert.equal(await camera(), start);
+    await p.goto(link);
+    await ready();
+    await lens.locator("small", { hasText: "Filling" }).waitFor();
+    assert.equal(await branches.inputValue(), "patch-19");
+    assert.equal(await phase.inputValue(), held);
+    assert.equal(await camera(), start);
+    await click("Close lung wall");
+    await p.getByLabel("Lobes & windpipe").waitFor();
   }
 }

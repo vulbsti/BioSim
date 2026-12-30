@@ -26,6 +26,7 @@ export function BreathControls({
   wall,
   compare,
   tips,
+  patches,
   panel,
   target,
   parts,
@@ -36,6 +37,7 @@ export function BreathControls({
   compare?: { view: string; choose: (view: string) => void };
   wall?: "surface" | "section";
   tips?: (() => void) | true;
+  patches?: { count: number; index: number; choose: (n: number) => void };
   target: string;
   parts: Detail[];
   onChoose: (id: string) => void;
@@ -52,8 +54,12 @@ export function BreathControls({
           <>
             <select
               aria-label="Inspect breathing structure"
-              value={target}
-              onChange={(e) => onChoose(e.target.value)}
+              value={patches && patches.index >= 0 ? "patch-" + patches.index : target}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (patches && id.startsWith("patch-")) patches.choose(Number(id.slice(6)));
+                else onChoose(id);
+              }}
             >
               <option value="">All airways</option>
               {!wall && <option value="diaphragm">Diaphragm</option>}
@@ -62,6 +68,15 @@ export function BreathControls({
                   {p.name}
                 </option>
               ))}
+              {patches && (
+                <optgroup label="Tissue on this branch">
+                  {Array.from({ length: patches.count }, (_, i) => (
+                    <option key={i} value={"patch-" + i}>
+                      Patch {i + 1}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
             {tips ? (
               <button

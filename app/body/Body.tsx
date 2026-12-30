@@ -4336,9 +4336,9 @@ export default function Body() {
     else if (gutHere?.nextView) navigateStudy("surface~" + gutHere.nextView + "~activity");
     else if (atOrgan) inspect(atOrgan.next);
   };
-  const branchPatches = !preview && !!branch.tip && /~tips(?:-\d+)?$/.test(view);
+  const branchPatches = !preview && !!branch.tip && /~(?:tips(?:-\d+)?|spot-\d+)$/.test(view);
   const note = branchPatches
-    ? "Touch a pink cluster. Narrow its small airway and drag through a breath. Compare when the patch and the whole chest begin to empty. The clusters illustrate tissue beyond the mapped branches."
+    ? "Each pink cluster represents air spaces beyond a branch. Pick one and drag through a breath. A narrower airway can leave the patch filling as the chest begins to empty. Filling is relative to one full breath with the airway open. The clusters are illustrative."
     : tissueMatch
       ? matchNote(tissueMatch, normal, reduced, k === "mealMuscle")
       : transfer

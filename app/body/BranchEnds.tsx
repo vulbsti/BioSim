@@ -12,6 +12,15 @@ export function selectedPatch(view: string, count: number) {
   const n = Number(match[1]);
   return n > 0 && n <= count ? n - 1 : -1;
 }
+// Keep a pick made before travelling closer. Entering the tips adds a
+// level to this address, so returning restores the original marker.
+export function pinnedPatch(view: string, count: number) {
+  const n = Number(/~spot-([1-9]\d*)$/.exec(view)?.[1]);
+  return n <= count ? n - 1 : -1;
+}
+export function spotView(view: string, patch: number) {
+  return view.replace(/~spot-\d+$/, "") + (patch < 0 ? "" : "~spot-" + (patch + 1));
+}
 export function patchView(view: string, patch = -1) {
   return branchParent(view) + "~tips" + (patch >= 0 ? "-" + (patch + 1) : "");
 }

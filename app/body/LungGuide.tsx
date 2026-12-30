@@ -107,6 +107,14 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   const patches = site ? distalTissue(tree, stream.uniforms.breath) : undefined;
   let neighbours: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
   const windowAtTip = patches ? patchWindow(patches) : undefined;
+  // The lens renders the whole segment, including the back of its lobe.
+  // Only the terminal tissue belongs beside the uncovered airway in the
+  // main scene. Reuse the same geometry, shader and fitted instances.
+  const ends = patches?.clone();
+  if (ends) {
+    ends.matrixAutoUpdate = false;
+    ends.visible = false;
+  }
   if (site) {
     edge.defines.NEAR_EDGE = 1;
     edge.fragmentShader = lining.fragmentShader = parenchyma;
@@ -133,6 +141,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
     group,
     segment: site,
     patches,
+    ends,
     windowAtTip,
     inspect(index: number, local: number, flow: number) {
       if (!patches) return;
@@ -145,10 +154,15 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
       m.depthWrite = index < 0;
       // Keep the inactive tissue translucent around a clear inlet.
       patches.renderOrder = index < 0 ? 0 : 3;
+      if (ends) ends.renderOrder = patches.renderOrder;
       if (neighbours) neighbours.visible = index < 0;
     },
     bounds: site ? tree.bounds : shell.bounds,
     update(matrix: T.Matrix4, strength: number, breath: number, flow: number) {
+      if (ends) {
+        ends.matrix.copy(matrix);
+        ends.matrixWorldNeedsUpdate = true;
+      }
       group.matrix.copy(matrix);
       group.matrixWorldNeedsUpdate = true;
       for (const m of [stream, edge, lining]) {
@@ -162,6 +176,8 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
       lumen.dispose();
       neighbours?.geometry.dispose();
       neighbours?.material.dispose();
+      ends?.removeFromParent();
+      ends?.dispose();
       windowAtTip?.dispose();
       patches?.geometry.dispose();
       patches?.material.dispose();
