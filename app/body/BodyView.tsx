@@ -258,7 +258,15 @@ import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
 import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
-import { ChamberLabels, alignChambers, HeartCellLabel, cellSection, CellSection } from "./ChamberLabels";
+import {
+  ChamberLabels,
+  alignChambers,
+  chamberAtMarker,
+  heartSurfaceEye,
+  HeartCellLabel,
+  cellSection,
+  CellSection,
+} from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
 import { WetEdge, alignWetEdge } from "./WetEdge";
 import { OutletPair, alignOutletPair } from "./OutletPair";
@@ -6889,7 +6897,16 @@ export function BodyView(props: Props) {
       }
       orbit.target.copy(center);
       if (relative) restore(relative);
-      else if (mode === "fundus") camera.position.set(-1, 0.015, 0.16).setLength(distance).add(center);
+      else if (focus === "heart" && live.current.zone === "surface") {
+        // One view for the closed heart and the oblique window below the arch.
+        // The slider peels back the wall without steering the visitor's camera.
+        // In the desktop panel the beat sits above the arch. Narrow screens
+        // put it below the heart instead, leaving space above for the vessels.
+        if (window.innerWidth > 1190 && !board.classList.contains("maximized")) {
+          orbit.target.add(new T.Vector3(-1, 3, -2));
+        } else orbit.target.add(new T.Vector3(2, -8, 6));
+        camera.position.copy(heartSurfaceEye).multiplyScalar(distance).add(orbit.target);
+      } else if (mode === "fundus") camera.position.set(-1, 0.015, 0.16).setLength(distance).add(center);
       else if (live.current.zone === "close" && pull)
         camera.position.copy(pull.facing).setLength(distance).add(center);
       else if (live.current.zone === "ventricles")
@@ -7818,6 +7835,10 @@ export function BodyView(props: Props) {
       const d = live.current.depth;
       if (d) {
         const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
+        if (d.kind === "chambers" && !d.inRoom) {
+          const marker = chamberAtMarker(board, e.clientX - b.left, e.clientY - b.top);
+          if (marker) return path(pumpSteps[marker].name, targetAddress(d, marker));
+        }
         const target =
           d.cellPair && section && live.current.series.trial === "sensitivity"
             ? hitStoragePair(
