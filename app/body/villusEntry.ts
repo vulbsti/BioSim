@@ -36,6 +36,7 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
   const distance = ray.clone().projectOnPlane(tangent).length();
   const p = vessel.clone().addScaledVector(ray, radius / (unit * distance));
   const entry = { u, p, vessel };
+  let screenHit: ReturnType<typeof capillarySleeve>["screenHit"] | undefined;
   let move: (phase: number) => void;
   if (fat) {
     const skin = tissue(0x67e4c4, "vessel", 0.29, 1.14, 0.019);
@@ -47,9 +48,10 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     move = lactealWall(scene, path, skin, entry, body);
   } else {
     const wall = capillarySleeve(scene, { path, radius: radius / unit }, entry, body);
-    wall.wall.color.setHex(0xd42e44);
+    screenHit = wall.screenHit;
+    wall.wall.color.setHex(0xc25757);
     wall.wall.emissive.setHex(0xae2037);
-    wall.wall.emissiveIntensity = 0.26;
+    wall.wall.emissiveIntensity = 0.13;
     vesselTint(wall.wall);
     wall.show(true);
     move = () => {};
@@ -83,12 +85,21 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     for (const mesh of meshes) {
       const material = mesh.material;
       material.opacity =
-        exposure * (muted ? 0.23 : 1) * (rim(mesh) ? 0.9 : focus === "entry" ? 0.17 : fat ? 0.41 : 0.34);
-      if (rim(mesh)) material.emissiveIntensity = focus === "entry" ? 0.85 : 0.43;
+        exposure * (muted ? 0.23 : 1) * (rim(mesh) ? 0.86 : focus === "entry" ? 0.21 : fat ? 0.41 : 0.34);
+      if (rim(mesh))
+        material.emissiveIntensity = fat
+          ? focus === "entry"
+            ? 0.85
+            : 0.43
+          : focus === "entry"
+            ? 0.57
+            : 0.21;
     }
   }
   function hits(ray: T.Raycaster, list: T.Intersection[]) {
     if (!body.visible) return;
+    const hit = screenHit?.(ray);
+    if (hit) list.push(hit);
     for (const mesh of meshes) if (mesh.visible) T.Mesh.prototype.raycast.call(mesh, ray, list);
   }
   return { draw, hits };
@@ -114,8 +125,9 @@ function vesselTint(paint: T.MeshStandardMaterial, lymph = false) {
       float joint=1.-smoothstep(.024,.094,abs(tissueField(posLocal*vec3(.34,.19,.38)+.14*medium)-.51));
       diffuseColor.rgb*=.94+.17*medium+.22*border-.37*joint;
       float coating=.32+.96*border+.18*joint;
+      ${lymph ? "" : "coating+=.145*tissueDepth;"}
       ${lymph ? "#ifdef FLIP_SIDED\n coating = max(coating,.98);\n #endif" : ""}
-      diffuseColor.a*=coating;
+      diffuseColor.a=min(.97,diffuseColor.a*coating);
       bumpHeight+=joint*.32;`,
     );
   };

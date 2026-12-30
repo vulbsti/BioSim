@@ -272,6 +272,7 @@ export function villusScene(): InteriorScene {
       if (
         capillary.rim.visible &&
         (ray.ray.distanceSqToPoint(group.localToWorld(poreCentre.clone())) < 1.98 ** 2 ||
+          capillary.screenHit(ray) ||
           ray.intersectObject(capillary.rim, false).length)
       )
         return "pore";
