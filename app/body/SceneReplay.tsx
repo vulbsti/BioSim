@@ -201,10 +201,15 @@ const uptakeCaptions = ([undefined, "sodium", "base"] as const).map((part) =>
 );
 export function ReplayPlayer({
   d,
+  liverExchange,
   clock,
   continueSugar,
   onRelease,
-}: Clip & { continueSugar?: () => void; onRelease?: { note: string; label: string; open: () => void } }) {
+}: Clip & {
+  liverExchange?: string;
+  continueSugar?: () => void;
+  onRelease?: { note: string; label: string; open: () => void };
+}) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
     index = stepAt(event, clock.current);
@@ -301,7 +306,7 @@ export function ReplayPlayer({
         {d.lobularCell?.besideNote && !d.lumen && (
           <div className={beside ? "currentStep" : undefined} aria-hidden={!beside}>
             <strong>Beside the channel</strong>
-            <p>{d.lobularCell.besideNote}</p>
+            <p>{liverExchange ?? d.lobularCell.besideNote}</p>
           </div>
         )}
         {d.kind === "filter-wall" && filterCaptions}
@@ -378,7 +383,7 @@ export function ReplayPlayer({
                 </button>
               </div>
             ) : (
-              <p>{moment.what}</p>
+              <p>{liverExchange && i === 1 ? liverExchange : moment.what}</p>
             )}
           </div>
         ))}

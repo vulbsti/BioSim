@@ -4995,13 +4995,27 @@ test("Cut liver cells share borders and leave the branches of both inlets open",
     assert.equal(contact.count, positions.count);
     assert.ok(positions.array.every(Number.isFinite));
     const stride = positions.count / sites.length;
-    let touching = 0;
+    let touching = 0,
+      active = 0;
     for (const s of sites) {
       const { point: p, index, lengths } = s;
       assert.ok(Math.min(...lengths) > 0.3);
       assert.ok(Math.abs(contact.getY(index * stride) - s.uptake) < 0.00001);
       const n = lengths.length;
       const edge = index * stride + 1 + 3 * n;
+      // Sample the highlighted arcs at full radius. Each one should
+      // end on a real vessel, never at a shared cell boundary.
+      if (index % 9 === 0) {
+        const local = banks.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.radius + 3);
+        for (let j = 0; j < n; j++) {
+          if (!contact.getW(edge + j)) continue;
+          const theta = s.turn + (2 * Math.PI * j) / n;
+          const x = p.x + lengths[j] * Math.cos(theta),
+            y = p.y + lengths[j] * Math.sin(theta);
+          assert.ok(local.some((b) => Math.abs(Math.hypot(b.x - x, b.y - y) - b.radius) < 1e-5));
+          active++;
+        }
+      }
       for (const other of sites) {
         if (s === other) continue;
         const x = other.point.x - p.x,
@@ -5018,6 +5032,7 @@ test("Cut liver cells share borders and leave the branches of both inlets open",
         if (gap < 0.08) touching++;
       }
     }
+    assert.ok(active > 60);
     assert.ok(touching > sites.length * 1.5);
     // The vessel centreline and the two kinds of inlet remain visible.
     const pos = geometry.getAttribute("position");
@@ -9369,7 +9384,8 @@ import {
   thickness as liningThickness,
 } from "../../app/body/sinusoidalWall";
 test("An open sinusoid distinguishes glucose export, uptake, amino acids and the hormone", async () => {
-  const { cargoAt, crossingStudy, passageSteps } = await import("../../app/body/sinusoidCargo");
+  const { cargoAt, crossingStudy, passageSteps, exchangeExample } =
+    await import("../../app/body/sinusoidCargo");
   const { carrierAt, soluteAt } = await import("../../app/body/hepaticCrossing");
   const f = timeline("meal", 75, false, null, "mixed");
   const inward = cargoAt("glucose", f[48]),
@@ -9379,6 +9395,11 @@ test("An open sinusoid distinguishes glucose export, uptake, amino acids and the
   assert.equal(cargoAt("amino", timeline("meal", 75)[48]).direction, 0);
   assert.equal(inward.direction, 1);
   assert.equal(out.direction, -1);
+  const pick = exchangeExample(f, f[48]);
+  assert.equal(f[pick].liverFuel?.exchange, Math.min(...f.map((a) => a.liverFuel?.exchange ?? 0)));
+  assert.equal(cargoAt("glucose", f[exchangeExample(f, f[pick])]).direction, 1);
+  assert.equal(exchangeExample([f[0], f[48]], f[48]), -1);
+  assert.ok(f[20].liverFuel!.net < 0 && cargoAt("glucose", f[20]).direction === 1);
   const at = (t: number, d: typeof inward) => soluteAt(t, d, passageAt);
   assert.ok(at(0.76, inward).y > carrierAt.y + 1.4);
   assert.ok(at(1, inward).y < carrierAt.y - 2.5);

@@ -123,6 +123,7 @@ import { liverZoom } from "./hepaticCrossing";
 import { BarrierProbe } from "./BarrierProbe";
 import { tractAt } from "./lobularPaths";
 import {
+  LiverExchange,
   LobuleSamples,
   trackLobuleSamples,
   tractNumber,
@@ -3356,6 +3357,10 @@ export function BodyView(props: Props) {
   const atReceptor = captureAngle === "follow-receptor";
   const atCoat = captureAngle === "outer-coat";
   const [lobuleOrigin] = useState(() => sectionOrigin(props.view));
+  // Keep the starting minute through the excursion into a pore or
+  // cell. A new simulation creates new frames, invalidating the pair.
+  const [liverPair, setLiverPair] = useState<{ sample: Frame; from: number }>();
+  const exchangeReturn = liverPair?.sample === props.frame ? liverPair.from : undefined;
   const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride" || !!lobuleOrigin?.beside);
   const returnInlet = lobuleOrigin?.inlet;
   const [sector, setSector] = useState(() =>
@@ -21206,6 +21211,23 @@ export function BodyView(props: Props) {
                 <i /> {hepaticLabel}
               </button>
             )}
+          {depth.lobularCell && !depth.lumen && rideLobule && depth.portalCargo === "glucose" && (
+            <LiverExchange
+              frame={props.frame}
+              frames={props.series.frames}
+              back={exchangeReturn}
+              seek={(n) => {
+                passed?.pause();
+                const from = props.series.frames.indexOf(props.frame);
+                setLiverPair(
+                  exchangeReturn === undefined && from >= 0
+                    ? { sample: props.series.frames[n], from }
+                    : undefined,
+                );
+                props.seekExperiment(n);
+              }}
+            />
+          )}
           {depth.lobularCell
             ? !depth.lumen &&
               !rideLobule && (

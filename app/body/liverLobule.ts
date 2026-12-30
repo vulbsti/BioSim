@@ -1,4 +1,5 @@
 import * as T from "three";
+import { cargoAt } from "./sinusoidCargo";
 import { bileNetwork } from "./bileNetwork";
 import { scatter, disc, type Section } from "./cells";
 import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScene } from "./tissue";
@@ -46,8 +47,27 @@ function substrate(s: Section) {
 // In the insulin view a pulse on each channel is followed by uptake
 // at the face of the nearest hepatocytes. Distances follow the curves,
 // including the short side branches. The timing is illustrative.
+// The same crest crosses the cut wall from both meshes. Zero is
+// the vessel margin. Positive distance points into the cell. Gold in
+// the stream still represents the meal tracer alone.
+const interfaceLight = `
+uniform vec2 glucoseFlow;
+vec3 glucoseFront(vec2 p, float distanceIn, float textureHere){
+  float strength=abs(glucoseFlow.x);
+  float w=.53*sin(.73*p.x+.28*p.y)+.32*cos(1.1*p.y-.47*p.x)+.15*sin(2.94*p.x-2.46*p.y);
+  float offset=(.12*w+.04*(textureHere-.5));
+  float phase=fract(.54*glucoseFlow.y-.74*sign(glucoseFlow.x)*distanceIn+offset+.5);
+  float wave=smoothstep(.03,.17,phase)*(1.-smoothstep(.17,.62,phase));
+  float head=1.-smoothstep(.0,.08,abs(phase-.15));
+  float side=smoothstep(-.93,-.43,distanceIn)*(1.-smoothstep(.31,.79,distanceIn));
+  float textureGain=(.36+.64*smoothstep(.21,.70,textureHere))*(.68+.32*cos(2.1*p.x+.77*p.y+4.*w));
+  vec3 color=glucoseFlow.x>0.?vec3(1.0,.48,.072):vec3(.43,.34,1.);
+  return (color*(.025+.59*wave)+mix(color,vec3(1.),.49)*.57*head)*strength*side*textureGain;
+}
+`;
+type Exchange = { value: T.Vector2 };
 type Signal = { value: T.Vector4 };
-function plates(s: Section, banks: Bank[], signal: Signal) {
+function plates(s: Section, banks: Bank[], signal: Signal, exchange: Exchange) {
   const stored = { value: 0 };
   const base = tissue(0xd27c6a, "vessel", 0.424, 2.04, 0.028);
   base.vertexColors = true;
@@ -63,14 +83,16 @@ function plates(s: Section, banks: Bank[], signal: Signal) {
     finish.call(base, shader, gl);
     shader.uniforms.insulinPulse = signal;
     shader.uniforms.glycogen = stored;
+    shader.uniforms.glucoseFlow = exchange;
     shader.vertexShader =
-      "attribute vec3 contactAt; varying vec3 contactSide;\n" +
+      "attribute vec4 contactAt; varying vec4 contactSide;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n contactSide=contactAt;",
       );
     shader.fragmentShader =
-      "uniform float glycogen; uniform vec4 insulinPulse; varying vec3 contactSide;\n" +
+      interfaceLight +
+      "uniform float glycogen; uniform vec4 insulinPulse; varying vec4 contactSide;\n" +
       shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -94,6 +116,10 @@ roughnessFactor-=.15*membrane+.069*flecks;
     diffuseColor.rgb+=vec3(.77,.41,.091)*g+vec3(.12,.055,.031)*outer*patchy;
     totalEmissiveRadiance+=vec3(.23,.097,.023)*g;
     roughnessFactor-=.13*g;
+    if(glucoseFlow.x!=0. && contactSide.w>0.){
+      float atWall=smoothstep(.08,.92,contactSide.w);
+      totalEmissiveRadiance+=atWall*glucoseFront(posLocal.xy,1.-centre,granules);
+    }
     if(insulinPulse.x>0.&&contactSide.y>0.){
       float behind=insulinPulse.w-contactSide.x-2.5-2.*(1.-surfaceUV.x);
           float band=1.-smoothstep(1.2,7.8,abs(behind));
@@ -212,6 +238,7 @@ function perfusion(
   paths: Flow[],
   cut: ReturnType<typeof cutChannels>,
   signal: Signal,
+  exchange: Exchange,
   levels: T.Vector3,
   dye: T.Color,
 ) {
@@ -230,11 +257,13 @@ function perfusion(
     lumen.onBeforeCompile = (shader, gl) => {
       prep.call(lumen, shader, gl);
       shader.uniforms.seconds = currentTime;
+      shader.uniforms.glucoseFlow = exchange;
       shader.uniforms.shadowAt = shadow;
       shader.uniforms.incoming = { value: levels };
       shader.uniforms.nutrient = { value: dye };
       shader.uniforms.insulinPulse = signal;
       shader.fragmentShader =
+        interfaceLight +
         "uniform float seconds;uniform vec3 incoming,nutrient;uniform vec4 insulinPulse;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
@@ -271,8 +300,8 @@ function perfusion(
               float ribbon=smoothstep(.83-.81*amount,1.02-.31*amount,crest);
               stream=amount*(.038+.27*amount+1.41*ribbon)*(.53+.86*wake+.14*pores)*(1.-.74*bank);
             }
-            diffuseColor.rgb=mix(diffuseColor.rgb,nutrient*.38,min(.52,stream*.57));
-            totalEmissiveRadiance+=nutrient*stream*.64;
+            diffuseColor.rgb=mix(diffuseColor.rgb,nutrient*.38,min(.52,stream*(glucoseFlow.x!=0.?.29:.57)));
+            totalEmissiveRadiance+=nutrient*stream*(glucoseFlow.x!=0.?.35:.64);
             roughnessFactor-=.09*stream;
           }
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.135,.172)*(.39+.66*edge),wall);
@@ -301,6 +330,9 @@ function perfusion(
             float poresHere = smoothstep(.51,.71,medium) * (1.-smoothstep(.22,.38,speck));
             outgoingLight=mix(outgoingLight,lining*(1.-poresHere*.49),.49*wall);
             outgoingLight*=mix(.48,.93,onRoute)*(1.-.68*contact)*(1.-.66*drop);
+          }
+          if(glucoseFlow.x!=0. && surfaceUV.y<1.22) {
+            outgoingLight+=glucoseFront(posLocal.xy, surfaceUV.y-1.06,pores)*(1.-smoothstep(1.06,1.22,surfaceUV.y));
           }
           #include <opaque_fragment>
         `,
@@ -488,11 +520,12 @@ export function liverLobule(): InteriorScene {
   const signal = { value: new T.Vector4() };
   const banks: Bank[] = [];
   const cut = cutChannels(paths, banks);
-  const cells = plates(s, banks, signal);
+  const exchange = { value: new T.Vector2() };
+  const cells = plates(s, banks, signal, exchange);
   const drainage = bileNetwork(s, paths);
   const levels = new T.Vector3(),
     dye = new T.Color();
-  const flow = perfusion(s, paths, cut, signal, levels, dye);
+  const flow = perfusion(s, paths, cut, signal, exchange, levels, dye);
   let stream: ReturnType<typeof insideSinusoid> | undefined;
   const section = s.group.children.slice();
   const bloodParts = section.filter(
@@ -561,6 +594,16 @@ export function liverLobule(): InteriorScene {
       }
       riding = !!study?.ridingLobule && track !== undefined;
       cells.update(sat(f.mealLiver / 15), sectionCell(target));
+      const net =
+        study?.portalCargo === "glucose" &&
+        study.canal === undefined &&
+        target !== "bile" &&
+        !study.insulinInflow
+          ? cargoAt("glucose", f).direction
+          : 0;
+      const rate = Math.abs(f.liverFuel?.exchange ?? 0) / (f.liverFuel?.seconds || 30);
+      const level = net * sat(Math.sqrt(rate / 0.004));
+      exchange.value.set(level, track === undefined ? time : (_elapsed ?? 0) * (study?.replay?.span ?? 0));
       const hormone = target === "hormone" || study?.parent === "body";
       if (hormone) {
         const tint = (x: number) => sat(x / 11);

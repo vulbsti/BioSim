@@ -57,7 +57,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
-import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
+import { bloodMapCargo, cargoAt, crossingStudy, exchangeCaption } from "./sinusoidCargo";
 import { routeChamber, legWall, vesselRoute } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
@@ -7115,6 +7115,11 @@ export default function Body() {
       {clip && depth ? (
         <ReplayPlayer
           d={depth}
+          liverExchange={
+            depth.lobularCell && !depth.lumen && depth.portalCargo === "glucose"
+              ? exchangeCaption(frame)
+              : undefined
+          }
           clock={clip}
           onRelease={
             afterExit
