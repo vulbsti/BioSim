@@ -108,8 +108,8 @@ export function boluses(
   inside: boolean,
   project: Project,
   contactLayer?: {
-    wake: T.Vector4;
-    spots: T.Vector4[];
+    wake?: T.Vector4;
+    spots?: T.Vector4[];
     height: (p: T.Vector3) => number;
     floats?: (i: number) => boolean;
     touch?: (p: T.Vector3, r: number) => void;
@@ -152,12 +152,16 @@ export function boluses(
     }
     roundCrumb(g);
     const soften = softEdge(g, j);
+    const waterline = new T.InstancedBufferAttribute(new Float32Array(4 * packed.length), 4);
+    g.setAttribute("poolPlane", waterline);
+    const core = new T.InstancedBufferAttribute(new Float32Array(4 * packed.length), 4);
+    g.setAttribute("crumbCore", core);
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
     const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
     if (!inside) sample.layers.enable(1);
     sample.visible = false;
-    return { p, m, j, sample, soften };
+    return { p, m, j, sample, soften, waterline, core };
   });
   const motion = new T.Object3D(),
     site = v3(),
@@ -304,7 +308,7 @@ export function boluses(
       const contact = smooth(32, 14, b.z);
       if (selected === rank + 1 && wake && (!contactLayer?.floats || contactLayer.floats(i)))
         wake.set(site.x, site.y, site.z, size);
-      for (const { p, m, j } of pieces) {
+      for (const { p, m, j, waterline, core } of pieces) {
         const seed = j + 19 * i;
         const split = spread * smooth(0.0, 0.74, load.broken + 0.17 * noise(seed + 33));
         // Pieces pull apart along their shared fracture planes. Add a
@@ -350,20 +354,24 @@ export function boluses(
           if (!g.boundingSphere) g.computeBoundingSphere();
           const r = g.boundingSphere!.radius * shrink;
           center.copy(g.boundingSphere!.center).applyMatrix4(motion.matrix);
-          const level = split > 0 ? contactLayer.height(center) : center.y;
-          const dy =
-            (level + 0.11 * r - center.y) * smooth(0.12, 0.86, split) -
-            (inside ? 0.072 : 0) * size * (1 - split);
-          motion.position.y += dy;
-          motion.updateMatrix();
-          center.y += dy;
-          if (selected === rank + 1) {
-            contactLayer.spots[j].set(center.x, center.y, center.z, r);
-            wet(j, center, contactLayer.height);
+          // Body-scale transport already seats the piece in its own
+          // atlas coordinates. Only fit the film to that position.
+          if (!seat) {
+            const level = split > 0 ? contactLayer.height(center) : center.y;
+            const dy =
+              (level + 0.11 * r - center.y) * smooth(0.12, 0.86, split) -
+              (inside ? 0.072 : 0) * size * (1 - split);
+            motion.position.y += dy;
+            motion.updateMatrix();
+            center.y += dy;
           }
+          const chosen = selected === rank + 1;
+          if (chosen) spots[j].set(center.x, center.y, center.z, r);
+          const plane = wet(j, center, contactLayer.height, chosen);
+          waterline.setXYZW(count, plane.x, plane.y, plane.z, plane.w);
           contactLayer.touch?.(center, r);
           contactLayer.release?.(center, r, rank + 1, j, split);
-        }
+        } else waterline.setXYZW(count, 0, 1, 0, -level.value);
         if (selected === rank + 1 && loose)
           loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
         color
@@ -374,6 +382,7 @@ export function boluses(
           travelling.carry(j, m, motion.matrix, site, size, color);
           continue;
         }
+        core.setXYZW(count, site.x, site.y, site.z, 1 / size);
         m.setMatrixAt(count, motion.matrix);
         m.setColorAt(count, color);
       }
@@ -381,7 +390,9 @@ export function boluses(
       slots.push(rank + 1);
       count++;
     }
-    for (const { m } of pieces) {
+    for (const { m, waterline, core } of pieces) {
+      core.needsUpdate = true;
+      waterline.needsUpdate = true;
       m.visible = !!count;
       m.count = count;
       m.instanceMatrix.needsUpdate = true;
