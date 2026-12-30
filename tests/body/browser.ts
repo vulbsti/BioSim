@@ -44983,4 +44983,78 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-nutrient=Fat]").waitFor();
     assert.equal(await time.inputValue(), "72");
   }
+  {
+    // Arrive from the named branch. Carry the chosen sample through
+    // the lung, left heart and thigh, then reopen from inside muscle.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454~spot-109&still=1&tip=1&narrow=40&phase=.475",
+    );
+    await ready();
+    await click("Inspect patch 109");
+    await click("Air sac");
+    await click("Compare air");
+    await click("O₂");
+    await click("One crossing");
+    await p.getByLabel("Gas crossing", { exact: true }).fill("100");
+    const pin = p.getByRole("button", { name: "Inspect the cell receiving oxygen" });
+    await pin.waitFor();
+    const id = (await pin.getAttribute("data-target"))!;
+    await pin.click();
+    await click("Follow");
+    const rider = p.locator(
+      '.bodyScene:not([data-preparing]) canvas[data-extent^=aboard-sac][data-target="' +
+        id +
+        '"][data-camera]',
+    );
+    const bar = p.getByLabel("Red cell passage", { exact: true });
+    const sample = p.getByLabel("Oxygen in this moving sample");
+    await rider.waitFor();
+    const pose = await rider.getAttribute("data-camera"),
+      position = await bar.inputValue();
+    const oxygen = (await sample.innerText()).trim();
+    assert.match(oxygen, /^\d+ mL\/L$/);
+    const restore = async () => {
+      await rider.waitFor();
+      assert.equal(await bar.inputValue(), position);
+      assert.equal(await sample.innerText(), oxygen);
+      assert.equal(await rider.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      for (const label of ["To muscle", "Hemoglobin", "Step back"])
+        await p.getByRole("button", { name: label, exact: true }).first().click({ trial: true });
+    };
+    await restore();
+    await click("To muscle");
+    const rail = p.getByLabel("One oxygen circuit"),
+      at = p.getByRole("button", { name: "Enter at red cell", exact: true });
+    await at.filter({ hasText: oxygen }).waitFor();
+    await rail.fill("19");
+    await at.click();
+    await p.locator("canvas[data-extent=in-la-mitral]").waitFor();
+    await click("Back to oxygen trip");
+    assert.equal(await rail.inputValue(), "19");
+    await rail.fill("55");
+    await at.click();
+    const muscle = p.locator("canvas[data-extent=along-wall]");
+    await muscle.waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("narrow"), "40");
+    await p.goto(link);
+    await ready();
+    await muscle.waitFor();
+    await click("Back to oxygen trip");
+    assert.equal(await rail.inputValue(), "55");
+    await click("Back to air sac");
+    await restore();
+    await click("Step back");
+    await click("Step back");
+    await pin.waitFor();
+    assert.equal(await pin.getAttribute("data-target"), id);
+    await click("Step back");
+    await p.locator(".fillingLabels").waitFor();
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
+    await click("Back to lungs");
+    assert.equal(await p.getByLabel("Inspect a tissue patch").inputValue(), "108");
+  }
 }

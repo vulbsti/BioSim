@@ -541,7 +541,7 @@ import {
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
-import { lungProgress } from "./circuitStudy";
+import { heldSac, holdSac, lungProgress } from "./circuitStudy";
 import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, holdCircuit, stopName, type CircuitStop } from "./circuitStops";
@@ -640,6 +640,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 export type InsideView = {
+  returnToSac: (origin: NonNullable<ReturnType<typeof heldSac>>) => void;
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
@@ -2867,6 +2868,14 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    returnToSac({ cell, phase, cut, wall, pair, gas }) {
+      airPhase.current = phase;
+      setOpenings((prev) => ({ ...prev, "air-sac": cut }));
+      seeWall(wall);
+      seeGas(gas);
+      showFilling(pair);
+      boardCell(cell);
+    },
     visitCircuit({ key, t, part, metric, crossing }) {
       const pulse = beatCycle.current;
       if (pulse) beatPhase.current = circuitBeat(pulse, t);
@@ -19851,6 +19860,35 @@ export function BodyView(props: Props) {
                       )}
                     </>
                   ))}
+                {atSac &&
+                  seat > 0 &&
+                  seat === redCell &&
+                  props.id === "run" &&
+                  props.stage < 0 &&
+                  !heldCircuit(depth.parent) && (
+                    <button
+                      type="button"
+                      className="depthBack primaryVisit toMuscle"
+                      onClick={() => {
+                        scrubBreath(airPhase.current);
+                        study(
+                          address(
+                            "oxygen-loop",
+                            holdSac(
+                              props.view,
+                              airPhase.current,
+                              opening,
+                              wallClose,
+                              gasLens,
+                              compareFilling,
+                            ),
+                          ),
+                        );
+                      }}
+                    >
+                      To muscle
+                    </button>
+                  )}
                 {localSac && (
                   <button
                     type="button"
@@ -19892,7 +19930,7 @@ export function BodyView(props: Props) {
                       } else study(address("hemoglobin", props.view));
                     }}
                   >
-                    {depth.kind === "fibres" ? (
+                    {depth.kind === "fibres" || (atSac && seat > 0) ? (
                       <>
                         <span className="fullSiteName">Hemoglobin</span>
                         <span className="smallSiteName">Hb</span>

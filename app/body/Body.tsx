@@ -92,6 +92,7 @@ import { enterCone } from "./coneSignalStudy";
 import { showWall } from "./wallStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
+import { circuitSource, heldSac, tripAtCell } from "./circuitStudy";
 import { CircuitPanel } from "./CircuitPanel";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
@@ -1242,7 +1243,7 @@ export default function Body() {
     inTube || fromTube,
     params,
     data?.frames[i]?.breaths ?? 12,
-    focus === "lungs" && !step ? view : "",
+    focus === "lungs" && !step ? view : (circuitSource(view)?.view ?? ""),
   );
   const swallowSample =
     preview &&
@@ -2239,13 +2240,36 @@ export default function Body() {
         return;
       }
     }
+    if (id === "run" && depth?.kind === "air-sac" && next.startsWith("oxygen-loop~")) {
+      const origin = circuitSource(next);
+      if (origin && origin.view === view) {
+        pauseClocks();
+        select("vessels");
+        study(next);
+        pick("content");
+        clockFor(replays, studyFor("vessels", next, id), false)?.seek(tripAtCell(origin.cell, origin.phase));
+        return;
+      }
+    }
+    if (depth?.kind === "oxygen-loop" && next === depth.parent) {
+      const origin = heldSac(next);
+      if (origin) {
+        pauseClocks();
+        animate(false);
+        enterInside.current?.returnToSac(origin);
+        select("lungs");
+        study(origin.view);
+        pick("content");
+        return;
+      }
+    }
     const trip = id === "run" && heldCircuit(next);
     if (trip) {
       run(false);
       animate(false);
       expand(false);
       choose("vessels");
-      if (entered === "body") rememberEntry("body");
+      if (entered === "body" || (entered && circuitSource(trip.view))) rememberEntry(entered);
       study(trip.view);
       pick(studyFor("vessels", trip.view, id)?.carbonLoop ? "clearance" : "content");
       clockFor(replays, studyFor("vessels", trip.view, id), false)?.seek(trip.at);

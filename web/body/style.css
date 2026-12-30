@@ -9955,17 +9955,18 @@
   }
 }
 
-.fibreRoom .smallSiteName {
+:is(.fibreRoom, .airSpace) .smallSiteName {
   display: none;
 }
 @media (max-width: 530px) {
-  .fibreRoom .fullSiteName {
+  :is(.fibreRoom, .airSpace) .fullSiteName {
     display: none;
   }
-  .fibreRoom .smallSiteName {
+  :is(.fibreRoom, .airSpace) .smallSiteName {
     display: inline;
   }
-  .whole .bodyScene.fibreRoom .depthTop .depthBack {
+  .whole .bodyScene.fibreRoom .depthTop .depthBack,
+  .whole .bodyScene.airSpace .depthTop:has(.toMuscle) .depthBack {
     padding: 8px clamp(4px, 1.62vw, 8px);
     font-size: clamp(10px, 3vw, 12px);
   }
