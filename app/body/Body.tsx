@@ -511,7 +511,7 @@ function Plot({
               disabled={data.frames[at][metric] === data.frames[0][metric]}
             >
               {label}
-              <span> · {timeLabel(data.frames[at].time)}</span>
+              <span>{timeLabel(data.frames[at].time)}</span>
             </button>
           ))}
         </div>

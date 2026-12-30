@@ -12022,6 +12022,20 @@ try {
     await p.getByLabel("Contraction in the stomach window").waitFor();
     await p.getByLabel("Absorption in the villus window").waitFor();
     await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").nth(1).waitFor();
+    // A responsive layout can change before WebGL has redrawn the two
+    // insets. Check hit targets in the rendered view, including on a cold GPU.
+    const drawn = async () => {
+      await p.waitForFunction(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(".bodyScene canvas");
+        return (
+          canvas?.dataset.camera &&
+          Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.006
+        );
+      });
+      await p.evaluate(
+        () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+      );
+    };
     for (const [width, height] of [
       [1120, 600],
       [1280, 720],
@@ -12035,7 +12049,7 @@ try {
       [768, 1024],
     ]) {
       await p.setViewportSize({ width, height });
-      await p.waitForTimeout(520);
+      await drawn();
       const bad = await p.evaluate(() => {
         const missed: string[] = [];
         const controls = Array.from(
@@ -12068,7 +12082,8 @@ try {
     await p.waitForFunction(() => document.querySelector("canvas")!.getBoundingClientRect().width < 390);
     const canvas = p.locator(".bodyScene canvas");
     const pose = () => canvas.getAttribute("data-camera");
-    await p.waitForTimeout(600);
+    await drawn();
+    const rect = await canvas.boundingBox();
     const original = await pose();
     for (const [x, y, organ] of [
       [267, 394, "gut"],
@@ -12077,8 +12092,17 @@ try {
       assert.equal(await canvas.evaluate((c, [x, y]) => document.elementFromPoint(x, y) === c, [x, y]), true);
       await p.mouse.click(x, y);
       await p.locator("canvas[data-preview=" + organ + "]").waitFor();
+      await drawn();
+      assert.deepEqual(await canvas.boundingBox(), rect);
       assert.equal(await pose(), original);
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+    // Both peaks remain readable and clickable without giving the
+    // timeline a new row when the liver is selected.
+    for (const name of ["Total peak · 38:30", "Meal peak · 80:30"]) {
+      const peak = p.getByRole("button", { name, exact: true });
+      assert.match(await peak.innerText(), /\d\d:\d\d/);
+      await peak.click({ trial: true });
     }
     await p.setViewportSize(prior);
   }

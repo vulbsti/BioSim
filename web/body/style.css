@@ -16879,9 +16879,33 @@ body:has(.whereAtlas[open]) {
     text-underline-offset: 2px;
   }
 }
-@media (max-width: 419px) {
-  .whole .timeline .ends.portalPair button span {
-    display: none;
+/* Share the same row as the other meal stops. Giving these peaks
+   their own row made a liver pick shrink the body and move the next target. */
+.whole .timeline .ends.portalPair button span::before {
+  content: " · ";
+}
+@media (max-width: 710px) {
+  .whole .timeline .ends.portalPair {
+    justify-content: space-around;
+    & button {
+      min-height: 18px;
+    }
+  }
+}
+@media (max-width: 475px) {
+  .whole .timeline .ends.portalPair button {
+    min-height: 28px;
+    line-height: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .whole .timeline .ends.portalPair button {
+    flex-direction: column;
+    gap: 0;
+    white-space: nowrap;
+    & span::before {
+      content: none;
+    }
   }
 }
 @media (max-width: 1119px) and (min-height: 560px) {
@@ -18961,19 +18985,8 @@ body:has(.whereAtlas[open]) {
 /* On narrow phones make the scan a full row. Beside the clock the
    percentages lose their label, especially away from the stomach. */
 @media (max-width: 440px) {
-  .whole .timeline:has(.retentionTimes, .ends.portalPair) {
+  .whole .timeline:has(.retentionTimes) {
     display: contents;
-    & .ends.portalPair {
-      grid-column: 1 / -1;
-      min-height: 28px;
-      justify-content: space-around;
-      & button {
-        min-height: 28px;
-      }
-      & button span {
-        display: inline;
-      }
-    }
     & .plot {
       grid-column: 2;
       grid-row: 1;
