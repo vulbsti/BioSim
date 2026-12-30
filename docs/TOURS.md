@@ -246,6 +246,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+[See which piece gets through](http://localhost:3016/body/?case=meal&dose=75&t=24&organ=gut&view=bend~cutaway!cutaway!bite-7!pool~sorting&pose=-0.1957776,-0.0587333,0.9788879,0,0,0&angle=pylorus&cut=100&phase=0&full=1&still=1) · Try **Approach**, **Through**, then **Return** on the upper slider. Select **Large piece** and watch the ring close. The larger piece rolls back into the stomach while the pale one moves into the intestine. **Follow flake** travels with the smaller piece. Stop at **Folds**, then **Step inside**.
+
 [Pick a scrap from the meal](http://localhost:3016/body/?case=meal&dose=75&t=24&organ=stomach&view=cutaway~cutaway~~pool&pose=0,0,1,0,0,0&angle=gastric-cavity&cut=84&phase=0&full=1&still=1) · Try a small flake just above the middle of the screen on a phone, or just below it on a wide display. Check which bite it came from. **Follow this bite** moves in close. Use **Together**, **Splitting** and **Apart** below the meal clock. Play **One wave** at a fixed minute to see the motion of the liquid separately. **What gets through?** in the wider view shows which pieces pass the outlet.
 
 [What if the stomach keeps more food?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach) · Choose **Model**, then **Scan**, without moving the clock. Watch the space above the food change. How much sugar enters blood per minute at the intestinal wall? Move to the end of the two hours and compare again. **Inputs → Stomach** shows the four marker readings. The example uses the same meal throughout.

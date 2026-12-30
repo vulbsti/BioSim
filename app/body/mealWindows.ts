@@ -1108,7 +1108,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
-      const transfer = items[0]?.kind === "bend" ? transferLayout(w, h) : undefined;
+      const transfer = !heart && items[0]?.kind === "bend" ? transferLayout(w, h) : undefined;
       // In landscape the stage shares a row with either the camera or
       // a vessel explanation. Keep both tissue labels above that row.
       const flatResponse =

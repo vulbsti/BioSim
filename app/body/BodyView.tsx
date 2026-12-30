@@ -252,6 +252,7 @@ import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
 import { ChamberLabels, alignChambers, HeartCellLabel, cellSection, CellSection } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
+import { OutletPair, alignOutletPair } from "./OutletPair";
 import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
 import { atVeins, type VeinSide } from "./atrialView";
@@ -2667,12 +2668,13 @@ export function BodyView(props: Props) {
     if (depth?.followCrust && !depth.target) props.localMotion.start();
   }
   function moveInBend(next: string) {
-    if (depth?.kind === "bend" && depth.target === "sorting" && next !== "pylorus") {
-      study(address("bend", depth.parent, next === "one-portion" || next === "in-bend" ? "flake" : ""));
-    } else if (
+    if (
       depth?.kind === "bend" &&
-      ((depth.target === "coarse" && next !== "pylorus") || (depth.target === "flake" && next === "papilla"))
-    )
+      (depth.target === "sorting" || depth.target === "coarse") &&
+      next !== "pylorus"
+    ) {
+      study(address("bend", depth.parent, next === "one-portion" || next === "in-bend" ? "flake" : ""));
+    } else if (depth?.kind === "bend" && depth.target === "flake" && next === "papilla")
       study(targetAddress(depth, depth.target));
     if (onPortion(next) && (bendSeat === "pylorus" || gastricTime.current > portionSeconds))
       gastricTime.current = onWave(gastricTime.current);
@@ -11836,6 +11838,16 @@ export function BodyView(props: Props) {
           }
         }
       }
+      if (mode === "bend" && (zone === "pylorus" || zone === "one-portion")) {
+        const passage = details.get("bend");
+        if (passage) {
+          const lens = alignOutletPair(board, canvas, camera, passage.group, live.current.opening);
+          if (lens) {
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => passage);
+          }
+        }
+      }
       if (mode === "cutaway" && depth && (!depth.lumen || depth.targetGroup === "meal")) {
         const bite = biteId(depth.target);
         const tag = board.querySelector<HTMLElement>(bite ? "[data-loupe=bite]" : "[data-loupe=pylorus]");
@@ -13170,6 +13182,23 @@ export function BodyView(props: Props) {
       ref={root}
       data-state={state}
     >
+      {depth?.kind === "bend" &&
+        props.id === "meal" &&
+        canFollowPortion &&
+        (bendSeat === "pylorus" || bendSeat === "one-portion") &&
+        (depth.target === "coarse" || depth.target === "flake" || depth.target === "sorting") && (
+          <OutletPair
+            target={depth.target}
+            following={bendSeat === "one-portion"}
+            choose={(id) => {
+              live.current.moving = false;
+              props.freeze();
+              study(
+                targetAddress(depth, depth.target === id ? (bendSeat === "pylorus" ? "sorting" : "") : id),
+              );
+            }}
+          />
+        )}
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
@@ -14995,7 +15024,10 @@ export function BodyView(props: Props) {
                     <option value="duodenum">Full bend</option>
                     {canFollowPortion && (
                       <>
-                        <option value="one-portion">Follow {props.id === "drink" ? "water" : "food"}</option>
+                        <option value="one-portion">
+                          Follow{" "}
+                          {props.id === "drink" ? "water" : depth.target === "coarse" ? "flake" : "food"}
+                        </option>
                         <option value="in-bend">Inside the bend</option>
                         {props.id === "meal" && props.digestion.mixed && (
                           <option value="face-ducts">Face the ducts</option>
@@ -15047,7 +15079,7 @@ export function BodyView(props: Props) {
                 )}
                 {canFollowPortion && !onPortion(bendSeat) && (
                   <button type="button" className="depthBack" onClick={() => moveInBend("one-portion")}>
-                    Follow {props.id === "drink" ? "water" : "food"}
+                    Follow {props.id === "drink" ? "water" : depth.target === "coarse" ? "flake" : "food"}
                   </button>
                 )}
                 {props.digestion.mixed &&

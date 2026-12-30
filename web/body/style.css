@@ -17171,6 +17171,86 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .outletPair {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  --piece: #ffe6a4;
+  & [data-piece="coarse"] {
+    --piece: #ffc39b;
+  }
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--piece);
+    stroke-width: 1.1;
+    filter: drop-shadow(0 1px 2px #321000);
+  }
+  & path {
+    opacity: 0.72;
+  }
+  & button {
+    pointer-events: auto;
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    background: #0d1b26ef;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--piece) 52%, transparent);
+    border-radius: 12px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.3;
+    color: #fff7ed;
+    cursor: pointer;
+    box-shadow: 0 2px 12px #120d0736;
+  }
+  & button:hover,
+  & button:focus-visible {
+    border-color: var(--piece);
+  }
+  & button span,
+  & button small {
+    display: block;
+    white-space: nowrap;
+  }
+  & small {
+    color: var(--piece);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  &[data-short="true"] button,
+  &[data-short="true"] small {
+    font-size: 11px;
+  }
+  & [data-window] button {
+    background: transparent;
+    border-radius: 50%;
+    border-color: var(--piece);
+  }
+  & [data-window] :is(span, small) {
+    position: absolute;
+    transform: translateX(-50%);
+    left: 50%;
+    background: #101d28f5;
+    padding: 3px 7px;
+    border: 1px solid #f8cb8f5c;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  & [data-window] span {
+    top: -16px;
+  }
+  & [data-window] small {
+    bottom: -16px;
+  }
+}
 .whole .valveLabel[data-window] {
   & button {
     aspect-ratio: 1;

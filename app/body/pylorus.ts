@@ -88,6 +88,17 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
       return;
     }
     const { turn, rebound } = path;
+    const distance = path.flake.s - pylorusAt;
+    coarse.userData.passage =
+      path.turn >= 0.76 ? "Turns back" : path.approach > 0.77 ? "Held back" : "In stomach";
+    flake.userData.passage =
+      distance < -5
+        ? "In stomach"
+        : distance < 5
+          ? "Crossing"
+          : path.turn >= endPhase - 0.008
+            ? "At the folds"
+            : "In intestine";
     function put(piece: T.Mesh, r: Ring, w: number, radius: number) {
       const h = passing(r, r.s < pylorusAt ? upstream : a);
       const size = Math.min(radius, h.inside * (aboard && piece === coarse ? 0.247 : 0.41));
@@ -121,6 +132,8 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     });
   };
   return Object.assign(move, {
+    coarse,
+    flake,
     pair: new Set<T.Material>([coarse.material, flake.material, pieces.material]),
   });
 }

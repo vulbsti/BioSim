@@ -80,6 +80,22 @@ function tintSurface(mat: T.MeshStandardMaterial, time: { value: number }, suppl
         `
        float angle=surfaceUV.y*6.283185;
        float d=(surfaceUV.x-opening.z)*opening.w;
+       // Move the suspended material with the leading wave. The
+       // coordinates wrap around the top of the column without a seam.
+       float sweep=6.283185*(d/83.-travel/${squeezeSeconds.toFixed(2)});
+       vec2 current=vec2(cos(sweep),sin(sweep))*1.26;
+       vec2 bank=vec2(cos(angle),sin(angle));
+       vec3 tilted=vec3(current+.29*bank,4.7*bank.y+sin(.113*d));
+       float stir=tissueField(tilted);
+       float island=tissueField(tilted*2.47+.72*stir);
+       float remnant=tissueField(tilted*7.14+.52*island+.33*stir);
+       float soft=smoothstep(.23,.82,.5*stir+.36*island+.14*remnant);
+       float torn=smoothstep(.66,.81,.54*island+.46*remnant);
+       float exposed=smoothstep(-.6,.26,bank.x);
+       diffuseColor.rgb*=.67+.62*soft;
+       diffuseColor.rgb+=exposed*(.043*soft+.18*torn)*vec3(1.,.66,.32);
+       bumpHeight=.5*bumpHeight+.8*stir+.56*island+.38*remnant;
+
        if(d>1. && d<22. && cos(angle)>.0){
           float s=d-5.9*travel;
           float hit=sin(angle)-.385;
@@ -96,6 +112,7 @@ function tintSurface(mat: T.MeshStandardMaterial, time: { value: number }, suppl
           bumpHeight+=.5*reach*(gold+mint)*(.3+swirl);
        }
        #include <roughnessmap_fragment>
+       roughnessFactor=mix(roughnessFactor,.164+.122*island,exposed);
       `,
       );
   };
@@ -291,9 +308,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   section(wall, "bowel", outside);
   const innerRing = section(lining, "folds", mucosa);
   const backdrop = new Set<T.Material>([mucosa, innerRing]);
-  for (const c of cuts) section(c, "bowel", edge);
+  const ringEdges = cuts.map((c) => section(c, "bowel", edge));
   const ends = caps.map((g) => add("bowel", new T.Mesh(g.g, edge)));
-  const currentPaint = tissue(0xffffff, "chyme", 0.23, 1.77, 0.152);
+  const currentPaint = tissue(
+    0xffffff,
+    "chyme",
+    0.23,
+    atBodyScale ? 1.77 : 1.33,
+    atBodyScale ? 0.152 : 0.078,
+  );
   const stream = add("portion", new T.Mesh(liquid.g, currentPaint));
   const waterPaint = tissue(0xffffff, "fluid", 0.17, 1.7, 0.15);
   waterPaint.vertexColors = true;
@@ -702,13 +725,34 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         debris.material.opacity = 0.67;
         debris.material.depthWrite = true;
       }
-      if (compare) {
-        mucosa.opacity = 0.59;
-        innerRing.opacity = 0.86;
-        currentPaint.color.setHex(0xf9fcf3);
-        currentPaint.opacity = 0.84;
+      // Keep the exposed muscle ring continuous around both moving
+      // pieces. A uniform fade would erase the opening while bringing
+      // the ducts on the far side of the wall into the meal.
+      const heldFood = !aboard && (target === "flake" || target === "coarse");
+      if (pieces) {
+        pieces.coarse.renderOrder = pieces.flake.renderOrder = 0;
+      }
+      if (compare || heldFood) {
+        const amount = smooth(0.28, 0.82, opening);
+        mucosa.opacity = 0.28 + amount * (compare ? 0.55 : 0.39);
+        innerRing.opacity = 0.37 + 0.59 * amount;
+        edge.opacity = 0.45 + amount * 0.5;
+        edge.depthWrite = true;
+        for (const m of ringEdges) {
+          m.opacity = 0.99;
+          m.depthWrite = true;
+        }
+        outside.opacity = 0.13 + 0.13 * amount;
+        currentPaint.color.setHex(compare ? 0xdebc8d : 0xcca777);
+        currentPaint.opacity = (compare ? 0.89 : 0.47) * (0.45 + 0.55 * amount);
         currentPaint.depthWrite = true;
-        debris.material.opacity = 0.46;
+        debris.material.opacity = compare ? 0.53 : 0.35;
+        for (const duct of ducts) duct.tube.material.opacity = 0.116;
+        if (heldFood && pieces) {
+          const other = target === "coarse" ? pieces.flake : pieces.coarse;
+          other.material.opacity = 0.64;
+          other.renderOrder = 2;
+        }
       }
       if (lookingThrough && !atDuct && !atLeaf && target !== "portion") {
         currentPaint.color.setHex(0xcea677);
@@ -768,7 +812,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
             if (!recut) return;
             const hue =
               s < 0.12 ? lip : s < 0.35 ? cut : s < 0.46 ? fat : s < 0.8 ? layer : s < 0.95 ? lip : cut;
-            const c = 0.91 + 0.075 * cos(r.s * 0.43 + s * 19);
+            const c = 0.84 + 0.084 * cos(r.s * 0.61 + s * 19) + 0.053 * sin(1.57 * r.s + 13 * s);
             g.color.setXYZ(u * (g.columns + 1) + v, c * hue.r, c * hue.g, c * hue.b);
           };
           if (j === 0 || j === lining.columns) {

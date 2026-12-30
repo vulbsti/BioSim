@@ -82,7 +82,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Coarse piece",
         trace: rate,
         color: "#c47546",
-        note: "Watch the brown crust roll toward the ring. As the outlet narrows, the current carries this piece back for more grinding. The readings cover the whole meal.",
+        note: "Watch the brown crust roll toward the ring. As the outlet narrows, the current carries this piece back for more grinding. Follow flake switches to the smaller piece.",
       },
       {
         id: "flake",
@@ -90,8 +90,8 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         trace: rate,
         color: "#ffeaad",
         note: followed
-          ? "This example could come from any bite. It passes the outlet and the ducts. At Folds, choose Meet the lining to see where dissolved nutrients can cross. The flake itself stays inside the gut."
-          : "Watch the pale edge shed crumbs. At Folds, look for Meet the lining or pick a villus yourself. Dissolved nutrients can cross this surface. The flake stays in the intestine.",
+          ? "This example could come from any bite. It passes the outlet and the ducts. From inside at Folds, choose Meet the lining to see where dissolved nutrients can cross. The flake itself stays inside the gut."
+          : "Watch the pale edge shed crumbs. Step inside. At Folds, choose Meet the lining or tap a villus. Dissolved nutrients can cross this surface. The flake stays in the intestine.",
       },
     );
   const single = bendIndex(target) !== undefined;
