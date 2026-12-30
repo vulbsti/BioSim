@@ -1,4 +1,5 @@
 import * as T from "three";
+import { cellInterior } from "./enterocyte";
 import { intestinalPump } from "./intestinalPump";
 import { crossingPart } from "./absorptionStudy";
 import { absorptionCell } from "./villusWall";
@@ -32,10 +33,17 @@ export function absorptiveCell(scene: Section) {
   );
   membrane.scale.set(0.622 * width, height, 2.84);
   membrane.renderOrder = 3;
+  // Use a right-handed frame for the organelles. The cut is toward
+  // the viewer and the nucleus is below the path of the sample.
+  const inside = new T.Group();
+  inside.matrixAutoUpdate = false;
+  inside.matrix.makeBasis(n, across.clone().negate(), tangent.clone().negate()).setPosition(p);
+  scene.group.add(inside);
+  cellInterior(inside, detail);
   const shape = new T.SphereGeometry(1, 24, 18);
   const nucleus = detail(new T.Mesh(shape, tissue(0x872f58, "fluid", 0.3, 8.2, 0.024)), "nucleus");
   nucleus.position.copy(point(-1.84, 1.19, 0.21));
-  nucleus.quaternion.setFromRotationMatrix(basis);
+  nucleus.quaternion.setFromRotationMatrix(inside.matrix);
   nucleus.scale.set(1.48, 0.88, 1.02);
   const speck = detail(new T.Mesh(shape, tissue(0x512947, "fluid", 0.39, 5, 0.02)), "nucleus");
   speck.position.copy(point(-1.59, 1.07, 1.08));
@@ -62,19 +70,12 @@ export function absorptiveCell(scene: Section) {
   const exit = detail(new T.Mesh(shape, basal), "base");
   exit.position.copy(point(-height * 0.9, 0, 0));
   exit.scale.set(0.365, 1.54, 1.53);
-  exit.quaternion.setFromRotationMatrix(basis);
+  exit.quaternion.setFromRotationMatrix(inside.matrix);
   exit.renderOrder = 3;
 
   const tips = tissue(0xffdba2, "vessel", 0.34, 5.1, 0.027);
-  border(height * 0.83, 2.02, 0.16, tissue(0xf19960, "vessel", 0.32, 6, 0.025));
-  const strands = detail(new T.InstancedMesh(new T.CapsuleGeometry(0.091, 1.06, 3, 8), tips, 151), "brush");
-  const islands = detail(
-    new T.InstancedMesh(
-      new T.CapsuleGeometry(0.16, 0.47, 4, 8),
-      tissue(0xd37858, "vessel", 0.32, 8, 0.041),
-      24,
-    ),
-  );
+  border(height * 0.83, 2.02, 0.095, tissue(0xe08d58, "vessel", 0.32, 6, 0.025));
+  const strands = detail(new T.InstancedMesh(new T.CapsuleGeometry(0.058, 1.04, 3, 7), tips, 397), "brush");
   const grains = detail(
     new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffc081, "fluid", 0.37, 6, 0.021), 176),
   );
@@ -85,11 +86,11 @@ export function absorptiveCell(scene: Section) {
   let clear = 0;
   const total = strands.count;
   for (let i = 0; i < total; i++) {
-    const a = 2.4 * i,
+    const a = 2.39996 * i,
       r = Math.sqrt((i + 0.5) / strands.count);
     const x = height + 0.38 - 0.63 * r ** 5 + 0.073 * sin(a * 3);
     m.position.copy(point(x, r * 2.15 * sin(a), r * 2.11 * cos(a)));
-    m.scale.set(1, 0.78 + 0.54 * noise(14.2 + i), 1);
+    m.scale.set(1, 0.81 + 0.35 * noise(14.2 + i), 1);
     m.quaternion.setFromUnitVectors(
       up,
       n
@@ -100,23 +101,15 @@ export function absorptiveCell(scene: Section) {
     );
     m.updateMatrix();
     const behind = r * cos(a) < -0.25 || Math.abs(r * sin(a)) > 0.55;
-    strands.setMatrixAt(behind ? clear++ : total - 1 - (i - clear), m.matrix);
-  }
-  for (let i = 0; i < islands.count; i++) {
-    const a = 3.4 * i;
-    const x = -3.15 + 6.2 * noise(i + 9.38);
-    const y = (x < 0 ? -1 : Math.sign(sin(a))) * (0.97 + 0.58 * noise(i * 9.32));
-    m.position.copy(point(x, y, 1.22 * cos(a)));
-    m.scale.set(0.75 + noise(i) * 0.35, 0.66 + noise(i + 41) * 0.84, 0.99);
-    m.rotation.set(0.21 * sin(a), 0.31 * cos(a), 1.3 + 0.81 * sin(a * 2.5));
-    m.updateMatrix();
-    islands.setMatrixAt(i, m.matrix);
+    const slot = behind ? clear++ : total - 1 - (i - clear);
+    strands.setMatrixAt(slot, m.matrix);
+    strands.setColorAt(slot, new T.Color().setScalar(0.62 + 0.48 * noise(i + 12.38)));
   }
   for (let i = 0; i < grains.count; i++) {
     const a = i * 2.39996,
       r = 0.81 + noise(i + 11) * 1.13;
     m.position.copy(point(-3.53 + 7.3 * noise(i * 0.28), r * sin(a), -r * Math.abs(cos(a))));
-    m.scale.setScalar(0.027 + noise(i + 3.9) * 0.072);
+    m.scale.setScalar(0.021 + noise(i + 3.9) * 0.043);
     m.updateMatrix();
     grains.setMatrixAt(i, m.matrix);
   }

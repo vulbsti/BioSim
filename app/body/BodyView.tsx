@@ -22760,7 +22760,9 @@ export function BodyView(props: Props) {
                 >
                   <option value="">{depth.crossingPart ? "Clear" : "Inspect"}</option>
                   {Object.entries(liningChoices)
-                    .filter(([id]) => id !== "sodium" || depth.transfer === "glucose")
+                    .filter(
+                      ([id]) => id !== "mitochondria" && (id !== "sodium" || depth.transfer === "glucose"),
+                    )
                     .map(([id, name]) => (
                       <option key={id} value={id}>
                         {id === "entry" ? (depth.transfer === "fat" ? "Flaps" : "Pore") : name}

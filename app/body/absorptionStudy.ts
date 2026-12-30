@@ -281,6 +281,7 @@ export const crossingParts = {
   sodium: "Sodium pump",
   cell: "Absorptive cell",
   nucleus: "Nucleus",
+  mitochondria: "Mitochondria",
   base: "Tissue side",
   blood: "Blood vessels",
   lymph: "Lacteal",
@@ -293,6 +294,7 @@ export const liningChoices: Record<CrossingPart, string> = {
   sodium: "Sodium",
   cell: "Cell",
   nucleus: "Nucleus",
+  mitochondria: "Mitochondria",
   base: "Exit",
   blood: "Blood",
   lymph: "Lymph",
@@ -321,6 +323,10 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
           : k === "amino"
             ? "The cell takes in an amino acid here and releases it toward blood."
             : "The cell takes glucose in at its brush and releases it on the tissue side.";
+    case "mitochondria":
+      return k === "glucose"
+        ? "The orange folds house motors that make ATP. The purple pump uses ATP to move sodium out."
+        : "Motors on the folded inner membrane make ATP, a source of energy for the cell.";
     case "nucleus":
       return "This oval holds the cell’s DNA. The material passes beside it.";
     case "base":
@@ -361,6 +367,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   const edge =
     selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
   const part = edge ? crossingPart(sample?.split("-")[1]) : undefined;
+  if (part === "mitochondria") return d;
   if (part && sample) sample = sample.slice(0, -part.length - 1);
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
@@ -375,12 +382,14 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     // The inspection card identifies the structure. The replay explains
     // what happens to the selected material there.
     const info = {
+      mitochondria:
+        "Each orange body is a mitochondrion. Its inner membrane folds into ridges called cristae. Here the cell uses a proton gradient to make ATP.",
       cell: "One cell spans the lining. Its brush faces the passing liquid. Its opposite end faces tissue fluid.",
       nucleus:
         "Look for the purple oval near the tissue side of the cell. Keep it in view as you move the sample from one face to the other.",
       base: "This folded edge faces the vessels inside the villus. A layer of tissue separates it from them.",
     };
-    const extra = (["cell", "nucleus", "base"] as const).map((id) => ({
+    const extra = (["cell", "nucleus", "base", "mitochondria"] as const).map((id) => ({
       id,
       name: id === "base" ? "Exit face" : liningChoices[id],
       note: info[id],

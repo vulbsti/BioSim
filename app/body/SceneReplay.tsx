@@ -326,7 +326,11 @@ export function ReplayPlayer({
               ))}
         {atLining &&
           (Object.keys(crossingParts) as CrossingPart[])
-            .filter((part) => part !== "sodium" || d.transfer === "glucose")
+            .filter(
+              (part) =>
+                (part !== "sodium" || d.transfer === "glucose") &&
+                (part !== "mitochondria" || d.kind === "villus"),
+            )
             .map((part) => (
               <div
                 key={part}

@@ -24445,3 +24445,42 @@ test("A sodium pump in the villus shares the glucose path and loses its controls
     scene.dispose();
   }
 });
+test("The cut villus keeps its folded mitochondria in place when the sample changes", () => {
+  const scene = villusScene();
+  const meal = timeline("meal", 75, false, null, "mixed")[48];
+  const water = timeline("drink", 600)[48];
+  scene.group.userData.zone = "at-enterocyte";
+  const view = new T.Vector3(0.18, 0.14, 1).normalize();
+  const folds = scene.group.getObjectByName("mitochondria");
+  assert.ok(folds instanceof T.InstancedMesh);
+  const transform = new T.Matrix4();
+  const here = () => {
+    folds.getMatrixAt(0, transform);
+    return folds.localToWorld(new T.Vector3().setFromMatrixPosition(transform));
+  };
+  let first: T.Vector3 | undefined;
+  try {
+    for (const k of ["glucose", "amino", "fat", "water"]) {
+      const drink = k === "water";
+      const d = studyFor("gut", "villus~~mitochondria~" + k, drink ? "drink" : "meal", true)!;
+      assert.equal(d.crossingPart, "mitochondria");
+      assert.ok(d.sites.some((s) => s.id === d.target));
+      for (const t of [0.21, 0.33, 0.53]) {
+        scene.update(drink ? water : meal, 0, 0, d.target, 1, t, false, d);
+        scene.group.updateMatrixWorld(true);
+        if (!first) first = here();
+        assert.ok(folds.visible);
+        assert.deepEqual(here(), first);
+        const ray = new T.Raycaster(first.clone().addScaledVector(view, 36), view.clone().negate());
+        assert.equal(scene.pick(ray), "mitochondria", k + " " + t);
+      }
+    }
+    const closed = studyFor("gut", "villus~~mitochondria", "meal", true)!;
+    scene.update(meal, 0, 0, closed.target, 1, 0, false, closed);
+    assert.ok(!folds.visible);
+    assert.equal(closed.target, "");
+    assert.ok(!closed.sites.some((s) => s.id === "mitochondria"));
+  } finally {
+    scene.dispose();
+  }
+});
