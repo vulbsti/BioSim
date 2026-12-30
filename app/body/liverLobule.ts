@@ -567,20 +567,6 @@ export function liverLobule(): InteriorScene {
     },
     update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       const track = study?.lobularCell?.index;
-      if (study?.lumen && track !== undefined) {
-        if (!stream) {
-          stream = insideSinusoid(paths);
-          s.group.add(stream.group);
-        }
-        for (const item of section) item.visible = false;
-        stream.group.visible = true;
-        stream.draw(track, _elapsed ?? 0, study.targetGroup ?? "");
-        return;
-      }
-      if (stream?.group.visible) {
-        stream.group.visible = false;
-        for (const item of section) item.visible = true;
-      }
       if (study?.insulinInflow) {
         epoch = undefined;
         time = (_elapsed ?? 0) * study.replay!.span;
@@ -623,6 +609,27 @@ export function liverLobule(): InteriorScene {
         levels.set(tint(sample.portal), tint(sample.arterial), tint(sample.liver));
         if (amino) dye.setRGB(1.5, 0.33, 0.31);
         else dye.setRGB(1.38, 0.66, 0.064);
+      }
+      if (study?.lumen && track !== undefined) {
+        if (!stream) {
+          stream = insideSinusoid(paths);
+          s.group.add(stream.group);
+        }
+        for (const item of section) item.visible = false;
+        stream.group.visible = true;
+        stream.draw(
+          track,
+          _elapsed ?? 0,
+          study.targetGroup ?? "",
+          exchange.value,
+          study.portalCargo ? levels : undefined,
+          dye,
+        );
+        return;
+      }
+      if (stream?.group.visible) {
+        stream.group.visible = false;
+        for (const item of section) item.visible = true;
       }
       flow.draw(time, track, _elapsed, riding);
       // The visitor stays beside the selected plate while the highlighted

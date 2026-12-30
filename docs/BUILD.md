@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare two moments in a liver channel](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1) · [PR 1080](https://github.com/vulbsti/BioSim/pull/1080). Choose **Liver cells**, scrub the local replay, then choose **See release**. The blood stays on course while the wave at the wall reverses. Try **Track glucose → Back to lobule → Return**.
+**Current work.** [Travel inside a liver blood channel](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0~inside&phase=.485&still=1&angle=inside-sinusoid&pose=0,0,1,0,0,0&full=1) · [PR 1081](https://github.com/vulbsti/BioSim/pull/1081). Tap the channel wall. Choose **See release → Through a pore**. Follow one glucose molecule to blood, choose **Back to lobule → Return** and follow the crossing in the opposite direction.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the same blood channel. The tracer and the transfer disappear when the camera goes through the wall. Carry the activity into the lining. Make the illuminated area selectable, show where glucose can cross, and follow it through a pore. Preserve the point of entry, route and time when coming back out. Check a quiet start and a different nutrient. Then test what can be discovered directly from the body.
+**Next visible work.** Try a first visit from the body with no saved scene. Make it easier to see what is connected and what to inspect next, starting from the meal and exercise overviews. Verify a discovery from the body to a functioning surface, a comparison and a way back. Check that both ways of choosing an organ leave it in position.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The two early selections from the 1076 walkthrough passed separately on 1079. The remaining browser walk is running on 1079. Nine focused checks passed. Inspected a 24 minute example, a switch to 2:30, a ten minute interval with opposite signs for uptake and storage, a zero start and an amino acid control. Returned through a pore to the same cell and camera. Tapped the same liver cell on desktop, portrait and short landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1078. The two early selections from the 1076 walkthrough passed separately on 1079. The remaining browser walk is running on 1079. Eleven focused checks passed. Rehearsed the wall tap and both directions of the glucose crossing at 1366, 390 and 320 pixels, then an amino acid and a zero-time case. Checked selection of a passing red cell and arterial entry, the open channel and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow the crossing from inside the liver vessel · [PR 1081](https://github.com/vulbsti/BioSim/pull/1081)
+
+Use the selected inlet and outlet samples in the vessel interior. Carry the direction of glucose exchange to the patches of pores and let visitors follow an enlarged example. The comparison, selected lining, route and red cell position survive the trip. Keep the amino acid path distinct. At a quiet start show the lining without a fabricated crossing.
 
 ### 30 December · See glucose leave the liver as well as enter it · [PR 1080](https://github.com/vulbsti/BioSim/pull/1080)
 

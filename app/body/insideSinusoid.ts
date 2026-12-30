@@ -117,13 +117,19 @@ function lining(c: Channel) {
 function membrane() {
   const material = tissue(0xad5361, "edge", 0.415, 6.2, 0.017);
   const section = { value: new T.Vector2() };
+  const wallFlow = { value: new T.Vector2() },
+    content = { value: new T.Vector4() },
+    tracerColor = { value: new T.Color() };
   const finish = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => "sinusoid-lining";
   material.onBeforeCompile = (s, r) => {
     finish(s, r);
     s.uniforms.interior = section;
+    s.uniforms.wallFlow = wallFlow;
+    s.uniforms.content = content;
+    s.uniforms.tracerColor = tracerColor;
     s.fragmentShader =
-      "uniform vec2 interior;\n" +
+      "uniform vec2 interior,wallFlow; uniform vec4 content; uniform vec3 tracerColor;\n" +
       s.fragmentShader.replace(
         "#include <normal_fragment_maps>",
         `
@@ -164,11 +170,35 @@ function membrane() {
       diffuseColor.rgb+=vec3(.132,.062,.025)*(1.-nucleus)*smoothstep(.63,.83,detail);
       bumpHeight=.175*detail+.083*grain+.32*pores+.31*medium+.46*exp(-4.7*a)+1.94*coat-.14*rim-.28*pit+.143*lip;
       roughnessFactor+=.16*pit-.096*coat;
+      // The axial wash belongs to dissolved meal tracer, with distinct
+      // inlet and outlet samples. It moves along the vessel. Only the
+      // small patches between the inlet and outlet can show a crossing.
+      if (content.w>0.) {
+        float segment=smoothstep(interior.x,interior.y,along);
+        float sampleHere=mix(content.x,content.y,segment);
+        float slip=along-content.z;
+        float swirl=tissueField(vec3(.61*slip,posLocal.xy*2.+.38*marbling));
+        float ribbon=smoothstep(.46,.98,.5+.5*cos(2.4*slip+swirl*2.6+surfaceUV.y*12.56637));
+        float wash=sampleHere*(.084+1.07*ribbon)*(.12+.74*swirl)*vColor.r;
+        diffuseColor.rgb=mix(diffuseColor.rgb,tracerColor*.48,min(.46,.54*wash));
+        totalEmissiveRadiance+=tracerColor*.29*wash;
+      }
+      if (wallFlow.x!=0. && exch>0.) {
+        // A pulse contracts into each highlighted pore or spreads
+        // out from its centre. Leave a dark recess and a lit lip.
+        float waveTime=wallFlow.y*1.14+.62*pigment+.22*medium;
+        float rad=fract(waveTime+sign(wallFlow.x)*h*.94);
+        float wave=smoothstep(.015,.14,rad)*(1.-smoothstep(.14,.54,rad));
+        float fire=abs(wallFlow.x)*(.16+1.2*wave)*(.86*lip+.54*pit+.109*k);
+        vec3 glow=wallFlow.x>0.?vec3(1.16,.59,.066):vec3(.39,.33,1.04);
+        totalEmissiveRadiance+=glow*fire;
+        diffuseColor.rgb+=glow*(.03*k+.20*lip)*abs(wallFlow.x);
+      }
       #include <normal_fragment_maps>
     `,
       );
   };
-  return { material, section };
+  return { material, section, wallFlow, content, tracerColor };
 }
 
 function redCell(selected: boolean) {
@@ -213,7 +243,7 @@ export function insideSinusoid(paths: Flow[]) {
   const low = new T.PointLight(0xffbdb4, 1.01, 5.45, 1.39);
   low.position.set(-0.65, 0.38, -1.32);
   d.group.add(eyeLight, sideLight, deep, low);
-  const { material, section } = membrane();
+  const { material, section, wallFlow, content, tracerColor } = membrane();
   const wall = d.add("lining", new T.Mesh(new T.BufferGeometry(), material), space);
   const members = [0, 2.56, 4.28, 7.32, 10.75, -5.31, -8.66];
   // The central vessel continues past the far plane of this local section.
@@ -243,7 +273,14 @@ export function insideSinusoid(paths: Flow[]) {
   space.matrixAutoUpdate = false;
   return {
     ...d,
-    draw(which: number, phase: number, part: string) {
+    draw(
+      which: number,
+      phase: number,
+      part: string,
+      exchange: T.Vector2,
+      levels: T.Vector3 | undefined,
+      color: T.Color,
+    ) {
       if (current !== which) {
         current = which;
         c = channelCourse(paths, curves[which]);
@@ -254,6 +291,10 @@ export function insideSinusoid(paths: Flow[]) {
         section.value.set(c.first, c.last);
       }
       const at = phase * c.length;
+      const arterial = curves[which].steps[0].role === "artery";
+      content.value.set((arterial ? levels?.y : levels?.x) ?? 0, levels?.z ?? 0, at * 1.2, levels ? 1 : 0);
+      tracerColor.value.copy(color);
+      wallFlow.value.copy(exchange);
       // The camera moves with the cell. Only its position on the
       // illustrated route changes when the passage slider is scrubbed.
       c.centre(at - 1.82, eye);

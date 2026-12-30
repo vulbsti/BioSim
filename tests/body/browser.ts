@@ -23430,7 +23430,9 @@ async function inspectTransfersAndMovement(
     const cv = p.locator(".bodyScene canvas"),
       bar = p.getByLabel("Red cell passage", { exact: true });
     await click("Enter channel");
-    await p.locator("canvas[data-extent=inside-sinusoid]").waitFor();
+    await p
+      .locator(".bodyScene:not([data-preparing]) canvas[data-camera][data-extent=inside-sinusoid]")
+      .waitFor();
     const eye = await cv.getAttribute("data-camera");
     const tap = async (x: number, y: number) => {
       const b = (await cv.boundingBox())!,
@@ -44798,5 +44800,88 @@ async function inspectMovingTissue(
     await ready();
     await field.waitFor();
     assert.equal(await info.count(), 0);
+  }
+  {
+    // A dissolved nutrient passes the lining, the red cell does not.
+    // The camera inside the channel resumes at the same red cell.
+    const route =
+      "case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0~inside&phase=.485&still=1&angle=inside-sinusoid&pose=0,0,1,0,0,0&full=1";
+    await p.goto(url + "?" + route);
+    await ready();
+    const inside = p.locator(
+      ".bodyScene:not([data-preparing]) canvas[data-extent=inside-sinusoid][data-camera]",
+    );
+    const lining = p.getByRole("button", { name: "Channel lining", exact: true, pressed: true }).first();
+    const rail = p.getByLabel("Red cell passage", { exact: true });
+    const compare = p
+      .getByRole("group", { name: "Glucose exchange across the whole liver" })
+      .getByRole("button");
+    const solute = p.getByLabel("Scrub nutrient crossing");
+    await inside.waitFor();
+    let camera = await inside.getAttribute("data-camera");
+    let b = (await inside.boundingBox())!;
+    const x = b.x + 0.135 * b.width,
+      y = b.y + 0.49 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const held = async () => {
+      await lining.waitFor();
+      await inside.waitFor();
+      assert.equal(await rail.inputValue(), "49");
+      assert.equal(await inside.getAttribute("data-camera"), camera);
+      assert.deepEqual(await inside.boundingBox(), b);
+    };
+    await held();
+    const tissue = () =>
+      p.screenshot({
+        clip: {
+          x: b.x + 0.1 * b.width,
+          y: b.y + 0.36 * b.height,
+          width: b.width * 0.8,
+          height: b.height * 0.52,
+        },
+      });
+    const before = await tissue();
+    await compare.click();
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "Violet" }).waitFor();
+    await held();
+    await p.waitForTimeout(460);
+    assert.ok(await frameChanged(before, await tissue()));
+    const through = async (at: string, amino = false) => {
+      await click("Through a pore");
+      await p.locator(".bodyScene:not([data-preparing]) canvas[data-extent=with-solute]").waitFor();
+      if (amino)
+        await p
+          .locator("h1")
+          .filter({ hasText: "From blood to tissue fluid" })
+          .waitFor({ state: "attached" });
+      assert.equal(await solute.inputValue(), at);
+      assert.equal(await solute.getAttribute("aria-valuetext"), "Through a pore");
+      await solute.fill("13");
+      await click("Back to lobule");
+      await held();
+    };
+    await through("51");
+    assert.match(await compare.innerText(), /24:00/);
+    await compare.click();
+    await through("49");
+    await click("Above channel");
+    await p.locator("canvas[data-extent=lobule-ride][data-target=cell-0]").waitFor();
+    assert.equal(await rail.inputValue(), "49");
+    await p.goto(url + "?" + route.replace("portal-glucose", "portal-amino").replace("~inside&", "~lining&"));
+    await ready();
+    await inside.waitFor();
+    // A different nutrient has its own header and caption. It must
+    // return to its own view, including on a narrow screen.
+    camera = await inside.getAttribute("data-camera");
+    b = (await inside.boundingBox())!;
+    assert.equal(await compare.count(), 0);
+    await through("49", true);
+    await p.goto(url + "?" + route.replace("t=48", "t=0").replace("~inside&", "~lining&"));
+    await ready();
+    await inside.waitFor();
+    await click("Through a pore");
+    await p.locator("canvas[data-extent=sieve-plate]").waitFor();
+    assert.equal(await solute.count(), 0);
   }
 }

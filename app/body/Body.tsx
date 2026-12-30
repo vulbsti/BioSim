@@ -7116,8 +7116,8 @@ export default function Body() {
         <ReplayPlayer
           d={depth}
           liverExchange={
-            depth.lobularCell && !depth.lumen && depth.portalCargo === "glucose"
-              ? exchangeCaption(frame)
+            depth.lobularCell && depth.portalCargo === "glucose"
+              ? exchangeCaption(frame, depth.lumen, depth.targetGroup === "lining")
               : undefined
           }
           clock={clip}
