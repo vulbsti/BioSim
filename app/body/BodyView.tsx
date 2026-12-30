@@ -206,7 +206,7 @@ import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
 import { BloodLocator } from "./BloodLocator";
 import { releasingAt } from "./glycogenStudy";
-import { liverCellNumber, liverCells, sectionCell, sectionInlet } from "./liverSites";
+import { liverCellNumber, liverCells, sectionCell, sectionOrigin } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
@@ -3282,8 +3282,9 @@ export function BodyView(props: Props) {
   );
   const atReceptor = captureAngle === "follow-receptor";
   const atCoat = captureAngle === "outer-coat";
-  const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride");
-  const [returnInlet] = useState(() => sectionInlet(props.view));
+  const [lobuleOrigin] = useState(() => sectionOrigin(props.view));
+  const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride" || !!lobuleOrigin?.beside);
+  const returnInlet = lobuleOrigin?.inlet;
   const [sector, setSector] = useState(() =>
     mark?.zone.startsWith("portal-tract") ? tractNumber(mark.zone) : (returnInlet ?? 0),
   );
@@ -4503,6 +4504,15 @@ export function BodyView(props: Props) {
   }, [maximized, props.stage, !!depth, immersed, quietRoom]);
   const crossing = depth?.kind === "slit";
   const passed = props.clip;
+  function inspectBesideCell(d: Study, site: string) {
+    if (!d.lobularCell) return;
+    const { index, held } = d.lobularCell;
+    const { clip, study } = live.current;
+    clip?.pause();
+    const at = clip?.current ?? d.replay?.start ?? 0;
+    const seat = "beside-" + index + "-" + Math.round((held ?? at) * 1e6);
+    study(site === d.target ? address(d.kind, d.parent, "cell-" + index) : variant(d, seat, site), at);
+  }
   const band = depth?.kind === "sarcomere";
   const pulling = band && !props.knee;
   const contraction = useRef(resumePhase("sarcomere", 0.18));
@@ -8105,10 +8115,14 @@ export function BodyView(props: Props) {
           const air = target === d.airPair.id;
           return path(air ? "Bronchus" : tissueName(d, target), variant(d, pairSample(air), d.target));
         }
+        if (zone === "lobule-ride" && d.lobularCell && target && sectionCell(target)) {
+          return choice(tissueName(d, target), () => inspectBesideCell(d, target));
+        }
         if (d.kind === "sinusoids" && target?.startsWith("cell-")) {
           const [path, at] = target.split(":");
           return choice(at ? "Trace this red cell" : "Red cell", () => {
             if (at) live.current.study(address(d.kind, d.parent, path), Number(at));
+            else if (d.lobularCell?.held !== undefined) inspectBesideCell(d, d.target);
             else seeLobuleCell(true);
           });
         }
@@ -17108,22 +17122,42 @@ export function BodyView(props: Props) {
               ) : depth.lobularCell ? (
                 <>
                   {!depth.lumen && (
-                    <button className="depthBack" onClick={() => seeLobuleCell(!rideLobule)}>
-                      {rideLobule ? "Pull back" : "Travel with cell"}
-                    </button>
-                  )}
-                  {(rideLobule || depth.lumen) && (
                     <button
                       className="depthBack"
                       onClick={() => {
-                        seeLobuleCell(true);
-                        study(variant(depth, depth.lumen ? "" : "inside", depth.target));
+                        seeLobuleCell(!rideLobule);
+                        if (depth.lobularCell?.held !== undefined)
+                          study(address(depth.kind, depth.parent, depth.target));
                       }}
                     >
-                      {depth.lumen ? "Above channel" : "Enter channel"}
+                      {rideLobule ? "Pull back" : "Travel with cell"}
                     </button>
                   )}
-                  {depth.lumen && depth.targetGroup === "side" ? (
+                  {depth.lobularCell.held !== undefined ? (
+                    <button
+                      className="depthBack primaryVisit"
+                      onClick={() => study(address("lobule", props.view))}
+                    >
+                      {depth.portalCargo === "amino" ? "Sugar stores" : "Inside cell"}
+                    </button>
+                  ) : (
+                    (rideLobule || depth.lumen) && (
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          seeLobuleCell(true);
+                          study(variant(depth, depth.lumen ? "" : "inside", depth.target));
+                        }}
+                      >
+                        {depth.lumen ? "Above channel" : "Enter channel"}
+                      </button>
+                    )
+                  )}
+                  {depth.lobularCell.held !== undefined ? (
+                    <button className="depthBack" onClick={() => inspectBesideCell(depth, depth.target)}>
+                      Follow red cell
+                    </button>
+                  ) : depth.lumen && depth.targetGroup === "side" ? (
                     <>
                       <button
                         className="depthBack"
@@ -22903,6 +22937,12 @@ export function BodyView(props: Props) {
                         ) {
                           live.current.moving = false;
                           props.freeze();
+                        }
+                        if (zone === "lobule-ride" && depth.lobularCell && s.id === "tissue") {
+                          const key =
+                            depth.lobularCell.held !== undefined ? depth.target : nearestLiverCell.current();
+                          if (key) inspectBesideCell(depth, key);
+                          return;
                         }
                         if (inColon && s.id === "fibre") {
                           if (props.colon?.playing) props.colon.seek(props.colon.minute);

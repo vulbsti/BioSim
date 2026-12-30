@@ -5187,6 +5187,44 @@ test("Lobule focus preserves blood between the two inlets and the drain without 
   }
 });
 
+test("A lobule ride can pause beside a hepatocyte while its red cell moves on", async () => {
+  const { sectionOrigin } = await import("../../app/body/liverSites");
+  const s = liverLobule(),
+    f = timeline("meal", 75, false, null, "mixed")[24];
+  const cell = s.group.children.find((o) => o.name === "cell")!;
+  const parent = address("sinusoids", "portal-glucose", "plate-248");
+  const draw = (view: string, u: number) => {
+    const d = studyFor("liver", view, "meal", true)!;
+    s.update(f, 0, 0, d.target, 1, u, false, { ...d, ridingLobule: true });
+    s.group.updateMatrixWorld(true);
+    return d;
+  };
+  try {
+    for (const n of [0, 1, 43, 71, 73]) {
+      const path = address("sinusoids", "portal-glucose", "cell-" + n);
+      draw(path, 0.76);
+      const position = s.follow!.clone();
+      const seat = parent + "~beside-" + n + "-760000";
+      const d = draw(seat, 0.76);
+      assert.equal(d.replay?.start, 0.76);
+      assert.equal(d.targetGroup, "tissue");
+      assert.equal(d.lobularCell?.index, n);
+      assert.deepEqual(s.follow, position);
+      assert.deepEqual(sectionOrigin(address("lobule", seat, "nucleus"))?.beside, { index: n, at: 0.76 });
+      draw(seat, 0.37);
+      assert.deepEqual(s.follow, position);
+      assert.ok(cell.position.distanceTo(position) > 4);
+      const there = cell.position.clone();
+      draw(path, 0.37);
+      assert.deepEqual(s.follow, there);
+    }
+    for (const invalid of ["beside-74-80000", "beside-0-1000001", "beside-1--4"])
+      assert.equal(draw(parent + "~" + invalid, 0).lobularCell, undefined);
+  } finally {
+    s.dispose();
+  }
+});
+
 test("Travel keeps a visible cell at the confluence, a tappable neighbour, and the original section on return", () => {
   const s = liverLobule(),
     f = timeline("meal", 75, false, null, "mixed")[48];

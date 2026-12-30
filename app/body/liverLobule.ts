@@ -465,7 +465,15 @@ function perfusion(
     inflow.end();
     red.end();
   }
-  return { draw, contact, follow: cell.position };
+  const follow = v3();
+  function aim(which?: number, held?: number) {
+    if (which === undefined || held === undefined) follow.copy(cell.position);
+    else {
+      bloodAt(tracks[which], held, follow);
+      follow.z = cut.bedAt(follow) + 0.26;
+    }
+  }
+  return { draw, contact, aim, follow, cell: cell.position };
 }
 
 export function liverLobule(): InteriorScene {
@@ -508,7 +516,7 @@ export function liverLobule(): InteriorScene {
       // At cell scale the open vein can fill the screen. Prefer the
       // actual geometry to the large overview targets beneath it.
       const direct = riding ? s.firstHit(ray) : undefined;
-      if (direct) return flow.contact(direct) ?? direct.object.name;
+      if (direct) return flow.contact(direct) ?? cells.contact(direct) ?? direct.object.name;
       const p = ray.ray.intersectPlane(new T.Plane(v3(0, 0, 1), 0), v3());
       if (p) {
         if (p.length() < centralRadius) return "central";
@@ -574,7 +582,10 @@ export function liverLobule(): InteriorScene {
         else dye.setRGB(1.38, 0.66, 0.064);
       }
       flow.draw(time, track, _elapsed, riding);
-      walls(time, levels, dye, riding ? flow.follow : undefined, !!study?.portalCargo && !hormone);
+      // The visitor stays beside the selected plate while the highlighted
+      // red cell and its shadow can still travel through the field.
+      flow.aim(track, study?.lobularCell?.held);
+      walls(time, levels, dye, riding ? flow.cell : undefined, !!study?.portalCargo && !hormone);
       drainage.draw(
         time,
         study?.canal !== undefined && study.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,
@@ -582,7 +593,7 @@ export function liverLobule(): InteriorScene {
         riding,
       );
       s.focus(
-        riding
+        riding && study?.lobularCell?.held === undefined
           ? ""
           : track !== undefined
             ? "cell"

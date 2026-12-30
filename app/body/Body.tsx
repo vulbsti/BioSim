@@ -3929,7 +3929,11 @@ export default function Body() {
         return variant(
           depth,
           "inside",
-          depth.lobularCell ? depth.target : depth.target === "artery" ? "cell-1" : "cell-0",
+          depth.lobularCell
+            ? "cell-" + depth.lobularCell.index
+            : depth.target === "artery"
+              ? "cell-1"
+              : "cell-0",
         );
       const from = depth?.kind === "liver-cut" ? view : id === "meal" ? "portal-glucose" : "liver-cut";
       return address("sinusoids", from, "cell-0") + "~inside";

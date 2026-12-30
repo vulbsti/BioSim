@@ -1,4 +1,4 @@
-import { sectionCell } from "./liverSites";
+import { besideChannel, sectionCell } from "./liverSites";
 import { namedBranch } from "./hepaticBranches";
 import { branchContext } from "./liverConnections";
 import { display, mealStoreLabel, type Case, type Metric } from "./model";
@@ -81,6 +81,9 @@ export const bileSteps: Moment[] = [
 ];
 
 export type LobularCell = {
+  // The camera can stay here while the disc moves on.
+  held?: number;
+  besideNote?: string;
   index: number;
   other: number;
   arterial: boolean;
@@ -267,7 +270,17 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   const role =
     target === "artery" ? "supply" : target === "central" ? "hepatic" : target === "bile" ? "ducts" : "";
   const context = meal && !inlet && !signal ? branchContext(role) : undefined;
-  const cell = cellRoute(target);
+  const seat = plate ? besideChannel(sample) : undefined;
+  const cell = cellRoute(seat ? "cell-" + seat.index : target);
+  if (cell) {
+    cell.held = seat?.at;
+    const where = amino
+      ? "Amino acids can leave the blood and reach this liver cell."
+      : signal
+        ? "The liver cell receives insulin from the fluid beside it."
+        : "This liver cell can take up sugar from nearby blood and store it as glycogen.";
+    cell.besideNote = where + " Move the slider to watch blood pass this spot.";
+  }
   const inflow =
     signal &&
     (sample === "inflow" || (!!plate && /^inflow-edge-[0-5]$/.test(sample ?? ""))) &&
@@ -340,7 +353,7 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
         : cell
           ? {
               name: "Red cell passage",
-              start: 0.065,
+              start: cell.held ?? 0.065,
               span: 10,
               label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
             }
