@@ -9,6 +9,20 @@ import { CHAMBERS, VALVES, atPhase, type Chamber, type HeartCycle, type Valve } 
 // Best-fit plane through the centres of the four source cavities. The
 // offset is in the same local millimetres used by the heart renderer.
 export const fourChamberNormal = new T.Vector3(0.259, 0.905, 0.338).normalize();
+// At the aortic root a parallel cut leaves a band of myocardium over
+// the path into the valve. Tip the slice towards the left ventricle
+// between the two neighbouring valve levels, returning to the original
+// plane before reaching the pulmonary root. Keep dot(n,base) equal
+// to one so the slider still measures distance along the original axis.
+const tiltTowardLeft = new T.Vector3(1, 0, 0).projectOnPlane(fourChamberNormal).normalize();
+export function outletNormal(height: number, out: T.Vector3) {
+  const amount = T.MathUtils.smoothstep(height, -22, -2) * (1 - T.MathUtils.smoothstep(height, -2, 16));
+  return out.copy(fourChamberNormal).addScaledVector(tiltTowardLeft, 0.155 * amount);
+}
+export const sliceVertex = `
+ const vec3 cutAxis=vec3(${fourChamberNormal.toArray().join(",")});
+ vec3 onCut(vec3 point){return point-cutAxis*dot(point,planeNormal);}
+`;
 // Keep the valve depths. At the closed end, clear the last of the arch
 // (~61.5 mm) with a small margin so the first drag cuts actual tissue.
 export const cutAt = (wall: number) =>
@@ -197,12 +211,14 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
     stencilZFail: T.ReplaceStencilOp,
     vertexShader: `
        uniform vec3 planeNormal;uniform float plane;
+       ${sliceVertex}
        varying vec3 pos,eye,N;
        void main(){
-          pos=position+planeNormal*plane;
-          vec4 mv=modelViewMatrix*vec4(position,1.);
+          vec3 here=onCut(position);
+          pos=here+cutAxis*plane;
+          vec4 mv=modelViewMatrix*vec4(here,1.);
           eye=-mv.xyz;
-          N=normalMatrix*normal;
+          N=normalMatrix*normalize(planeNormal);
           gl_Position=projectionMatrix*mv;
        }
      `,

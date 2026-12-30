@@ -4,7 +4,7 @@ import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } 
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { tipCentre, type Ventricle } from "./ventricularBlood";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
-import { chamberCenters, fourChamberNormal, viewForValve } from "../pulse/section";
+import { chamberCenters, fourChamberNormal, outletNormal, viewForValve } from "../pulse/section";
 import { viewsInHeart } from "./heartVisit";
 import { pumpSteps } from "./beat";
 import { localHeartReading, chamberCut } from "./chamberSection";
@@ -257,7 +257,8 @@ function alignValve(
 // angle. Limit callouts to the neighbourhood of the anterior camera
 // where all four openings remain visible.
 export const heartSurfaceEye = new Vector3(0.49, 0.83, 1).normalize();
-const anchor = new Vector3(),
+const sliceNormal = new Vector3(),
+  anchor = new Vector3(),
   eye = new Vector3();
 // A visible marker belongs to its chamber label, even when a thin
 // supporting cord crosses behind it. Keep the rest of the leader clear.
@@ -358,6 +359,7 @@ export function alignChambers(
     return insetValve;
   }
   const height = chamberCut(100 - opening);
+  const plane = outletNormal(height, sliceNormal);
   const full = Math.max(...Object.values(cycle.summary.endDiastolic));
   const labelWidth = Math.min(139, edge - 7);
   const positions = CHAMBERS.map((id) => {
@@ -365,7 +367,7 @@ export function alignChambers(
       vent = id.endsWith("v");
     // Use the same shortening and twist as the exposed blood.
     inMovingHeart(anchor.copy(chamberCenters[id]), cycle, t);
-    anchor.addScaledVector(fourChamberNormal, height - anchor.dot(fourChamberNormal));
+    anchor.addScaledVector(fourChamberNormal, height - anchor.dot(plane));
     if (offset) anchor.add(offset);
     anchor.project(camera);
     const x = (1 + anchor.x) * w * 0.5,

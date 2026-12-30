@@ -1307,6 +1307,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Follow the turn into the aorta](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1)** The thick-walled ventricle on your right is pushing blood upward and toward the centre. Drag the heartbeat line below the heart back until the three flaps meet. Play forward to see blood enter the root. **Filling** exposes the two inlet valves and their supporting cords. **Ejection** brings the outlet back. Try **Right ventricle → Ejection** to find the path to the lungs. The teaching cut changes angle gently at the aorta and keeps the cords intact. The cells in both tips are enlarged examples, with no individual cell counts inferred.
+
 **[Which rooms are filling?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725)** Touch an upper chamber in the small circle, then the chamber below it. The first can be emptying while the second fills. On the left of the picture, touch a pale cord. Read the tricuspid valve’s pressure gap, measured before the valve minus after it. Drag the beat back to see it close. Choose **Chambers** for the attachments, then **Back to body** to keep your place.
 
 **[Open the heart from the outside](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1)** Drag **Closed** toward **Open**. Look for the two upper rooms, then pick one by the small dot at the end of its line. Compare its volume with the room below as you play a beat. Use **Four chambers** for a straight look and **Return angle** to come back.
