@@ -1,3 +1,4 @@
+import { address, unpackStudy } from "./studyAddress";
 import { trackedPit } from "./gastricPits";
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
@@ -75,7 +76,7 @@ const foodSteps: Moment[] = [
     start: 0.78,
     at: 0.91,
     name: "Separate pieces",
-    what: "The smaller piece turns in the current. Both parts are still in the stomach. Follow the meal clock to see how much leaves.",
+    what: "Both pieces are still in the stomach. At the outlet, compare what happens to a large piece and a small flake when the ring opens.",
   },
 ];
 export function gelSteps(low: boolean): Moment[] {
@@ -130,6 +131,29 @@ export function wetSample(d?: Study | null): "juice" | "lining" | "" {
 }
 
 export const currentSpan = 12;
+
+// An enlarged tear, a secretion seen from the pool and a squeeze at
+// the outlet have different clocks. Hold the first two on the way out.
+// Keep them in the parent address as visitors continue along the gut.
+export function outletFromPiece(d: Study, at: number, wave: number, cut: number, follow: boolean) {
+  const site = address("gastric-fluid", d.parent, d.target);
+  const moment = [Math.round(at * 1e6), Math.round(wave * 1e6), Math.round(cut)].join("-");
+  return address("bend", site + "~" + (follow ? "follow-" : "piece-") + moment, "sorting");
+}
+
+export function pieceAtOutlet(parent: string) {
+  const { name, parent: source, target, sample } = unpackStudy(parent);
+  if (name !== "gastric-fluid" || (target !== "crumb" && target !== "flake")) return;
+  const m = /^(follow|piece)-(\d{1,7})-(\d{1,7})-(\d{1,3})$/.exec(sample ?? "");
+  if (!m || +m[2] > 1e6 || +m[3] > 1e6 || +m[4] > 100) return;
+  return {
+    view: address("gastric-fluid", source, target),
+    follow: m[1] === "follow",
+    at: +m[2] / 1e6,
+    wave: +m[3] / 1e6,
+    cut: +m[4],
+  };
+}
 
 export function stomachSample(target: string, meal: boolean) {
   if (target === "juice") return { name: "In the juice", focus: "", opening: 0 };

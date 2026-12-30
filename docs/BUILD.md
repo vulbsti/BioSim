@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow clear juice from a pit to the growing meal](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=120&fillFrom=route&view=swallow~surface!esophagus!body~pit-7&pose=0,0,1,0,0,0&angle=inside-filling&cut=85&full=1&still=1) · [PR 1049](https://github.com/vulbsti/BioSim/pull/1049). Press **Replay flow** and watch both sides of the lining. Choose another opening and try it again. Use **Back to body** to rejoin the arrivals before minute zero.
+**Current work.** [What happens after the food tears?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.91&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=0&full=1) · [PR 1050](https://github.com/vulbsti/BioSim/pull/1050). Choose **Watch sorting**. One squeeze ends with the large piece turning back and the small flake beyond the ring. Choose either piece, **Follow food** into the intestine or go back to the exact tear.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the next step in digestion. From the moving film follow contact with the food and the small piece entering the intestine. Check whether the product makes the change from a wall squeeze to an enzyme and a receiving cell visible. Then review the same transition from the broader body view.
+**Next visible work.** Inspect a flake from the outlet past the duct opening onto a receiving intestinal fold. Look for a visible change in the food, then follow dissolved sugar into a cell and on into blood. Check that someone starting from the body can find the same route.
 
-**Verification so far.** The 1044 suite passed 699 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Started from home on small and large screens. Checked selection, a second pit, both moving views, replay, camera, saved link, and returning to the arrivals. Inspected the paired views at eight screen sizes. Checked release timing across ten pits and the first and last complete passes over water and food with the rendered geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1049 suite passed 701 Body and 20 Pulse tests. The Pulse browser walkthrough passed on 1033. The split Body walkthrough reached the short-screen outlet check on 1042. Retested this route separately and resumed later scenarios on a pinned 1046 build. Checked the tear, opening, pause, separate return clocks, saved link and no crossing at minute zero in Chromium at desktop and phone sizes. Rechecked camera position and canvas size across selections in portrait, landscape and desktop layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Take a loose edge to the stomach outlet · [PR 1050](https://github.com/vulbsti/BioSim/pull/1050)
+
+From a fragment in the current, compare a large piece and a small flake during one slow squeeze at the same meal minute. Pause at the return. At a minute with no flow, the outlet stays quiet. These are two examples, since the meal model cannot identify an individual crumb. The way back preserves the enlarged tear, the stream that reached the food and the previous camera, including from a shared link. Reserve the same room for controls and captions when selecting other material in the current.
 
 ### 30 December · Show the source and destination of one release while the stomach fills · [PR 1049](https://github.com/vulbsti/BioSim/pull/1049)
 

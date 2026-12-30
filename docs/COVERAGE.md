@@ -133,6 +133,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Where do the torn pieces go?](TOURS.md#mouth-and-stomach)** Select a fragment or its loose edge in gastric juice. **Watch sorting** opens one slow squeeze at this meal minute. Pick either example size, follow the small flake on its way into the gut or go back to the instant of the tear. At minute zero the outlet has no crossing to replay.
+
 **[From the gland to the pool as the stomach fills](TOURS.md#mouth-and-stomach)** Select **Gastric juice** in the filling stomach. The circle follows a film on the actual wall, even if the opening is behind you. Select the circle or a pit to pair its gland with the leading edge. **Replay flow** seeks the closest complete release on the filling slider and holds after contact. Other mouthfuls arrive on that same slider. Only **Face pit** or a deliberate turn moves your main view. A link retains the way back to the body and the experiment minute.
 
 **[Compare food leaving the outlet and secretion from a pit](TOURS.md#mouth-and-stomach)** On short portrait displays the stomach cutaway keeps its travel controls and tissue choices in two rows each. Check the stomach, bite picker, wall and wave remain in place when selecting a fragment, a fold or a secretory pit.

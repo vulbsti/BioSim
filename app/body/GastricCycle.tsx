@@ -14,6 +14,8 @@ const sortingSteps = [
 ] as const;
 // This short replay uses the existing wave clock. Hold while both
 // pieces are still visible and the visitor can choose either path.
+export const startSorting = (sortingSteps[0][1] / 100) * squeezeSeconds;
+export const endSorting = (sortingSteps[2][1] / 100) * squeezeSeconds;
 export const startSplit = 0.05 * squeezeSeconds;
 export const endSplit = 0.29 * squeezeSeconds;
 export const advanceSplit = (time: number, dt: number) => Math.min(endSplit, time + dt * 0.33);
