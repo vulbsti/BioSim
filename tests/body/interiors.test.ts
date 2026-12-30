@@ -7206,11 +7206,47 @@ test("The cut shows an inventory. Its change equals incoming food or drink minus
 });
 import {
   oxygenShares,
+  atMuscleLoad,
+  loadInMuscle,
+  releasedOxygen,
   passageSeconds,
   transitFraction,
   perWindow,
   samples as cellSamples,
 } from "../../app/body/fibreExchange";
+test("Oxygen here follows each muscle cell and matches the circuit at entry", () => {
+  const run = timeline("run", 60);
+  const start = oxygenCourse.find((s) => s.id === "muscle")!.start;
+  const end = oxygenCourse.find((s) => s.id === "vein")!.start;
+  for (const f of [run[0], run[48], run[123], timeline("run", 60, false, "hemoglobin")[48]]) {
+    let before = 0;
+    const shares = oxygenShares(f);
+    for (let i = 0; i < 100; i++) {
+      const part = i / 100,
+        sample = runSample(f, start + part * (end - start));
+      const t = atMuscleLoad(f, sample.content, part);
+      assert.ok(t >= before && t <= 0.97);
+      const { here, given } = loadInMuscle(f, 1, t);
+      assert.equal(here, Math.round(sample.content));
+      assert.ok(Math.abs(f.content - releasedOxygen(shares, 0, t) - sample.content) < 0.001);
+      assert.equal(here + given, Math.round(f.content));
+      before = t;
+    }
+    for (let cell = 1; cell <= cellSamples; cell++) {
+      let previous = 0;
+      for (let p = 3; p <= 97; p++) {
+        const reading = loadInMuscle(f, cell, p / 100);
+        assert.ok(reading.given >= previous);
+        assert.equal(reading.here + reading.given, Math.round(f.content));
+        previous = reading.given;
+      }
+      assert.equal(loadInMuscle(f, cell, 0.97).here, Math.round(f.muscleOutlet));
+    }
+  }
+  const full = { content: 118, muscleOutlet: 118 };
+  assert.deepEqual(loadInMuscle(full, 3, 0.44), { here: 118, given: 0 });
+  assert.ok(Number.isFinite(atMuscleLoad(full, 118, 0.4)));
+});
 test("The fibre accounts for incoming oxygen even when two samples would round to the same number of symbols", () => {
   const run = timeline("run", 60);
   for (const f of run) {

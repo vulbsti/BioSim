@@ -38,6 +38,45 @@ export function oxygenShares(f: Pick<Frame, "content" | "muscleOutlet">) {
   return { bound: packets(outlet), offload: packets(inlet - outlet), step };
 }
 
+// A pair loses contact with its carrier over the first part of its
+// journey to the fibre. The colour of the carrier and the readout use
+// the same fraction, including the smaller final pair.
+const detach = 0.35;
+export function releasedOxygen(shares: ReturnType<typeof oxygenShares>, lane: number, t: number) {
+  const elapsed = t - leavingAt(lane);
+  let sent = 0;
+  for (let j = 0; j < shares.offload.length; j++) {
+    const x = Math.min(1, Math.max(0, (elapsed - j * stagger) / (transferSpan * detach)));
+    sent += shares.offload[j] * shares.step * x * x * (3 - 2 * x);
+  }
+  return sent;
+}
+
+export function loadInMuscle(f: Pick<Frame, "content" | "muscleOutlet">, cell: number, t: number) {
+  const sent = releasedOxygen(oxygenShares(f), (cell - 1) % perWindow, t);
+  const here = Math.round(f.content - sent);
+  return { here, given: Math.round(f.content) - here };
+}
+
+// The circuit follows a continuous blood sample. In the magnified
+// vessel the illustrative pairs detach in sequence. Locate the same
+// amount of oxygen on that short part of the first cell's passage.
+export function atMuscleLoad(f: Pick<Frame, "content" | "muscleOutlet">, content: number, part: number) {
+  const shares = oxygenShares(f);
+  if (!shares.offload.length) return 0.38 + 0.29 * part;
+  const end = middleRelease + stagger * (shares.offload.length - 1) + detach * transferSpan;
+  if (content >= f.content) return middleRelease - 0.055 * Math.max(0, 1 - part / 0.22);
+  if (content <= f.muscleOutlet + 1e-8) return end + 0.16 * Math.max(0, (part - 0.78) / 0.22);
+  let low = middleRelease,
+    high = end;
+  for (let i = 0; i < 22; i++) {
+    const mid = (low + high) * 0.5;
+    if (releasedOxygen(shares, 0, mid) < f.content - content) low = mid;
+    else high = mid;
+  }
+  return (low + high) * 0.5;
+}
+
 // Local phase normally repeats when the next four cells take their
 // neighbours' places. Keep three turns while investigating one carrier.
 // This changes neither the positions nor the fibre shortening at the pick.

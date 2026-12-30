@@ -45078,4 +45078,52 @@ async function inspectMovingTissue(
     await click("Back to lungs");
     assert.equal(await p.getByLabel("Inspect a tissue patch").inputValue(), "108");
   }
+  {
+    // The oxygen readout at the thigh should survive a change in scale.
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&phase=.55&still=1&full=1",
+    );
+    await ready();
+    const entry = p.getByRole("button", { name: "Enter at red cell", exact: true });
+    await entry.filter({ hasText: "122 mL/L" }).click();
+    const muscle = p.locator(".bodyScene:not([data-preparing]) canvas[data-extent=along-wall][data-camera]");
+    const rail = p.getByLabel("Slide red cell along the muscle", { exact: true });
+    const read = async (here: number) => {
+      const cargo = p.locator(".cellCargo");
+      await cargo
+        .getByLabel("Oxygen still in blood")
+        .filter({ hasText: String(here) })
+        .waitFor();
+      assert.deepEqual(await cargo.locator("output").allTextContents(), [String(here), String(193 - here)]);
+      assert.match(await cargo.innerText(), /of 115 released/);
+    };
+    await muscle.waitFor();
+    await read(122);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await muscle.waitFor();
+    await read(122);
+    await click("Ride inside");
+    await read(122);
+    for (const [phase, here] of [
+      [29, 193],
+      [46, 175],
+      [49, 116],
+      [57, 78],
+    ]) {
+      await rail.fill(String(phase));
+      await read(here);
+    }
+    await click("Step outside");
+    await read(78);
+    await click("Step back");
+    await p.locator(".cellCargo").filter({ hasText: "115 to muscle" }).waitFor();
+    await click("Follow red cell");
+    await read(78);
+    await click("Back to oxygen trip");
+    await entry.waitFor();
+    assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "55");
+  }
 }

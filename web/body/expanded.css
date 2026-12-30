@@ -1776,6 +1776,13 @@
   color: #96f1ff;
   font-weight: 600;
 }
+.whole .fibreRoom .cellCargo output {
+  display: inline-block;
+  width: 3ch;
+  text-align: right;
+  font: inherit;
+  color: inherit;
+}
 .whole .fibreRoom .cellCargo b + b {
   color: #ffdc96;
 }
