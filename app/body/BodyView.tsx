@@ -5247,7 +5247,7 @@ export function BodyView(props: Props) {
                       : 27;
       // A local turn ends where the pointer stops. An inertial tail
       // here could swing the point of view away from a selected opening.
-      orbit.enableDamping = !inTube && !chamberEye;
+      orbit.enableDamping = !inTube && !chamberEye && !contactLens;
       orbit.enablePan = !inPassage && !chamberEye && !inTube;
       orbit.zoomToCursor = !inPassage && !chamberEye && !inTube;
       orbit.minAzimuthAngle = atWall ? 0.83 : inBowel ? -0.155 : inPassage ? -0.29 : -Infinity;
@@ -10761,6 +10761,18 @@ export function BodyView(props: Props) {
         const atEntry =
           T.MathUtils.smoothstep(t, 0.52, 0.625) * (1 - T.MathUtils.smoothstep(t, 0.678, 0.829));
         lensZoom *= 1 + (depth?.transfer === "fat" ? 0.175 : 0.94) * atEntry;
+        // The long fold fits to width on a phone. Keep the sample in
+        // sight after the pore, when the field widens to show the vein.
+        // This changes only the lens, never molecule or vessel size.
+        if (mode === "tunnel") {
+          const short = Math.min(canvas.clientHeight, (canvas.clientWidth * 0.83) / 0.96);
+          const more = T.MathUtils.clamp(
+            611 / Math.max(1, short) - 1,
+            0,
+            depth?.transfer === "fat" ? 0.42 : 1.14,
+          );
+          lensZoom *= 1 + more * T.MathUtils.smoothstep(t, 0.537, 0.694);
+        }
       }
       if (camera.zoom !== lensZoom) {
         camera.zoom = lensZoom;

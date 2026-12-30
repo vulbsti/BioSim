@@ -28950,6 +28950,33 @@ async function traceMaterialsAcrossScales(
     await p.getByLabel("Follow at the lining").selectOption("fat");
     const lymph = await frame(73);
     assert.ok(lymph.yellow > 68 && lymph.green > lymph.yellow && lymph.green > 470, JSON.stringify(lymph));
+    // Hold a crossing and turn around it. Rotation should stop with
+    // the pointer, so the next tap identifies the same cargo in place.
+    for (const material of ["fat", "glucose"]) {
+      await p.getByLabel("Follow at the lining").selectOption(material);
+      await cv.and(p.locator('[data-crossing="' + material + '"]')).waitFor();
+      const b = (await cv.boundingBox())!;
+      const x = b.x + b.width / 2,
+        y = b.y + b.height / 2;
+      const before = await cv.getAttribute("data-camera");
+      await p.mouse.move(x - 31, y);
+      await p.mouse.down();
+      await p.mouse.move(x + 15, y - 11, { steps: 6 });
+      await p.mouse.up();
+      await p.waitForFunction(
+        (old) =>
+          document.querySelector("canvas[data-extent=gut-contact-track]")?.getAttribute("data-camera") !==
+          old,
+        before,
+      );
+      const pose = await cv.getAttribute("data-camera");
+      await p.mouse.click(x, y);
+      await cv.and(p.locator('[data-crossing-part="cargo"]')).waitFor();
+      assert.equal(await phase.inputValue(), "73");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await p.getByLabel("Inspect at the lining").selectOption("");
+      await cv.and(p.locator('[data-crossing-part=""]')).waitFor();
+    }
     await click("See whole fold");
     await cv.waitFor({ state: "hidden" });
     assert.equal(await phase.inputValue(), "73");

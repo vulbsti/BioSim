@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Heat at 38 °C](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) · [PR 1001](https://github.com/vulbsti/BioSim/pull/1001). Change **Evaporates**. Compare the mist, skin colour, cooling power and core temperature. Press **Skin flow**, tap a loop and choose **One loop**. [At the bend](http://localhost:3016/body/?case=heat&dose=38&t=48&compare=runoff&organ=skin&view=sweat~~vessel~loop-9&still=1&full=1&cut=100&angle=skin-loop-9&skinPass=0.49&live=1&back=body&phase=0.63), select an adjacent loop. Return to the same instant of the sweat replay.
+**Current work.** [Glucose in blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) and [fat in lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 1002](https://github.com/vulbsti/BioSim/pull/1002). Rotate the fold. Tap the material now inside its receiving vessel. Run backward to the crossing, then onward to the wider vessel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore the visibility of glucose inside a villus capillary. The long 998 run found that the 73% crossing is hard to read after the new pore. Keep both the wall and the contents visible and check the same path with fat and at different angles. Then revisit Water from the whole body.
+**Next visible work.** In Water, connect the absorption total with the change in the three body fluid spaces. Show water moving both ways as the drink enters and urine production rises. Keep the mixed pool distinct from tagged water still in the gut. Check mass conservation, a dose comparison, late time, and the return to the same minute.
 
-**Verification so far.** The last complete unit run on 997 passed 674 Body and 18 Pulse checks. The long browser repeat progressed to the intestinal glucose visibility check on 998, with the remaining scenes running on 1000. First visits can take several seconds. Four targeted unit checks passed, including open and closed picks for all 16 loops. Checked 12 window sizes for layout and the path from the body, across two loops and back through a shared link at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 674 Body and 18 Pulse checks passed on 997. In the browser repeat, 998 found the glucose visibility problem. Its remaining groups continue on 1000. First visits can take several seconds. 31 targeted unit checks passed. Replayed the original colour test without reducing either threshold. Checked visibility, a turn and a tap in both vessels at 320, 390 and 1366 px, plus the pore and flaps in the first bend. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep material visible after it enters the capillary or lacteal · [PR 1002](https://github.com/vulbsti/BioSim/pull/1002)
+
+The tinted wall was hiding glucose and turning the entire fat particle green. Keep the outline and cell borders, soften the front face and keep the farther wall of the lymph vessel green. On a narrow screen hold the sample in view downstream. Stop rotation on pointer release in these close views so tapping the sample leaves the camera still.
 
 ### 30 December · From the skin colour to a single red cell · [PR 1001](https://github.com/vulbsti/BioSim/pull/1001)
 
