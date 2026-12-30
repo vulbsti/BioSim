@@ -44307,4 +44307,38 @@ async function inspectMovingTissue(
     await p.waitForTimeout(470);
     await check();
   }
+  {
+    // A crumb peels from one side first. Both the fragment that
+    // leaves and the crust that returns can be inspected in place.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~~crust&angle=meal-current&pose=0,0,1,0,0,0&still=1&cut=72&phase=.18&full=1",
+    );
+    await ready();
+    const field = p.locator("canvas[data-extent=meal-current][data-camera]");
+    await field.waitFor();
+    await p.waitForTimeout(450);
+    const rect = (await field.boundingBox())!,
+      pose = await field.getAttribute("data-camera");
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      level = p.getByLabel("Move below the meal surface");
+    const narrow = rect.width / rect.height < 0.9;
+    const pick = async (dx: number, dy: number, target: string) => {
+      const x = rect.x + rect.width / 2 + rect.height * dx,
+        y = rect.y + rect.height * dy;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      assert.equal(await wave.inputValue(), "18");
+      assert.equal(await level.inputValue(), "72");
+      assert.equal(await field.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await pick(narrow ? -0.115 : -0.163, narrow ? 0.401 : 0.41, "flake");
+    await pick(narrow ? 0.093 : 0.14, narrow ? 0.51 : 0.57, "returning");
+    await click("Pale flake");
+    await click("Ride flake");
+    await p.locator("canvas[data-target=flake][data-extent=in-bend]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

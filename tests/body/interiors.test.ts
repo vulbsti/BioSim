@@ -18332,6 +18332,52 @@ test("A suspended wake belongs to the actual tear and disappears out of the meal
     scene.dispose();
   }
 });
+test("The wet edge opens from one side, then each torn face stays with its own piece when rewound", () => {
+  const scene = gastricVista(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const view = studyFor("stomach", "antrum~cutaway~~crust", "meal", true)!;
+  const faces = scene.group.children.filter(
+    (m): m is T.Mesh =>
+      m instanceof T.Mesh &&
+      !(m instanceof T.InstancedMesh) &&
+      (m.name === "returning" || m.name === "flake") &&
+      m.geometry.hasAttribute("uv") &&
+      m.geometry.hasAttribute("fleck"),
+  );
+  const at = (phase: number, frame = meal[48]) => {
+    scene.update(frame, 0, 0, "", 0.72, phase * squeezeSeconds, false, view);
+    const [a, b] = faces.map((m) => m.geometry.getAttribute("position"));
+    const uv = faces[0].geometry.getAttribute("uv");
+    const gaps: number[] = [];
+    for (let i = 0; i < uv.count; i++)
+      if (uv.getX(i) === 0)
+        gaps.push(
+          new T.Vector3().fromBufferAttribute(a, i).distanceTo(new T.Vector3().fromBufferAttribute(b, i)),
+        );
+    return gaps;
+  };
+  try {
+    assert.deepEqual(
+      faces.map((m) => m.name),
+      ["returning", "flake"],
+    );
+    const start = at(0.07);
+    assert.ok(faces.every((m) => m.visible) && start.length > 4 && start.every((x) => x < 1e-5));
+    const tear = at(0.18);
+    assert.ok(tear.some((x) => x < 1e-5) && tear.some((x) => x > 0.5));
+    assert.ok(at(0.29).every((x) => x > 1));
+    at(0.58);
+    assert.ok(faces.every((m) => !m.visible));
+    at(0.18, meal[0]);
+    assert.ok(faces.every((m) => !m.visible));
+    at(0.18, timeline("drink", 600)[48]);
+    assert.ok(faces.every((m) => !m.visible));
+    assert.deepEqual(at(0.18), tear);
+    assert.deepEqual(at(0.07), start);
+  } finally {
+    scene.dispose();
+  }
+});
 test("Following the crust moves only the eye and keeps it in the meal through a passing wave", () => {
   const scene = gastricVista(),
     frames = timeline("meal", 75, false, null, "mixed");

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow one bite through the inlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=9&phase=.34&full=1) · [PR 1068](https://github.com/vulbsti/BioSim/pull/1068). Touch either side of the opening. **Watch a bite enter** looks back from the stomach before minute zero. **At inlet** and **Try late** hold one instant. **Back to inlet** restores the later view.
+**Current work.** [Pause as a flake tears free](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~~crust&angle=meal-current&pose=0,0,1,0,0,0&still=1&cut=72&phase=.18&full=1) · [PR 1069](https://github.com/vulbsti/BioSim/pull/1069). The separation travels across a soft edge between two pieces. Pick each side to see which part will roll back and which part can leave through the outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the soft edge of the food through the first squeeze. The two rigid pieces already shed small crumbs but the material between them is difficult to see from a phone. Make the tear readable, then ride the same flake to the absorbing wall.
+**Next visible work.** Reconcile the views on either side of Ride flake. At 18% of the contraction the crust is still attached, but the view facing the gate shows a detached flake. Keep the same held moment and inspect what happens as the material reaches the first bend and the absorbing lining.
 
-**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. Reviewed the passage from above and below, including the seam at the transition. Compared the usual and late opening at one frame, watched bite seven and sip seven land and returned to 9% of the ride, the 34% contraction and minute 24. Production browser checks at 390×844 and 1366×768, with an additional narrow touch check at 320×568 on staging. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. 33 focused scene checks passed including partial separation, exact rewind and the empty and water controls. Inspected the first squeeze on a phone layout and a wide canvas. At 390×844 and 1366×768, each side can be selected without moving the camera or spending meal time. Ride flake opens the first bend. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Show the torn edge from inside the stomach · [PR 1069](https://github.com/vulbsti/BioSim/pull/1069)
+
+The flake and the larger piece now share a deforming surface that peels apart from one side. Each side stays attached to its own moving piece, including after a seek. Bring the eye closer to the split and soften broad reflections on the food. Keep the outlet path and meal accounting unchanged.
 
 ### 30 December · See the stomach inlet from both sides · [PR 1068](https://github.com/vulbsti/BioSim/pull/1068)
 

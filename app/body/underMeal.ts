@@ -5,6 +5,7 @@ import { mealCurrent } from "./gastricTiming";
 import { morsel, morselShape, flakeAcross, returningAt, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
+import { softJoin } from "./softJoin";
 import { mealSuspension } from "./mealSuspension";
 import type { gastricState } from "./gastric";
 
@@ -55,7 +56,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
     tau = pi * 2;
   const flake = morsel(s, "flake");
   const { g, paint, age } = morselShape(true);
-  paint.color.setHex(0xe69b5a);
+  paint.color.setHex(0xffd794);
   paint.emissive.setHex(0x351200);
   const attachments = Array.from({ length: 7 }, (_, i) => {
     const u = i / 6 - 0.5;
@@ -95,6 +96,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
       new T.MeshBasicMaterial({ color: 0x3d1309, side: T.BackSide }),
     ),
   );
+  const showEdge = softJoin(s, attachments);
   const suspension = mealSuspension(s.group);
   dark.renderOrder = -100;
   dark.raycast = () => {};
@@ -163,7 +165,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
         tmp.position.x += 0.11 * sin(j * 15) - drift * (1.9 + 3.1 * noise(32 * j)) - 0.36 * sin(t * pi);
         tmp.position.y += 0.13 * cos(j * 6.7) + drift * (4.55 * noise(71 * j) - 0.52);
         tmp.position.z += 0.15 * cos(j * 18) + sin(t * pi) * 0.19 - drift * (3.4 + 6.7 * noise(j * 13));
-        const a = size * (0.056 + 0.071 * noise(j + 71)) * span * (1 - 0.53 * split * near * 2);
+        const a = size * (0.035 + 0.049 * noise(j + 71)) * span * (1 - 0.53 * split * near * 2);
         tmp.rotation.set(row * 4.6 + drift * j, j * 0.45 + drift * 6.7, j * 0.23 + f * 0.66);
         tmp.scale.set(a * (1.24 + 0.31 * split), a * 0.77, a * 0.68);
         tmp.updateMatrix();
@@ -216,6 +218,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
       flake.updateMatrix();
     }
     if (!active) {
+      showEdge(0, f, 0, point.matrix, flake.matrix);
       if (!group.matrixAutoUpdate) {
         suspension.update(l, f, 0);
         group.matrixAutoUpdate = true;
@@ -241,7 +244,10 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
         ? (1 - smooth(0.26, 0.49, f) + smooth(0.85, 1, f)) * smooth(0.41, 0.52, l.fill)
         : 0;
       const fit = 1 - smooth(0.43, 0.92, aspect);
-      const distance = Math.max((2.71 + 2.36 * fit) * size, 3.2);
+      const distance = Math.max(
+        (2.71 + 2.36 * fit) * size * (1 - (0.08 + 0.064 * fit) * lead * (1 - smooth(0.13, 0.29, f))),
+        3.2,
+      );
       q.copy(point.position);
       q.x -= 0.77 * size * lead;
       q.y += (0.25 * lead - 0.33 * fit) * size;
@@ -321,6 +327,7 @@ export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
       tmp.updateMatrix();
       fines.setMatrixAt(count++, tmp.matrix);
     }
+    showEdge(size, f, through && visible ? join : 0, point.matrix, flake.matrix);
     if (through) count = drawEdge(size, f, join, count);
     show(fines, count);
   };
