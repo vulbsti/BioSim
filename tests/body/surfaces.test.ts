@@ -6503,6 +6503,41 @@ test("the assembled body retains every selectable range, group and connection", 
   paint(body, null, plate, rest, 0, 0, -1, "meal", true, "Activity", 46);
   assert.equal(gastric.mealCut.value, 0.46);
   assert.equal(sharedGut.bowelCut.value, 0.46);
+  for (const kind of ["meal", "drink"] as const) {
+    const frame = kind === "drink" ? { ...rest, water: 400, intestinalWater: 80 } : plate;
+    paint(
+      body,
+      null,
+      frame,
+      rest,
+      0,
+      0,
+      -1,
+      kind,
+      true,
+      "Activity",
+      82,
+      null,
+      null,
+      0,
+      false,
+      "stomach",
+      false,
+      undefined,
+      undefined,
+      false,
+      false,
+      false,
+      0,
+      "body",
+    );
+    assert.equal(sharedGut.atOutlet.value, true);
+    assert.equal(sharedGut.bowelCut.value, 0.82);
+    assert.ok(sharedGut.context.value < 0 && sharedGut.nearby.value > 0);
+    assert.equal(sharedGut.showKidneys.value, false);
+    assert.equal(sharedGut.transfer.value.x, 2);
+    assert.equal(sharedGut.transfer.value.w, Number(kind === "drink"));
+  }
   paint(
     body,
     null,
@@ -6522,6 +6557,8 @@ test("the assembled body retains every selectable range, group and connection", 
     "stomach",
   );
   assert.equal(gastric.mealCut.value, 0.38);
+  assert.equal(sharedGut.atOutlet.value, false);
+  assert.equal(sharedGut.bowelCut.value, -1);
   assert.ok(gastric.stomachWave.value.w < high);
   assert.equal(gastric.mealView.value.y, 1);
   paint(body, null, { ...rest, water: 600 }, rest, 0, 0, -1, "drink", true);

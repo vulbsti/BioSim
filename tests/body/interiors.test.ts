@@ -11416,6 +11416,10 @@ test("A portion passes the same gate and moves into the bend on the body", () =>
       throat.getCenter(new T.Vector3()).distanceTo(crossSection(pylorusAt / crossSection(1).s).p) < 2,
     );
     assert.ok(width(0) > 3 && stream.visible);
+    // A receiving loop follows this section on the body. The current
+    // must still span the join instead of pinching to a point.
+    const handoff = section(crossSection(1).s - pylorusAt);
+    assert.ok(handoff.min.x > 18 && handoff.getSize(new T.Vector3()).length() > 1);
     const before = width(20);
     s.update(f, 0, 0, "", 1, 0.94 * squeezeSeconds);
     assert.ok(width(0) < 0.15);

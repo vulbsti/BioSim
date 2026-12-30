@@ -42117,4 +42117,32 @@ async function inspectTissueConnections(
       assert.doesNotMatch((await hold.getAttribute("aria-valuetext")) ?? "", /Into intestine/);
     }
   }
+  {
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    for (const water of [false, true]) {
+      await p.goto(
+        url +
+          (water
+            ? "?case=drink&dose=600&t=24&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.16,.064,.53,0,.064,.024"
+            : "?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=0,.064,.53,0,.064,.024"),
+      );
+      await cv.waitFor({ timeout: 45000 });
+      await p.locator("canvas[data-preview=stomach]").waitFor();
+      const pose = await cv.getAttribute("data-camera");
+      const b = (await cv.boundingBox())!;
+      const scale = Math.min(b.height / 555, b.width / 490) / 0.53;
+      const tap = async (dx: number, dy: number, part: string) => {
+        const x = b.x + b.width / 2 + dx * scale,
+          y = b.y + b.height / 2 + dy * scale;
+        if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+        else await p.mouse.click(x, y);
+        await p.locator('canvas[data-preview=gut][data-part="surface~' + part + '~activity"]').waitFor();
+        assert.equal(await cv.getAttribute("data-camera"), pose);
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), water ? "24" : "48");
+      };
+      await tap(38, 35, "jejunum");
+      await tap(water ? -44 : -54, 22, "duodenum");
+      await tap(38, 35, "jejunum");
+    }
+  }
 }

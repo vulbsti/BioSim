@@ -798,7 +798,21 @@ if(atOutlet&&detail.x<14.5)discard;
         shape=mix(shape,violet,.06+.9*strong);
         shape+=vec3(.32,.16,.42)*strong*strong*(.18+.81*edge);
       }
-      gl_FragColor=vec4(shape,nearby*(.54+.32*l+.59*edge));
+      float opacity=nearby*(.54+.32*l+.59*edge);
+#if defined(BOWEL) && !defined(WALL_ONLY)
+    // Follow the actual first turn from the bend. Coils that cross
+    // it in projection or lie against it stay in the background.
+    if(atOutlet&&bowelCut>=0.&&contour>=.5&&contour<52.){
+      float connected=1.-smoothstep(17.,52.,contour);
+      float grain=field(.165*P+.22*field(.7*P));
+      vec3 wall=mix(vec3(.37,.122,.094),vec3(.964,.532,.433),.68*l+.34*grain);
+      float cover=1.;
+      vec3 loop=alongCoil(P,normalize(v*mat3(viewMatrix)),wall,edge,cover);
+      shape=mix(shape,loop,connected);
+      opacity=mix(opacity,.97*cover,connected)*smoothstep(.95,9.2,contour);
+    }
+#endif
+    gl_FragColor=vec4(shape,opacity);
    return;
  }
  // Tissue adjacent to a selected piece keeps a trace of its own
@@ -1193,6 +1207,7 @@ vec3 c=illuminate(P,E,rind,color,coat,shadow,0.,-1.);
      float gap=abs(contour-ringAt);
      float outer=ringAt>0.?smoothstep(10.,16.,gap):0.;
      if(outer<1.)c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge,alpha);
+      if(atOutlet&&contour>=.5)alpha*=smoothstep(.95,9.2,contour);
      if(ringAt>0.){
        float band=1.-smoothstep(.42,1.35,abs(gap-10.5));
        c=mix(c,vec3(.37,.91,.79)*(.73+.44*edge),.79*band);
@@ -2174,6 +2189,10 @@ export function paint(
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
   const tract = overview && detail && !insulinView && !waterResponse;
+  const receiving =
+    abdomen &&
+    emptying === "body" &&
+    (preview === "stomach" || (preview === "gut" && selection?.id === "surface~duodenum~activity"));
   const location =
     overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
   // Inspection keeps the variable that was visible on the limbs.
@@ -2946,7 +2965,7 @@ export function paint(
               ? 16
               : 14
           : 0;
-    if (k === "gut" && ((focus === "gut" && !inside) || u.drained.value > 0)) {
+    if (k === "gut" && (receiving || (focus === "gut" && !inside) || u.drained.value > 0)) {
       abdominalSignal(u.transfer.value, k, id, f);
       // Keep the same contractions without the explanatory overlay.
       if (lens === "Surface") u.transfer.value.x *= -1;
@@ -3167,11 +3186,15 @@ export function paint(
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
     if (k === "gut") {
       u.atOutlet.value = emptying === "body";
+      if (receiving && preview === "gut") u.nearby.value = 0.14;
       u.stomachWave.value.set(0, 0, reservoir.out, 0);
       const open =
-        abdomen && (tract || preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
+        abdomen &&
+        (tract || receiving || preview === "gut" || focus === "gut") &&
+        !waterResponse &&
+        !!m.defines.BOWEL;
       u.bowelCut.value = open ? reveal / 100 : -1;
-      u.showKidneys.value = drinkMap && !drinking;
+      u.showKidneys.value = drinkMap && !drinking && !receiving;
       if (open) {
         u.bowelMap.value ??= bowelVolume(obj.geometry);
         const state = intestinalState(f);
