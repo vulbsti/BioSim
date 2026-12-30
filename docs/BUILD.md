@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Pause as a flake tears free](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~~crust&angle=meal-current&pose=0,0,1,0,0,0&still=1&cut=72&phase=.18&full=1) · [PR 1069](https://github.com/vulbsti/BioSim/pull/1069). The separation travels across a soft edge between two pieces. Pick each side to see which part will roll back and which part can leave through the outlet.
+**Current work.** [Follow the flake as it comes loose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1) · [PR 1070](https://github.com/vulbsti/BioSim/pull/1070). The two pieces share a partly torn edge. Tap either side in the moving meal. Roll back to the start to see them together, then advance past the outlet to see which one continues.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Reconcile the views on either side of Ride flake. At 18% of the contraction the crust is still attached, but the view facing the gate shows a detached flake. Keep the same held moment and inspect what happens as the material reaches the first bend and the absorbing lining.
+**Next visible work.** Follow the example through the first bend. The ride still says Duodenum while the food is in the stomach. Give a useful cue at each location, then check whether a newcomer can reach a villus, cell and exit from the food itself.
 
-**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. 33 focused scene checks passed including partial separation, exact rewind and the empty and water controls. Inspected the first squeeze on a phone layout and a wide canvas. At 390×844 and 1366×768, each side can be selected without moving the camera or spending meal time. Ride flake opens the first bend. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 711 Body and 20 Pulse checks passed on 1066. After the valve timing check passed separately on 1067, the remaining browser walkthrough continued on 1066. Fallback, Pulse and oxygen browser checks last passed on 1046. A full run started on 1070. The first 73 scene checks caught an orientation mismatch at the stomach cut. All nine flake and tear checks passed after the correction, including that cross-section check and a seek through the release. At 390×844 and 1366×768, choosing both pieces on each side of Ride flake holds the camera and meal minute. Returning restores 18% of the squeeze at 72% depth. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Carry the tear through Ride flake · [PR 1070](https://github.com/vulbsti/BioSim/pull/1070)
+
+The view looking toward the outlet now uses the same two torn faces, anchor points and phase of the split as the stomach close-up. Both pieces remain selectable. The flake continues downstream on its existing path. The brown crust rolls away and lines up with the stomach cut before the ring.
 
 ### 30 December · Show the torn edge from inside the stomach · [PR 1069](https://github.com/vulbsti/BioSim/pull/1069)
 

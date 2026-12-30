@@ -18333,49 +18333,85 @@ test("A suspended wake belongs to the actual tear and disappears out of the meal
   }
 });
 test("The wet edge opens from one side, then each torn face stays with its own piece when rewound", () => {
-  const scene = gastricVista(),
-    meal = timeline("meal", 75, false, null, "mixed");
-  const view = studyFor("stomach", "antrum~cutaway~~crust", "meal", true)!;
-  const faces = scene.group.children.filter(
-    (m): m is T.Mesh =>
-      m instanceof T.Mesh &&
-      !(m instanceof T.InstancedMesh) &&
-      (m.name === "returning" || m.name === "flake") &&
-      m.geometry.hasAttribute("uv") &&
-      m.geometry.hasAttribute("fleck"),
-  );
-  const at = (phase: number, frame = meal[48]) => {
-    scene.update(frame, 0, 0, "", 0.72, phase * squeezeSeconds, false, view);
-    const [a, b] = faces.map((m) => m.geometry.getAttribute("position"));
-    const uv = faces[0].geometry.getAttribute("uv");
-    const gaps: number[] = [];
-    for (let i = 0; i < uv.count; i++)
-      if (uv.getX(i) === 0)
-        gaps.push(
-          new T.Vector3().fromBufferAttribute(a, i).distanceTo(new T.Vector3().fromBufferAttribute(b, i)),
-        );
-    return gaps;
-  };
-  try {
-    assert.deepEqual(
-      faces.map((m) => m.name),
-      ["returning", "flake"],
+  const meal = timeline("meal", 75, false, null, "mixed");
+  let attached: boolean[] | undefined;
+  for (const riding of [false, true]) {
+    const scene = riding ? bendScene() : gastricVista();
+    const crust = riding ? "coarse" : "returning";
+    const view = riding
+      ? {
+          ...studyFor("gut", "bend~antrum!cutaway!flake!crust~flake", "meal", true)!,
+          lumen: true,
+          followPortion: true,
+        }
+      : studyFor("stomach", "antrum~cutaway~~crust", "meal", true)!;
+    const faces = scene.group.children.filter(
+      (m): m is T.Mesh =>
+        m instanceof T.Mesh &&
+        !(m instanceof T.InstancedMesh) &&
+        (m.name === crust || m.name === "flake") &&
+        m.geometry.hasAttribute("uv") &&
+        m.geometry.hasAttribute("fleck"),
     );
-    const start = at(0.07);
-    assert.ok(faces.every((m) => m.visible) && start.length > 4 && start.every((x) => x < 1e-5));
-    const tear = at(0.18);
-    assert.ok(tear.some((x) => x < 1e-5) && tear.some((x) => x > 0.5));
-    assert.ok(at(0.29).every((x) => x > 1));
-    at(0.58);
-    assert.ok(faces.every((m) => !m.visible));
-    at(0.18, meal[0]);
-    assert.ok(faces.every((m) => !m.visible));
-    at(0.18, timeline("drink", 600)[48]);
-    assert.ok(faces.every((m) => !m.visible));
-    assert.deepEqual(at(0.18), tear);
-    assert.deepEqual(at(0.07), start);
-  } finally {
-    scene.dispose();
+    const at = (phase: number, frame = meal[48]) => {
+      scene.update(
+        frame,
+        0,
+        0,
+        riding ? "flake" : "",
+        riding ? 1 : 0.72,
+        phase * squeezeSeconds,
+        false,
+        view,
+      );
+      const [a, b] = faces.map((m) => m.geometry.getAttribute("position"));
+      const uv = faces[0].geometry.getAttribute("uv");
+      const gaps: number[] = [];
+      for (let i = 0; i < uv.count; i++)
+        if (uv.getX(i) === 0)
+          gaps.push(
+            new T.Vector3().fromBufferAttribute(a, i).distanceTo(new T.Vector3().fromBufferAttribute(b, i)),
+          );
+      return gaps;
+    };
+    try {
+      assert.deepEqual(
+        faces.map((m) => m.name),
+        [crust, "flake"],
+      );
+      const start = at(0.07);
+      assert.ok(faces.every((m) => m.visible) && start.length > 4 && start.every((x) => x < 1e-5));
+      const tear = at(0.18);
+      if (!riding) attached = tear.map((x) => x < 1e-5);
+      else {
+        assert.deepEqual(
+          tear.map((x) => x < 1e-5),
+          attached,
+        );
+        for (const m of [...faces, scene.group.getObjectByName(crust)!]) {
+          assert.ok(m instanceof T.Mesh && m.visible && m.material.opacity > 0.6);
+        }
+        const piece = scene.group.getObjectByName(crust)!;
+        let prior = piece.quaternion.clone();
+        for (let k = 19; k <= 46; k++) {
+          at(k / 100);
+          assert.ok(prior.angleTo(piece.quaternion) < 0.25, "No reversal of the rolling crust on release");
+          prior.copy(piece.quaternion);
+        }
+      }
+      assert.ok(tear.some((x) => x < 1e-5) && tear.some((x) => x > 0.5));
+      assert.ok(at(0.29).every((x) => x > 1));
+      at(0.58);
+      assert.ok(faces.every((m) => !m.visible));
+      at(0.18, meal[0]);
+      assert.ok(faces.every((m) => !m.visible));
+      at(0.18, timeline("drink", 600)[48]);
+      assert.ok(faces.every((m) => !m.visible));
+      assert.deepEqual(at(0.18), tear);
+      assert.deepEqual(at(0.07), start);
+    } finally {
+      scene.dispose();
+    }
   }
 });
 test("Following the crust moves only the eye and keeps it in the meal through a passing wave", () => {
