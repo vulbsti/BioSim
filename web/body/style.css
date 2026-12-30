@@ -9278,6 +9278,16 @@
   max-width: 53%;
   white-space: normal;
 }
+.whole .outerPick .bowelUptake {
+  display: block;
+  color: #ffd58a;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 550px) {
+  .whole .bodyScene .outerPick .outerTint:has(.bowelUptake) {
+    display: none;
+  }
+}
 .whole .partPick a.surfaceLink {
   display: inline-flex;
   flex: none;

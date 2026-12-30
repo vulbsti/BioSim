@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inside one mucus cup](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=gut&later=360&view=colon-wall~colon-wall!colon%2521%2521water!cup-137~~secrete&phase=.51&still=1&cut=100&full=1) · [PR 979](https://github.com/vulbsti/BioSim/pull/979). **Glands** returns to the held cell. With a goblet cell selected, **See release** turns it upright and opens it. Hold or scrub the replay. Follow stored granules through release and swelling into the gel that protects nearby cells. The meal hour stays fixed.
+**Current work.** [Meal to cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=activity&still=1&full=1) · [PR 980](https://github.com/vulbsti/BioSim/pull/980). Starting from Exercise, switch to **Meal**, tap an open loop and choose **Enter intestine**. **Follow glucose** travels with the material. Try **Whole villus** to orient yourself or **Frame cell** to watch what enters it. Return to the intestine and then the body. Change the meal or minute and try again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at the front door on a phone and a wide screen. Can someone change from exercise to a meal and get from the visible material in the body to absorption without a saved link? Follow the largest visible break in that journey.
+**Next visible work.** Check the cold switch from Exercise to Meal. An early test read the exercise camera under the new controls. Determine whether an old body is actually presented after the experiment changes and make the first useful image arrive sooner if possible. Then inspect glucose leaving the cell through the blue exit.
 
-**Verification so far.** The full 975 run passed 660 Body and 18 Pulse tests. The long browser walk stopped at an old glucose tap. The corrected selection through contact and fat passed separately and the rest of the walk continues from the next group. Cold changes of system can still take seconds. Checked the release, remaining packets, wider gel, precise picks and rewind. Tested entry, pause, replay, shared link, held hour, cut and return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 975 suite passed. Newer checks and the remainder of the multi-hour browser walk are still running. Cold changes of system can take seconds. Started at the home page at 1366 and 390 px. Selected food-filled loops in place, checked zero and 24 min, followed glucose and verified both return cameras. Also tried protein, fat and water in staging and reran the existing bowel surface and section checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow the selected nutrient from the whole intestine · [PR 980](https://github.com/vulbsti/BioSim/pull/980)
+
+Fit the bowel more closely while keeping the section in place. Offer a moving close-up at the active nutrient or water when transfer is occurring, without making someone guess which section to select. Reuse the same representative crossing and restore the organ on return. Keep the whole-gut rate separate from the example.
 
 ### 30 December · Open one goblet cell and replay the formation of mucus · [PR 979](https://github.com/vulbsti/BioSim/pull/979)
 
