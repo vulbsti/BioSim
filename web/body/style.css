@@ -16831,7 +16831,8 @@ body:has(.whereAtlas[open]) {
   background: #573629ce;
   outline: 1px solid #ffcbb47a;
 }
-.lungGuide:has([aria-pressed="true"]) button[aria-pressed="false"]:not(:hover, :focus-visible) {
+.lungGuide:has([aria-pressed="true"])
+  button[aria-pressed="false"]:not(:hover, :focus-visible, [data-pointed]) {
   opacity: 0.59;
 }
 .lungGuide[data-size="small"] button:not([hidden]) strong {
@@ -16862,6 +16863,22 @@ body:has(.whereAtlas[open]) {
     0 0 7px #40bae9;
 }
 
+.lungGuide button[data-pointed]:not([hidden]) {
+  background: #113844;
+  color: #bbfff3;
+  outline: 1px solid #89f7e1;
+  z-index: 1;
+}
+.lungGuide button:is([data-pointed], :hover, :focus-visible) i {
+  background: #8dffe5;
+  box-shadow: 0 0 0 1px #1237439e;
+}
+.lungGuide button:is([data-pointed], :hover, :focus-visible) i:after {
+  background: white;
+  box-shadow:
+    0 0 0 2px #1e4254,
+    0 0 0 4px #97ffdf;
+}
 .whole .bodyScene .spot .spotInfo > summary.branchTitle {
   display: block;
   text-align: center;

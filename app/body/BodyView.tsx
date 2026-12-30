@@ -7721,7 +7721,8 @@ export function BodyView(props: Props) {
     };
     let pressing = false;
     function identify(e: PointerEvent): PointChoice | undefined {
-      const path = (name: string, next: string) => choice(name, () => live.current.study(next));
+      const path = (name: string, next: string, label?: HTMLElement) =>
+        choice(name, () => live.current.study(next), label);
       const title = (detail?: Detail) => detail?.site?.name || detail?.name || "";
       const place = (key: Piece) => (key in interior ? interior[key as Interior][2] : organs[region(key)][0]);
       const tissueName = (d: Study | null, hit: string | undefined) => {
@@ -8376,16 +8377,14 @@ export function BodyView(props: Props) {
           const next = selection?.id === id ? "" : id;
           return path("Nose to lungs", inner ? breathingView(next) : next);
         }
-        if (inner && lungHost.current && lungNames?.host === lungHost.current) {
-          const named = lungNames.pick(
-            e.clientX - b.left,
-            e.clientY - b.top,
-            e.pointerType === "touch" ? 5 : 4,
-          );
+        const guide = lungHost.current && lungNames?.host === lungHost.current ? lungNames : undefined;
+        if (inner && guide) {
+          const named = guide.pick(e.clientX - b.left, e.clientY - b.top, e.pointerType === "touch" ? 8 : 6);
           if (named)
             return path(
               title(named),
-              breathingView(named.id === selection?.id ? (lungHost.current.dataset.family ?? "") : named.id),
+              breathingView(named.id === selection?.id ? (guide.host.dataset.family ?? "") : named.id),
+              guide.label(named),
             );
         }
         const items = [...meshes.values()].filter(
@@ -8419,7 +8418,7 @@ export function BodyView(props: Props) {
             const clear =
               selection?.id === piece.id || (!selection?.site && selection?.pieces?.includes(piece));
             const next = clear ? "" : piece.id;
-            return path(title(piece), inner ? breathingView(next) : next);
+            return path(title(piece), inner ? breathingView(next) : next, guide?.label(piece));
           }
         }
       }

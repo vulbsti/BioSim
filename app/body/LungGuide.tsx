@@ -256,7 +256,7 @@ export function LungGuide({
 
 // The lower lobes wrap around the back. The centre of a bounding
 // box can be in another lobe. Attach the leader to an actual vertex.
-function anchor(mesh: T.Mesh, part: Detail, side: number, rear: boolean) {
+function anchor(mesh: T.Mesh, part: Detail, side: number, rear: boolean, neighbours?: T.Vector3[]) {
   const g = mesh.geometry,
     pos = g.getAttribute("position"),
     index = g.index!;
@@ -265,25 +265,38 @@ function anchor(mesh: T.Mesh, part: Detail, side: number, rear: boolean) {
   let best = -Infinity,
     k = -1;
   const height =
-    part.id.endsWith("7333") || part.id.endsWith("7370")
-      ? 0.19
-      : part.id.endsWith("7337") || part.id.endsWith("7371")
-        ? -0.265
-        : 0;
+    part.id === "FJ2454" || part.id === "FJ2444"
+      ? 0.22
+      : part.id.endsWith("7333") || part.id.endsWith("7370")
+        ? 0.19
+        : part.id.endsWith("7337") || part.id.endsWith("7371")
+          ? -0.265
+          : 0;
   for (const piece of part.pieces ?? [part])
     for (let j = piece.start; j < piece.start + piece.count; j++) {
       const i = index.getX(j);
       const x = (pos.getX(i) - c.x) / d.x,
         y = (pos.getY(i) - c.y) / d.y,
         z = (pos.getZ(i) - c.z) / d.z;
-      const score = (rear ? -z : z) - 3 * (x - 0.115 * side) ** 2 - 6 * (y - height) ** 2;
+      let score = (rear ? -z : z) - 3 * (x - 0.115 * side) ** 2 - 6 * (y - height) ** 2;
+      // Keep the leader attached to a real vertex. At chest scale two
+      // otherwise good anchors can coincide, especially from behind.
+      // Prefer 36 mm of spread in the frontal plane when available.
+      if (neighbours)
+        for (const other of neighbours) {
+          const dx = pos.getX(i) - other.x;
+          const dy = pos.getY(i) - other.y;
+          score -= 2 * Math.max(0, 1 - (dx * dx + dy * dy) / (36 * 36));
+        }
       if (score > best) {
         best = score;
         k = i;
       }
     }
+  const point = new T.Vector3().fromBufferAttribute(pos, k);
+  neighbours?.push(point);
   return {
-    point: new T.Vector3().fromBufferAttribute(pos, k),
+    point,
     weight: 1 + 0.054 * (g.getAttribute("lobe")?.getX(k) ?? 0),
   };
 }
@@ -293,6 +306,8 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
     family = host.dataset.family;
   const tree = inner ? groupBranches(detailsFor(bronchi.geometry)) : [];
   const facing = new T.Vector3();
+  const frontPins = family ? ([] as T.Vector3[]) : undefined;
+  const backPins = family ? ([] as T.Vector3[]) : undefined;
   const points = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-lung]")).flatMap(
     (button) => {
       const id = button.dataset.lung,
@@ -309,8 +324,8 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
           mesh,
           side,
           row: Number(button.dataset.level),
-          front: anchor(mesh, part, side, false),
-          back: anchor(mesh, part, side, true),
+          front: anchor(mesh, part, side, false, frontPins),
+          back: anchor(mesh, part, side, true, backPins),
           pixel: new T.Vector3(),
         },
       ];
@@ -319,6 +334,7 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
 
   // Keep the order from the atlas stable throughout a breath. Order
   // the leaders by their anchors so neighbouring lines do not cross.
+  const fromBack = family ? points.slice().sort((a, b) => b.back.point.y - a.back.point.y) : points;
   if (family) points.sort((a, b) => b.front.point.y - a.front.point.y);
 
   function align(camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, chest: boolean) {
@@ -328,7 +344,7 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
       h = canvas.clientHeight;
     const small = w < 645 || h < 370;
     const gap = family
-      ? Math.min((h - 104) / Math.max(1, points.length - 1), Math.max(small ? 41 : 54, h * 0.114))
+      ? Math.min((h - 116) / Math.max(1, points.length - 1), Math.max(small ? 41 : 54, h * 0.114))
       : Math.max(small ? 40 : 54, h * (chest ? 0.15 : 0.117));
     const centre = chest ? 0.421 : 0.288;
     const indent = Math.min(
@@ -338,11 +354,14 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
     );
     host.dataset.size = small ? "small" : "normal";
     const start = Math.max(
-      24,
-      Math.min(h - 78 - (points.length - 1) * gap, centre * h - ((points.length - 1) * gap) / 2),
+      family && small ? 20 : 24,
+      Math.min(
+        h - (family && small ? 96 : 78) - (points.length - 1) * gap,
+        centre * h - ((points.length - 1) * gap) / 2,
+      ),
     );
     let index = 0;
-    for (const { button, part, mesh, side, row, front, back, pixel } of points) {
+    for (const { button, part, mesh, side, row, front, back, pixel } of rear ? fromBack : points) {
       const { point, weight } = rear ? back : front;
       const breath = (mesh.material as T.ShaderMaterial).uniforms.breath.value;
       respiratoryPose(pixel.copy(point), weight * breath)
@@ -387,7 +406,13 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
     }
     return part;
   }
-  return { host, shell, align, pick };
+  function label(part: Detail) {
+    return points.find(
+      (site) =>
+        !site.button.hidden && (site.part.id === part.id || site.part.pieces?.some((p) => p.id === part.id)),
+    )?.button;
+  }
+  return { host, shell, align, pick, label };
 }
 
 // The main-bronchus meshes each include the mouths of several distinct
