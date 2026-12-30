@@ -531,6 +531,7 @@ import {
   EyeOff,
   Minimize2,
 } from "lucide-react";
+import { bowelVolume } from "./bowelVolume";
 import { hiddenOverLiver, muscleDeposit, exposedInExercise } from "./perfusion";
 import {
   loadStageBody,
@@ -3816,11 +3817,16 @@ export function BodyView(props: Props) {
   // Keep the first whole-body draw independent of up to three
   // detailed scenes. The previews are already usable. Entering a
   // view goes straight there, even while the pictures are loading.
-  const warmDigestive = useRef<((drink: boolean) => void) | null>(null);
+  const warmDigestive = useRef<((drink: boolean) => (() => void) | undefined) | null>(null);
   useEffect(() => {
     const next = props.switchingTo;
     if (next !== "drink" && next !== "meal") return;
-    warmDigestive.current?.(next === "drink");
+    const prepare = warmDigestive.current?.(next === "drink");
+    if (!prepare) return;
+    // Send the simulation request and paint its feedback before filling
+    // the display volume. It depends on the atlas alone.
+    const pending = window.setTimeout(prepare, 1000 / 60);
+    return () => window.clearTimeout(pending);
   }, [props.switchingTo]);
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
@@ -4683,7 +4689,15 @@ export function BodyView(props: Props) {
       }
       if (showing < count) request = requestAnimationFrame(frame);
     };
-    let request = requestAnimationFrame(frame);
+    // A renderer callback earlier in the same animation frame is not
+    // a paint. Present the organ before building the first close-up.
+    let request = requestAnimationFrame(
+      experimentPair[0].kind === "cutaway"
+        ? () => {
+            request = requestAnimationFrame(frame);
+          }
+        : frame,
+    );
     return () => cancelAnimationFrame(request);
   }, [state, sectionSet, staged, !!together]);
   // A selected structure can explain itself immediately in the side
@@ -8554,6 +8568,9 @@ export function BodyView(props: Props) {
       } finally {
         swallowTube.group.visible = firstBend.group.visible = false;
       }
+      return () => {
+        if (!ctl.signal.aborted) gut.material.uniforms.bowelMap.value ??= bowelVolume(gut.geometry);
+      };
     };
     let requestedVessels = false;
     function requestVessels() {
