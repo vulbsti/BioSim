@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+**[Open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1)** on a fresh visit. If you see a **Preview**, it represents the study and can show a different phase. Use **Back to heart** before the section appears. Reopen the wall, then switch between **Filling** and **Ejection**. On a warm visit this may be ready too quickly to see an opening state.
+
 **[Start with a stomach in place](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1)** · Switch the organ picker to **Intestine** and choose **Duodenum** under **Bowel sections**. **Open bend** takes you inside. On return, look for the duodenum explanation beside the body on desktop or touch its name on a phone. Choose **Stomach** again. It should still be the same meal at the same time.
 
 **[Move between experiments](http://localhost:3016/body/)**. Try Water, Heat and Meal. The body stays available while a different run is calculated. If the previous picture dims, the new body is being drawn. Select the stomach when the meal is visible. The camera should stay where it is until you choose **Enter**. Use **Back to body** to check the angle and the time. On short phones swipe the row above the stomach for more views and the one below for more structures.

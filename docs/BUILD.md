@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See blood leave the left ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1) · [PR 1075](https://github.com/vulbsti/BioSim/pull/1075). Drag the heart dial back until the valve closes. Compare **Filling** with **Ejection**. Select **Right ventricle** and look for its outlet to the lungs.
+**Current work.** [Open the heart during ejection](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.265&still=1&cut=77&full=1) · [PR 1076](https://github.com/vulbsti/BioSim/pull/1076). During a slow opening, use **Back to heart** and drag the wall open again. A labelled preview can appear until the live view is ready.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Opening a shared chamber view can still interrupt navigation for seconds on a first visit. Measure time spent assembling and linking programs. Let the visitor leave or switch while the heart prepares. Check the first useful frame, visible motion and time to a working view. Do not slow subsequent visits or block organ readings on devices without WebGL.
+**Next visible work.** Follow one piece of fibre in the colon. Check whether the visitor can tell what microbes are doing to it, find the products in the same view and follow them into the lining. Holding the hour and removing the fibre should stop the illustrated reaction without drying the passage.
 
-**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The same suites are running on 1075. The resumed Body browser walk, including fallback, Pulse and oxygen, finished on 1066 and the four valve checks passed separately on 1067. 22 focused checks cover the moving valve centre, the slice advancing across the width of the heart and the blood still visible at each tip. Checked held phases on phone and desktop and five rates for clearance at the aortic cusps. All four valve actions and both outlet visits hold the selected camera at 390×844 and 1366×768. On two phone loads the first and later frames now use a 362×518 canvas. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 712 Body and 20 Pulse checks passed on 1070. The same suites are running on 1075. The resumed Body browser walk, including fallback, Pulse and oxygen, finished on 1066 and the four valve checks passed separately on 1067. A fresh run of the full browser walk has started on 1076. Held the graphics readiness check open at 390×844 and 1366×768. Back restored the original camera and phase. Reopening reached all four valves. In a single pair of first visits on the test GPU the longest browser task on the heart dropped from 6.8 s to 0.75 s. The scene still took seconds to appear and the intestinal study did not load faster. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep control while an interior opens · [PR 1076](https://github.com/vulbsti/BioSim/pull/1076)
+
+Ask the graphics driver to prepare only the visible materials before the first draw of a detailed scene. Where it supports parallel linking, check readiness on later frames. A change of view cancels the wait. While waiting, keep navigation available, label any representative preview and hide the previous study. Leave the ordinary rendering path available elsewhere.
 
 ### 30 December · A clear opening from the ventricle into the aorta · [PR 1075](https://github.com/vulbsti/BioSim/pull/1075)
 

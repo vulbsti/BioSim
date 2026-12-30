@@ -44481,4 +44481,46 @@ async function inspectMovingTissue(
     await start.waitFor();
     await held();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1");
+    await ready();
+    const field = p.locator(".bodyScene canvas[data-camera]");
+    const bar = p.getByLabel("Open the heart wall"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await bar.waitFor();
+    await field.waitFor();
+    // Hold only the readiness query on this context. The wall and its
+    // controls must work while the section is still linking.
+    const parallel = await field.evaluate((el) => {
+      const gl = (el as HTMLCanvasElement).getContext("webgl2");
+      const ext = gl?.getExtension("KHR_parallel_shader_compile");
+      if (!gl || !ext) return false;
+      const original = gl.getProgramParameter.bind(gl);
+      gl.getProgramParameter = (program, parameter) =>
+        parameter === ext.COMPLETION_STATUS_KHR && !el.hasAttribute("data-release-programs")
+          ? false
+          : original(program, parameter);
+      return true;
+    });
+    if (parallel) {
+      const progress = p.getByLabel("Preparing the scene");
+      const pose = await field.getAttribute("data-camera");
+      await bar.fill("93");
+      await progress.waitFor();
+      await click("Back to heart");
+      await progress.waitFor({ state: "hidden" });
+      await field.waitFor();
+      assert.equal(await field.getAttribute("data-camera"), pose);
+      assert.equal(await beat.inputValue(), "715");
+      assert.equal(await bar.inputValue(), "0");
+      await field.evaluate((el) => el.setAttribute("data-release-programs", ""));
+    }
+    await bar.fill("93");
+    await p.locator("canvas[data-tissue=chambers]").waitFor();
+    await click("Four chambers");
+    await p.getByRole("group", { name: "Blood in the chambers" }).waitFor();
+    assert.equal(await beat.inputValue(), "715");
+    await click("Ejection");
+    await p.getByRole("button", { name: "Inspect aortic valve" }).waitFor();
+  }
 }
