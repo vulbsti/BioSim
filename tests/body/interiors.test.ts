@@ -11305,6 +11305,58 @@ test("Through the inlet uses the opened stomach’s own folds, fluid, secretion 
   assert.deepEqual(coords(mesh), shut);
   s.dispose();
 });
+import { sheet } from "../../app/body/tissue";
+import { mealSurface } from "../../app/body/stomachCavity";
+test("The stomach waterline finds either triangle even where the pool extends unevenly under a fold", () => {
+  const pool = sheet(2, 1);
+  // One narrow row followed by a long, twisted extension.
+  [
+    [0, 1, 5],
+    [3, 7, 6],
+    [0, 8, 4],
+    [3, 2, 3],
+    [0, 5, -10],
+    [3, 0, -3],
+  ].forEach(([x, y, z], i) => pool.points.setXYZ(i, x, y, z));
+  const surface = mealSurface(pool);
+  for (const u of [0.18, 0.31, 0.82])
+    for (const v of [0.04, 0.2, 0.52, 0.67, 0.94]) {
+      const p = surface.sample(u, v, new T.Vector3());
+      assert.ok(Math.abs(surface.height(p) - p.y) < 0.0001);
+    }
+  pool.g.dispose();
+});
+test("The stomach waterline on the actual folds responds to a squeeze and a smaller pool, then clears", () => {
+  const food = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600),
+    empty = timeline("run", 60);
+  const s = stomachScene(),
+    ride = studyFor("stomach", "cutaway~cutaway~~inside", "meal", true)!;
+  const lining = (s.group.getObjectByName("lining") as T.Mesh).geometry;
+  const gap = lining.getAttribute("abovePool"),
+    points = lining.getAttribute("position");
+  const visit = (f: (typeof food)[number], phase: number) => {
+    s.update(f, 0, 0, "", 0.95, squeezeSeconds * phase, false, ride);
+    const edge = Array.from(gap.array).flatMap((d, i) => (Math.abs(d) < 0.8 ? [points.getY(i)] : []));
+    assert.ok(edge.length > 100);
+    assert.ok(gap.array.every(Number.isFinite));
+    return edge.reduce((a, b) => a + b) / edge.length;
+  };
+  const initial = visit(food[48], 0.46),
+    at = gap.array.slice();
+  visit(food[48], 0.82);
+  assert.notDeepEqual(gap.array, at);
+  assert.ok(visit(food[120], 0.46) < initial - 8);
+  assert.ok(visit(water[48], 0.46) < visit(water[10], 0.46) - 10);
+  visit(food[48], 0.46);
+  assert.deepEqual(gap.array, at);
+  s.update(empty[48], 0, 0, "", 0.95, squeezeSeconds * 0.46, false, ride);
+  assert.ok(gap.array.every((d) => d > 10));
+  visit(food[48], 0.46);
+  s.update(food[48], 0, 0, "", 0.95, squeezeSeconds * 0.46);
+  assert.ok(gap.array.every((d) => d > 10));
+  s.dispose();
+});
 import { intakeEye } from "../../app/body/stomachCavity";
 import { arrivalWave, arrivalPoint } from "../../app/body/receiving";
 import { fillingInlet } from "../../app/body/receiving";

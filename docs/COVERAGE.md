@@ -125,6 +125,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Where the food meets the wall](TOURS.md#mouth-and-stomach)** Ride inside, then look over the pool. Move the contraction backward. The lift at the edge and the wet patch on the lining should follow the moving folds. Compare a drink, an empty example and the cutaway. Only the cavity has a closed wall around the surface. The contact shading and slight rise are illustrative. The liquid level still comes from the modeled stomach contents.
+
 **[Same meal, different timing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach)** Change **Emptying** from **Scan** to **Model**. Compare the food level and open space above it, then compare the villus uptake. Follow **Track glucose**. The four fictional marker readings constrain retention only. Local wave speed, nutrient split, absorption and storage are modeled. In **Inputs → Stomach** remove the scan to restore the usual comparison.
 
 **[Hold the stomach open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&still=1&compare=retention&trace=stomach&organ=stomach&view=cutaway&phase=.46&cut=100&angle=surface&pose=0,0,1,0,0,0&full=1).** Press **Contents** and alternate **Model** and **Scan** beneath the graph. Try **Over pool**. The selected food and place in the squeeze should hold while the pool changes. The percentages refer to the original solid meal still in the stomach. The ≈ sign marks an estimate between samples.
