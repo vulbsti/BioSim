@@ -1993,20 +1993,23 @@ export function BodyView(props: Props) {
     closeId.replace(/~activity$/, "") === selection.id.replace(/~activity$/, "");
   const patchCount = useMemo(
     () =>
-      organ === "lungs" &&
-      breathing &&
+      (airwayWindow || (organ === "lungs" && breathing)) &&
       selection?.key === "bronchi" &&
       branchId &&
       branchTo(branchId) === branchId
         ? tissueSites(selection).length
         : 0,
-    [organ, breathing, selection, branchId],
+    [organ, breathing, airwayWindow, selection, branchId],
   );
-  const airwayPatchId = selectedPatch(view, patchCount);
+  const airwayPatchId = airwayWindow ? undefined : selectedPatch(view, patchCount);
   const atPatches = airwayPatchId !== undefined;
   const close =
     !onLayer && !!selection && (atPatches || savedClose.current || closeId === selection.id || sameLoop);
-  const spot = patchCount && !close && !lungWindow ? pinnedPatch(view, patchCount) : undefined;
+  const spot = patchCount && !close ? pinnedPatch(view, patchCount) : undefined;
+  const patchChoice =
+    spot !== undefined
+      ? { count: patchCount, index: spot, choose: (n: number) => study(spotView(view, n)) }
+      : undefined;
   const onTissue = spot !== undefined && spot >= 0;
   const partPicker = layer || isolated === "bronchi";
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
@@ -7652,6 +7655,15 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      const glass = branchLens.current;
+      if (glass?.hasAttribute("data-pick-tips") && lobar?.patches && lobar.group.visible) {
+        const margin = loupes?.branchRay(glass, e, ray);
+        if (margin !== undefined) {
+          const n = pickPatch(lobar.patches, ray, margin);
+          if (n < 0) return;
+          return path("Tissue patch " + (n + 1), spotView(live.current.view, n));
+        }
+      }
       const glandWindow = referenceLens.current;
       const active = live.current.preview;
       if (glandWindow && !glandWindow.hidden && active && isLandmark(active)) {
@@ -9632,7 +9644,8 @@ export function BodyView(props: Props) {
               lobar = lobeWindow(meshes, family);
               // Outside the close-up keep the full chest behind the branch.
               // Only enter the lobe itself on a deliberate move closer.
-              if (lobar?.ends && live.current.airwaySpot !== undefined) scene.add(lobar.ends);
+              if (lobar?.ends && live.current.airwaySpot !== undefined && live.current.preview !== "lungs")
+                scene.add(lobar.ends);
               if (lobar && (!lobar.segment || live.current.airwayPatchId !== undefined))
                 scene.add(lobar.group);
             }
@@ -11901,7 +11914,9 @@ export function BodyView(props: Props) {
       if (lobar && enlarged) {
         const index = live.current.airwayPatchId ?? live.current.airwaySpot;
         lobar.group.visible = (!!branchLens.current || index !== undefined) && enlarged.visible;
-        if (lobar.ends) lobar.ends.visible = live.current.airwaySpot !== undefined && lobar.group.visible;
+        if (lobar.ends)
+          lobar.ends.visible =
+            live.current.airwaySpot !== undefined && live.current.preview !== "lungs" && lobar.group.visible;
         if (lobar.group.visible) {
           // Keep both views in the selected lobe's frame during a stride.
           enlarged.updateMatrixWorld();
@@ -23816,6 +23831,7 @@ export function BodyView(props: Props) {
             className="branchLens"
             data-local={organ === "lungs" || undefined}
             data-segment={branchId}
+            data-pick-tips={(spot === -1 && !props.airwayTip?.unit) || undefined}
             data-tip={props.airwayTip?.unit?.narrow ?? (onTissue ? 0 : undefined)}
             role="group"
             aria-label={selection.name}
@@ -23840,6 +23856,7 @@ export function BodyView(props: Props) {
               }
               onClick={() => {
                 if (onTissue) {
+                  if (airwayWindow) props.enter();
                   study(patchView(view, spot));
                   return;
                 }
@@ -23924,6 +23941,7 @@ export function BodyView(props: Props) {
         )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
+          patches={patchChoice}
           view={view}
           panel={breathAtSac ? undefined : respiratoryBar}
           wall={wallPart}
@@ -23991,11 +24009,7 @@ export function BodyView(props: Props) {
               ? { view, choose: study }
               : undefined
           }
-          patches={
-            spot !== undefined
-              ? { count: patchCount, index: spot, choose: (n) => study(spotView(view, n)) }
-              : undefined
-          }
+          patches={patchChoice}
           tips={atPatches ? true : patchCount ? () => study(patchView(view, spot)) : undefined}
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
           parts={tree ? [tree, ...options] : options}

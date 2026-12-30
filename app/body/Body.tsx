@@ -4345,7 +4345,7 @@ export default function Body() {
     else if (gutHere?.nextView) navigateStudy("surface~" + gutHere.nextView + "~activity");
     else if (atOrgan) inspect(atOrgan.next);
   };
-  const branchPatches = !preview && !!branch.tip && /~(?:tips(?:-\d+)?|spot-\d+)$/.test(view);
+  const branchPatches = !!branch.tip && /~(?:tips(?:-\d+)?|spot-\d+)$/.test(view);
   const extraNote = pairSite === "extra" ? extraReleaseNote(normal, reduced, tissueMatch) : undefined;
   const note = extraNote
     ? extraNote
