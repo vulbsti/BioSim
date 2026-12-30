@@ -1,3 +1,4 @@
+import { glucoseExit } from "./glucoseExit";
 import { nasalBreath } from "./nasalBreath";
 import { tearScene } from "./tears";
 import { pulmonaryOutlet } from "./pulmonaryOutlet";
@@ -165,6 +166,7 @@ export const specimens: Record<
   amylase: () => amylaseScene(),
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
+  glut2: glucoseExit,
   "air-entry": nasalBreath,
   bronchiole: bronchioleScene,
   pleura: pleuralSection,

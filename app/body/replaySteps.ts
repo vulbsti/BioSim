@@ -1,3 +1,4 @@
+import { exitMoments } from "./brushStudy";
 import { powerSteps } from "./energy";
 import { fibreSteps, mucinSteps } from "./colonStudy";
 import { neckSteps } from "./gallbladderStudy";
@@ -326,6 +327,7 @@ export function stepsOf(d: Study): Moment[] {
             what: "Water has entered the cell. Other channels on the far side allow it to leave toward blood.",
           },
         ];
+  if (d.kind === "glut2") return exitMoments(d.richerSide === "fluid");
   if (d.kind === "brush")
     return [
       {
