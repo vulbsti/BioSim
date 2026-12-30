@@ -20167,7 +20167,9 @@ test("In section each crossing uses its own valve, and blood turns on both sides
   const blood = valveBlood({});
   const sample = (id: string) => blood.group.getObjectByName(id) as T.InstancedMesh;
   const left = sample("Ventricular current"),
-    right = sample("Right ventricular current in section");
+    right = sample("Right ventricular current in section"),
+    leftTip = sample("Blood near the ventricular tip"),
+    rightTip = sample("Blood near the right ventricular tip in section");
   try {
     for (const heartRate of [72, 138]) {
       const c = heartCycle({ heartRate, strokeVolume: 77, map: 92, sympathetic: 0.5 });
@@ -20189,9 +20191,20 @@ test("In section each crossing uses its own valve, and blood turns on both sides
         if (!open) closed++;
       }
       assert.ok(closed > 0);
+      draw(0.265);
+      assert.ok(leftTip.visible && rightTip.visible);
+      const sampleAtTip = [leftTip, rightTip].map((mesh) => mesh.instanceMatrix.array.slice());
+      for (const [i, k] of (["lv", "rv"] as const).entries()) {
+        // Opening a ventricular tip shows exactly the same blood sample.
+        blood.update(c, 0.265, k, k, true);
+        assert.deepEqual(leftTip.instanceMatrix.array, sampleAtTip[i]);
+        assert.equal(rightTip.visible, false);
+      }
       draw(0.68, "lv");
+      assert.ok(leftTip.visible && !rightTip.visible);
       assert.ok(left.visible && !right.visible);
       draw(0.68, "rv");
+      assert.ok(!leftTip.visible && rightTip.visible);
       assert.ok(!left.visible && right.visible);
       draw(0.68, "wall");
       assert.ok(!left.visible && !right.visible);
@@ -23141,7 +23154,19 @@ test("By folds keeps the labelled source on a visible gastric pit for meal and w
 
 test("The outlet section keeps the meeting point of the moving cusps and the lining behind it", async () => {
   const { valveOutlets } = await import("../../app/body/valveOutlets");
-  const { fourChamberNormal } = await import("../../app/pulse/section");
+  const { fourChamberNormal, outletNormal, chamberCenters } = await import("../../app/pulse/section");
+  const tilt = new T.Vector3();
+  const h0 = chamberCut(23);
+  outletNormal(h0, tilt);
+  assert.ok(chamberCenters.lv.dot(tilt) - chamberCenters.lv.dot(fourChamberNormal) > 4);
+  // A tissue point on either edge of the 140 mm span should appear
+  // only once as the cut moves from one valve level to the next.
+  for (let h = -34; h < 34; h += 0.125) {
+    const n = outletNormal(h, new T.Vector3());
+    assert.ok(Math.abs(n.dot(fourChamberNormal) - 1) < 1e-6);
+    assert.ok(n.distanceTo(outletNormal(h + 0.125, tilt)) * 70 < 0.125);
+    if (h < -22 || h > 16) assert.ok(n.equals(fourChamberNormal));
+  }
   for (let n = 1; n <= 100; n++) {
     assert.ok(chamberCut(n) > chamberCut(n - 1));
     if (n <= 10 || n >= 55) assert.ok(Math.abs(chamberCut(n) - cutAt(n)) < 1e-6);
@@ -23175,7 +23200,7 @@ test("The outlet section keeps the meeting point of the moving cusps and the lin
         assert.ok(tips.every((p) => p.distanceTo(tips[0]) < 0.001));
         for (let i = 0; i < 100; i++) {
           const p = inMovingHeart(tips[0].clone(), c, i / 100);
-          assert.ok(p.dot(fourChamberNormal) < h, valve + " loses its centre at " + i);
+          assert.ok(p.dot(outletNormal(h, tilt)) < h, valve + " loses its centre at " + i);
         }
         walls.update(c, phase, undefined, valve, true, undefined, h);
         const wall = layer(valve);

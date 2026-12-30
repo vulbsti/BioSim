@@ -5137,8 +5137,6 @@ export function BodyView(props: Props) {
   // Coming from the lining can trigger the first full atlas download.
   // Keep the route action in its final place throughout that transition.
   const openingRoute = props.routeActive && state === "loading";
-  // Frame the head against its final canvas from the first render.
-  const openingAirway = nasal && state === "loading";
   useEffect(() => {
     if (state !== "ready" || !staged || started === 3 || !together) return;
     // Give the body a paint before constructing each section. The
@@ -14104,9 +14102,9 @@ export function BodyView(props: Props) {
             ? " fittedRows" + (lungSource ? " proteinRoom" : "")
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
-        (maximized && (state === "ready" || openingHome || openingRoute || openingAirway)
-          ? " maximized"
-          : "") +
+        // Fit the first 3D frame to the requested canvas. Delaying this class
+        // until the model is ready can display a squat preview in a tall phone.
+        (maximized && state !== "error" ? " maximized" : "") +
         (immersed ? " immersed" + (quietRoom ? " sceneOnly" : "") : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
         (depth?.pace ? " walking" : "") +

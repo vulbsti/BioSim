@@ -5,7 +5,15 @@ import { valveFor } from "./chambers";
 import { valveOrigin } from "./valveSeat";
 import { valveFlow } from "./streams";
 import { refine } from "./refine";
-import { chamberCenters, fourChamberNormal, partId, pickGLSL, cutGLSL, sectionMotion } from "./section";
+import {
+  chamberCenters,
+  fourChamberNormal,
+  sliceVertex,
+  partId,
+  pickGLSL,
+  cutGLSL,
+  sectionMotion,
+} from "./section";
 
 // The two shades are a teaching cue. Body supplies sample saturations
 // as percentages. The independent Pulse model has no gas transport
@@ -328,10 +336,12 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
       vertexShader: `
        uniform float plane;
        uniform vec3 planeNormal;
+       ${sliceVertex}
        varying vec3 samplePos;
        void main(){
-         samplePos=position+planeNormal*(plane-.12);
-         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+         vec3 here=onCut(position);
+         samplePos=here+cutAxis*(plane-.12);
+         gl_Position=projectionMatrix*modelViewMatrix*vec4(here,1.);
        }`,
       fragmentShader: bloodSheet,
     });

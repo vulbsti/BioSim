@@ -89,7 +89,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #ifdef LEAD_CELL
       delta*=weight*(1.+sectionCells*.49);
       #else
-      delta*=weight*mix(.78,1.12,sectionCells);
+      delta*=weight*mix(.78,2.28,sectionCells);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -155,14 +155,19 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #endif
       if(sectionCells<.5)c=inBlood(c,E,mix(5.,3.,left));
       if(sectionCells>.5) {
-        // At body scale let the current show behind the enlarged cells.
-        float front=1.-smoothstep(5.,27.,-acrossCut(local));
-        vec3 edgeLight=mix(vec3(.85,.24,.36),vec3(1.,.42,.29),oxygen);
-        c=c*(.45+.35*front)+edgeLight*((.06+.2*front)*soft+.19*glint+.09*grazing);
-    #ifndef RETAINED
-    // The nearer rim catches light as the disc tilts through the seat.
-    c+=edgeLight*front*(.12*soft+.18*glint);
-    #endif
+              // The front sample stays readable against the moving section.
+        // Further discs take the colour of the surrounding blood.
+        float nearCut=1.-smoothstep(3.,24.,-acrossCut(local));
+        vec3 edgeLight=mix(vec3(.96,.246,.345),vec3(1.,.34,.183),oxygen);
+        vec3 medium=mix(vec3(.11,.003,.036),vec3(.226,.013,.013),oxygen);
+        float lit=.41+.56*nearCut;
+        c=mix(medium,c*(1.07+.30*nearCut),lit);
+        c+=edgeLight*(.23*grazing+.26*glint+.29*glint*glint+.14*soft)*lit;
+        // In a shallow cut the larger arteries can be very close to
+        // the plane. Keep the dimple and the red pigment in the highlights.
+        float centre=1.-smoothstep(.14,.79,edge);
+        c*=vec3(.98,.86,.91)*(1.-.32*centre);
+        c/=1.+.38*max(c.r-1.,0.);
       }
       #ifdef LEAD_CELL
       float wrap=pow(max(0.,1.-abs(dot(n,v))),.85);
@@ -307,6 +312,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   current.frustumCulled = false;
   current.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const returnPaint = cellPaint(shared, "rv");
+  // Both ventricular tips can be exposed by a single cut. The left
+  // sample is also used for the isolated tip of either ventricle.
+  const rightPool = new T.InstancedMesh(cells, returnPaint, retainedCount);
+  rightPool.name = "Blood near the right ventricular tip in section";
+  rightPool.frustumCulled = false;
+  rightPool.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(rightPool);
   const returning = new T.InstancedMesh(cells, returnPaint, currentCapacity);
   returning.name = "Right ventricular current in section";
   returning.frustumCulled = false;
@@ -355,7 +367,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const trace = sectionCells.value ? traceSide(focus) : undefined;
       if (trace) focus = trace;
       const height = sectionCells.value ? cutHeight : 100;
-      held.mesh.visible = pool.visible = current.visible = returning.visible = false;
+      held.mesh.visible = pool.visible = rightPool.visible = current.visible = returning.visible = false;
       fluid.lv.group.visible = fluid.rv.group.visible = false;
       if (sectionCells.value) {
         current.visible = !focus || focus === "lv" || focus === "lv-blood";
@@ -365,6 +377,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
           fluid.lv.show(ventricularCurrent(current, c, "lv", t, scratch));
         }
         if (returning.visible) fluid.rv.show(ventricularCurrent(returning, c, "rv", t, scratch));
+        pool.visible = current.visible;
+        rightPool.visible = returning.visible;
+        if (pool.visible) retainedBlood(pool, c, "lv", t, scratch);
+        if (rightPool.visible) retainedBlood(rightPool, c, "rv", t, scratch);
       }
       const inside = room === "lv" || room === "rv";
       const bloodId = room ? chamberPartId(`${room}-blood`) : undefined;
@@ -482,6 +498,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       returnPaint.dispose();
       returning.dispose();
       current.dispose();
+      rightPool.dispose();
       pool.dispose();
       sample.dispose();
       cells.dispose();
