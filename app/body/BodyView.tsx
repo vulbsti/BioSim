@@ -1,4 +1,5 @@
-import { brushEntry, heldBrush } from "./brushStudy";
+import { brushEntry, heldBrush, beyondBrush, entryAtCell } from "./brushStudy";
+import { brushAt, cellEntryPhase, cellWindow } from "./brush";
 import { fromSmallDuct } from "./pancreaticJourneyStudy";
 import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
@@ -3051,6 +3052,55 @@ export function BodyView(props: Props) {
   const [brushZoom, setBrushZoom] = useState(
     mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
   );
+  const mealEntry =
+    depth?.kind === "brush" &&
+    depth.parent.startsWith("pan-amylase~") &&
+    props.id === "meal" &&
+    inTransit(props.frame, "glucose");
+  const [journey, setJourney] = useState("");
+  const throughEntry = !!journey && journey === props.view && mealEntry && !depth?.blocked;
+  function enterWithGlucose() {
+    const clock = props.clip;
+    if (!clock || !mealEntry || depth?.blocked) return;
+    setJourney("");
+    if (clock.playing) clock.pause();
+    const orbit = new URLSearchParams(props.bookmark.current?.()).get("orbit");
+    const next = beyondBrush(props.view, clock.current, opening, brushZoom, orbit);
+    trackNutrient(true);
+    // A deliberate skip starts outside with free glucose. Watching the
+    // transporter to the end continues just inside the same face.
+    study(next, Math.max(0.094, cellEntryPhase(brushAt(clock.current))));
+  }
+  function followEntry() {
+    const clock = props.clip;
+    if (!clock || !mealEntry || depth?.blocked) return;
+    props.freeze();
+    if (throughEntry || clock.current >= 0.946 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      enterWithGlucose();
+      return;
+    }
+    if (!clock.playing) clock.toggle();
+    setJourney(props.view);
+  }
+  useEffect(() => {
+    if (!journey) return;
+    const clock = props.clip;
+    if (!throughEntry || !clock) {
+      setJourney("");
+      return;
+    }
+    // Only an explicit follow action continues into the cell. Seeking,
+    // pausing or choosing another site leaves the visitor at the carrier.
+    function check() {
+      if (!clock || clock.playing) return;
+      stop();
+      if (clock.current >= 1) enterWithGlucose();
+      else setJourney("");
+    }
+    const stop = clock.watch(check);
+    check();
+    return stop;
+  }, [journey, throughEntry, props.clip, opening, brushZoom]);
   const [tubeView, setTube] = useState(
     mark && (mark.zone === "lining" || mark.zone === "bore" || fleckId(mark.zone) || filmFleck(mark.zone))
       ? mark.zone
@@ -5142,6 +5192,7 @@ export function BodyView(props: Props) {
     let initialOrbit = props.resumeBeat !== undefined ? props.returnOrbit : undefined;
     let initialView = mark;
     let entryPoint: ReturnType<typeof heldBrush>;
+    let entryView: ReturnType<typeof entryAtCell>;
     let arrivingAtPore = false;
     props.bookmark.current = () => {
       const v = pose();
@@ -8871,6 +8922,7 @@ export function BodyView(props: Props) {
     }
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
+    const glucoseCell = studyFor("gut", "villus~~~glucose", "meal")!;
     const exampleAirway = studyFor("lungs", "bronchiole~activity", "run")!;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
@@ -9790,6 +9842,11 @@ export function BodyView(props: Props) {
             position: new T.Vector3().fromArray(entryPoint.pose),
             target: new T.Vector3().fromArray(entryPoint.pose, 3),
           });
+        else if (reframe && entryView?.pose && live.current.view === entryView.view)
+          restore({
+            position: new T.Vector3().fromArray(entryView.pose),
+            target: new T.Vector3().fromArray(entryView.pose, 3),
+          });
         else if (branchDirection) {
           // Leave room for the selected tip above the patch controls.
           // Aim once. A breath, delay or new selection must not pan.
@@ -9807,6 +9864,7 @@ export function BodyView(props: Props) {
         if (reframe)
           entryPoint =
             depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : undefined;
+        if (reframe) entryView = depth?.kind === "villus" ? entryAtCell(depth.parent) : undefined;
         // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm" || usesHeartbeat(mode))) {
           restore({
@@ -12449,6 +12507,28 @@ export function BodyView(props: Props) {
           }
         }
       }
+      if (mode === "brush") {
+        const pane = board.querySelector<HTMLElement>('[data-loupe="entry-cell"]');
+        if (pane) {
+          const group = details.get(mode)!.group;
+          const lens = cellWindow(group, canvas.clientWidth, canvas.clientHeight);
+          pane.hidden = !lens;
+          if (lens) {
+            const phase = group.userData.cellPhase || 0;
+            const q = responseSection("villus");
+            q.group.userData.zone = "";
+            q.update(f, 0, 0, "", 1, phase, false, glucoseCell);
+            q.group.visible = false;
+            pane.dataset.phase = phase.toFixed(3);
+            const tag = pane.querySelector("span.insideGlass span")!;
+            const label =
+              phase >= 0.27 ? "In cell ↗" : phase > 0.195 ? "At entry ↗" : phase > 0 ? "Outside" : "One cell";
+            if (tag.textContent !== label) tag.textContent = label;
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => q);
+          }
+        }
+      }
       if (mode === "bend" && zone === "in-bend" && target === "flake") {
         const pane = board.querySelector<HTMLElement>('[data-loupe="starch"]');
         if (pane) {
@@ -13874,6 +13954,21 @@ export function BodyView(props: Props) {
             </button>
           </div>
         )}
+      {mealEntry && state === "ready" && (
+        <div className="liveTissue sampleGlass" data-loupe="entry-cell">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label="See glucose in the whole cell"
+            disabled={depth?.blocked}
+            onClick={enterWithGlucose}
+          >
+            <span className="insideGlass">
+              <span>One cell</span>
+            </span>
+          </button>
+        </div>
+      )}
       {wallVillus && !depth.atTip && opening === 0 && tipNutrients.length > 0 && (
         <WetEdge
           key={depth.target}
@@ -14785,6 +14880,15 @@ export function BodyView(props: Props) {
                     }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
+                    if (depth.kind === "villus") {
+                      const origin = entryAtCell(depth.parent);
+                      if (origin) {
+                        setBrushZoom(origin.zone);
+                        setOpenings((prev) => ({ ...prev, brush: origin.cut }));
+                        study(origin.view, origin.phase);
+                        return;
+                      }
+                    }
                     if (depth.kind === "bend") {
                       const piece = pieceAtOutlet(depth.parent);
                       if (piece) {
@@ -17532,7 +17636,10 @@ export function BodyView(props: Props) {
                   <option value="maltase">Maltase</option>
                   <option value="sglt">SGLT1</option>
                 </select>
-                <button className="depthBack" onClick={() => study(sodiumAddress(depth, !depth.blocked))}>
+                <button
+                  className="depthBack changeSodium"
+                  onClick={() => study(sodiumAddress(depth, !depth.blocked))}
+                >
                   {depth.blocked ? "Add sodium" : "No sodium"}
                 </button>
               </>
@@ -20395,6 +20502,15 @@ export function BodyView(props: Props) {
                 }
               >
                 {depth.lumen ? "Back to cut" : "Ride inside"}
+              </button>
+            ) : mealEntry ? (
+              <button
+                className={"depthBack entryRoute" + (depth.blocked ? "" : " primaryVisit")}
+                disabled={depth.blocked}
+                title={depth.blocked ? "Add sodium to carry glucose into the cell" : undefined}
+                onClick={followEntry}
+              >
+                {throughEntry ? "See cell now" : "Follow to blood"}
               </button>
             ) : depth.motion ||
               depth.kind === "voiding" ||

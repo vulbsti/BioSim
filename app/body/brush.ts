@@ -79,6 +79,28 @@ export function brushAt(t: number, without = false) {
   };
 }
 
+// Place the ring on the same side of the brush in the wider view.
+// The villus replay reaches the carrier at .21 and the cytoplasm
+// at .27. While the pair is joined its product is outside this lens.
+export function cellEntryPhase({ free, cross, dock, leave }: ReturnType<typeof brushAt>) {
+  if (!free) return 0;
+  if (leave === 1) return 0.27;
+  return 0.094 + 0.056 * cross + 0.06 * dock + 0.06 * leave;
+}
+export function cellWindow(group: T.Group, w: number, h: number) {
+  const side = Math.floor(Math.min(w * 0.34, h * 0.29, 194));
+  if (side < 92) return;
+  return {
+    key: "entry-cell",
+    kind: "villus",
+    point: group.localToWorld(v3(carrierX, 0, 0)).toArray(),
+    scale: 25,
+    axis: v3(0.4, 0.18, 1),
+    center: v3(17, 17.4, -0.4),
+    slot: { side, cx: w - 12 - side / 2, cy: side / 2 + 11 },
+  };
+}
+
 export function brushScene(): InteriorScene {
   const s = diorama();
   const plane = new T.Plane(v3(0, 0, -1), 0.32);
@@ -153,6 +175,7 @@ export function brushScene(): InteriorScene {
     },
     update(_f, _dt, _phase, target, opening, t = 0.15, _delay, study) {
       const now = brushAt(t, !!study?.blocked);
+      s.group.userData.cellPhase = cellEntryPhase(now);
       plane.constant = 3.79 - 3.54 * opening;
       lining.constant = 3.84 - 3.33 * opening;
       section.constant = 1.36 - 0.85 * opening;

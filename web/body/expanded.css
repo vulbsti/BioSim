@@ -132,6 +132,7 @@
               [data-villus-pin],
               .wetVillus[data-passage],
               .liveTissue[data-loupe="villus"],
+              .liveTissue[data-loupe="entry-cell"],
               .supplyMarks
             )
           )
@@ -8090,6 +8091,26 @@ dialog.circuitList {
   }
 }
 
+/* The cut and the two views of glucose entry share this framing when
+   the sodium comparison removes the two blue ions. */
+.whole .bodyScene.study > .depthTop .entryRoute {
+  min-inline-size: 8.2em;
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+.whole .bodyScene.study > .depthTop .changeSodium {
+  min-inline-size: 6.4em;
+}
+.whole .bodyScene .liveTissue[data-loupe="entry-cell"] > button:disabled {
+  cursor: default;
+}
+@media (max-width: 350px) {
+  .whole .bodyScene.study:has(> .depthTop .changeSodium) > .sites button {
+    padding-inline: 5px;
+  }
+}
 /* Keep the outlet choices by the anatomy and the six tissue controls
    together in the phone row, even with the branch picker open. */
 .lab.whole:has(.bodyScene.study.maximized.immersed)

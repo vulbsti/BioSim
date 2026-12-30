@@ -43329,4 +43329,72 @@ async function inspectMovingTissue(
     await click("Back to loose edge");
     assert.equal(await tear.inputValue(), "91");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    await click("Inspect starch at the flake");
+    await click("Follow maltose");
+    const entry = p.getByLabel("Scrub glucose entry"),
+      carrier = p.getByLabel("Open carrier");
+    const stop = p.getByRole("button", { name: "Follow to blood", exact: true });
+    const cv = p.locator("canvas[data-tissue=brush][data-camera]");
+    await cv.waitFor();
+    await carrier.fill("74");
+    await entry.fill("96");
+    const lens = p.locator('[data-loupe="entry-cell"]');
+    const cellVisible = await cv.evaluate((el) => el.clientWidth >= 280 && el.clientHeight >= 320);
+    if (cellVisible) {
+      await p.locator('[data-loupe="entry-cell"][data-phase="0.270"][data-rect]').waitFor();
+      assert.match(await lens.innerText(), /In cell/);
+    }
+    const pose = await cv.getAttribute("data-camera");
+    const held = await cv.boundingBox();
+    await click("No sodium");
+    assert.ok(await stop.isDisabled());
+    if (cellVisible) {
+      await p.locator('[data-loupe="entry-cell"][data-phase="0.150"]').waitFor();
+      assert.match(await lens.innerText(), /Outside/);
+      assert.ok(await lens.getByRole("button").isDisabled());
+    }
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), held);
+    await click("Add sodium");
+    await entry.fill("27");
+    await stop.click();
+    await click("Pause replay");
+    await stop.waitFor();
+    await p.getByLabel("Magnify intestinal lining").selectOption("sglt");
+    await entry.fill("81");
+    await p.locator('canvas[data-extent="sglt"]').waitFor();
+    const prior = await cv.getAttribute("data-camera");
+    await stop.click();
+    const sugar = p.locator('canvas[data-tissue="villus"][data-extent="with-nutrient"]');
+    await sugar.waitFor({ timeout: 30000 });
+    const run = p.getByLabel("Scrub absorption");
+    assert.equal(await sugar.getAttribute("data-target"), "");
+    assert.ok(Number(await run.inputValue()) >= 27);
+    await run.fill("65");
+    await click("To portal vein");
+    await click("Back to uptake");
+    await sugar.waitFor();
+    assert.equal(await run.inputValue(), "65");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await sugar.waitFor();
+    await click("Back to cell");
+    await cv.waitFor();
+    assert.equal(await p.getByLabel("Magnify intestinal lining").inputValue(), "sglt");
+    assert.equal(await carrier.inputValue(), "74");
+    assert.equal(await entry.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-camera"), prior);
+    await click("Back to amylase");
+    await click("Back to flake");
+    assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
