@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+**[Look through a moving wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000&live=1&back=body&still=1&phase=.5&full=1)** · Close the near wall of the femoral artery. Tap the middle to inspect the outer coat. Clear that choice, open the wall and tap the gold-rimmed cell near the middle. **Ride inside** follows the cell. **Back to vessel** takes you to the artery in the oxygen journey.
+
 **[Inspect a receptor in the smell pathway](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact)** · On a laptop, expand the view. Choose **Receptor** to see which proteins respond to the release across the gap. Try **Hold packet**, then return to the same point of release. The enlarged tissue and its explanation should stay side by side. Press Escape to restore the surrounding panels.
 
 **[Ride with blood from the body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1)** · Tap the liver above the stomach. Choose **Ride with blood** to follow a red cell. Touch the wall or choose **Channel lining**, then **Through a pore**. The dissolved sugar can cross while the red cell stays in the channel. Choose **Back to lobule → Body**. Keep the liver selected and choose **Protein**. Compare the rate across the gut wall with the concentration arriving in the liver. Switch back to **Carbs** at the same time, then choose **Fat** to find the lymph duct. On small screens, **Views** also shows the neighbouring organ.

@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Can I tap as soon as I move the slider?](TOURS.md#how-to-explore)** · A tap waits for the requested cut or replay position to appear before resolving the hit. Change scenes while an earlier choice is waiting and check that it never selects anything in the new scene. Drags and long presses keep their existing behaviour.
+
 **[More room for inspection](TOURS.md#how-to-explore)** · On a wide screen, the selected structure’s explanation and its neighbours sit beside a single tissue view. A loading message leaves their positions alone. Views with a dedicated instrument or comparison keep their own controls.
 
 **[Enter the liver from a meal](TOURS.md#how-to-explore)** · The first liver view opens in blood with the current meal’s glucose or amino acids. The timeline follows that nutrient on the body. Fat in this example travels through lymph. Its liver view offers a general blood channel without a portal fat tracer.

@@ -10,6 +10,7 @@ export function pointAtBody(
   marker: HTMLDivElement,
   lookup: (event: PointerEvent) => PointChoice | undefined,
   pressing: (down: boolean) => void,
+  whenDrawn: (select: () => void) => void,
   signal: AbortSignal,
 ) {
   const caption = marker.querySelector("span")!;
@@ -123,7 +124,9 @@ export function pointAtBody(
       if (held && !marker.hidden) timer = window.setTimeout(hide, 1250);
       else hide();
       held = false;
-      if (!skip) lookup(e)?.select();
+      // A slider move and a tap can arrive between two rendered frames.
+      // Resolve the hit against the requested cut and replay position.
+      if (!skip) whenDrawn(() => lookup(e)?.select());
     },
     events,
   );
