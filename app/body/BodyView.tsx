@@ -585,6 +585,7 @@ import {
   EyeOff,
   Minimize2,
 } from "lucide-react";
+import { usePreviews } from "./gallery";
 import { bowelVolume } from "./bowelVolume";
 import { hiddenOverLiver, muscleDeposit, exposedInExercise } from "./perfusion";
 import {
@@ -5124,6 +5125,22 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  // Use only existing gallery illustrations. No second renderer or
+  // synthetic reading should compete with opening the visitor's scene.
+  const pictures = usePreviews(!!depth && maximized, false);
+  const previewKey =
+    depth?.kind === "chambers"
+      ? "heart--chambers"
+      : props.id === "drink" && depth?.kind === "cutaway"
+        ? "drink-stomach-cavity"
+        : props.focus + "-" + depth?.kind;
+  const example = depth && maximized && (pictures[previewKey] ?? pictures[depth.kind]);
+  const studyStill = example ? (
+    <div className="studyStill">
+      <img key={example} loading="lazy" src={example} alt="" />
+      <span>Preview</span>
+    </div>
+  ) : null;
   useEffect(() => {
     if (state === "error") props.presented();
   }, [state, props.presented]);
@@ -9343,6 +9360,7 @@ export function BodyView(props: Props) {
     const p = new T.Vector3();
     let boardState = board.dataset.state;
     let readyForInsulin: (() => boolean) | undefined;
+    let openingStudy: { kind: StudyKind; zone: string; ready: () => boolean } | undefined;
     renderer.setAnimationLoop((now) => {
       const {
         frame: f,
@@ -9360,6 +9378,19 @@ export function BodyView(props: Props) {
       } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
+      if (openingStudy) {
+        // Leave a waiting view immediately. Playback, selection and the
+        // camera below use the latest state when its programs are ready.
+        if (
+          live.current.depth?.kind === openingStudy.kind &&
+          zone === openingStudy.zone &&
+          !openingStudy.ready()
+        )
+          return;
+        openingStudy = undefined;
+        delete board.dataset.preparing;
+        dirty = true;
+      }
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
       if (live.current.needsRidges && !ridgesReady()) return;
       if (
@@ -9730,6 +9761,7 @@ export function BodyView(props: Props) {
                     ? (pumpKey(live.current.view.split("~")[1]) ?? "")
                     : (depth?.target ?? "");
       const restart = experiment !== live.current.experiment;
+      const enteringStudy = !!depth && oldDepth !== mode;
       const switchingCases = oldCase !== undefined && oldCase !== id;
       const enteringResponse =
         uptakeWindowActive && oldZone !== zone && oldCase === "meal" && !live.current.preview;
@@ -12306,6 +12338,20 @@ export function BodyView(props: Props) {
           oldDrop,
         );
       } else if (!showPair) {
+        // A chamber or intestinal wall can introduce dozens of materials
+        // in a frame. Link the visible pose as a batch before asking the
+        // driver about uniforms. Keep Back and the clock responsive.
+        if (enteringStudy && depth && renderer.extensions.has("KHR_parallel_shader_compile")) {
+          const programs = compileVisible(renderer, camera, scene);
+          if (programs.length) {
+            const ready = programsReady(renderer, programs);
+            if (!ready()) {
+              openingStudy = { kind: depth.kind, zone, ready };
+              board.dataset.preparing = "study";
+              return;
+            }
+          }
+        }
         // Going from the abdominal cut to the full body introduces the
         // limb muscles and vessels as well as two new live windows.
         // Submit their actual materials together. Let navigation keep
@@ -27150,6 +27196,13 @@ export function BodyView(props: Props) {
             </div>
           </div>
         )}
+      {depth && state === "ready" && (
+        <div className="responseLoading studyLoading" role="status">
+          {studyStill}
+          <span>Opening live view…</span>
+          <progress aria-label="Preparing the scene" />
+        </div>
+      )}
       {zone === "insulin" && (
         <div className="responseLoading" role="status">
           Opening pancreas and muscle…
@@ -27158,6 +27211,7 @@ export function BodyView(props: Props) {
       )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
+          {studyStill}
           {openingHome && together && !branchExample && !bloodTrial && !sugarSite && (
             <strong>Open either view now</strong>
           )}
