@@ -11,7 +11,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { mealPassage } from "./chamberSection";
 import { inspectedPool } from "./FoodJourney";
-import { organNow } from "./organNow";
+import { bowelNow, organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
@@ -35,7 +35,7 @@ import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
 import { capillaryEntry, inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
-import { mealRoute, branchView, isDrainage, territoryIn, type Territory } from "./mealRoute";
+import { mealRoute, branchView, sectionName, isDrainage, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
@@ -3610,24 +3610,28 @@ export default function Body() {
     (foldMetric && depth?.metrics.includes(foldMetric) ? foldMetric : undefined) ??
     (selectedSection?.key === "filter" && waterRate(wholeMetric) ? wholeMetric : selectedSection?.metric) ??
     (sample?.study.target ? siteTrace(sample.study) : undefined);
+  const gutHere =
+    preview && bowel && !position && !selectedSection ? bowelNow(view, data.frames[i], bowel) : undefined;
   const k = releaseChart
       ? releaseChart.release
       : sampleReading
         ? sampleReading
-        : (delivery || pouchSurface) && metric === wholeMetric
-          ? keys[0]
-          : metric &&
-              ((recordShown && metric === "glucose") ||
-                keys.includes(metric) ||
-                (!waterOverview && shares.some(([key]) => metric === key)))
-            ? metric
-            : oxygenOverview
-              ? "content"
-              : linked
-                ? keys.includes(p.focus)
-                  ? p.focus
-                  : keys[0]
-                : keys[0],
+        : gutHere && (watchHome || maximized || !metric || !keys.includes(metric))
+          ? gutHere.metric
+          : (delivery || pouchSurface) && metric === wholeMetric
+            ? keys[0]
+            : metric &&
+                ((recordShown && metric === "glucose") ||
+                  keys.includes(metric) ||
+                  (!waterOverview && shares.some(([key]) => metric === key)))
+              ? metric
+              : oxygenOverview
+                ? "content"
+                : linked
+                  ? keys.includes(p.focus)
+                    ? p.focus
+                    : keys[0]
+                  : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
     normal = usual ? frame : ref,
@@ -3689,21 +3693,23 @@ export default function Body() {
           ? "Stored in liver"
           : transfer && m === "mealMuscle"
             ? "Stored in muscle"
-            : m === bowel?.incoming
-              ? "From stomach"
-              : m === bowel?.crossing
-                ? m === "fatUptake"
-                  ? "Into lymph"
-                  : "Across lining"
-                : hormoneOverview && m === "mealMuscle"
-                  ? "Meal sugar in muscle"
-                  : mixed && m === "emptying"
-                    ? "Carbs leaving"
-                    : mixed && m === "absorption"
-                      ? "Carb uptake"
-                      : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-                        ? "From stomach"
-                        : readings[m][0];
+            : gutHere?.metric === m && m === bowel?.crossing
+              ? "Whole gut uptake"
+              : m === bowel?.incoming
+                ? "From stomach"
+                : m === bowel?.crossing
+                  ? m === "fatUptake"
+                    ? "Into lymph"
+                    : "Across lining"
+                  : hormoneOverview && m === "mealMuscle"
+                    ? "Meal sugar in muscle"
+                    : mixed && m === "emptying"
+                      ? "Carbs leaving"
+                      : mixed && m === "absorption"
+                        ? "Carb uptake"
+                        : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+                          ? "From stomach"
+                          : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -4258,8 +4264,20 @@ export default function Body() {
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
+  // Keep a direct way to the lining after highlighting a local
+  // drainage territory. The small-bowel selection and its vessels
+  // share the same body pose, meal and time.
+  const sourceWall = transfer && territory && !position ? territory : undefined;
   const contextNow =
-    !delivery &&
+    gutHere ??
+    (sourceWall && transfer
+      ? {
+          note: transfer.note(frame),
+          cue: "From this lining",
+          next: "gut" as const,
+        }
+      : undefined) ??
+    (!delivery &&
     preview &&
     focus &&
     !view &&
@@ -4270,10 +4288,24 @@ export default function Body() {
     !localInfo &&
     !inPlace
       ? organNow(id, focus, frame, nutrient)
-      : undefined;
+      : undefined);
   const atOrgan = delivery ?? contextNow;
-  const relatedOrgan =
-    atOrgan && (atOrgan.next === "vessels" ? mealRoute(nutrient).pin : organs[atOrgan.next][0]);
+  const relatedOrgan = sourceWall
+    ? sectionName[sourceWall]
+    : atOrgan &&
+      (atOrgan.next === "vessels"
+        ? mealRoute(id === "drink" ? "Water" : nutrient).pin
+        : gutHere?.nextView
+          ? sectionName[gutHere.nextView]
+          : organs[atOrgan.next][0]);
+  const openRelated = () => {
+    if (sourceWall) {
+      inspect("gut", true);
+      study("surface~" + sourceWall + "~activity");
+    } else if (atOrgan?.next === "vessels") inspectRoute(gutHere?.nextView);
+    else if (gutHere?.nextView) navigateStudy("surface~" + gutHere.nextView + "~activity");
+    else if (atOrgan) inspect(atOrgan.next);
+  };
   const branchPatches = !preview && !!branch.tip && /~tips(?:-\d+)?$/.test(view);
   const note = branchPatches
     ? "Touch a pink cluster. Narrow its small airway and drag through a breath. Compare when the patch and the whole chest begin to empty. The clusters illustrate tissue beyond the mapped branches."
@@ -4389,6 +4421,7 @@ export default function Body() {
                                     ? "Updating the body and comparison…"
                                     : (explain(data, i, k) ?? p.note)));
   const readingScope =
+    (gutHere?.metric === k ? gutHere.scope : undefined) ??
     (transfer ? (id === "drink" ? "Whole intestine" : "From this meal") : undefined) ??
     depth?.scope ??
     inPlace?.scope ??
@@ -5477,7 +5510,7 @@ export default function Body() {
                   className="alsoInspect"
                   aria-label={"Select " + relatedOrgan.toLowerCase() + " in place"}
                   title={"Select " + relatedOrgan.toLowerCase() + " in place"}
-                  onClick={() => (atOrgan.next === "vessels" ? inspectRoute() : inspect(atOrgan.next))}
+                  onClick={openRelated}
                 >
                   <MapPin size={15} aria-hidden="true" />
                   {relatedOrgan}
@@ -5798,7 +5831,7 @@ export default function Body() {
               ? {
                   title: relatedOrgan,
                   cue: contextNow.cue,
-                  open: () => (contextNow.next === "vessels" ? inspectRoute() : inspect(contextNow.next)),
+                  open: openRelated,
                 }
               : undefined
           }

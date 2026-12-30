@@ -2,6 +2,83 @@ import { display, type Case, type Frame, type Metric } from "./model";
 import { intestinalBalance, type Portion } from "./balance";
 import type { Region } from "./organs";
 
+// A named stretch has a job and an adjoining structure. The model
+// reports the stomach outlet and the whole intestinal balance. It
+// cannot assign a measured share of that balance to one loop.
+export function bowelNow(
+  view: string,
+  f: Frame,
+  balance: ReturnType<typeof intestinalBalance>,
+):
+  | {
+      next: Region;
+      nextView?: "jejunum" | "ileum";
+      metric: Metric;
+      note: string;
+      cue: string;
+      scope: string;
+    }
+  | undefined {
+  const { held, incoming, crossing, element } = balance;
+  const drink = element === "water",
+    fat = element === "fat";
+  const substance = drink ? "Water" : fat ? "Fat" : element === "protein" ? "Amino acids" : "Sugar";
+  const upstream = !f.time;
+  if (view === "surface~duodenum~activity") {
+    return {
+      next: "gut",
+      nextView: "jejunum",
+      metric: incoming,
+      scope: "Flow from the stomach",
+      note:
+        "This first bend receives " +
+        (drink ? "water" : "food and digestive juices") +
+        ". " +
+        (upstream
+          ? "Move time forward to see the first delivery."
+          : f[incoming] > 0
+            ? "Follow the " + (drink ? "blue current" : "smaller pieces") + " around the bend to the jejunum."
+            : "Nothing is arriving from the stomach now."),
+      cue: upstream ? "Before delivery" : f[incoming] > 0 ? "Around the bend" : "Past the bend",
+    };
+  }
+  const site =
+    view === "surface~jejunum~activity" ? "jejunum" : view === "surface~ileum~activity" ? "ileum" : undefined;
+  if (site) {
+    const job =
+      site === "jejunum"
+        ? "Folds in these middle loops bring the contents against the lining."
+        : "These last loops absorb material and pass the remainder to the large intestine.";
+    const transfer =
+      substance + (fat ? " enters lymph in tiny packages." : " crosses into small blood vessels.");
+    const waiting = upstream
+      ? "Move time forward to see uptake."
+      : "No uptake from this " + (drink ? "drink" : "meal") + " right now.";
+    return {
+      next: "vessels",
+      nextView: site,
+      metric: crossing,
+      scope: "Uptake across the whole intestine",
+      note: job + " " + (f[crossing] > 0 && !upstream ? transfer : waiting),
+      cue: upstream || !f[crossing] ? "No uptake now" : substance + (fat ? " into lymph" : " into blood"),
+    };
+  }
+  if (view === "surface~large~activity") {
+    return {
+      next: "gut",
+      nextView: "ileum",
+      metric: held,
+      scope: "Amount in the small intestine",
+      note:
+        "The large intestine receives what the small intestine leaves behind. " +
+        (drink
+          ? "The graph tracks water upstream. Select Meal to see what happens inside the colon."
+          : "Enter the colon to see water and fibre in a separate, slower example."),
+      cue: "Upstream",
+    };
+  }
+}
+
 // A link changes the selected organ on this body. Its reading and the
 // receiving organ's reading both come from the current simulation frame.
 // Leave local selections and other experiments to their own explanations.
