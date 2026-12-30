@@ -259,6 +259,8 @@ import {
   localPassage,
   transitFraction,
   oxygenSplit,
+  loadInMuscle,
+  atMuscleLoad,
   cargoLabel,
   samples as fibreSamples,
 } from "./fibreExchange";
@@ -541,7 +543,7 @@ import {
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
-import { heldSac, holdSac, lungProgress } from "./circuitStudy";
+import { heldSac, holdSac, lungProgress, runSample } from "./circuitStudy";
 import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, holdCircuit, stopName, type CircuitStop } from "./circuitStops";
@@ -2889,7 +2891,11 @@ export function BodyView(props: Props) {
           : passagePhase(1, lungProgress(part));
         setOpenings((prev) => ({ ...prev, "air-sac": 100 }));
       } else if (key === "muscle") {
-        passage.current = phaseAtCell(1, 0.38 + 0.29 * part);
+        const stop =
+          metric === "muscleCarbon"
+            ? 0.38 + 0.29 * part
+            : atMuscleLoad(props.frame, runSample(props.frame, t).content, part);
+        passage.current = phaseAtCell(1, stop);
         behindCell(0);
         setTravelCell(metric !== "muscleCarbon");
         seeFibre(true);
@@ -3246,6 +3252,11 @@ export function BodyView(props: Props) {
     if (!cellAtWork) setTravelCell(false);
   }, [cellAtWork]);
   const split = cellAtWork ? oxygenSplit(props.frame) : null;
+  const carriedOxygen = useRef<HTMLOutputElement>(null);
+  const releasedOxygen = useRef<HTMLOutputElement>(null);
+  const localLoad = ridingFibre
+    ? loadInMuscle(props.frame, cellAtWork, transitFraction(passage.current, cellAtWork - 1))
+    : null;
   const pairAir = useRef<HTMLInputElement>(null),
     pairUse = useRef<HTMLInputElement>(null);
   const legBar = useRef<HTMLInputElement>(null);
@@ -10955,6 +10966,11 @@ export function BodyView(props: Props) {
           : mode === "fibres"
             ? localPassage(oldDrop)
             : oldDrop;
+        if (carrier && carriedOxygen.current && releasedOxygen.current) {
+          const { here, given } = loadInMuscle(f, carrier, scrub);
+          if (carriedOxygen.current.value !== String(here)) carriedOxygen.current.value = String(here);
+          if (releasedOxygen.current.value !== String(given)) releasedOxygen.current.value = String(given);
+        }
         const label = depth?.replay
           ? depth.replay.label(oldDrop)
           : mode === "fibres"
@@ -25140,10 +25156,38 @@ export function BodyView(props: Props) {
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
       {split && (
-        <div className="cellCargo" aria-label="Oxygen in a litre of blood after passing muscle" role="group">
-          <span>{ridingInside ? `Cell ${ridingInside} · mL/L` : "O₂ · mL/L"}</span>
-          <b>{split.stays} onward</b>
-          <b>{split.leaves} to muscle</b>
+        <div
+          className="cellCargo"
+          aria-label={
+            localLoad
+              ? "Oxygen in this moving muscle sample, mL/L"
+              : "Oxygen in a litre of blood after passing muscle"
+          }
+          role="group"
+        >
+          {localLoad ? (
+            <>
+              <span>{ridingInside ? `Cell ${ridingInside} · mL/L` : "O₂ · mL/L"}</span>
+              <b>
+                <output ref={carriedOxygen} aria-live="off" aria-label="Oxygen still in blood">
+                  {localLoad.here}
+                </output>{" "}
+                here
+              </b>
+              <b>
+                <output ref={releasedOxygen} aria-live="off" aria-label="Oxygen released to muscle">
+                  {localLoad.given}
+                </output>{" "}
+                of {split.leaves} released
+              </b>
+            </>
+          ) : (
+            <>
+              <span>At exit · mL/L</span>
+              <b>{split.stays} onward</b>
+              <b>{split.leaves} to muscle</b>
+            </>
+          )}
           {ridingFibre ? (
             <button onClick={props.moving ? props.freeze : props.toggleMotion}>
               {props.moving ? "Hold" : "Play"}

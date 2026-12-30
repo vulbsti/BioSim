@@ -94,6 +94,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[How much oxygen has left the blood here?](TOURS.md#muscle-and-movement)** · Enter from the thigh in the oxygen circuit. The current reading follows the pairs as they separate from the red cell. Step back to see what reaches the vein.
+
 **[Where a muscle gets ATP](TOURS.md#muscle-and-movement)** · Pick a section between the stripes, open one of its membrane folds, remove the driving gradient at the motor, then restore it and follow ATP to a pull. Return through the same section to the held meal.
 
 **[From a stripe to one contraction](TOURS.md#muscle-and-movement)** · Pick a repeat on a thread beneath the muscle surface. It stays within the fibre. Enlarge it and move the ends together. The meal clock and the local contraction can stay at different instants.

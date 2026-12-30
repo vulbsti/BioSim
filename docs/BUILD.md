@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inspect a smell receptor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact&full=1) · [PR 1085](https://github.com/vulbsti/BioSim/pull/1085). On a wide screen, select **Receptor**. Its explanation and the list of adjacent structures flank the tissue. Try the [small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0&full=1) and select a branch while changing the breath.
+**Current work.** [Enter a thigh vessel](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&phase=.55&still=1&full=1) · [PR 1086](https://github.com/vulbsti/BioSim/pull/1086). Choose **Ride cell**. The whole sample and the close view agree on 122 mL/L at this point. Slide **Cell passage** through the gold pairs separating from the cell. Step back to see the outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** A moving sample reaches the thigh with 122 mL/L in the 55% example. Entering muscle immediately shows the final 78 mL/L in departing blood, even though the local cell is still releasing oxygen. Align the material leaving the cell, its current reading and the circuit while keeping the final totals available.
+**Next visible work.** Look along the stomach folds in the mixed meal. The falling juice has a visible source but the visitor can miss where it meets food. Check the first view, the connection to the pool and a late meal before changing the route.
 
-**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. Nine oxygen checks passed on 1084. The longer 1082 walkthrough has resumed in sections. Replayed the chamber, receptor, branch and two stomach cases on desktop. Inspected twelve other expanded scenes, including pancreas, a sweat pore, the inside of a liver vessel and the wall of an air sac. The sampled controls were reachable at 1366 × 768. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 715 Body and 20 Pulse checks passed on 1083. The longer 1082 walkthrough has resumed in sections. Six focused checks passed. Replayed the circuit, saved muscle view, ride, release, outlet and return at 1366 × 768 and 320 × 640. Checked 193 → 175 → 116 → 78 mL/L with corresponding increases in oxygen released. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the oxygen sample consistent on entering muscle · [PR 1086](https://github.com/vulbsti/BioSim/pull/1086)
+
+Match the blood in the circuit to the oxygen still held by the enlarged carrier. The same release curve now drives the cell colour and the two readings as each illustrated pair leaves. Scrub, move inside and reopen without jumping to the outlet amount. Keep the end-of-passage split available in the wider capillary view.
 
 ### 30 December · Give tissue back its full desktop inspection space · [PR 1085](https://github.com/vulbsti/BioSim/pull/1085)
 

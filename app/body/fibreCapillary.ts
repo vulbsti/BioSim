@@ -11,6 +11,7 @@ import {
   transitFraction,
   passageSeconds,
   oxygenShares,
+  releasedOxygen,
   muscleActivity,
 } from "./fibreExchange";
 import { scatter, smallBall, type Section } from "./cells";
@@ -141,7 +142,8 @@ export function capillary(
     inBlood = !!seat;
     cover(inBlood, target);
     ride(seat ? transitFraction(fallback, seat - 1) : undefined);
-    const { bound, offload, step } = oxygenShares(f);
+    const shares = oxygenShares(f);
+    const { bound, offload } = shares;
     const count = bound.length + offload.length;
     const use = muscleActivity(f.muscleUse);
     for (const w of work) w.set(use, 0, 0);
@@ -173,7 +175,7 @@ export function capillary(
       }
       const edge = smooth(0, 0.038, Math.min(t, 1 - t));
       m.scale.setScalar(0.765 * edge);
-      let remaining = f.content;
+      const remaining = f.content - releasedOxygen(shares, lane, t);
       for (let j = 0; j < count; j++) {
         const free = j - bound.length;
         const factor = free >= 0 ? offload[free] : bound[j];
@@ -188,7 +190,6 @@ export function capillary(
           packet.pair(onFace(m, j, p), 0.91 * radius, spin, 0);
           continue;
         }
-        remaining -= factor * step * smooth(0, 0.35, q);
         if (q >= 1) continue;
         // Leave the position the cell occupied at release. Later cell
         // movement must not drag already released oxygen down the vessel.
