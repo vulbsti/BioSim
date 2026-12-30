@@ -23251,3 +23251,75 @@ test("Mixed water opens the capillary and cell together and keeps red cells in p
   assert.deepEqual(draw(48, 1), start);
   scene.dispose();
 });
+
+import { receivingStudy } from "../../app/body/depth";
+
+test("Juice crosses the rising pool before digestion and stays on the selected opening", () => {
+  const scene = stomachScene();
+  const pits = scene.group.children.find((o) => o.userData.mouth && !o.userData.meniscus) as T.InstancedMesh;
+  const trails = scene.group.children.filter((o) => o.userData.stream) as T.Mesh[];
+  const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  try {
+    for (const id of ["meal", "drink"] as const) {
+      const mixed = id === "meal";
+      const f = mixed ? timeline("meal", 75, false, null, "mixed")[0] : timeline("drink", 600)[0];
+      const top = scene.group.children.find((m) =>
+        mixed ? m.userData.mealSurface : m.userData.waterSurface,
+      ) as T.Mesh;
+      const probe = new T.Mesh(top.geometry, mat);
+      const draw = (progress: number, key: string, inside = true) => {
+        const d = studyFor("stomach", "swallow", id, mixed)!;
+        receivingStudy(d, id, mixed, progress, key);
+        d.lumen = inside;
+        scene.update(f, 0, 0, key, 0.96, 0, false, d);
+        scene.group.updateMatrixWorld(true);
+        assert.equal(d.target, key);
+        if (key.startsWith("pit-")) assert.equal(d.targetGroup, "juice");
+      };
+      const pose = new T.Matrix4();
+      const pick = (i: number) => {
+        pits.getMatrixAt(i, pose);
+        const center = new T.Vector3().setFromMatrixPosition(pose).applyMatrix4(pits.matrixWorld);
+        const ray = new T.Raycaster(new T.Vector3(center.x, center.y, 400), new T.Vector3(0, 0, -1));
+        return scene.pick(ray);
+      };
+      if (!mixed) {
+        draw(0.51, "juice", false);
+        assert.equal(pick(6), "meal", "The incoming sip covers the seventh opening");
+      }
+      draw(0.76, "juice", false);
+      for (let i = 0; i < pits.count; i++) assert.equal(pick(i), "pit-" + (i + 1));
+      const wet = (period: number) => {
+        draw((period + 0.83) / 3, "pit-1");
+        assert.deepEqual(
+          trails.filter((o) => o.visible).map((o) => o.userData.stream),
+          [1],
+        );
+        const trail = trails[0],
+          row = trail.userData.contactRow;
+        assert.ok(Number.isInteger(row));
+        const p = new T.Vector3().fromBufferAttribute(trail.geometry.getAttribute("position"), row);
+        const ray = new T.Raycaster(p.clone().add(new T.Vector3(0, 1, 0)), new T.Vector3(0, -1, 0));
+        probe.geometry.computeBoundingSphere();
+        const hit = ray.intersectObject(probe)[0];
+        assert.ok(hit && hit.distance >= 1 && hit.distance < 1.45, "film rests on current liquid");
+        return p;
+      };
+      const first = wet(0);
+      draw(1.15 / 3, "pit-1");
+      assert.equal(trails[0].userData.contactRow, undefined);
+      const later = wet(2);
+      assert.ok(later.y > first.y + 2);
+      assert.deepEqual(wet(0), first);
+      const snapshot = () => trails.map((m) => Array.from(m.geometry.getAttribute("position").array));
+      draw(1, "juice");
+      const full = snapshot();
+      const meal = studyFor("stomach", "cutaway~cutaway~juice~pool", id, mixed)!;
+      scene.update(f, 0, 0, "juice", 0.96, 0, false, meal);
+      assert.deepEqual(snapshot(), full);
+    }
+  } finally {
+    scene.dispose();
+    mat.dispose();
+  }
+});

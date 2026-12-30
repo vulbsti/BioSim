@@ -32,7 +32,7 @@ export function pitOnFold(d: Study) {
 export function glandStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
   const meal = id === "meal";
   const from = unpackStudy(parent);
-  const inCavity = from.name === "cutaway" && from.sample === "inside";
+  const inCavity = from.name === "cutaway" && (from.sample === "inside" || from.sample === "pool");
   const selected =
     from.name === "antrum" ? pitNumber(from.target) : from.name === "cutaway" ? cutPit(from.target) : 0;
   const onStream = from.name === "cutaway" ? trackedPit(from.sample) : 0;

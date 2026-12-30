@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Choose a group in the filling stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=80&full=1&still=1) · [PR 1041](https://github.com/vulbsti/BioSim/pull/1041). Touch two neighbours. Choose **Replay bite 3** after selecting the lower right group. At **Landed**, tap the close-up to see it at 0:00, then tap again for breakup.
+**Current work.** [See the gland behind a stream of gastric juice](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body~juice&pose=0,0,1,0,0,0&angle=inside-filling&cut=55&full=1&still=1) · [PR 1042](https://github.com/vulbsti/BioSim/pull/1042). Choose **Face pit 7**. Tap the opening above the pale film. Scrub **Stomach filling**, follow the close-up to **0:00** and enter the same gland.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch the gastric wall while the pool rises. Check whether its secretion visibly leaves the folds and meets the changing waterline during filling. Compare the last frame with the full meal at 0:00. Preserve the separation between a local illustration and measured meal time.
+**Next visible work.** Return to the outside of the body and try the insulin comparison from a fresh meal. Check whether hormone release, transport and weaker action on muscle can be distinguished visually, especially on a phone. Prioritise visible changes at the receiving tissue over another route.
 
-**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Picked three groups on the rendered food at 1366, 390 and 320 px using pointer and touch. Replayed the third bite with a delayed inlet, rewound past its arrival, then followed it from the full meal to mixing and back. Checked camera, visible changes, target and time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Nineteen focused checks passed, including rays against the actual liquid, a sip crossing an opening, repeatability and agreement at 0:00. The new browser route passed at 1366, 390 and 320 px through a direct pick, rewind, gland entry and return. A fold can block a pit early in filling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow gastric juice from a selected opening while the stomach fills · [PR 1042](https://github.com/vulbsti/BioSim/pull/1042)
+
+Let the film travel from real positions on the moving folds to the rising pool before the meal clock starts. Keep ten illustrated openings selectable, pause on touch, expose a matching gland and offer an explicit turn on a small screen. Three illustrative cycles meet the existing zero frame without changing gastric contraction, intake, pH or digestion timing.
 
 ### 30 December · Replay the selected landing and follow it into the full meal · [PR 1041](https://github.com/vulbsti/BioSim/pull/1041)
 

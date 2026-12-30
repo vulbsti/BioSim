@@ -42761,4 +42761,63 @@ async function inspectMovingTissue(
     await full.waitFor();
     assert.equal(await full.getAttribute("data-camera"), camera);
   }
+  {
+    // Turn deliberately, then touch the actual opening. Watching how the
+    // pool rises must leave the camera still and the selection intact.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&arrival=1&swallow=265&filling=116&fillFrom=route&view=swallow~surface!esophagus!body~juice&pose=0,0,1,0,0,0&angle=inside-filling&cut=55&full=1&still=1",
+    );
+    await ready();
+    const c = p.locator("canvas[data-extent=inside-filling]");
+    await c.waitFor();
+    const rail = p.getByLabel("Stomach filling", { exact: true }),
+      aim = p.getByRole("button", { name: "Face pit 7" });
+    const start = await c.getAttribute("data-camera");
+    const picker = p.getByLabel("Trace a gastric pit");
+    await picker.selectOption("pit-3");
+    await p.locator("canvas[data-target=pit-3]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), start);
+    await picker.selectOption("juice");
+    await aim.click();
+    await p.locator('canvas[data-extent=inside-filling]:not([data-camera="' + start + '"])').waitFor();
+    const held = await c.getAttribute("data-camera");
+    const b = (await c.boundingBox())!,
+      x = b.x + b.width / 2,
+      y = b.y + b.height * 0.327;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const glass = p.getByRole("button", { name: "See Pit 7 at 0:00" });
+    await glass.waitFor();
+    assert.equal(await picker.inputValue(), "pit-7");
+    assert.equal(await c.getAttribute("data-camera"), held);
+    assert.equal(await rail.inputValue(), "116");
+    // Compare the part of the wall beneath the pit. Keep the focus
+    // rings on the controls and the clock outside the measurement.
+    const section = () =>
+      p.screenshot({
+        clip: {
+          x: x - 0.12 * b.height,
+          y: b.y + 0.37 * b.height,
+          width: 0.24 * b.height,
+          height: 0.31 * b.height,
+        },
+      });
+    const snap = await section();
+    await rail.fill("134");
+    assert.ok(await frameChanged(snap, await section()));
+    await rail.fill("116");
+    assert.ok(!(await frameChanged(snap, await section(), 3)));
+    await rail.fill("330");
+    await glass.click();
+    const full = p.locator("canvas[data-extent=gastric-cavity][data-target=pit-7]");
+    await full.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    assert.equal(await full.getAttribute("data-camera"), held);
+    await click("Open the gland beneath Pit 7");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    await click("Back inside");
+    await full.waitFor();
+    assert.equal(await full.getAttribute("data-camera"), held);
+  }
 }

@@ -2143,9 +2143,16 @@ export function receivingStudy(
   const bite = biteId(g.target);
   d.beforeInlet = bite > batch + 2 || (bite === batch + 2 && travel <= 0.083);
   d.sites = g.sites;
-  d.target = g.target;
-  d.targetGroup = g.targetGroup;
-  d.title = g.target ? g.title : water ? "From sip to drink" : "From bite to meal";
+  const pit = cutPit(target);
+  d.target = pit ? target : g.target;
+  d.targetGroup = pit ? "juice" : g.targetGroup;
+  d.title = pit
+    ? "Juice · Pit " + pit
+    : g.target
+      ? g.title
+      : water
+        ? "From sip to drink"
+        : "From bite to meal";
   const notes: Record<string, string> = {
     meal: water
       ? through >= 0.64 && through < 0.97
@@ -2165,15 +2172,17 @@ export function receivingStudy(
             ? `The ring relaxes. A passage opens before the next ${portion} reaches the stomach.`
             : `The ${portion} slips between the folds of the relaxed ring into the stomach.`,
     juice:
-      "The glints show juice reaching the surface. Open the stomach at minute zero to investigate a gland.",
+      "Pale trails reveal clear gastric juice. Tap a trail to see the gland beneath its opening. Move the filling slider to trace the flow.",
     gate: "This illustration isolates filling. Start the experiment at minute zero to follow emptying through the outlet.",
     duodenum:
       "This is the start of the small intestine. Watch the first portions arrive here after minute zero.",
   };
-  d.note = g.target
-    ? (notes[g.target] ?? g.note)
-    : "Look along the inlet as each portion arrives. The folds spread as the stomach makes room. Scrub to the end to see the full " +
-      (water ? "drink." : "meal.");
+  d.note = pit
+    ? "Juice from glands flows through this pit and down the fold. Scrub filling to see it spread. Try Cutaway if a fold hides the opening."
+    : g.target
+      ? (notes[g.target] ?? g.note)
+      : "Look along the inlet as each portion arrives. The folds spread as the stomach makes room. Scrub to the end to see the full " +
+        (water ? "drink." : "meal.");
   d.opening = g.opening;
   d.scope = "Total in stomach · before minute zero";
   d.reading = () => "This replay shows filling alone. The body clock starts with the complete amount.";
