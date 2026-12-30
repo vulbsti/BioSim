@@ -28,7 +28,7 @@ export function heldBrush(parent: string) {
   const stop = /~(?:entry|exit)-(?:wall-)?(cell|whole|fixed)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
   if (!stop || Number(stop[2]) > 1e7) return;
   const view = parent.slice(0, stop.index);
-  const { name, target, sample } = unpackStudy(view);
+  const { name, parent: source, target, sample } = unpackStudy(view);
   const exit = stop[0].startsWith("~exit-");
   const wall = stop[0].includes("-wall-");
   if (wall && name !== "tunnel") return;
@@ -43,7 +43,14 @@ export function heldBrush(parent: string) {
   if (!atCarrier) return;
   return {
     view,
-    ...(exit && { exit: true }),
+    // Only a validated glucose exit has an onward stop. In a villus
+    // the pore is a site. On a fold it is a part of the same contact,
+    // including the exact held wave and leaf in the source address.
+    ...(exit && {
+      exit: true,
+      poreView:
+        name === "villus" ? address("villus", source, "pore") + "~glucose" : view.replace(/-base$/, "-entry"),
+    }),
     ...(wall && { wall: true }),
     phase: Number(stop[2]) / 1e7,
     close: stop[1] !== "whole",

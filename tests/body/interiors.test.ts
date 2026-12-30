@@ -2609,6 +2609,15 @@ test("GLUT2 returns to the same exit on a villus and keeps its gradient local", 
     assert.match(stepsOf(pick).at(-1)!.name, /Into the cell/);
     const held = heldBrush(pick.parent)!;
     assert.equal(held.view, view);
+    const next = studyFor("gut", held.poreView!, "meal", true)!;
+    assert.equal(next.kind, view.split("~")[0]);
+    assert.equal(next.transfer, "glucose");
+    if (view === cell) assert.equal(next.target, "pore");
+    else {
+      assert.equal(next.target, studyFor("gut", view, "meal", true)!.target);
+      assert.equal(next.crossingPart, "entry");
+      assert.equal(next.portionPhase, studyFor("gut", view, "meal", true)!.portionPhase);
+    }
     assert.equal(held.phase, 0.45);
     assert.equal(!!held.wall, view === wall);
     assert.equal(!!held.framed, view === cell);

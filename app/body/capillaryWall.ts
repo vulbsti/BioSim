@@ -95,6 +95,7 @@ export function capillarySleeve(
   const lip = sheet(10, 64);
   const rim = scene.add("pore", new T.Mesh(lip.g, edge), parent);
   rim.renderOrder = 7;
+  rim.userData.poreFace = face;
   for (let j = 0; j <= lip.columns; j++) {
     const a = (j * 2 * pi) / lip.columns;
     for (let i = 0; i <= lip.rows; i++) {

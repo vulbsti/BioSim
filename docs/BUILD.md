@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Where a drink goes](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body) · [PR 1003](https://github.com/vulbsti/BioSim/pull/1003). Tap the vessel, the fluid between cells and the inside of the large cell. Compare 24, [50](http://localhost:3016/body/?case=drink&dose=600&t=100&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body&still=1&phase=.37&cut=100) and 100 minutes. The arrows change direction independently. Open the totals above the tissue to see why body water changes by less than the amount absorbed and continue to gut veins, kidney flow or ADH.
+**Current work.** [At release](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=glut2~villus!activity!base!glucose!exit-cell-4500000&phase=.91&cut=96&still=1&full=1) · [PR 1004](https://github.com/vulbsti/BioSim/pull/1004). With **More in cell**, try **At vessel wall**. Look through the pore, move the replay ahead into blood, then choose **To portal vein**. Switch to **More in tissue** at the carrier. Release now ends inside the cell. **Back to cell** returns to the original place and time in either case.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The long browser walk reached the glucose exit on the intestinal lining. Check the path on both the duodenal fold and the downstream villus. Return to the held cell, then explicitly continue from the tissue side to the receiving vessel without implying forward transport in the reverse example. Also improve the first few seconds of the initial body view.
+**Next visible work.** Make the first body view available sooner and keep the opening interactive while the full meshes load. Check fresh desktop and narrow visits, first selection and an immediate jump away. Preserve detailed picking and the controls on direct study links. Then compare the paired experiment view with the view after entering an organ.
 
-**Verification so far.** The last full suite on 1002 passed 678 Body and 18 Pulse checks. The long browser run is split across builds, including a stale expectation of an immediate portal-vein button on a GLUT2 exit. The remaining groups resumed on 1002. Seven targeted tests passed, including all 241 water samples with dose changes, lower filtration and bladder emptying, plus picks through the centre of the tissue. Checked production at 320, 390 and 1366 px for in-place taps, three flow directions, shared time, phase and wall position and the three onward links. First paint is still slow and short landscape windows may require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last full unit run on 1002 passed 678 Body and 18 Pulse checks. The long browser walk spans multiple builds. This fixes its previous assumption of a direct portal-vein button on the exit face. Six targeted unit tests passed. Checked the outward and inward release on the fold and lining in production at 320, 390 and 1366 px, including Back, a shared pose and the path from a villus to the portal vein and back. The aperture is illustrative. Short landscape windows may require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · From the tissue side of GLUT2 to a pore in the capillary · [PR 1004](https://github.com/vulbsti/BioSim/pull/1004)
+
+The outward release of the local GLUT2 example now offers the receiving wall of the same villus. The pore and glucose use the existing crossing clock. The deliberate trip can face the opening from the exposed side of the section, including on a fold. Going back instead restores the original cell, phase and camera. A reversal of the assumed gradient has no onward shortcut to blood. The example does not predict a local glucose concentration.
 
 ### 30 December · From gut veins to mixed body water · [PR 1003](https://github.com/vulbsti/BioSim/pull/1003)
 

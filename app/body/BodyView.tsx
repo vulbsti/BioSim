@@ -2804,6 +2804,13 @@ export function BodyView(props: Props) {
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
+      // Going to the vessel wall is an explicit trip. A simple Back still
+      // returns to the same whole villus, cell frame or tracking shot.
+      if (viewpoint === "capillary-entry") {
+        if (destination.startsWith("villus~")) trackNutrient(true);
+        else followContact(true);
+        return;
+      }
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
@@ -4989,6 +4996,7 @@ export function BodyView(props: Props) {
     let initialOrbit = props.resumeBeat !== undefined ? props.returnOrbit : undefined;
     let initialView = mark;
     let entryPoint: ReturnType<typeof heldBrush>;
+    let arrivingAtPore = false;
     props.bookmark.current = () => {
       const v = pose();
       return (
@@ -9505,7 +9513,13 @@ export function BodyView(props: Props) {
         if (!stepping && walker?.active) walker.show(false, strideAt.current);
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
-        if (reframe && entryPoint?.pose && live.current.view === entryPoint.view)
+        if (reframe) arrivingAtPore = !!entryPoint?.poreView && live.current.view === entryPoint.poreView;
+        if (
+          reframe &&
+          entryPoint?.pose &&
+          (live.current.view === entryPoint.view ||
+            (entryPoint.close && !entryPoint.framed && arrivingAtPore))
+        )
           restore({
             position: new T.Vector3().fromArray(entryPoint.pose),
             target: new T.Vector3().fromArray(entryPoint.pose, 3),
@@ -10723,6 +10737,30 @@ export function BodyView(props: Props) {
           center.copy(aim);
           camera.position.add(anchor);
           orbit.target.add(anchor);
+          if (arrivingAtPore && mode) {
+            arrivingAtPore = false;
+            // This is an explicit trip to the pore. If the held enterocyte
+            // faced it edge on, look down onto the opening once, then leave
+            // the orbit free. Selecting a structure never uses this refit.
+            const rim = details.get(mode)?.group.getObjectByName("pore");
+            if (rim?.userData.poreFace) {
+              rim.updateWorldMatrix(true, false);
+              const outward = (rim.userData.poreFace as T.Vector3)
+                .clone()
+                .applyNormalMatrix(new T.Matrix3().getNormalMatrix(rim.matrixWorld));
+              const axis = camera.position.clone().sub(orbit.target);
+              const radius = axis.length();
+              axis.normalize();
+              // Stay on the exposed side of a cut fold. Its far side is
+              // behind neighbouring intact cells.
+              if (mode !== "villus" && axis.dot(outward) < 0) outward.negate();
+              if (axis.dot(outward) < 0.68) {
+                axis.projectOnPlane(outward).normalize().multiplyScalar(0.53).add(outward).normalize();
+                camera.position.copy(orbit.target).addScaledVector(axis, radius);
+                orbit.update();
+              }
+            }
+          }
           camera.updateMatrixWorld();
           canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
         }
