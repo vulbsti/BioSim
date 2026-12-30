@@ -115,7 +115,7 @@ varying float muscleKey;
 #endif
 // Close range from the blood side. Anchor the fine folds to
 // undeformed muscle so the texture follows the contraction.
-vec3 endocardium(vec3 p,vec3 E,vec3 N,float roomKey){
+vec3 endocardium(vec3 p,vec3 E,vec3 N,float roomKey,bool fromOutside){
  vec3 v=normalize(E),n=normalize(N);
  if(dot(v,n)<0.)n=-n;
  // Muscle grain follows the long axis of this ventricle. Filter
@@ -183,7 +183,7 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N,float roomKey){
  float sheen=pow(max(0.,dot(n,normalize(v+vec3(-.36,.69,-.18)))),9.);
  c+=vec3(.86,.88,1.)*.115*sheen*gloss;
  c+=vec3(1.,.86,.81)*(.49*spark+.54*second+.068*pow(1.-facing,3.))*gloss;
- float depth=smoothstep(9.,61.,length(E));
+ float depth=fromOutside ? .74*smoothstep(1.,36.,-acrossCut(local)) : smoothstep(9.,61.,length(E));
  #ifdef TRABECULAE
  c-=.38*max(c-.73,vec3(0.));
  return mix(c,vec3(.094,.012,.017),.64*depth);
@@ -259,6 +259,8 @@ void main(){
  }
  #ifdef SURFACE
  if(section>.5&&acrossCut(local)+retreat>0.)discard;
+ #elif defined(PAPILLARY)
+ if(section>.5&&(roomKey>0.||lensOn>.5)&&acrossCut(local)>0.)discard;
  #else
  if(section>.5&&acrossCut(local)>0.)discard;
  #endif
@@ -284,7 +286,7 @@ void main(){
  #endif
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
  if(roomKey>0.){
-    vec3 wall=endocardium(pos,eye,norm,roomKey);
+    vec3 wall=endocardium(pos,eye,norm,roomKey,false);
    #ifdef SURFACE
    if(mouthData.x>0.){
      float curl=field(pos*.54)+.33*field(pos*1.66);
@@ -323,7 +325,11 @@ void main(){
       c=mix(c,outerColor,smoothstep(14.,49.,plane));
     #endif
     #ifdef PAPILLARY
-      c=c*1.19+vec3(.14,.075,.026);
+      if(lensOn<.5){
+        float side=muscleKey>=${partId("tricuspid-septal")}. ? ${partId("rv")}. : ${partId("lv")}.;
+        vec3 lining=endocardium(pos,eye,norm,side,true);
+        c=lining*vec3(1.07,1.13,1.13)+vec3(.043,.023,.012)*(.7+mottled);
+      }else c=c*1.19+vec3(.14,.075,.026);
     #elif defined(TRABECULAE)
       float shine=pow(max(0.,dot(n,normalize(view+normalize(vec3(-.4,.61,.84))))),38.);
       c=c*(.78+.52*light)+vec3(.105,.035,.023)+vec3(.64,.4,.32)*shine;
@@ -514,7 +520,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       const muscle = new T.Mesh(mg, pap);
       muscle.name = sourceId;
       muscles.add(muscle);
-      section.include(mg);
+      section.include(mg, "supports");
       g.dispose();
     } else if (k === 8) {
       const id = chambers[Number(sourceId.slice(2))];
@@ -524,7 +530,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         const relief = new T.Mesh(ridges, bundle);
         relief.name = id + " ridges";
         muscles.add(relief);
-        section.include(ridges);
+        section.include(ridges, "ridges");
       }
       const m = cast(g, id, grain);
       g.dispose();
@@ -589,7 +595,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         combined.setAttribute("vesselAnchor", vesselCut(combined));
       }
       heart.add(new T.Mesh(combined, ghost));
-      section.include(combined, true);
+      section.include(combined, "wall");
       contents.lining(combined);
       heart.add(section.group, muscles, streams.group, contents.group);
     }
@@ -641,7 +647,11 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       uniforms.focus.value = focus;
       uniforms.picking.value = 1;
       const room = uniforms.roomKey.value;
-      const support = !uniforms.lensOn.value && (room === partId("lv") || room === partId("rv"));
+      const support =
+        !uniforms.lensOn.value &&
+        (room === partId("lv") ||
+          room === partId("rv") ||
+          (room === 0 && uniforms.section.value && uniforms.plane.value < 15));
       const radius = Math.ceil((support ? 4 : uniforms.lensOn.value ? 2.5 : 0) * renderer.getPixelRatio());
       const size = 2 * radius + 1;
       if (selectionTarget.width !== size) {
@@ -739,7 +749,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         uniforms.returning.value.set(flow.progress, flow.flux);
       }
       section.group.visible = sectional && wall < 100;
-      section.update(planeHeight);
+      section.update(planeHeight, !model.inRoom && !lens);
       muscles.visible = sectional;
       streams.group.visible = sectional && (wall < 100 || (!!model.inRoom && !model.outlet));
       if (streams.group.visible) streams.update(cycle, phase, model.inRoom);

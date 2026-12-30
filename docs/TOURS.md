@@ -1233,6 +1233,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Where do the pale cords lead?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.26&still=1&cut=94&full=1)** Tap a pale strand in the fan on the right of the image. Follow it down to the bright muscle. Drag the beat between filling and ejection. Watch how the edges of the valve meet while the cords stay attached. Enter the ventricle for the view from below. This cutaway preserves both filling valves and their supports. The cord branches are drawn for illustration.
+
 [See the mitral valve from the outside in](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · Slide the wall all the way to **Open** and tap **Left ventricle**. Watch the small round view as you drag along the top heartbeat curve. When do the flaps come together? Try the **Right ventricle** at the same instant. Tap the valve, then **Enter** for a closer look. **Back to section** keeps your place. On short, narrow screens tap the valve name to get the close view.
 
 [Compare the muscle inside the two ventricles](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~ridges&beat=.775&still=1&angle=in-lv-apex&cut=93&full=1) · Start on the fine left ridges and tap **Right tip** under the little beating heart. The gold ring shows which chamber you’re in. The beat stays at the same instant. Use **Full** and **After pumping**, then scrub between them. The middle number tells you how much blood left that chamber over the beat. Tap a red cell to switch to the blood and tap a raised bundle to find the wall again.

@@ -149,7 +149,7 @@ export function chamberStudy(parent: string, target: string): Study {
     title: part?.name ?? "Inside the heart",
     note:
       part?.note ??
-      "Dark blood returns from the body on the right side of the heart. Brighter blood arrives from the lungs on the left. Scrub the beat to see which valves open.",
+      "Darker blood returns from the body on the right. Brighter blood arrives from the lungs on the left. This cutaway leaves the filling valves and their cords intact. Tap a cord and scrub the beat.",
     scope: valve
       ? valve + " valve · one beat"
       : inlet

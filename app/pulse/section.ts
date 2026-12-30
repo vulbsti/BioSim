@@ -50,14 +50,15 @@ export const arteryRoom = (key: string) =>
 export type ChamberPart = (typeof chamberParts)[number];
 export const chamberPartId = (id: ChamberPart) => chamberParts.indexOf(id);
 const supportRooms = new Map(headKeys.map((k) => [partId(k), partId(heads[k].room)]));
-// In a ventricle the fine branches can be less than a pixel wide.
+// In a ventricle or in the four-chamber cut the fine branches can be less than a pixel wide.
 // Only a tap on the wall behind a visible bundle gets any tolerance.
 // Use the nearest branch of this side. A cell or a leaflet at the
 // centre stays selectable even when cords cross the same small tile.
 export function supportHit(pixels: Uint8Array, radius: number, room: number) {
   const size = radius * 2 + 1;
   const center = pixels[4 * radius * (size + 1)];
-  if (center !== partId("wall")) return center;
+  const backWall = room === 0 && (center === partId("lv") || center === partId("rv"));
+  if (center !== partId("wall") && !backWall) return center;
   let best = radius * radius + 1,
     hit = center;
   for (let y = -radius; y <= radius; y++) {
@@ -65,7 +66,7 @@ export function supportHit(pixels: Uint8Array, radius: number, room: number) {
       const d = x * x + y * y;
       if (d >= best) continue;
       const id = pixels[4 * ((y + radius) * size + x + radius)];
-      if (supportRooms.get(id) === room) {
+      if (room ? supportRooms.get(id) === room : supportRooms.has(id)) {
         best = d;
         hit = id;
       }
@@ -265,15 +266,19 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
   );
   group.add(face);
   let wall: T.BufferGeometry | undefined;
-  function include(g: T.BufferGeometry, muscleWall = false) {
-    if (muscleWall) wall = g;
+  const supports: T.Mesh[] = [];
+  function include(g: T.BufferGeometry, part: "wall" | "ridges" | "supports") {
+    if (part === "wall") wall = g;
     for (const m of [behind, ahead]) {
       const copy = new T.Mesh(g, m);
       copy.renderOrder = m === behind ? -12 : -11;
+      if (part === "supports") supports.push(copy);
       group.add(copy);
     }
   }
-  function update(height: number) {
+  function update(height: number, keepSupports: boolean) {
+    // An intact head has no cut face. Don't count it in the wall stencil.
+    for (const mask of supports) mask.visible = !keepSupports;
     if (group.visible && wall && !cutGrain.value) cutGrain.value = wallGrain(wall);
     face.position.copy(fourChamberNormal).multiplyScalar(height);
   }

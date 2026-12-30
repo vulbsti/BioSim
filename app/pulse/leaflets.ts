@@ -193,7 +193,9 @@ ${throughBlood}
  // Picking an inlet leaves its open section in place. The outflow
  // valves can be exposed from a deeper section by selecting them.
  bool inlet=keyId==${partId("mitral")}.||keyId==${partId("tricuspid")}.;
- if((inlet||focus!=keyId) && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
+ // Open the free wall around the intact inlet valve, cords and heads.
+ bool intact=inlet&&closeView<.5&&roomKey<.5;
+ if(!intact&&(inlet||focus!=keyId) && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
  float part=closeView>.5?(contact<0.?4.:blade):keyId;
  if(closeView<.5&&contact<0.)part=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
       // A tap on a cord still traces it to its muscle. Inside a chamber,
@@ -214,7 +216,7 @@ ${throughBlood}
  float crease=smoothstep(.75,1.,contact);
  c+=mix(vec3(.19,.13,.12),vec3(.079,.041,.026),closeView);
  c*=1.-.46*crease;
- if(roomKey>0.){
+ if(roomKey>0.||intact){
    float vein=texture2D(grain,vec2(uv.x+uv.y,.19*uv.y)*.061).r;
    vec3 tone=mix(vec3(.46,.19,.115),vec3(.97,.702,.509),.39*soft+.41*fiber+.2*vein);
    c=mix(c,tone*(.36+.64*diffuse)+vec3(.4,.36,.29)*(spec+.51*edge),.69);
@@ -242,7 +244,7 @@ ${throughBlood}
      c=cord*(.28+.52*diffuse+.14*streak+.23*threads+.08*fiber+.08*insertion+.15*glossBand);
      c+=vec3(.91,.755,.638)*(.27*edge+.61*glint+.46*sheen)*(.43+.68*threads);
    }
-   c*=1.-.65*smoothstep(32.,74.,length(E));
+   if(!intact)c*=1.-.65*smoothstep(32.,74.,length(E));
  }
  if(closeView>.5&&focus==part)c+=vec3(.11,.079,.039);
  // Keep the corresponding leaflet insertions visible when a head
@@ -292,7 +294,7 @@ ${throughBlood}
  // The folded band that seals against the next flap is thicker
  // than the clear middle. Anchor both grain and highlights to the
  // same sheet coordinates as the cord insertions.
- if(inlet&&contact>=0.&&(roomKey>0.||closeView>.5)){
+ if(inlet&&contact>=0.){
         // Follow a cord into its insertion. Gather the finer ridges
         // towards the attachment and keep the intervening sheet thin.
         float u=along,t=contact;
@@ -382,14 +384,14 @@ ${throughBlood}
         colorWrite: false,
         fragmentShader: `
           ${cutGLSL}
-          uniform float focus;
-          uniform vec2 muscles;
+          uniform float focus,closeView,roomKey;
+uniform vec2 muscles;
           varying float contact;
           varying vec3 local;
           varying vec2 linkWeight;
           void main(){
             float id=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
-            if(contact>=0. || acrossCut(local)>0. || (focus!=2. && id!=focus)) discard;
+            if(contact>=0. || ((roomKey>0.||closeView>.5)&&acrossCut(local)>0.) || (focus!=2. && id!=focus)) discard;
             gl_FragColor=vec4(0.);
           }`,
       });
