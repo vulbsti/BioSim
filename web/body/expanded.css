@@ -3607,6 +3607,27 @@
       }
     }
     @media (max-width: 740px) {
+      /* Leave the information control visible even on long valve names. */
+      &:has(.pairedValve) > .spot {
+        & > select {
+          width: 84px;
+          min-width: 0;
+        }
+        & .spotInfo {
+          max-width: calc(100% - 92px);
+        }
+        & .spotInfo summary {
+          position: relative;
+          padding-right: 19px;
+        }
+        & .spotInfo summary > span {
+          position: absolute;
+          margin: 0;
+          right: 0;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+      }
       & > .sites {
         order: 1;
         max-width: 100%;

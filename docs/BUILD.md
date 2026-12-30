@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the ileum to lymph](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&trace=fatDigest&live=1&still=1&organ=gut&scope=body&view=surface~ileum~activity&angle=surface&cut=100&phase=.68&windows=off&full=1&pose=.12,-.06,.69,0,-.09,.024) · [PR 1100](https://github.com/vulbsti/BioSim/pull/1100). Choose Step inside and immediately Find a wet villus. Look for the ring on the food and the selected villus card. Follow uptake → To lymph → Follow the duct. Return to the same crossing.
+**Current work.** [Beside the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.5&still=1&cut=93&full=1&angle=in-lv-aortic) · [PR 1101](https://github.com/vulbsti/BioSim/pull/1101). Look at the three closed cusps, then tap a red cell beside them. Advance the beat to see the volume change. Clear the selection and choose Ejection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the sight line to the aortic valve. Look from beside the current to see the three cusps meet. Check the enlarged moving cells are still selectable, the two viewpoints agree and the explanation is discoverable on a narrow phone.
+**Next visible work.** Follow fat from the ER through vesicle release to lymph. The generic absorption lens starts to pull back while the second carrier is still closed. Tie the framing and the two mismatched tests to actual packaging and release, then repeat the full suites.
 
-**Verification so far.** All 719 Body and 20 Pulse checks passed on 1088. The longer browser walk continues in sections. Reproduced the missed tap on the live release. Verified the liquid pin, fat to lymph, glucose to portal blood, selection and return on desktop and 390 and 320 pixels. Checked quick entry with water and the before-meal control. Checked the expanded stomach outlet at zero and after food arrives. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The long browser walk reached the end in sections on 1086, including WebGL fallback, Pulse and the oxygen journey. Changed routes were repeated separately. The 1098 Body run passed 724 of 726 checks. Both failures concern fat location and framing during vesicle transport. Compared seven angles at filling, closure and ejection. Tapped a rendered cell, read chamber volume, reloaded the linked viewpoint, turned to the other valve and returned to section at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See the three aortic cusps from beside the turning blood · [PR 1101](https://github.com/vulbsti/BioSim/pull/1101)
+
+The old left ventricular view looked through the incoming stream and inlet cords. Move the viewing point to the side of the current and widen the angle so that the three edges stay in view as the heart shortens. Keep the blood selectable and leave room for its information control on small phones.
 
 ### 30 December · Honor the first tap on Find a wet villus when entering the intestine · [PR 1100](https://github.com/vulbsti/BioSim/pull/1100)
 

@@ -24012,14 +24012,21 @@ async function inspectTransfersAndMovement(
     assert.equal(await rate.innerText(), "0");
     // At half a beat the cusp is closed. Touch a moving blood cell in front of it.
     // The portrait view keeps the inlet clear of the controls.
-    // Aim at the same disc just above the cusp in both framings.
+    // Aim at the large disc on the left edge of the cusp in both framings.
     const scale = Math.min(b.width, b.height);
     const lift = b.width < b.height && b.width <= 740 && b.height >= 460 ? Math.min(85, b.height * 0.103) : 0;
-    const x = b.width / 2 - scale * 0.025,
-      y = b.height / 2 - lift - scale * 0.092;
+    const x = b.width / 2 - scale * 0.249,
+      y = b.height / 2 - lift - scale * 0.065;
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + x, b.y + y);
     else await view.click({ position: { x, y } });
     await p.locator('canvas[data-target="lv-blood"]').waitFor();
+    const readBlood = async (side: "left" | "right") => {
+      const label = p.locator('.spotInfo summary[aria-label="About Blood in the ' + side + ' ventricle"]');
+      await label.waitFor();
+      assert.ok(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      if (!(await label.evaluate((el) => el.parentElement!.hasAttribute("open")))) await label.click();
+    };
+    await readBlood("left");
     await p.locator(".spotInfo section").filter({ hasText: "enlarged cells turn from the mitral" }).waitFor();
     assert.equal(await inspect.getAttribute("aria-pressed"), "true");
     assert.equal(await slider.inputValue(), "500");
@@ -24046,6 +24053,7 @@ async function inspectTransfersAndMovement(
     await seat.selectOption("in-rv-tricuspid");
     await p.locator('canvas[data-extent="in-rv-tricuspid"]').waitFor();
     await inspect.click();
+    await readBlood("right");
     await p
       .locator(".spotInfo section")
       .filter({ hasText: "enlarged cells turn from the tricuspid" })

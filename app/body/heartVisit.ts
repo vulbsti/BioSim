@@ -17,16 +17,20 @@ const eyes: Record<Chamber, Vector3> = {
   ra: new Vector3(-38, -17, -2),
 };
 function look(from: Chamber, to: Valve | undefined, fov: number, lift: number) {
-  // Look along the ventricular outflow tract into the bend. From the
-  // tricuspid seat the far wall can look like a closed valve.
+  // Stand beside the turn in the left ventricular current. From the
+  // inlet, the cords and crossing cells can hide the aortic cusps.
+  // Look up the right outflow tract so its far wall cannot pass for a
+  // closed pulmonary valve.
   const eye =
-    to === "pulmonary"
-      ? new Vector3(2, -22, 34)
-      : !to
-        ? from === "lv"
-          ? new Vector3(28, -47, 6)
-          : new Vector3(3, -32, 34)
-        : eyes[from];
+    to === "aortic"
+      ? new Vector3(17, -31, -5)
+      : to === "pulmonary"
+        ? new Vector3(2, -22, 34)
+        : !to
+          ? from === "lv"
+            ? new Vector3(28, -47, 6)
+            : new Vector3(3, -32, 34)
+          : eyes[from];
   // Look back toward the muscular tip without ever moving the eye through a valve.
   const aim = !to
     ? from === "lv"
@@ -68,7 +72,7 @@ export function chamberSpread(zone: string, aspect: number, fov: number) {
 }
 export const viewsInHeart = [
   look("lv", "mitral", 73, 5),
-  look("lv", "aortic", 50, 1.8),
+  look("lv", "aortic", 66, 1.8),
   look("lv", undefined, 73, 0),
   look("rv", "tricuspid", 78, 3.5),
   look("rv", "pulmonary", 72, 1.1),
