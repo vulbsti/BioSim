@@ -2,7 +2,7 @@ import { hepaticBed } from "./hepaticBed";
 import * as T from "three";
 import { diorama, tissue, sat, v3, type InteriorScene } from "./tissue";
 import { type BodyMeshes } from "./anatomy";
-import { hepaticFlow } from "./hepaticFlow";
+import { hepaticFlow, portalEnds } from "./hepaticFlow";
 import { regionOverlay } from "./liverSurface";
 import { namedBranch, portalGroup } from "./hepaticBranches";
 import { contour, section } from "./incision";
@@ -193,7 +193,9 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
     },
     connect(graph) {
       const valid = trees.connect(graph);
-      bed.userData.tips = surface.connect(graph, valid);
+      const tips = surface.connect(graph, valid);
+      bed.userData.tips = tips;
+      d.group.userData.portalEnds = portalEnds(graph, valid, tips);
     },
     dispose() {
       mapped.dispose();

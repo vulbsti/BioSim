@@ -4657,6 +4657,30 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(hit(66, 1226), "tissue");
       // Of the 48 small portal ends, one is a detached component.
       assert.equal(bed.userData.tips.length, 47);
+      const endings = liver.group.userData.portalEnds as Map<string, T.Vector3>;
+      assert.ok(endings.has("portal") && endings.has("FJ1853") && endings.has("FJ3074"));
+      for (const [name, point] of endings) {
+        const tip = bed.userData.tips.find((t: { at: T.Vector3 }) => t.at === point);
+        assert.ok(tip, name + " should terminate at a connected atlas endpoint");
+        const route: string[] = [];
+        for (let i: number | null = tip.segment; i !== null; i = graph.segments[i].parent)
+          route.push(graph.segments[i].part);
+        if (name === "FJ1853") {
+          const trunk = graph.segments.find((s) => s.part === name && !s.away && s.parent === null)!;
+          assert.ok(
+            graph.segments.some(
+              (s) =>
+                s.parent === null &&
+                s.away &&
+                s.junction === "contact" &&
+                route.includes(s.part) &&
+                s.points.slice(0, 3).every((v, i) => v === trunk.points[i]),
+            ),
+          );
+        } else if (name !== "portal")
+          assert.ok(route.includes(name), name + " should feed its own illustrated inlet");
+      }
+      assert.equal(endings.has("FJ3075"), false, "a paired artery is not on this route");
       const detached = graph.segments.find((s) => s.junction === "detached" && s.part === "FJ3074")!;
       assert.ok(detached);
       const invalid = new T.Vector3()

@@ -19245,3 +19245,24 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.liveTissue.sampleGlass[data-loupe="portal-unit"] {
+  color: #ffcf75;
+  &[data-cargo="amino"] {
+    color: #ffa986;
+  }
+  & .insideGlass {
+    gap: 0;
+    bottom: -19px;
+    padding: 4px 9px;
+    border-radius: 13px;
+  }
+  & .insideGlass span {
+    color: currentColor;
+    font-weight: 600;
+  }
+  & .insideGlass small {
+    color: #d3dfdf;
+    font-size: 10.5px;
+  }
+}

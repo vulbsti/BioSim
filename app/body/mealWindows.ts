@@ -158,6 +158,24 @@ export const portalWindows = [
   windows[0],
   { ...liverWindows[0], offset: [44.85, -1.93, 0], scale: 28.7 },
 ] as const;
+// The open liver and the edge view use the same example portal inlet.
+export function portalWindow(w: number, h: number, at: T.Vector3) {
+  const side = Math.floor(Math.min(w * 0.335, h * 0.3, 188));
+  if (side < 64) return;
+  const cx = w - Math.max(62, side * 0.5 + Math.min(20, w * 0.029)),
+    cy = h - side * 0.5 - 24;
+  return {
+    ...portalWindows[1],
+    key: "portal-unit",
+    point: at.toArray(),
+    posed: true,
+    offset: [45.22, 0, 0],
+    direction: [0.074, -0.16, 1],
+    scale: 31,
+    slot: { side, cx, cy },
+  } as const;
+}
+
 const veins = {
   key: "liver",
   kind: "caval-return",
@@ -1343,9 +1361,10 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
-        if (!item.slot) positionLens(el, left, top, x, y, side, h, i, !!together);
+        const autoPlace = !item.slot || item.key === "portal-unit";
+        if (autoPlace) positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
-        if (!locating && !item.slot) pointToSite(link, spot, dx, dy, side);
+        if (!locating && autoPlace) pointToSite(link, spot, dx, dy, side);
         if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
