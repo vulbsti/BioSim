@@ -859,8 +859,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           : named
             ? Math.min(271, w * 0.315, h * 0.366, h - low - tail)
             : site
-              ? sample?.acinar && w >= 670 && h >= 405
-                ? Math.min(327, w * 0.339, h * 0.527, h - 142)
+              ? sample?.acinar
+                ? Math.min(376, w * 0.34, h * 0.64, h - (h < 220 ? 91 : 120))
                 : Math.min(271, w * 0.313, h * 0.392, h - 98)
               : airway
                 ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
@@ -957,7 +957,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         visible = sample?.group.visible;
       if (sample) {
         const { offset, scale } = sample.acinar
-          ? { offset: [0, 0, 0], scale: 3.66 }
+          ? { offset: [0, 0, 0], scale: 3.49 }
           : airway
             ? { offset: [42, 0, 0], scale: 244 }
             : oxygenWindows[1];

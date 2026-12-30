@@ -9,15 +9,17 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
   // Keep the local comparison independent of both its neighbours and the
   // unnamed teaching example. A link carries only the sample being visited.
   const { id, key } = airwaySample(view);
-  type Setting = { loss: number; tip: boolean; restore?: number };
+  type Setting = { loss: number; tip: boolean; restore?: number; wall?: number };
   const [settings, update] = useState<Record<string, Setting>>(() => {
     const n = Number(params.get("narrow"));
     const loss = Number.isFinite(n) && n >= 0 && n <= limitNarrowing ? n : 0;
     const previous = Number(params.get("reclose"));
     const restore = Number.isInteger(previous) && previous > 0 && previous <= limitNarrowing ? previous : 40;
-    return { [key]: { loss, restore, tip: !!id && params.get("tip") === "1" } };
+    const cut = Number(params.get("tipWall") || 100);
+    const wall = key.includes("/") && Number.isInteger(cut) && cut >= 0 && cut <= 100 ? cut : 100;
+    return { [key]: { loss, restore, tip: !!id && params.get("tip") === "1", wall } };
   });
-  const { loss = 0, tip = false, restore = 40 } = settings[key] ?? {};
+  const { loss = 0, tip = false, restore = 40, wall = 100 } = settings[key] ?? {};
   const tree = view.startsWith("activity~");
   // After a manual adjustment show the local tube in the outside lens.
   // The comparison tour still chooses its own destination inside the airway.
@@ -25,7 +27,7 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
   const enabled = active || lens;
   const unit = useMemo(() => (enabled ? chamber(rate, loss) : undefined), [enabled, rate, loss]);
   function set(loss: number, tip: boolean, destination = key, restore?: number) {
-    update((old) => ({ ...old, [destination]: { loss, tip, restore } }));
+    update((old) => ({ ...old, [destination]: { ...old[destination], loss, tip, restore } }));
   }
   return {
     id,
@@ -37,6 +39,8 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
             loss,
             restore,
             unit: lens || tip ? unit : undefined,
+            wall,
+            reveal: (cut: number) => update((old) => ({ ...old, [key]: { loss, tip, restore, wall: cut } })),
             set: (n: number | undefined, target?: string) =>
               set(
                 n ?? 0,
@@ -47,6 +51,7 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
           }
         : undefined,
     query:
+      (wall < 100 ? "&tipWall=" + wall : "") +
       (tip ? "&tip=1" : "") +
       (tip && !loss && restore !== 40 ? "&reclose=" + restore : "") +
       ((enabled || id) && loss ? "&narrow=" + loss : ""),

@@ -43074,4 +43074,82 @@ async function inspectMovingTissue(
     assert.equal(await p.getByLabel("Inspect a tissue patch").inputValue(), "108");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454~spot-109&still=1&tip=1&narrow=40&phase=.475",
+    );
+    await ready();
+    await click("Inspect patch 109");
+    const wall = p.getByLabel("Open the air spaces at this tip");
+    const patch = p.getByLabel("Inspect a tissue patch");
+    const scene = p.locator(".bodyScene canvas");
+    const window = p.locator(".patchLens[data-rect]");
+    const breath = p.getByLabel("Scrub one breath");
+    const local = p.locator(".branchEnds output");
+    await window.waitFor();
+    await p.waitForTimeout(450);
+    const pose = await scene.getAttribute("data-camera");
+    const held = await breath.inputValue(),
+      label = await local.innerText();
+    const area = (await window.boundingBox())!;
+    const control = (await wall.boundingBox())!;
+    assert.ok(
+      await wall.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === el;
+      }),
+      JSON.stringify(control),
+    );
+    // Crop away the slider and the button. Only changing the view
+    // inside the glass counts, and returning to the same cut must agree.
+    const tissue = () =>
+      p.screenshot({
+        clip: {
+          x: area.x + area.width * 0.21,
+          y: area.y + area.height * 0.22,
+          width: area.width * 0.61,
+          height: area.height * 0.57,
+        },
+      });
+    const cut = async (n: string) => {
+      await wall.fill(n);
+      await p.locator('canvas[data-tip-wall="' + n + '"]').waitFor();
+      await p.waitForTimeout(220);
+      assert.equal(await scene.getAttribute("data-camera"), pose);
+      assert.equal(await breath.inputValue(), held);
+      assert.equal(await local.innerText(), label);
+      return tissue();
+    };
+    const open = await tissue(),
+      surface = await cut("0"),
+      partial = await cut("58");
+    assert.ok(await frameChanged(open, surface));
+    assert.ok(await frameChanged(surface, partial));
+    assert.ok(await frameChanged(partial, open));
+    assert.ok(!(await frameChanged(open, await cut("100"), 3)));
+    await cut("58");
+    await patch.selectOption("1");
+    assert.equal(await wall.inputValue(), "100");
+    await patch.selectOption("108");
+    await p.locator('canvas[data-tip-wall="58"]').waitFor();
+    assert.equal(await wall.inputValue(), "58");
+    await click("Reopen");
+    await local.filter({ hasText: "Emptying" }).waitFor();
+    assert.equal(await wall.inputValue(), "58");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("tipWall"), "58");
+    await p.goto(link);
+    await ready();
+    await window.waitFor();
+    assert.equal(await patch.inputValue(), "108");
+    assert.equal(await wall.inputValue(), "58");
+    assert.equal(await breath.inputValue(), held);
+    await click("Inspect the airway feeding this patch");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await click("Back to lungs");
+    assert.equal(await wall.inputValue(), "58");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -79,6 +79,66 @@ export function tissueOverview(branches: Detail[]) {
   return { mesh, sites };
 }
 
+// This cut shows the lining through the openings of a single unit.
+// Sample at rest so the wall texture and its fine vessels expand with it.
+const acinarWall = `
+varying vec3 resting;
+uniform float local,opening;
+// Soft, irregular mesh within the wall. The loops indicate capillaries,
+// not individual paths from the vascular atlas or a map of oxygen levels.
+float meshEdge(vec3 p){
+  vec3 cell=floor(p), f=fract(p);
+  float first=9., second=9.;
+  for(int z=-1; z<=1; z++)
+    for(int y=-1; y<=1; y++)
+      for(int x=-1; x<=1; x++){
+        vec3 q=vec3(x,y,z), index=cell+q;
+        vec3 jitter=vec3(hash3(index),hash3(index.yzx+8.7),hash3(index.zxy+4.3));
+        vec3 d=q-f+.13+.74*jitter;
+        float dist=dot(d,d);
+        second=min(second,max(dist,first));
+        first=min(first,dist);
+      }
+  return sqrt(second)-sqrt(first);
+}
+vec3 sectionWall(){
+  float section=resting.y+.028+.08*resting.x+1.11*(1.-opening);
+  vec3 v=normalize(E);
+  vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
+  vec3 key=normalize(vec3(-.48,.74,.66));
+  float mottling=field(P*2.8);
+  vec3 coord=resting*11.+.34*mottling+.19*sin(resting.yzx*9.);
+  float seam=meshEdge(coord);
+  float aa=min(.22,fwidth(seam)*.62);
+  float mesh=1.-smoothstep(.023,.086+aa,seam);
+  float rim=pow(1.-clamp(dot(n,v),0.,1.),2.);
+  float pore=field(coord*1.97);
+  float lit=.52+.48*dot(n,key);
+  float film=pow(max(0.,dot(n,normalize(v+key))),27.);
+  float recess=mix(.31,1.,smoothstep(.13,.88,openSpace));
+  vec3 tissue=mix(vec3(.49,.115,.099),vec3(.96,.49,.38),mottling);
+  tissue*=mix(vec3(1.),vec3(.61,.19,.26),mesh*(.79-.41*aa));
+  tissue*=recess*(.4+.69*lit)*(.78+.36*pore);
+  tissue+=vec3(.75,.47,.36)*recess*(.26*rim+.44*film+.08*mesh);
+  if(!gl_FrontFacing){
+    // Retain the sheltered recesses as the direction changes. Streaks
+    // advance with regional expansion and retreat on the same path.
+    float travel=length(resting+vec3(0.,0.,.46));
+    vec3 air=abs(flow)<.001 ? vec3(.74,.76,.73) : flow>0. ? vec3(.09,.72,.94) : vec3(.98,.43,.09);
+    float front=pow(.5+.5*cos(24.*(travel-.81*local)+1.4*mottling),6.);
+    float stria=smoothstep(.23,.8,field(coord*.88));
+    float deep=exp(-3.2*section);
+    float sheen=.12+.38*front+.22*stria+.15*film;
+    tissue=tissue*.61+air*(.115+sheen*(.47+.67*lit))*(.22+.78*deep);
+    tissue+=vec3(1.,.79,.59)*film*.36;
+  }
+  // A pale lip marks the cut. Do not paint over its cavity.
+  float edge=1.-smoothstep(.003,.018+min(.018,fwidth(section)*.45),section);
+  if(section<0.)discard;
+  return mix(tissue,vec3(1.,.67,.43)*(.61+.45*lit),edge);
+}
+`;
+
 function tissueMesh(
   sites: { end: T.Vector3; direction: T.Vector3; index: number; extra: boolean }[],
   breath: T.IUniform,
@@ -147,17 +207,13 @@ varying float which;
 uniform float flow;
 uniform bool inspect;
 uniform float cover;
-#ifdef SAMPLE
-varying vec3 resting;
-uniform float local;
-#endif
 varying float openSpace;
 varying vec3 P,E,N;
-void main(){
 #ifdef SAMPLE
-  float section=resting.y+.028+.08*resting.x;
-  if(section<0.)discard;
-#endif
+${acinarWall}
+void main(){gl_FragColor=vec4(sectionWall(),1.);}
+#else
+void main(){
   vec3 v=normalize(E);
   vec3 n=normalize(cross(dFdx(-E),dFdy(-E)));
   n=normalize(n*.26+normalize(N)*.74);
@@ -178,29 +234,16 @@ void main(){
     if(which<0.) c=mix(vec3(.51,.34,.35),c,.65);
     if(which>0.){
       vec3 air=abs(flow)<.001 ? vec3(.86,.86,.83) : flow>0. ? vec3(.33,.89,.99) : vec3(1.,.65,.25);
-#ifdef SAMPLE
-      c+=air*(.022+.26*rim+.05*net);
-#else
       c+=air*(.08+.65*rim+.17*net);
-#endif
     }
   }
   float vessel=1.-smoothstep(.015,.078,abs(field(P*.94+.072*grain)-.46));
  c*=.5+.65*openSpace;
  c=mix(c,c*vec3(.96,.55,.54),.54*vessel);
-#ifdef SAMPLE
- if(!gl_FrontFacing){
-    vec3 air=abs(flow)<.001?vec3(.81,.84,.87):flow>0.?vec3(.32,.88,.99):vec3(1.,.66,.24);
-    float travel=length(resting+vec3(0.,0.,.46));
-    float sheen=pow(.5+.5*cos(18.*(travel-.82*local)),4.);
-    float depth=exp(-3.1*section);
-    c=c*.34+air*(.39+.23*sheen+.23*wet+.28*depth)*(.27+.64*openSpace);
-    c*=.66+.34*depth;
- }
- c=mix(c,vec3(1.,.69,.55),.82*(1.-smoothstep(.002,.039,section)));
-#endif
  gl_FragColor=vec4(c,(which<0.?.4:1.)*cover);
-}`,
+}
+#endif
+`,
   });
   const mesh = new T.InstancedMesh(terminalCluster(overview ? "overview" : false), material, sites.length);
   mesh.name = "Tissue at fitted airway tips";
@@ -229,21 +272,22 @@ type Patches = NonNullable<ReturnType<typeof distalTissue>>;
 // traversal of every patch in the lobe.
 export function patchWindow(patches: Patches) {
   const group = new T.Group(),
-    tissuePose = { value: new T.Matrix4() };
+    tissuePose = { value: new T.Matrix4() },
+    opening = { value: 1 };
   const { vertexShader, fragmentShader, uniforms } = patches.material;
   const skin = new T.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { ...uniforms, tissuePose },
+    uniforms: { ...uniforms, tissuePose, opening },
     side: T.DoubleSide,
     forceSinglePass: true,
     defines: { SAMPLE: 1 },
   });
   // Only the single selected patch gets the finer surface.
   let sacs: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
-  const tube = new T.CylinderGeometry(1, 1, 1, 32, 36, true);
+  const tube = new T.CylinderGeometry(1, 1, 1, 48, 56, true);
   const duct = new T.ShaderMaterial({
-    uniforms: { flow: uniforms.flow, local: uniforms.local, narrow: { value: 0 } },
+    uniforms: { flow: uniforms.flow, local: uniforms.local, opening, narrow: { value: 0 } },
     side: T.DoubleSide,
     vertexShader: `
 uniform float narrow;
@@ -254,30 +298,34 @@ void main(){
   float at=uv.y;
   float r=mix(.236,.115,smoothstep(.64,1.,at));
   float waist=smoothstep(.19,.48,at)*(1.-smoothstep(.62,.87,at));
-  r*=1.-narrow*waist;
+  r*=(1.-narrow*waist)*(1.+.033*sin(50.265*st.x+2.*at)+.014*cos(47.*at));
   vec3 p=vec3(position.x*r,-position.z*r,1.59*(at-1.));
   N=normalMatrix*vec3(normal.x,-normal.z,0.);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`,
     fragmentShader: `
 ${lighting}
-uniform float flow,local;
+uniform float flow,local,opening;
 varying vec2 st;
 varying vec3 N;
 void main(){
   vec3 n=normalize(N);
   // Peel away a strip of the near wall so the narrowing and the
   // reversal can be read even when the displayed airway is small.
-  if(n.z>.56)discard;
-  float ridge=.5+.5*cos(116.*st.y+sin(26.*st.x));
+  float plane=mix(1.25,.56,opening);
+  if(n.z>plane)discard;
+  float ridge=.5+.5*cos(54.*st.y+sin(25.1327*st.x));
   float wet=field(vec3(33.*st.x,19.*st.y,.55));
   float diffuse=max(0.,dot(n,normalize(vec3(-.3,.77,.57))));
-  vec3 wall=vec3(.89,.44,.3)*(.63+.37*diffuse+.17*wet+.12*ridge);
-  if(n.z>.38)wall+=vec3(.27,.26,.24);
+  vec3 wall=vec3(.68,.21,.133)*(.38+.34*diffuse+.32*wet+.36*ridge);
+  wall+=vec3(.48,.39,.26)*smoothstep(plane-.19,plane,n.z);
   if(!gl_FrontFacing){
     vec3 air=abs(flow)<.001?vec3(.81,.84,.87):flow>0.?vec3(.3,.91,1.):vec3(1.,.66,.24);
     float line=sin(17.*(st.y-.75*local)+cos(25.1327*st.x)+.54*sin(75.398*st.x));
-    wall=wall*.49+air*(.47+.36*pow(.5+.5*line,3.))*(.78-.22*n.z);
+    float fold=.5+.5*sin(81.6814*st.x+1.31*sin(9.*st.y));
+    float stream=pow(.5+.5*line,4.)*smoothstep(.16,.88,fold);
+    wall=wall*(.17+.28*fold)+air*(.32+.86*stream)*(.51-.47*n.z);
+    wall+=vec3(.22,.13,.08)*pow(fold,8.);
   }
   gl_FragColor=vec4(wall,1.);
 }`,
@@ -291,7 +339,8 @@ void main(){
   return {
     group,
     acinar: true,
-    update(index: number, narrow: number) {
+    update(index: number, narrow: number, wall = 100) {
+      opening.value = wall / 100;
       if (!sacs) {
         sacs = new T.Mesh(terminalCluster(true), skin);
         sacs.frustumCulled = false;
