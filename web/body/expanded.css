@@ -2821,6 +2821,21 @@
       width: min(40%, 125px);
       flex-shrink: 1;
     }
+    /* On small phones the adjacent picker already names the organ.
+       Give that name the space otherwise used by a duplicate. */
+    @media (max-width: 370px) {
+      & .enterOrgan span {
+        display: none;
+      }
+      & .enterOrgan svg {
+        display: block;
+      }
+      & select {
+        max-width: 49%;
+        width: 49%;
+        padding-inline: 8px;
+      }
+    }
     & .spotInfo {
       flex-shrink: 0;
     }

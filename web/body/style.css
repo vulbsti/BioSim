@@ -1382,12 +1382,15 @@
   margin: 8px 0 14px;
 }
 .partPick .near,
-.enterOrgan {
+.whole .enterOrgan {
   background: #8ee5d4;
   border-radius: 30px;
   color: #102421;
   font-weight: 700;
   padding: 10px 15px;
+}
+.whole .enterOrgan:is(:hover, :focus-visible) {
+  background: #a9f1e2;
 }
 .enterOrgan {
   display: flex;

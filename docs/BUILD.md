@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Keep the back of the left lung facing you](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0) · [PR 1038](https://github.com/vulbsti/BioSim/pull/1038). **See delay** and open **Patch 45**. Compare with **Patch 44**. Return to the first site and **Reopen** it.
+**Current work.** [Look at the meal from the outside](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1) · [PR 1039](https://github.com/vulbsti/BioSim/pull/1039). Choose **Intestine**, **Duodenum** and **Open bend**. Return to the same spot. The explanation is open on wide screens. On phones tap the name to open it.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the path from the ordinary opening screen into the meal. Revisit the expanded body explanation after returning from the first intestinal bend. The long walkthrough clicked an already open explanation shut on a wide screen.
+**Next visible work.** Compare what the food looks like before and after selecting a bite. Check the contact between the gastric fluid and each moving piece at first arrival, after several bites and during mixing. Keep the wet boundary visible before a pick.
 
-**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Checked a low tip from behind, its visible leader endpoint, a neighbour and the exact outside camera on return. Also tested a front view through the tube, touched and reselected the patch and reopened the airway. Repeated at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. A subsequent run reached the duodenum, where the test closed the wide explanation before reading it. The remaining walkthrough resumed on 1038. Repeated the expanded stomach, intestine, duodenum and lung route with checks for camera, time, explanation visibility, pointer contrast and usable controls at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Read the selected organ and its entry action on small phones · [PR 1039](https://github.com/vulbsti/BioSim/pull/1039)
+
+Use the space from the repeated destination for the organ name and keep the action legible on hover. Check the open explanation after returning to the expanded body, collapse and reopen it, then verify that changing organs clears the old explanation.
 
 ### 30 December · Keep the approach direction and local comparison when inspecting a lung patch · [PR 1038](https://github.com/vulbsti/BioSim/pull/1038)
 
