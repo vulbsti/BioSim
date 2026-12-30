@@ -218,6 +218,7 @@ function wallModel(s: WallSample) {
     lastPhase = -1;
   return {
     ...d,
+    cell,
     pick(ray: T.Raycaster) {
       const first = d.firstHit(ray);
       if (portal && cell.visible) {
@@ -350,11 +351,13 @@ function wallModel(s: WallSample) {
   };
 }
 export function wallWindow(body?: BodyMeshes): InteriorScene {
-  const group = new T.Group();
+  const group = new T.Group(),
+    follow = new T.Vector3();
   let shown = "",
     model: ReturnType<typeof wallModel> | undefined;
   return {
     group,
+    follow,
     connect(graph) {
       if (body) this.branches = circuitWalls(body, graph);
     },
@@ -375,6 +378,12 @@ export function wallWindow(body?: BodyMeshes): InteriorScene {
       const ride = !!d?.lumen;
       group.rotation.z = ride ? 0 : tall ? -1.19 : -0.27;
       model.pose(target, ride ? 0 : opening, time, ride, d?.portalSignal ? _f.portalInsulin : 0);
+      // Keep the moving fold within the round body window, with
+      // enough drift against the lining to show its direction.
+      if (d?.portalSignal && !ride) {
+        model.cell.getWorldPosition(follow).multiplyScalar(0.72);
+        follow.z = 0;
+      }
     },
     pick(ray) {
       return model?.pick(ray);

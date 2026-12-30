@@ -348,6 +348,7 @@ export function insulinWindows(
   source?: import("./InsulinJourney").SignalReplay["source"],
   ring?: GlucoseSample,
   phase = 0,
+  vein?: { point: readonly number[]; lens?: T.PerspectiveCamera },
 ) {
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
@@ -362,6 +363,20 @@ export function insulinWindows(
     return [uptakeWindows[0], { ...uptakeWindows[1], scale: 76 - 44 * u, offset: at }] as const;
   }
   if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
+  if (stop === "portalInsulin" && vein)
+    return [
+      {
+        key: "portal-cut",
+        kind: "vessel-wall",
+        name: "Portal vein",
+        point: vein.point,
+        scale: 2.93,
+        posed: true,
+        follow: true,
+        saveLens: vein.lens,
+      },
+      inflowWindows[1],
+    ] as const;
   if (stop === "portalInsulin" && source) {
     const { x, y, number } = source;
     return [
@@ -1394,7 +1409,16 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                                   : flatTrace
                                                     ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
                                                     : i
-                                                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                                      ? Math.min(
+                                                          h * 0.573,
+                                                          h -
+                                                            (item.kind === "sinusoids" &&
+                                                            item.posed &&
+                                                            w < 520
+                                                              ? 98
+                                                              : 60) -
+                                                            side * 0.5,
+                                                        )
                                                       : h * 0.306,
           );
         const x = Math.round(cx - side / 2),

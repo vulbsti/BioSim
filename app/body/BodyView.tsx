@@ -218,6 +218,7 @@ import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
 import { intoLiver } from "./wallStudy";
+import { portalVeinId } from "./insulinRoute";
 import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { betaSteps } from "./betaReleaseStudy";
@@ -1101,7 +1102,9 @@ export function BodyView(props: Props) {
                 }
               : {}),
           }
-        : {},
+        : props.signalReplay?.veinCut !== undefined
+          ? { "vessel-wall": props.signalReplay.veinCut }
+          : {},
     ),
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
       props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
@@ -1234,6 +1237,8 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
+  const [wallLink, setWallLink] = useState<HTMLDivElement | null>(null);
+  const pickVein = useRef<(x: number, y: number) => string | undefined>(() => undefined);
   useEffect(() => {
     // Only the free pairs can be isolated. Once joined they are part
     // of the travelling molecule, so restore context as we leave the cut.
@@ -2592,6 +2597,16 @@ export function BodyView(props: Props) {
   // the last replay position when stepping back out.
   const patchTimes = useRef({ juice: 0.39, lining: 0.62 });
   const currentFrom = useRef<{ view: string; site: "juice" | "lining" } | undefined>(undefined);
+  // A scrub followed immediately by Back can finish between two WebGL
+  // frames. Save from the replay clock while leaving the sample.
+  useLayoutEffect(() => {
+    const source = currentFrom.current,
+      clip = props.clip;
+    if (depth?.kind !== "gastric-fluid" || !clip || !source || source.view !== depth.parent) return;
+    return () => {
+      patchTimes.current[source.site] = clip.current;
+    };
+  }, [depth?.kind, depth?.parent, props.clip]);
   const patch = wetSample(depth);
   const showPatch = patch && gastricState(props.frame).amountVisible;
   const landingPit =
@@ -4827,6 +4842,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      veinCut: openings["vessel-wall"] ?? 82,
       moving: props.moving || waterPlayback.playing,
       admittedSugar,
       ring,
@@ -4907,6 +4923,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    veinCut: openings["vessel-wall"] ?? 82,
     moving: props.moving || waterPlayback.playing,
     admittedSugar,
     ring,
@@ -8001,6 +8018,11 @@ export function BodyView(props: Props) {
       }
     });
     const ray = new T.Raycaster();
+    const portalLens = new T.PerspectiveCamera();
+    pickVein.current = (x, y) => {
+      ray.setFromCamera(new T.Vector2(x, y), portalLens);
+      return details.get("vessel-wall")?.pick(ray);
+    };
     findContact.current = () => {
       if (live.current.depth?.kind === "passage") {
         const key = details.get("passage")?.atLiquid?.(camera);
@@ -9687,6 +9709,16 @@ export function BodyView(props: Props) {
       const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
       const insulinLayer = routeInsulin ? live.current.signalReplay : undefined;
       const journeyAt = insulinLayer?.advance(dt) ?? -1;
+      const heldVein =
+        insulinLayer?.wall?.id === portalVeinId && routeClock?.stage.metric === "portalInsulin";
+      if (heldVein && !details.has("vessel-wall")) {
+        const wall = responseSection("vessel-wall");
+        if (wall.branches) live.current.onBranches(wall.branches);
+      }
+      const vein = heldVein ? live.current.watch?.vein : undefined;
+      if (vein?.clock.playing) vein.clock.current += dt / vein.study.replay!.span;
+      const veinFrame = vein ? [vein.study.target, vein.clock.current, live.current.veinCut].join("/") : "";
+      if (veinFrame !== (canvas.dataset.veinFrame ?? "")) dirty = true;
       let beatOnRoute =
         routeClock?.chest && beatCycle.current
           ? signalBeat(beatCycle.current, routeClock.index, routeClock.clock.current)
@@ -12380,6 +12412,7 @@ export function BodyView(props: Props) {
       }
       if (routeInsulin && routeClock?.site) canvas.dataset.signalSite = routeClock.site;
       else if (canvas.dataset.signalSite) delete canvas.dataset.signalSite;
+      if (!vein && canvas.dataset.veinFrame) delete canvas.dataset.veinFrame;
       if (insulinLayer?.wall) canvas.dataset.signalWall = insulinLayer.wall.id;
       else if (canvas.dataset.signalWall) delete canvas.dataset.signalWall;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
@@ -13119,14 +13152,6 @@ export function BodyView(props: Props) {
           return oneCoil!;
         });
       }
-      if (
-        mode === "gastric-fluid" &&
-        replay &&
-        currentFrom.current &&
-        currentFrom.current.view === depth?.parent
-      ) {
-        patchTimes.current[currentFrom.current.site] = replay.current;
-      }
       const flowGlass =
         zone === "inside-filling" && showWall && board.querySelector<HTMLElement>('[data-loupe="pit-flow"]');
       const flowSection = flowGlass && details.get("cutaway");
@@ -13720,6 +13745,7 @@ export function BodyView(props: Props) {
         const obtain = (
           kind:
             | "islet"
+            | "vessel-wall"
             | "pancreas-cut"
             | "beta-release"
             | "uptake"
@@ -13737,7 +13763,23 @@ export function BodyView(props: Props) {
             | "caval-return",
         ) => {
           const q = responseSection(kind);
-          if (routeClock?.stage.metric === "portalInsulin" && (kind === "sinusoids" || kind === "islet")) {
+          if (kind === "vessel-wall" && vein) {
+            q.group.userData.viewportAspect = 1;
+            q.update(
+              f,
+              0,
+              breath,
+              vein.study.target,
+              live.current.veinCut / 100,
+              vein.clock.current,
+              false,
+              vein.study,
+            );
+            canvas.dataset.veinFrame = veinFrame;
+          } else if (
+            routeClock?.stage.metric === "portalInsulin" &&
+            (kind === "sinusoids" || kind === "islet")
+          ) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             if (kind === "sinusoids") q.update(f, 0, breath, "", 1, u, false, inletStudy);
             else q.update(f, 0, breath, "", 1, u, false, inletCell);
@@ -13878,6 +13920,9 @@ export function BodyView(props: Props) {
                     routeClock?.source,
                     live.current.watch?.glucose?.sample,
                     deliveryAt.current,
+                    vein?.study.wallSample
+                      ? { point: vein.study.wallSample.center.toArray(), lens: portalLens }
+                      : undefined,
                   ),
             obtain,
             false,
@@ -26681,6 +26726,7 @@ export function BodyView(props: Props) {
                 </TissueComparison>
               ) : (
                 <ResponseWindows
+                  pickVein={(x, y) => pickVein.current(x, y)}
                   crossing={
                     uptakeWindow &&
                     !props.signalReplay?.active && (
@@ -26766,6 +26812,8 @@ export function BodyView(props: Props) {
                 </div>
               ) : props.signalReplay?.active ? (
                 <RoutePlayer
+                  linkSlot={setWallLink}
+                  vein={props.watch?.vein?.study}
                   study={study}
                   replay={props.signalReplay}
                   frame={props.frame}
@@ -27749,6 +27797,7 @@ export function BodyView(props: Props) {
           )}
           {state === "ready" && (
             <ViewLinkButton
+              slot={wallLink}
               capture={() => {
                 if (depth?.waterStep) waterPlayback.pause();
                 const local = new URLSearchParams(props.bookmark.current?.());
@@ -27835,6 +27884,13 @@ export function BodyView(props: Props) {
                 if (props.signalReplay?.active) {
                   props.freeze();
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
+                  const vein = props.watch?.vein;
+                  if (vein) {
+                    vein.clock.pause();
+                    url.searchParams.set("veinPhase", String(Math.round(vein.clock.current * 1e6)));
+                    if (vein.study.target) url.searchParams.set("veinPart", vein.study.target);
+                    url.searchParams.set("veinCut", String(live.current.veinCut));
+                  }
                 }
                 if (cellClock) cellClock.playing = false;
                 const moment =
