@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow a squeeze into the first bend](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&sampleAt=mix&pose=0,.064,.53,0,.064,.024) · [PR 1014](https://github.com/vulbsti/BioSim/pull/1014). Choose **Follow food** beside **Esophagus**, then **Step inside**. Try [the water example](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&sampleAt=mix) at the same point in a contraction.
+**Current work.** [Trace a mitral cord](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-inner&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0&full=1) · [PR 1015](https://github.com/vulbsti/BioSim/pull/1015). Choose **See both ends**. Follow one stem into the flap, then the thinner strands toward the edge. Scrub to ejection, select a flap and return to the saved angle. Try the three muscle heads in the right ventricle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the chambers in motion. Compare the supports of the filling valves across the beat at close range, especially where the cords meet one another, muscle and valve tissue. Preserve picking, the cut plane, the volume traces and forward and reverse views.
+**Next visible work.** Review the view back from the pulmonary artery and the aorta. The lower pulmonary cusp nearly disappears in shadow, especially on selection. Make all three pockets legible throughout closure and opening and check both sides, both ends of the camera slider and the narrower screen.
 
-**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. Five stomach and outlet checks passed. Tested food, water, entry, the camera and contraction phase on return, saved visits and absent outflow before emptying or after the drink cleared at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1009 rerun passed 683 Body and 18 Pulse checks. The split browser walkthrough reached the end on 1002 with WebGL fallback, Pulse and oxygen checked separately. All 19 Pulse checks and its browser walkthrough passed. Checked 60 moving forks in three poses. Tapped both mitral heads, reversed sides, selected individual flaps and restored the angle and beat at 320, 390 and 1366 px. Compared the rendered valves from both ventricles and from a moving cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow a cord from ventricular muscle to a moving leaflet · [PR 1015](https://github.com/vulbsti/BioSim/pull/1015)
+
+Rebuilt the inlet cords in Body and Pulse. Each stem now continues onto the body of its leaflet. Fine strands separate along that curve and enter the free margin. Both sets move with the same muscle and leaflet attachments. A finer taper and highlights along the fibre make the forks visible from the chamber. The branches and their bending are illustrative. Pressure, flow and valve timing are unchanged.
 
 ### 30 December · Step from the stomach on the body straight to its outlet · [PR 1014](https://github.com/vulbsti/BioSim/pull/1014)
 

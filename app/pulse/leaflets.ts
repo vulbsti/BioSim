@@ -227,13 +227,20 @@ ${throughBlood}
      float plait=3.*angle+1.4*sin(8.*t+angle);
      float streak=texture2D(grain,vec2(cos(angle)*.08+sin(angle)*.11,t*.07)).r;
      float threads=.5+(1.-smoothstep(.23,.97,width))*(.31*cos(plait)+.16*sin(6.*angle+9.*t));
-     float foot=1.-smoothstep(.012,.24,t+.044*(streak-.5));
+     // Carry fine longitudinal relief from the muscular base into
+     // the strands. Fall back to a smooth cylinder at a distance.
+     float twist=angle+.087*sin(14.*t+plait)+.18*t;
+     float glossBand=(1.-smoothstep(.045,.58,width))*
+        (.46*sin(7.*twist)+.23*sin(13.*twist)+.31*(streak-.5));
+     vec3 wet=normalize(n+glossBand*.21*normalize(vec3(-n.y,n.x,.08)));
+     float foot=1.-smoothstep(.028,.28,t+.094*(streak-.5)+.037*(threads-.5));
      float insertion=smoothstep(.78,1.,t);
-     float sheen=pow(max(0.,dot(n,normalize(v+vec3(.79,.18,.18)))),39.);
-     vec3 cord=mix(vec3(.86,.665,.50),vec3(.98,.824,.694),.68*streak+.32*threads);
-     cord=mix(cord,vec3(.53,.164,.13)*(.74+.49*streak),.92*foot+.17*insertion);
-     c=cord*(.38+.43*diffuse+.13*streak+.17*threads+.08*fiber+.13*insertion);
-     c+=vec3(.91,.755,.638)*(.21*edge+.38*spec+.26*sheen)*(.6+.4*threads);
+     float sheen=pow(max(0.,dot(wet,normalize(v+vec3(.79,.18,.18)))),39.);
+     float glint=pow(max(0.,dot(wet,normalize(v+light))),74.);
+     vec3 cord=mix(vec3(.71,.481,.345),vec3(1.,.9,.817),.68*streak+.32*threads);
+     cord=mix(cord,vec3(.53,.164,.13)*(.74+.49*streak),foot+.29*insertion);
+     c=cord*(.28+.52*diffuse+.14*streak+.23*threads+.08*fiber+.08*insertion+.15*glossBand);
+     c+=vec3(.91,.755,.638)*(.27*edge+.61*glint+.46*sheen)*(.43+.68*threads);
    }
    c*=1.-.65*smoothstep(32.,74.,length(E));
  }

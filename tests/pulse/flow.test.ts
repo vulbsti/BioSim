@@ -399,6 +399,65 @@ test("the heart cut starts at the arch and leaves no detached great-vessel patch
   }
   g.dispose();
 });
+import { idsFor } from "../../app/pulse/valveParts";
+
+test("fine inlet cords grow out of the moving stem without a gap or an elbow", () => {
+  for (const valve of ["mitral", "tricuspid"] as const)
+    for (const id of idsFor(valve)) {
+      const geometry = valveLeaflet(valve, id);
+      const { position, opened, rim, cordUV } = geometry.attributes;
+      for (const amount of [0, 0.5, 1]) {
+        const point = (i: number) =>
+          new THREE.Vector3()
+            .fromBufferAttribute(position, i)
+            .lerp(new THREE.Vector3().fromBufferAttribute(opened, i), amount);
+        // Read back the rendered rings, including the actual halfway
+        // interpolation, without calling the curve builder again.
+        const ring = (i: number) => {
+          const t = cordUV.getX(i),
+            center = new THREE.Vector3();
+          let end = i;
+          while (end < position.count && cordUV.getX(end) === t) center.add(point(end++));
+          center.divideScalar(end - i);
+          return { t, center, radius: point(i).distanceTo(center), end };
+        };
+        const stem = new Map<number, number>();
+        const forks = new Set<number>();
+        let branches = 0;
+        let primary = true;
+        for (let i = 0; i < position.count;) {
+          if (rim.getX(i) >= 0) {
+            i++;
+            continue;
+          }
+          const r = ring(i);
+          if (r.t === 0) {
+            primary = true;
+            stem.clear();
+            forks.clear();
+          }
+          if (primary) {
+            stem.set(r.t, i);
+          } else if (cordUV.getX(i - 1) === 1) {
+            const index = stem.get(r.t);
+            assert.ok(index !== undefined && !forks.has(index), id + " distinct junction");
+            forks.add(index);
+            const parent = ring(index);
+            assert.ok(r.center.distanceTo(parent.center) + r.radius < parent.radius, id + " embedded root");
+            const axis = ring(parent.end).center.sub(parent.center);
+            const branch = ring(r.end).center.sub(r.center);
+            assert.ok(axis.angleTo(branch) < Math.PI / 18, id + " smooth fork at " + amount);
+            branches++;
+          }
+          if (r.t === 1) primary = false;
+          i = r.end;
+        }
+        assert.equal(branches, 12);
+      }
+      geometry.dispose();
+    }
+});
+
 import { heads, headKeys, valveHit, supportedLeaves } from "../../app/pulse/supports";
 test("each valve support reaches the same muscle and two moving leaflets through a beat", async (t) => {
   t.mock.method(
