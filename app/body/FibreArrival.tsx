@@ -1,4 +1,4 @@
-import type { Camera, Group } from "three";
+import type { Camera, Group, Vector3 } from "three";
 import { mealStoreLabel, type Frame } from "./model";
 import { type Study, targetAddress } from "./depth";
 import { fibreOutcome, glucoseSamples, type GlucoseSample } from "./recruitment";
@@ -115,6 +115,34 @@ export function alignFibreSite(board: HTMLElement, canvas: HTMLCanvasElement, ca
   };
 }
 
+export function stripeLens(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera, group: Group) {
+  const centre = group.userData.stripePoint as Vector3 | undefined;
+  if (!centre) return;
+  const site = centre.clone().applyMatrix4(group.matrixWorld);
+  const p = site.clone().project(camera);
+  if (Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1) return;
+  const controls = board.querySelector<HTMLElement>(".depthTop");
+  const above = controls ? Math.max(0, controls.offsetTop + controls.offsetHeight - canvas.offsetTop) : 0;
+  const slot = fibreSlot(
+    canvas.clientWidth,
+    canvas.clientHeight,
+    above,
+    p.x,
+    p.y,
+    board.classList.contains("maximized") || window.innerWidth <= 960 ? 12 : 40,
+  );
+  if (!slot) return;
+  return {
+    key: "fibre-band",
+    kind: "sarcomere",
+    point: site.toArray(),
+    slot,
+    scale: 34,
+    offset: [0, 0, -0.72],
+    direction: [0.14, 0.184, 1],
+    posed: true,
+  } as const;
+}
 // Use the gutter beside the fibre on wide screens, and the free space
 // above it in portrait. The same site can still be entered from the
 // toolbar when a close crop or short screen leaves no room for a lens.

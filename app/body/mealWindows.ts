@@ -1403,7 +1403,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           item.key === "portal-unit" ||
           item.key === "starch" ||
           item.key === "entry-cell" ||
-          item.key === "fibre-entry";
+          item.key === "fibre-entry" ||
+          item.key === "fibre-band";
         if (autoPlace) positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
         if (!locating && autoPlace) pointToSite(link, spot, dx, dy, side);

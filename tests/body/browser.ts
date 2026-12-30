@@ -43680,4 +43680,58 @@ async function inspectMovingTissue(
     await bar.filter({ hasText: "No sample" }).waitFor();
     assert.equal(await p.locator('[data-loupe="fibre-entry"]').count(), 0);
   }
+  {
+    // Pick a real striation on the tissue, not the enlargement. Return
+    // with the selected repeat, local pull and meal clock intact.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&trace=mealCirculating&organ=muscle&view=reserve~blood-trip&pose=0,0,1,0,0,0&angle=surface&bloodAt=0.99&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator('[data-loupe="fibre-entry"][data-rect]').waitFor();
+    await p.waitForTimeout(610);
+    const pose = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!,
+      scale = Math.min(b.height / 143, b.width / 238);
+    const x = b.x + b.width / 2 + 35 * scale,
+      y = b.y + b.height / 2 + 39 * scale;
+    if (p.viewportSize()!.width < 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const unit = p.locator('canvas[data-tissue=reserve][data-target="unit-8-11"]');
+    const glass = p.locator('[data-loupe="fibre-band"][data-rect][data-unit="unit-8-11"]');
+    await unit.waitFor();
+    await glass.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), b);
+    await p.locator(".spotInfo section").filter({ hasText: "3.9 mg" }).waitFor({ state: "attached" });
+    assert.equal(await p.locator('[data-loupe="fibre-entry"]').count(), 0);
+    const gate = p.getByRole("button", { name: "Open sarcomere 11", exact: true });
+    await gate.click();
+    const at = p.getByLabel("Scrub contraction");
+    await at.waitFor();
+    await click("Relax");
+    await p.locator('input[aria-label="Scrub contraction"][aria-valuetext="Rest"]').waitFor();
+    await click("Pull");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('input[aria-label="Scrub contraction"]')?.value === "47",
+    );
+    await click("Z discs");
+    await p.locator("canvas[data-tissue=sarcomere][data-target=disc]").waitFor();
+    await click("Back to muscle fibre");
+    await unit.waitFor();
+    await glass.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await glass.getAttribute("data-phase"), "0.4700");
+    await click("One contraction");
+    await at.waitFor();
+    assert.equal(await at.inputValue(), "47");
+    await click("Back to muscle fibre");
+    await unit.waitFor();
+    await click("Back to blood map");
+    const rail = p.getByLabel("Scrub nutrient route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "990");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+  }
 }

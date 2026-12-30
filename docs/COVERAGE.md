@@ -78,6 +78,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[From a stripe to one contraction](TOURS.md#muscle-and-movement)** · Pick a repeat on a thread beneath the muscle surface. It stays within the fibre. Enlarge it and move the ends together. The meal clock and the local contraction can stay at different instants.
+
 **[One glucose, two outcomes](TOURS.md#muscle-and-movement)** · Compare the same spot on the fibre. A small window shows a gate in the surface and where its cargo ends up. The window can open at the instant shown.
 
 **[The first sugar stored in muscle](TOURS.md#muscle-and-movement)** · At minute 12 in the mixed meal, glucose 2 reaches the same patch under both sensitivity settings. Compare the small amounts already held by all muscles. The granule is a representative sample.

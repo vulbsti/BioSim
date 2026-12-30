@@ -2,6 +2,7 @@ import { liverCellNumber, storedCell } from "./liverSites";
 import { mg } from "./hepaticFuel";
 import { sampleAtSite, fibreOutcome } from "./recruitment";
 import { betaNumber } from "./isletSites";
+import { stripeAt } from "./striatedSample";
 import type { Study, Site } from "./depth";
 import { type Case, display, mealStoreLabel } from "./model";
 export function metabolicStudy(
@@ -71,7 +72,7 @@ export function metabolicStudy(
           trace: meal ? stored : muscle ? "muscleStore" : "stored",
           name: muscle ? "Fibre" : "Liver cells",
           note: muscle
-            ? "The fine stripes mark bundles of contractile proteins. Nearby fuel stores help supply energy when a fibre contracts."
+            ? "Each long thread is a myofibril. Tap a stripe between two dark lines to isolate one unit and see how it shortens."
             : "These liver cells can store glucose as glycogen and release sugar when needed. The dark rounded structures are nuclei.",
         },
         {
@@ -165,33 +166,38 @@ export function metabolicStudy(
   const hepatocyte = kind === "lobule" && !inside ? liverCellNumber(target) : 0;
   const turnover = kind === "lobule" && (target === "making" || target === "breaking");
   const ring = muscle && meal ? sampleAtSite(target) : undefined;
-  const site = sites.find((s) => s.id === (ring ? "action" : cell ? "beta" : hepatocyte ? "tissue" : target));
+  const stripe = muscle ? stripeAt(target) : undefined;
+  const site = sites.find(
+    (s) => s.id === (ring ? "action" : cell ? "beta" : hepatocyte || stripe ? "tissue" : target),
+  );
   return {
     kind,
     parent,
     sites,
     hepatocyte: inside,
     isletNetwork: (islet && network) || undefined,
-    target: ring || cell || hepatocyte || turnover ? target : (site?.id ?? ""),
-    targetGroup: ring ? "action" : cell ? "beta" : hepatocyte ? "tissue" : undefined,
-    title: ring
-      ? ring.name
-      : inside
-        ? site || turnover
-          ? "Cell " +
-            liverCellNumber(inside) +
-            " · " +
-            (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
-          : "Inside cell " + liverCellNumber(inside)
-        : hepatocyte
-          ? "Liver cell " + hepatocyte
-          : turnover
-            ? target === "making"
-              ? "Building glycogen"
-              : "Using glycogen"
-            : cell
-              ? "Beta cell " + cell
-              : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
+    target: ring || cell || hepatocyte || turnover || stripe ? target : (site?.id ?? ""),
+    targetGroup: ring ? "action" : cell ? "beta" : hepatocyte || stripe ? "tissue" : undefined,
+    title: stripe
+      ? "Sarcomere " + (stripe.column + 1)
+      : ring
+        ? ring.name
+        : inside
+          ? site || turnover
+            ? "Cell " +
+              liverCellNumber(inside) +
+              " · " +
+              (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
+            : "Inside cell " + liverCellNumber(inside)
+          : hepatocyte
+            ? "Liver cell " + hepatocyte
+            : turnover
+              ? target === "making"
+                ? "Building glycogen"
+                : "Using glycogen"
+              : cell
+                ? "Beta cell " + cell
+                : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
     back: inside
       ? "Back to storage"
       : parent === "blood-trip"
@@ -207,30 +213,34 @@ export function metabolicStudy(
                 : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
                   ? "Back to section"
                   : "Back to " + organ.toLowerCase(),
-    note: ring
-      ? "This sample lines up with a single site on the muscle surface. Switch sensitivity while keeping the same site in view."
-      : inside && !target
-        ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
-        : hepatocyte
-          ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
-          : turnover
-            ? target === "making"
-              ? "Pale gold trails run into the granules as cells link sugar into glycogen. The amount stored includes sugar from all sources."
-              : "Violet trails leave the granules as cells break down glycogen. Some sugar can stay in the cell. Some can return to blood."
-            : cell
-              ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
-              : (site?.note ??
-                (islet
-                  ? network
-                    ? "Follow red cells through branches between hormone-producing cells. The teal bursts show where beta cells release insulin. Select a cell by the central channel, then open that channel. The layout and direction of flow are illustrative."
-                    : "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
-                  : meal
-                    ? muscle
-                      ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
-                      : "Tap a liver cell by the blood channel. Gold stores grow with this meal. Can the liver still lose stored fuel?"
-                    : muscle
-                      ? "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."
-                      : "Watch liver cells draw down their violet stores. Follow sugar back toward the blood channel. Choose Meal to see both directions.")),
+    note: stripe
+      ? "This is one of the short units that pull a muscle fibre. Find its two dark end lines on thread " +
+        (stripe.row + 1) +
+        ". Open the example to see filaments slide past one another and draw the ends together."
+      : ring
+        ? "This sample lines up with a single site on the muscle surface. Switch sensitivity while keeping the same site in view."
+        : inside && !target
+          ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
+          : hepatocyte
+            ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
+            : turnover
+              ? target === "making"
+                ? "Pale gold trails run into the granules as cells link sugar into glycogen. The amount stored includes sugar from all sources."
+                : "Violet trails leave the granules as cells break down glycogen. Some sugar can stay in the cell. Some can return to blood."
+              : cell
+                ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
+                : (site?.note ??
+                  (islet
+                    ? network
+                      ? "Follow red cells through branches between hormone-producing cells. The teal bursts show where beta cells release insulin. Select a cell by the central channel, then open that channel. The layout and direction of flow are illustrative."
+                      : "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
+                    : meal
+                      ? muscle
+                        ? "Watch gold rings pass through purple carriers. Touch a ring to track it, or a stripe below to see what the fibre can do."
+                        : "Tap a liver cell by the blood channel. Gold stores grow with this meal. Can the liver still lose stored fuel?"
+                      : muscle
+                        ? "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."
+                        : "Watch liver cells draw down their violet stores. Follow sugar back toward the blood channel. Choose Meal to see both directions.")),
     scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",
     metrics: islet
       ? ["glucose", "release", "insulin"]
@@ -242,6 +252,8 @@ export function metabolicStudy(
           ? ["muscleStore", "glucose", "action"]
           : ["stored", "portal", "action"],
     reading: (f) => {
+      if (stripe)
+        return "One illustrated contraction. The meal model tracks sugar stored across all muscles. It cannot tell which of these units is active.";
       if (ring) return fibreOutcome(f, ring).note;
       if (islet)
         return (

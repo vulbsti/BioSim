@@ -21571,6 +21571,51 @@ test("a meal crosses both sides of the pump only during the four solved openings
   }
 });
 
+test("Individual stripes on the meal fibre isolate one interval of the original mesh", async () => {
+  const { muscleFuelScene } = await import("../../app/body/muscleFuel");
+  const { stripeAt } = await import("../../app/body/striatedSample");
+  const fibre = muscleFuelScene();
+  const frame = timeline("meal", 75, false, null, "mixed")[24];
+  const stripe = fibre.group.getObjectByName("sarcomere") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const row = fibre.group.children.find((s) => s.userData.fibril === 7) as T.Mesh<
+    T.BufferGeometry,
+    T.Material
+  >;
+  const original = row.geometry.getAttribute("position");
+  try {
+    fibre.update(frame, 0, 0, "", 1);
+    fibre.group.updateMatrixWorld(true);
+    assert.ok(!stripe.visible);
+    const ray = new T.Raycaster(new T.Vector3(35, -39, 400), new T.Vector3(0, 0, -1));
+    assert.equal(fibre.pick(ray), "unit-8-11");
+    for (const target of ["unit-8-11", "unit-1-1", "unit-10-16", "unit-8-11"]) {
+      const view = address("reserve", "blood-trip", target);
+      const d = studyFor("muscle", view, "meal")!;
+      assert.equal(d.targetGroup, "tissue");
+      assert.equal(d.target, target);
+      const selected = stripeAt(target)!;
+      const enlarged = studyFor("muscle", address("sarcomere", view), "meal")!;
+      assert.equal(enlarged.parent, view);
+      fibre.update(frame, 0, 0, target, 1);
+      assert.ok(stripe.visible && stripe.material.opacity === 1 && row.material.opacity < 0.2);
+      const { start, count } = stripe.geometry.drawRange;
+      assert.equal(start, count * selected.column);
+      assert.equal(count * 16, stripe.geometry.index!.count);
+      assert.equal(stripe.userData.fibril, selected.row);
+      if (selected.row === 7) assert.equal(stripe.geometry.getAttribute("position"), original);
+    }
+    assert.equal(fibre.pick(ray), "unit-8-11");
+    fibre.update(frame, 0, 0, "", 1);
+    assert.ok(!stripe.visible && row.material.opacity === 1);
+    for (const invalid of ["unit-11-5", "unit-1-17", "unit-0-1", "unit-02-6", "unit-4-3abc"]) {
+      assert.equal(stripeAt(invalid), undefined);
+      assert.equal(studyFor("muscle", address("reserve", "blood-trip", invalid), "meal")!.target, "");
+    }
+  } finally {
+    fibre.dispose();
+  }
+});
+
 test("the fibre and membrane agree on which numbered samples cross and where they stop", async () => {
   const { muscleFuelScene, carrierSite } = await import("../../app/body/muscleFuel");
   const { glucoseSamples, fibreOutcome } = await import("../../app/body/recruitment");

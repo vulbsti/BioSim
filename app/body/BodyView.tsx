@@ -480,7 +480,8 @@ import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } fr
 import { deliveryPins, tracerReading } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
-import { FibreArrival, alignFibreSite, fibreOrigin } from "./FibreArrival";
+import { stripeAt } from "./striatedSample";
+import { FibreArrival, alignFibreSite, fibreOrigin, stripeLens } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import {
   arrivalSite,
@@ -613,6 +614,7 @@ import {
   type Metric,
   display,
   mealStoreLabel,
+  quantityLabel,
   readings,
   experiments,
 } from "./model";
@@ -4311,7 +4313,7 @@ export function BodyView(props: Props) {
   }
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
-      ? display(props.frame, active) + " " + readings[active][1]
+      ? quantityLabel(props.frame, active)
       : active
         ? (props.frame[active] / props.rest[active]).toFixed(2) + "× rest"
         : "";
@@ -4551,6 +4553,7 @@ export function BodyView(props: Props) {
   const exchangingLiver =
     depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
+  const heldStripe = depth?.kind === "reserve" ? stripeAt(depth.target) : undefined;
   const fibreSample = enteringMuscle ? sampleAtSite(depth?.target ?? "") : undefined;
   // Start at a site which actually receives a carrier in the usual
   // example. Use that same example for the address on either setting.
@@ -8148,7 +8151,10 @@ export function BodyView(props: Props) {
             study(targetAddress(d, target));
           });
         return choice(tissueName(d, target), () => {
-          if ((d.kind === "reserve" && target && sampleAtSite(target)) || (d.kind === "nephron" && target)) {
+          if (
+            (d.kind === "reserve" && target && (sampleAtSite(target) || stripeAt(target))) ||
+            (d.kind === "nephron" && target)
+          ) {
             live.current.moving = false;
             live.current.freeze();
           }
@@ -12564,6 +12570,20 @@ export function BodyView(props: Props) {
         }
       }
       if (mode === "reserve") {
+        const unit = board.querySelector<HTMLElement>('[data-loupe="fibre-band"]');
+        if (unit) {
+          const lens = stripeLens(board, canvas, camera, details.get(mode)!.group);
+          unit.hidden = !lens;
+          if (lens) {
+            if (moving) contraction.current = (contraction.current + dt / repeatSeconds) % 1;
+            const q = responseSection("sarcomere");
+            q.update(f, 0, breath, "", 1, contraction.current);
+            q.group.visible = false;
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => q);
+            unit.dataset.phase = contraction.current.toFixed(4);
+          }
+        }
         const glass = board.querySelector<HTMLElement>('[data-loupe="fibre-entry"]');
         if (glass) glass.hidden = !fibreGlass;
         if (fibreGlass) {
@@ -14472,10 +14492,7 @@ export function BodyView(props: Props) {
             />
           ) : (
             <span>
-              {readings[props.metric][0]}{" "}
-              <b>
-                {display(props.frame, props.metric)} {readings[props.metric][1]}
-              </b>
+              {readings[props.metric][0]} <b>{quantityLabel(props.frame, props.metric)}</b>
             </span>
           )}
           {props.returnSignal && !props.preview && !props.returnToBody && (
@@ -17316,30 +17333,43 @@ export function BodyView(props: Props) {
                     : "Follow glucose out"}
               </button>
             )}
-            {enteringMuscle?.sugar && (
+            {depth.kind === "reserve" && (heldStripe || depth.target === "tissue") ? (
               <button
                 type="button"
                 className="depthBack primaryVisit"
-                onClick={() => {
-                  // Revisit this particular carrier even if a comparison
-                  // changes which sites receive extra GLUT4.
-                  const ring = atFibre
-                    ? fibreProbe
-                    : glucoseSamples[Math.min(5, enteringMuscle.recruited - 1)];
-                  deliveryAt.current = 0.76;
-                  setSampleZoom("track-" + ring.id);
-                  study(address("uptake", props.view, ring.id));
-                }}
+                onClick={() => study(address("sarcomere", props.view))}
               >
                 <span className="fibreInvitation">
                   <span aria-hidden="true">Follow glucose in</span>
-                  <span>
-                    {atFibre && fibreProbe.index >= enteringMuscle.recruited
-                      ? "Why outside?"
-                      : "Follow glucose in"}
-                  </span>
+                  <span>One contraction</span>
                 </span>
               </button>
+            ) : (
+              enteringMuscle?.sugar && (
+                <button
+                  type="button"
+                  className="depthBack primaryVisit"
+                  onClick={() => {
+                    // Revisit this particular carrier even if a comparison
+                    // changes which sites receive extra GLUT4.
+                    const ring = atFibre
+                      ? fibreProbe
+                      : glucoseSamples[Math.min(5, enteringMuscle.recruited - 1)];
+                    deliveryAt.current = 0.76;
+                    setSampleZoom("track-" + ring.id);
+                    study(address("uptake", props.view, ring.id));
+                  }}
+                >
+                  <span className="fibreInvitation">
+                    <span aria-hidden="true">Follow glucose in</span>
+                    <span>
+                      {atFibre && fibreProbe.index >= enteringMuscle.recruited
+                        ? "Why outside?"
+                        : "Follow glucose in"}
+                    </span>
+                  </span>
+                </button>
+              )
             )}
             {depth.hepatocyte && (
               <button
@@ -20835,7 +20865,23 @@ export function BodyView(props: Props) {
               ) : (
                 <LobuleSamples depth={depth} study={study} frame={props.frame} />
               ))}
-          {atFibre && <FibreArrival sample={fibreProbe} depth={depth} frame={props.frame} study={study} />}
+          {heldStripe && (
+            <div className="liveTissue sampleGlass" data-loupe="fibre-band" data-unit={depth.target}>
+              <i aria-hidden="true" />
+              <button
+                className="glass"
+                aria-label={"Open sarcomere " + (heldStripe.column + 1)}
+                onClick={() => study(address("sarcomere", props.view))}
+              >
+                <span className="insideGlass">
+                  <span>One pull ↗</span>
+                </span>
+              </button>
+            </div>
+          )}
+          {atFibre && !heldStripe && (
+            <FibreArrival sample={fibreProbe} depth={depth} frame={props.frame} study={study} />
+          )}
           {atFibre &&
             enteringMuscle?.sugar &&
             (!depth.target || fibreSample || depth.target === "action" || depth.target === "glucose") && (
@@ -25627,10 +25673,10 @@ export function BodyView(props: Props) {
                 <b>
                   {(metric === "fatChange" || metric === "proteinGain") && !props.frame.time
                     ? "—"
-                    : display(props.frame, metric) + " " + readings[metric][1]}
+                    : quantityLabel(props.frame, metric)}
                 </b>
                 {selectedPlace === "glycogen" && props.series.trial === "sensitivity" && (
-                  <small>Usual {display(props.reference, metric)} g</small>
+                  <small>Usual {quantityLabel(props.reference, metric)}</small>
                 )}
               </span>
             </button>
@@ -26301,7 +26347,9 @@ export function BodyView(props: Props) {
                         ? "Senses sugar"
                         : m === "adh"
                           ? "ADH " + display(props.frame, m) + "×"
-                          : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
+                          : m === "insulin"
+                            ? display(props.frame, m) + " ×"
+                            : quantityLabel(props.frame, m)}
                   </small>
                   {rate ? (
                     <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>
@@ -27300,9 +27348,10 @@ function FindingLink({
         ? "Kidney filter"
         : "Blood oxygen";
   const hint = key === "ldl" ? "No scan" : key === "ferritin" ? "Hb unknown" : null;
-  const a = display(frame, metric);
-  const b = display(reference, metric);
-  const units = readings[metric][1];
+  const store = metric === "mealMuscle" || metric === "mealLiver";
+  const a = store ? quantityLabel(frame, metric) : display(frame, metric);
+  const b = store ? quantityLabel(reference, metric) : display(reference, metric);
+  const units = store ? "" : readings[metric][1];
   return (
     <button
       type="button"
