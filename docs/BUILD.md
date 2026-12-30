@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Pick a pink tip from either lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~~wall&phase=.45&still=1&cut=100&full=1) · [PR 1036](https://github.com/vulbsti/BioSim/pull/1036). Open the wall, tap a cluster and see its parent branch in place. Try **See delay** or move closer with **Enter branch**.
+**Current work.** [Look at the base of the left lung from behind](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0) · [PR 1037](https://github.com/vulbsti/BioSim/pull/1037). Try **See delay**, open **Patch 45** and return to **Lungs**. Clear the patch, then choose **All airways** to see how far the small branches extend.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fill the largest bare areas in the lower lungs where the source branches end early. Constrain any extensions to their lobe and preserve existing links to individual tips. Review the result from both sides.
+**Next visible work.** Keep the approach direction when moving closer to a patch. Inspection from the back currently turns the branch around. Check the front and side as well as the return path, then review the entry experience without a saved link.
 
-**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Picked the nearer right middle patch from the open chest at 1366, 390 and 320 px. Checked that clearing and closing preserved breath and camera. Replayed the selected-branch comparison and the earlier lung section route. Checked mesh continuity and occlusion in the surface suite. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1033 rerun passed 696 Body and 20 Pulse checks. Its Pulse browser walkthrough passed. The split Body browser walkthrough reached the end on 1023, including fallback, Pulse and the oxygen journey at 1366 and 390 pixels. Three stops earlier in the walk were corrected and checked separately. Regenerated the additional tree byte for byte. Compared the front, back and side at a held breath. Replayed two previous branch selections and a link to the new left basal tissue at 1366, 390 and 320 px. Checked the attachment of the new and old patches against the original named mesh ranges. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Reach more of the breathing tissue near the diaphragm · [PR 1037](https://github.com/vulbsti/BioSim/pull/1037)
+
+Fit additional small branches to sparse tissue inside the corresponding lobe. Sample on a finer grid and allocate each tissue point to the nearest source segment in that lobe. Keep all references to the first 780 sites and append 391 illustrative patches. The atlas versions remain independently registered. Some source branches end outside their assigned lobe and some thin regions remain sparse.
 
 ### 30 December · Select breathing tissue straight from the open lungs · [PR 1036](https://github.com/vulbsti/BioSim/pull/1036)
 

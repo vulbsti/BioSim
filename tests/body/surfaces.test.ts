@@ -4025,6 +4025,7 @@ async function inspectWorkingSurfaces(
     const near = new T.Vector3(),
       origin = new T.Vector3(),
       pose = new T.Matrix4();
+    let originalSites = 0;
     for (const branch of branches) {
       const choice = selectedPart(options, branch.id)!;
       const lens = lobeWindow(body, branch.id)!;
@@ -4038,23 +4039,27 @@ async function inspectWorkingSurfaces(
         assert.ok(tissue?.count, branch.id);
         const positions = airway.getAttribute("position");
         let n = 0;
-        for (const part of choice.pieces!)
-          for (const tip of airwayTips(part.id)) {
-            tissue.getMatrixAt(n++, pose);
-            origin.setFromMatrixPosition(pose);
-            assert.ok(origin.distanceTo(tip.end) < 0.001, part.id);
-            assert.ok(new T.Vector3(0, 0, 1).transformDirection(pose).dot(tip.direction) > 0.999);
-            let touches = false;
-            for (let i = part.start + part.count - 1; i >= part.start; i--) {
-              near.fromBufferAttribute(positions, airway.index!.getX(i));
-              if (near.distanceToSquared(origin) < 0.61) {
-                touches = true;
-                break;
+        for (const added of [false, true])
+          for (const part of choice.pieces!)
+            for (const tip of airwayTips(part.id)) {
+              if (tip.extra !== added) continue;
+              if (!added) originalSites++;
+              tissue.getMatrixAt(n++, pose);
+              origin.setFromMatrixPosition(pose);
+              assert.ok(origin.distanceTo(tip.end) < 0.001, part.id);
+              assert.ok(new T.Vector3(0, 0, 1).transformDirection(pose).dot(tip.direction) > 0.999);
+              let touches = false;
+              for (let i = part.start + part.count - 1; i >= part.start; i--) {
+                near.fromBufferAttribute(positions, airway.index!.getX(i));
+                if (near.distanceToSquared(origin) < 0.61) {
+                  touches = true;
+                  break;
+                }
               }
+              assert.ok(touches, part.id + " terminal wall");
             }
-            assert.ok(touches, part.id + " terminal wall");
-          }
         assert.equal(tissue.count, n);
+        assert.equal(pinnedPatch(spotView("activity~" + branch.id + "~wall", n - 1), n), n - 1);
         for (const phase of [0, 0.21, 0.42, 0.71, 1]) {
           const cycle = breathAt(f, phase);
           const amount = cycle.full * Math.min(2, f.tidal / 500);
@@ -4125,6 +4130,8 @@ async function inspectWorkingSurfaces(
         lens.dispose();
       }
     }
+    // Appending peripheral sites must not renumber the saved set.
+    assert.equal(originalSites, 780);
   });
   await t.test("Each breath keeps only the upstream wall and the supplied atlas lobe in focus", async () => {
     await prepareCast();
