@@ -48089,4 +48089,66 @@ async function inspectMovingTissue(
     await scene.waitFor();
     assert.equal(tag(), "Water.pool");
   }
+  {
+    // The prominent water action opens the real duct. Next can skip
+    // its local replay, but may never jump across a selected side.
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney!surface%2521kidney-right!pyramid-9",
+    );
+    await ready();
+    const minute = p.getByLabel("Experiment time");
+    const tip = p.getByLabel("Into the small cup", { exact: true });
+    const cups = p.getByLabel("Urine through the cups", { exact: true });
+    const wave = p.getByLabel("Ureter wave", { exact: true });
+    const tag = () => new URL(p.url()).searchParams.get("path");
+    await click("Watch duct empty");
+    await tip.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="Into the small cup"]')?.value) > 2,
+    );
+    await tip.fill("67");
+    await click("Trace through cups");
+    await cups.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="Urine through the cups"]')?.value,
+        ) > 27,
+    );
+    assert.equal(tag(), "Water.6");
+    await cups.fill("66");
+    assert.equal(await cups.getAttribute("aria-valuetext"), "Renal pelvis");
+    await click("Follow the wave");
+    await wave.waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('input[aria-label="Ureter wave"]')?.value) > 18,
+    );
+    assert.equal(tag(), "Water.ureter");
+    await wave.fill("54");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=reservoir][data-target=right-inlet]").waitFor();
+    assert.equal(tag(), "Water.7");
+    assert.equal(await minute.inputValue(), "48");
+    await click("Previous stop");
+    await wave.waitFor();
+    assert.equal(await wave.inputValue(), "54");
+    await click("Previous stop");
+    await cups.waitFor();
+    assert.equal(await cups.inputValue(), "66");
+    await click("Previous stop");
+    await tip.waitFor();
+    assert.equal(await tip.inputValue(), "67");
+    assert.equal(await minute.inputValue(), "48");
+    await p.goto(url + "?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney");
+    await ready();
+    await click("Next stop");
+    await cups.waitFor();
+    await click("Next stop");
+    await wave.waitFor();
+    await click("Follow into bladder");
+    await p.locator("canvas[data-tissue=reservoir][data-target=ureters]").waitFor();
+    assert.equal(tag(), "Water.7");
+  }
 }

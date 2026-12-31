@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Mix with body water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=vessels&scope=body&trace=waterUptake&view=absorption-route&path=Water.drainage) · [PR 1142](https://github.com/vulbsti/BioSim/pull/1142). From the gut veins see water mix with plasma, tissue fluid and the cells before visiting a nephron. Compare 24, 50 and 100 minutes.
+**Current work.** [Watch a duct empty](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney!surface%2521kidney-right!pyramid-9) · [PR 1143](https://github.com/vulbsti/BioSim/pull/1143). Follow right pyramid 9 from the small cup through the renal pelvis and moving ureter wall to its bladder inlet. Go back three times to revisit the held duct.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue the drink from a working nephron to the receiving cup and a ureter. Watch a wave carry the fluid to the bladder, preserve the selected side and let people pause and go back. Then return to heat.
+**Next visible work.** Make the arrival from the ureter visible at the bladder wall and support reopening a held wave after a shared link. Inspect the start of the Water journey and then heat.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 35 focused tests passed. Checked both net flow directions, a held camera, the restored branch and the next filtration step at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 18 kidney and water checks passed. Exercised the right side, three held returns and the unlocated example at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow the duct, kidney cups and ureter to the bladder · [PR 1143](https://github.com/vulbsti/BioSim/pull/1143)
+
+The Water guide now visits the collecting cup, kidney section and the wave that drives urine toward the bladder. A known side leads to that inlet. Unlocated examples lead to the pair. Guide navigation keeps separate moments in the duct, kidney and ureter without changing body time.
 
 ### 31 December · Follow water from the gut veins into a shared supply · [PR 1142](https://github.com/vulbsti/BioSim/pull/1142)
 

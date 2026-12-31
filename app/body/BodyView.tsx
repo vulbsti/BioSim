@@ -685,6 +685,9 @@ export type InsideView = {
   toggleBlood: () => void;
   crossOxygen: () => void;
   releaseOxygen: () => void;
+  watchOutlet: () => void;
+  drainageView: () => string | undefined;
+  restoreTip: () => void;
   carryFromProtein: () => string | undefined;
   rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
@@ -715,6 +718,7 @@ type Props = {
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
   reportRide: (value: RideState) => void;
+  reportCup: (open: boolean) => void;
   breathStop: boolean;
   reportAirRide: (value: AirRide) => void;
   reportCrossing: (cell: number | null) => void;
@@ -2965,7 +2969,7 @@ export function BodyView(props: Props) {
         : "",
   );
   const atLoop = depth?.kind === "nephron" && loopView(waterView);
-  function showDrainage() {
+  function drainageView() {
     if (!depth || renalIllustration()) return;
     const fromDuct = depth.kind === "nephron";
     const mark = fromDuct
@@ -2975,10 +2979,26 @@ export function BodyView(props: Props) {
           depth.target,
         )
       : props.view;
+    return drainageAddress(mark);
+  }
+  function showDrainage() {
+    const to = drainageView();
+    if (!to) return;
     props.freeze();
-    study(drainageAddress(mark));
+    study(to);
   }
   const atCup = depth?.kind === "nephron" && waterView === "renal-cup";
+  const { reportCup } = props;
+  useEffect(() => reportCup(atCup), [reportCup, atCup]);
+  function restoreTip() {
+    if (!depth?.renalTrip?.resume) return;
+    props.clip?.pause();
+    props.freeze();
+    const { at, cut } = depth.renalTrip.resume;
+    waterAt.current = cupPhase(at);
+    setWaterView("renal-cup");
+    setOpenings((prev) => ({ ...prev, nephron: cut }));
+  }
   const byCup = depth?.kind === "nephron" && ["duct", "calyx", "papilla"].includes(depth.target);
   function watchOutlet() {
     if (!depth || depth.kind !== "nephron") return;
@@ -3071,6 +3091,9 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    watchOutlet,
+    drainageView,
+    restoreTip,
     transferPoint: () => transitFraction(passage.current, 0),
     foodSite() {
       if (!inFood) return;
@@ -16311,14 +16334,7 @@ export function BodyView(props: Props) {
                     if (depth.portalReturn) {
                       setOpenings((prev) => ({ ...prev, "vessel-wall": depth.portalReturn!.cut }));
                     }
-                    if (depth.renalTrip?.resume) {
-                      props.clip?.pause();
-                      props.freeze();
-                      const { at, cut } = depth.renalTrip.resume;
-                      waterAt.current = cupPhase(at);
-                      setWaterView("renal-cup");
-                      setOpenings((prev) => ({ ...prev, nephron: cut }));
-                    }
+                    restoreTip();
                     study(depth.parent);
                   }}
                 >

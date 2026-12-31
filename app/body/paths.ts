@@ -674,6 +674,14 @@ const drink: Path = {
       metric: "reclaimed",
     },
     drain,
+    {
+      key: "ureter",
+      region: "kidneys",
+      view: "ureter~kidney",
+      name: "Follow the wave",
+      measure: "Urine from both kidneys",
+      metric: "urine",
+    },
     bladder,
   ],
 };
