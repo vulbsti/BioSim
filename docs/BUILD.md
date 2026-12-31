@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Choose a lung at the fork](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.37&still=1) · [PR 1130](https://github.com/vulbsti/BioSim/pull/1130). Tap either opening. Ride the chosen branch, pause and change its destination. Follow the map until **Into small airway** appears. The next view is a representative tube under the last chosen branch.
+**Current work.** [Follow cell 2 from pocket 17](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=alveoli~bronchiole!air-entry%2521air-entry%252521air-entry%25252521activity%252521left-main%252521inside%2521%2521to-FJ2446!lower~pocket-17-red-2&pose=0,0,1,0,0,0&angle=at-rim-end-17&cut=100&phase=.45&branchAt=100&airwayAt=95&arm=lower&armAt=61&ductAt=28&narrow=39&rimAt=17&still=1) · [PR 1131](https://github.com/vulbsti/BioSim/pull/1131). The small airway has 39% diameter loss. Note the moving sample’s oxygen reading and go forward twice. Reopen at hemoglobin and step back through the air sac and duct. Check which branch, which pocket and how much narrowing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the chosen airway, including any local narrowing, when using the oxygen path to visit an air sac and its red cells. Test the automatic shortcut against the explicit tube and duct route and revisit a different lung.
+**Next visible work.** Make small-airway and duct travel available without expanding the scene. Then surface the existing single gas crossing on the path, so visitors see oxygen enter the receiving red cell before loading hemoglobin.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Checked that the two rides meet at one phase and inhaled volume continues to rise. At 320, 390 and 1366 pixels selected the left bronchus, rode, paused, changed lobes, arrived at the small airway and checked the held exercise time. Repeated the upper ride through selection, saved link and branch entry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Eleven targeted checks passed. At 320, 390 and 1366 pixels followed cell 2 into the air sac and hemoglobin, reloaded the link and went back. Checked oxygen content at each scale, 39% narrowing, lower branch travel 61%, pocket 17, breath phase and exercise time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Keep a selected lung sample on the oxygen path · [PR 1131](https://github.com/vulbsti/BioSim/pull/1131)
+
+The path shortcut follows the originating bronchus, tube, duct opening and selected red cell into the air sac and hemoglobin. Return from a saved molecular view to the same sample. A previously visited branch cannot replace a new choice. The source label distinguishes a named regional example from whole-lung readings. Diameter loss remains local to this demonstration.
 
 ### 31 December · Ride a chosen bronchus through the lung · [PR 1130](https://github.com/vulbsti/BioSim/pull/1130)
 

@@ -8420,7 +8420,7 @@ test("The whole colon and its enlarged sample share one later clock and keep all
   assert.ok(quick.fluid > long.fluid && quick.scale > long.scale);
   assert.equal(quick.station, long.station);
 });
-import { pocketId } from "../../app/body/airwayStudy";
+import { pocketId, breathDestination } from "../../app/body/airwayStudy";
 import { airwayOrigin, airwaySample, regionalSac } from "../../app/body/bronchialRoutes";
 test("A direct air sac keeps its local branch while an unlocated sac uses the whole breath", () => {
   for (const source of [
@@ -25458,4 +25458,35 @@ test("The slow inhalation advances along the oxygen path without skipping the se
     last = breath.air;
   }
   assert.ok(last > 0.999 * f.tidal);
+});
+
+test("Oxygen shortcuts carry the chosen branch, patch, pocket and red cell, even after another visit", () => {
+  const sacStop = "air-sac~FJ2441",
+    proteinStop = "hemoglobin~air-sac!!cells";
+  const fork = address("air-entry", "activity", "left-main") + "~inside";
+  const left = address("air-entry", fork) + "~~to-FJ2446";
+  const branch = address("bronchiole", left);
+  assert.equal(airwayOrigin(breathDestination(fork, sacStop)), "FJ2443");
+  assert.equal(breathDestination(left, sacStop), address("air-sac", branch));
+  const duct = address("alveoli", address("bronchiole", left, "lower"), "pocket-13-red-7");
+  const sac = address("air-sac", duct, "red-7");
+  const hb = address("hemoglobin", sac) + "~~here";
+  assert.equal(breathDestination(duct, sacStop), sac);
+  assert.equal(breathDestination(sac, proteinStop), hb);
+  assert.equal(breathDestination(hb, sacStop, sacStop), sac);
+  assert.equal(breathDestination(sac, "activity"), duct);
+  assert.equal(breathDestination(hb, "activity"), duct);
+  assert.equal(breathDestination(duct, proteinStop), hb);
+  assert.ok(regionalSac(hb));
+  assert.equal(airwayOrigin(hb), "FJ2446");
+  assert.equal(breathDestination(left, sacStop, sac), address("air-sac", branch));
+  assert.equal(breathDestination("activity", sacStop, sac), sacStop);
+  const open = "activity~FJ2454~spot-23",
+    other = "activity~FJ2454~spot-56";
+  const again = address("air-sac", open, "red-8");
+  assert.equal(breathDestination(open, sacStop, again), again);
+  const picked = breathDestination(other, sacStop, again);
+  assert.equal(picked, address("air-sac", other));
+  assert.equal(airwaySample(breathDestination(picked, proteinStop, hb)).key, "FJ2454/56");
+  assert.equal(breathDestination(address("air-sac", branch), "activity", left), left);
 });
