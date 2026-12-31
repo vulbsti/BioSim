@@ -1235,6 +1235,16 @@ The illustrative blood route crosses an absorptive cell, traverses tissue fluid 
 
 ## Insulin at the capillary
 
+### A separate starting place under the skin
+
+The **Injected insulin** example shows regular human insulin in the fluid between fat cells. The six-molecule assembly can separate into pairs and single molecules. One highlighted molecule reaches a local blood capillary and follows the peripheral circulation. The route differs from release into pancreatic drainage that leads to the liver. Lymph also contributes to absorption. Other formulations can behave differently. See [Endotext on insulin absorption, metabolism and regular insulin](https://www.ncbi.nlm.nih.gov/sites/books/NBK278938/) and the [review of transport through subcutaneous tissue](https://journals.sagepub.com/doi/10.1177/1932296818817011).
+
+The folded shapes use the alpha-carbon positions of [T6 human insulin, RCSB PDB 1MSO](https://www.rcsb.org/structure/1MSO). The two molecules start in the positions of chains A/B and C/D. Three copies of this pair use the assembly rotations in the source structure. Run `python3 scripts/molecules/depot.py` with a directory containing the PDB file to reproduce the display data. The ribbons leave out atoms, ions and solvent.
+
+Only the starting structure comes from a measured molecule. Positions in the cut tissue, the route through the fluid, and the order and duration of the visible events are illustrative. The capillary is open to the viewer. Its section and the proteins have different enlargements. The replay omits the microscopic crossing mechanism and the other possible fates of the sample. It does not estimate absorption, dose, blood concentrations or effects on glucose. The existing pancreatic release and circulating pools stay on the meal clock.
+
+### Pancreatic release and local response
+
 The pancreas model owns the current secretion rate. In the islet, visible events increase with that rate up to a drawing limit of four times baseline. The gold signal in the capillary tracks the glucose reading. A held frame and a sensitivity comparison can therefore use the same camera and phase. The cells occupy a curved section around a vessel. Their numbering, spacing and contents are illustrative. The close view uses 18 cells for legibility. This is a sample of a capillary interface within an islet, with secretory cells enlarged and other cell types left undifferentiated.
 
 **The larger islet.** [Three-dimensional observations of human pancreatic vessels](https://pmc.ncbi.nlm.nih.gov/articles/PMC7306124/) inform the interconnected capillaries. [Human pancreas slices](https://www.frontiersin.org/journals/endocrinology/articles/10.3389/fendo.2020.602519/full) inform the pericytes on straight stretches and near junctions. The simulation surrounds the same central section with a branching bed. Choosing Blood shows the opened vessels. Pericytes highlights cells wrapped around them. The layout, relative caliber and red cell paths are illustrative. Flow directions can vary. The peripheral cells are untyped. The drawing does not assign rates to individual branches or model changes in vessel diameter. Only the cells by the central channel illustrate release. The wider view enlarges their bursts for visibility while using the same count, locations and clock.

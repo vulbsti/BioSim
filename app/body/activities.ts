@@ -744,6 +744,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Where does injected insulin go?",
+    region: "skin",
+    view: "insulin-depot",
+    preset: "section",
+    words:
+      "insulin injection subcutaneous under skin fat cells tissue fluid blood absorption depot take taking injected regular hexamer",
+  },
+  {
+    subject: "Fuel",
     title: "Open one insulin packet",
     region: "pancreas",
     view: "beta-release~islet!!beta-5",
@@ -2041,6 +2050,7 @@ export function available(
   )
     return id === "meal";
   if (
+    d.view.startsWith("insulin-depot") ||
     d.view.startsWith("insulin-arrival") ||
     d.view.startsWith("uptake") ||
     d.view.startsWith("sinusoid-wall") ||

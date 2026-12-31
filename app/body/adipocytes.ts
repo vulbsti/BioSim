@@ -25,11 +25,11 @@ grid.push(
 const power = (seed: number) => (seed === 63 ? -44 : seed > 60 ? -125 : 490 * (noise(7.995 * seed) - 0.5));
 export const adipocytes = grid.filter((c) => Math.abs(c.x) < 152 && c.y > -90 && c.y < 74);
 const divisions = 80;
-function radius(c: Centre, angle: number) {
+function radius(c: Centre, angle: number, neighbours: Centre[]) {
   const dx = cos(angle),
     dy = sin(angle);
   let r = 46;
-  for (const p of grid) {
+  for (const p of neighbours) {
     const x = p.x - c.x,
       y = p.y - c.y;
     const forward = x * dx + y * dy;
@@ -42,14 +42,14 @@ function radius(c: Centre, angle: number) {
   return r - 0.91 + 0.15 * cos(13 * angle + c.seed) + 0.08 * sin(21 * angle - c.seed);
 }
 
-export function adipocyte(c: Centre) {
+export function adipocyte(c: Centre, neighbours = grid) {
   const { seed } = c;
   const nucleus = 1.54 + 0.48 * seed + 1.87 * sin(seed);
   const wall = sheet(18, divisions);
   const oil = sheet(30, divisions);
   const oilUV = oil.g.getAttribute("uv");
   const rim = (theta: number) => {
-    const r = radius(c, theta);
+    const r = radius(c, theta, neighbours);
     // Accommodate a flattened peripheral nucleus against the oil.
     const pocket = Math.exp(-15 * (1 - cos(theta - nucleus)));
     const height = 0.58 * sin(4 * theta + seed) + 0.31 * sin(9 * theta - 1.5 * seed);

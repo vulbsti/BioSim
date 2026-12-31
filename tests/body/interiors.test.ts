@@ -24811,3 +24811,92 @@ test("The villus ride keeps one cell in view while each material follows its own
     scene.dispose();
   }
 });
+
+import { depotScene } from "../../app/body/insulinDepot";
+import { vesselAt as depotCapillary } from "../../app/body/depotTissue";
+
+test("Injected insulin opens a separate example and never substitutes for pancreatic release", () => {
+  const key = "insulin-depot~insulin-route";
+  for (const q of [
+    "injected insulin",
+    "What happens when I take insulin?",
+    "insulin under skin",
+    "insulin injection",
+  ]) {
+    assert.equal(findScenes(q, null, "meal")[0]?.view, "insulin-depot", q);
+  }
+  for (const id of ["heat", "run", "drink"] as const) assert.equal(studyFor("skin", key, id), null);
+  assert.equal(studyFor("pancreas", key, "meal"), null);
+  const view = studyFor("skin", key, "meal")!;
+  assert.deepEqual(view.metrics, ["release", "insulin", "glucose"]);
+  assert.match(view.scope, /no added insulin/);
+  const clocks = new Map();
+  const patient = timeline("meal", 75, false, null, "mixed")[48];
+  const saved = { ...patient };
+  const pancreatic = clockFor(clocks, studyFor("pancreas", "beta-release~islet!!beta-5", "meal"), false)!;
+  pancreatic.seek(0.46);
+  const local = clockFor(clocks, view, false)!;
+  assert.notEqual(local, pancreatic);
+  for (const m of stepsOf(view)) {
+    local.seek(m.at);
+    assert.equal(view.replay!.label(local.current), m.name);
+  }
+  for (const site of view.sites) {
+    const detail = studyFor("skin", targetAddress(view, site.id), "meal")!;
+    assert.equal(detail.target, site.id);
+    assert.equal(detail.parent, "insulin-route");
+    assert.equal(clockFor(clocks, detail, false), local);
+    assert.equal(targetAddress(detail, site.id), key);
+    assert.match(detail.reading(patient), /original meal/);
+  }
+  assert.deepEqual(patient, saved);
+  assert.equal(pancreatic.current, 0.46);
+});
+test("The same folded molecule leaves its pair, crosses the capillary and travels with the red cells", () => {
+  const g = depotScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const folds = g.group.children.filter((m) => m.name === "insulin") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshStandardMaterial
+  >[];
+  const red = g.group.getObjectByName("blood") as T.InstancedMesh;
+  assert.equal(folds.length, 6);
+  const show = (t: number, site = "") => {
+    g.update(f, 0, 0, site, 0, t);
+    assert.deepEqual(g.follow, folds[0].position);
+    return folds.map((m) => m.position.clone());
+  };
+  const six = show(0.06),
+    paired = show(0.29);
+  for (let i = 0; i < 6; i += 2) {
+    assert.ok(Math.abs(paired[i].distanceTo(paired[i + 1]) - six[i].distanceTo(six[i + 1])) < 1e-6);
+    assert.ok(paired[i].distanceTo(paired[(i + 2) % 6]) > six[i].distanceTo(six[(i + 2) % 6]) + 3);
+  }
+  const one = show(0.44);
+  assert.ok(one[0].distanceTo(one[1]) > paired[0].distanceTo(paired[1]) + 2);
+  const above = show(0.57)[0],
+    entry = show(0.7)[0];
+  assert.ok(above.y > depotCapillary(above.x).top + 2);
+  assert.ok(Math.abs(entry.y - depotCapillary(entry.x).top) < 0.05);
+  const at = (t: number) => {
+    const [p] = show(t, "blood");
+    const c = depotCapillary(p.x);
+    assert.ok(p.y < c.top && p.y > c.y - c.radius);
+    const x = (i: number) => {
+      const m = new T.Matrix4();
+      red.getMatrixAt(i, m);
+      return m.elements[12];
+    };
+    assert.ok(x(0) < p.x && x(1) > p.x);
+    return { sample: p.x, cell: x(0) };
+  };
+  const a = at(0.82),
+    b = at(0.98);
+  assert.ok(b.sample > a.sample + 7);
+  assert.ok(Math.abs(b.sample - a.sample - (b.cell - a.cell)) < 1e-5);
+  assert.ok(folds[0].material.opacity < 0.3);
+  assert.deepEqual(show(0.44, "insulin"), one);
+  assert.equal(folds[0].material.opacity, 1);
+  assert.deepEqual(show(0.06), six);
+  g.dispose();
+});

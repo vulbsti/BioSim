@@ -450,6 +450,11 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
+      {index === 0 && (
+        <button className="depotStart" onClick={() => study("insulin-depot~insulin-route")}>
+          Injected insulin <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
       {replay.site && (
         <div className="signalWall" role="status">
           <div>

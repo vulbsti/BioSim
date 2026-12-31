@@ -221,6 +221,11 @@ function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame, nu
       ["vessels-activity", "Blood split"],
       ["delivery", "O₂ delivery"],
     ];
+  if (region === "skin" && id === "meal")
+    return [
+      ["insulin-depot", "Injected insulin"],
+      ["touch", "Fingertip"],
+    ];
   if (region === "skin" && id === "heat")
     return [
       ["sweat", "Sweat gland"],
