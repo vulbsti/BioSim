@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Ride to thigh](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.5&compare=hemoglobin&trace=content&organ=heart&view=chambers~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-190000&beat=0.7458129797627353&pose=-0.5049859%2C0.7473288%2C-0.4318436%2C0%2C0%2C0&angle=in-la-mitral&cut=93&still=1) · [PR 1138](https://github.com/vulbsti/BioSim/pull/1138). Start beside the mitral valve. Follow the blood through the aorta and pelvic split, then enter the working muscle with the same oxygen reading.
+**Current work.** [Watch release](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.7&compare=hemoglobin&trace=content&organ=muscle&view=fibres~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-553000~carrier-1&angle=along-wall&still=1&phase=.489225) · [PR 1139](https://github.com/vulbsti/BioSim/pull/1139). Continue from the held thigh sample until the first oxygen pair reaches the folded inner membrane. Tap the bright mitochondrion, then go inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the carrier and its phase while selecting the receiving mitochondrion. Watch oxygen reach the folds, investigate the structures using it and support a saved way back. Then return to the whole-body input comparison, water and heat.
+**Next visible work.** At the next scale many oxygen pairs appear at once on dim tissue. Preserve context around the receiving site, give one reaction a beginning and end and show its link to ATP production. Return to whole-body exercise inputs, water and heat.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 57 focused tests passed. Inspected five cell positions at three sizes. Continued to muscle, reopened the fibre and used Previous and Next both ways in 320, 390 and 1366 pixel layouts. The held example matched 59 mL/L here and 75 released. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 44 focused tests passed, including ray hits on all twelve carriers' receiving sites. At 320, 390 and 1366 pixels, tapped the glowing membrane, paused and resumed the release and returned from a saved mitochondrial view. The camera stayed fixed on selection and the reloaded trip returned to 64% passage. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Catch oxygen at its receiving mitochondrion · [PR 1139](https://github.com/vulbsti/BioSim/pull/1139)
+
+The first arriving oxygen pair illuminates its specific membrane. Tap through the translucent fibre to inspect it in place. Continue into the mitochondrion or return through the same red cell to the circulation, including after a reload.
 
 ### 31 December · Resume at the left heart and enter working muscle · [PR 1138](https://github.com/vulbsti/BioSim/pull/1138)
 

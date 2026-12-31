@@ -219,7 +219,8 @@ export function organelles(scene: Section, axis: (x: number) => number) {
     ] as const) {
       if (list === folds) innerFold(material, work[group]);
       if (group) receivers[group - 1].add(material);
-      scene.add("mitochondria", new T.Mesh(mergeGeometries(list), material));
+      const part = scene.add("mitochondria", new T.Mesh(mergeGeometries(list), material));
+      if (group) part.userData.receiver = group;
       for (const g of list) g.dispose();
     }
   }

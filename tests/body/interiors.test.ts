@@ -25713,3 +25713,61 @@ test("Oxygen shortcuts carry the chosen branch, patch, pocket and red cell, even
   assert.equal(airwaySample(breathDestination(picked, proteinStop, hb)).key, "FJ2454/56");
   assert.equal(breathDestination(address("air-sac", branch), "activity", left), left);
 });
+
+test("A release stops at the glowing folds reached by that carrier and isolates them without moving tissue", async () => {
+  const {
+    advanceTransfer,
+    muscleTransfer,
+    loadInMuscle,
+    phaseAtCell,
+    transitFraction,
+    leavingAt,
+    transferSpan,
+  } = await import("../../app/body/fibreExchange");
+  const f = timeline("run", 60, false, "hemoglobin")[48],
+    scene = fibreScene();
+  try {
+    const targets = scene.group.children.filter((m) => m.userData.receiver) as T.Mesh<
+      T.BufferGeometry,
+      T.Material
+    >[];
+    assert.equal(targets.length, 12);
+    for (let id = 1; id <= 12; id++) {
+      const lane = (id - 1) % 4;
+      const { start, arrival } = muscleTransfer(id);
+      const t = phaseAtCell(id, start);
+      const halfway = advanceTransfer(id, t, 1.5);
+      assert.ok(!halfway.end);
+      assert.ok(loadInMuscle(f, id, transitFraction(halfway.phase, id - 1)).given > 0);
+      const contact = advanceTransfer(id, halfway.phase, 6);
+      assert.ok(contact.end && Math.abs(transitFraction(contact.phase, id - 1) - arrival) < 1e-7);
+      assert.ok(arrival > leavingAt(lane) + transferSpan && arrival < leavingAt(lane) + transferSpan + 0.019);
+      assert.equal(loadInMuscle(f, id, arrival).here, Math.round(f.muscleOutlet));
+      const key = "carrier-" + id;
+      const view = "fibres~leg~" + key;
+      const before = studyFor("muscle", view + "~arrived", "run")!;
+      const at = studyFor("muscle", view + "~receiver", "run")!;
+      assert.equal(before.target, key);
+      assert.equal(at.targetGroup, "mitochondria");
+      const inspect = (d: typeof at) => {
+        scene.update(f, 0, 0, key, 1, contact.phase, undefined, { ...d, followingMuscleCell: true });
+        scene.group.updateMatrixWorld(true);
+        return scene.follow!.toArray();
+      };
+      const pose = inspect(before);
+      const part = targets.find((m) => m.userData.receiver === lane + 1)!;
+      part.geometry.computeBoundingBox();
+      const hit = part.localToWorld(part.geometry.boundingBox!.getCenter(new T.Vector3()));
+      const ray = new T.Raycaster(hit.clone().add(new T.Vector3(0, 0, 8)), new T.Vector3(0, 0, -1));
+      assert.equal(scene.pick(ray), "receiver");
+      assert.deepEqual(inspect(at), pose);
+      for (const m of targets) assert.equal(m.material.opacity === 1, m.userData.receiver === lane + 1);
+      assert.equal(scene.pick(ray), "receiver");
+      assert.deepEqual(inspect(before), pose);
+    }
+    assert.ok(!studyFor("muscle", "fibres~leg~carrier-13~receiver", "run")?.release);
+    assert.ok(!studyFor("lungs", "air-sac~wall~red-1~receiver", "run")?.release);
+  } finally {
+    scene.dispose();
+  }
+});

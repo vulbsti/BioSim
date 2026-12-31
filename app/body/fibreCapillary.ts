@@ -118,10 +118,22 @@ export function capillary(
   const chosen = cells.map((cell, i) => new Set([cell.material, ...lit, ...receivers[i % perWindow]]));
   const follow = v3();
   const owners: number[] = [];
+  const isolated = receivers.map(
+    (set) => new Set([...set, ...delivered.meshes.map((m) => m.material as T.Material)]),
+  );
   let selected = 0,
     inBlood = false;
   function pick(ray: T.Raycaster) {
-    const hit = scene.firstHit(ray);
+    const hits = scene.hits(ray);
+    // Taps go through the translucent sheath to the one bright receiver.
+    // Keep the red cell identity, including for another cell in this lane.
+    if (
+      selected &&
+      !inBlood &&
+      hits.some((h) => h.object.userData.receiver === 1 + ((selected - 1) % perWindow))
+    )
+      return "receiver";
+    const hit = hits[0];
     if (!hit) return;
     const id = cells.indexOf(hit.object as (typeof cells)[number]) + 1;
     if (id) return "carrier-" + id;
@@ -134,9 +146,18 @@ export function capillary(
   }
   const p = v3();
   let fallback = 0.46;
-  function update(f: Frame, dt: number, target: string, phase?: number, seat = 0, following = false) {
+  function update(
+    f: Frame,
+    dt: number,
+    target: string,
+    phase?: number,
+    seat = 0,
+    following = false,
+    receiving = false,
+  ) {
     selected = carrierId(target);
-    scene.focus(target, chosen[selected - 1]);
+    if (receiving && selected && !seat) scene.focus("receiver", isolated[(selected - 1) % perWindow]);
+    else scene.focus(target, chosen[selected - 1]);
     owners.length = 0;
     fallback = phase ?? (fallback + dt / passageSeconds(f.muscleFlow)) % 1;
     inBlood = !!seat;

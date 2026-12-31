@@ -47858,4 +47858,62 @@ async function inspectMovingTissue(
     await click("Back to oxygen trip");
     await reach();
   }
+  {
+    // Watch the first oxygen pair reach the actual receiving membrane.
+    const link =
+      url +
+      "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.7&compare=hemoglobin&trace=content&organ=muscle&view=fibres~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-553000~carrier-1&angle=along-wall&still=1&phase=.489225";
+    await p.goto(link);
+    await ready();
+    const ride = p.locator("canvas[data-extent=along-wall][data-target=carrier-1]");
+    const position = p.getByLabel("Slide red cell along the muscle");
+    const phase = async () => await position.inputValue();
+    const inside = p.getByRole("button", { name: "Inside mitochondrion", exact: true });
+    const stop = p.getByRole("button", { name: "Inspect receiver", exact: true });
+    await ride.waitFor();
+    await click("Watch release");
+    await click("Pause release");
+    await p.waitForTimeout(300);
+    const held = await phase();
+    await p.waitForTimeout(420);
+    assert.equal(await phase(), held);
+    await click("Continue release");
+    await stop.waitFor();
+    await p.waitForTimeout(480);
+    const pose = await ride.getAttribute("data-camera");
+    const at = await phase();
+    assert.equal(at, "64");
+    const check = async () => {
+      await ride.waitFor();
+      await ready();
+      await inside.waitFor();
+      assert.equal(await phase(), at);
+      assert.deepEqual(await p.locator(".cellCargo output").allTextContents(), ["20", "114"]);
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.7");
+      assert.ok(new URL(p.url()).searchParams.get("view")?.endsWith("~carrier-1~receiver"));
+    };
+    await stop.click();
+    await check();
+    assert.equal(await ride.getAttribute("data-camera"), pose);
+    const inner = p.locator("canvas[data-tissue=mitochondrion][data-target=water]");
+    await inside.click();
+    await inner.waitFor();
+    await ready();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.8");
+    await click("Back to fibres");
+    await check();
+    await click("Next stop");
+    await inner.waitFor();
+    await ready();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("fibreAt"), "0.63925");
+    await p.goto(saved);
+    await inner.waitFor();
+    await ready();
+    await click("Previous stop");
+    await check();
+    await click("Back to oxygen trip");
+    await p.getByLabel("One oxygen circuit").waitFor();
+  }
 }

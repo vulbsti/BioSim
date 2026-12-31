@@ -506,6 +506,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **From the valve to the fibre** · From Pump the blood on this sample, ride to the thigh. Inspect the bifurcation or let it stop at working muscle. Compare the reading in the magnifier with the amount still in blood at Enter muscle fibre. Scrub forward and back on a phone. The vessel and strands should continue across the picture. Reload inside muscle and go back to the same point on the trip. Test Next and Previous as well.
 
+**At the receiving fold** · Watch release from a held red cell at the thigh. Pause, continue and tap the lit mitochondrion. Only this one and the arriving oxygen should stay bright. Inspect receiver gives the same result without aiming. The camera, slider and experimental time must hold. Go inside the mitochondrion, save, reload and return through the selected cell to the circuit.
+
 **Take the selected blood to the heart** · From Carry oxygen choose Ride to heart. The replay should start on this sample and pause at the left atrium. Reduced motion goes directly there. Try selecting a branch or scrubbing first. Enter the left heart, save and reload. Confirm the guide shows Pump the blood, then return to the route and the lung. Check oxygen per litre, the cell and its two cuts.
 
 **Compare equal volumes here** · Open the moving red cell in Exercise and choose Compare on its oxygen reading. With no change to the inputs the first row is at rest. Choose Lower Hb. At this same exercise effort and position, the top row should now match the preceding bottom row. Open one protein, save, reload and return to the same passage. To muscle and back should also restore the cut and selection.

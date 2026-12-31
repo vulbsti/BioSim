@@ -647,6 +647,7 @@ export type Study = {
   cellWindow?: { cut: number; protein: number };
   muscleSeat?: number;
   followingMuscleCell?: boolean;
+  release?: "offload" | "arrived" | "receiver";
   gasPassage?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
   ear?: import("../simulation/hearing").Hearing;
@@ -1782,6 +1783,11 @@ export function studyFor(
       note: "Amber groups mark carbon dioxide moving from blood into the air space. Breathing out carries it away.",
     });
   const chosen = muscle ? carrierId(target) : cellId(target),
+    release =
+      muscle && chosen && (sample === "offload" || sample === "arrived" || sample === "receiver")
+        ? sample
+        : undefined,
+    receiver = release === "receiver",
     carrier = !!chosen || target === "cells";
   const space = muscle ? 0 : spaceId(target);
   const site = sites.find((s) => s.id === (chosen ? "cells" : space ? "tissue" : target));
@@ -1789,28 +1795,37 @@ export function studyFor(
     kind,
     parent,
     target: chosen || space ? target : (site?.id ?? ""),
-    targetGroup: chosen ? "cells" : space ? "tissue" : undefined,
+    release,
+    targetGroup: receiver ? "mitochondria" : chosen ? "cells" : space ? "tissue" : undefined,
     sites,
     opening: muscle ? "Open muscle fibre" : "Open air sac wall",
-    title: space
-      ? "Air space " + space
-      : chosen
-        ? "Red cell " + chosen
-        : (site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac")),
-    note: space
-      ? spaces[space - 1].name +
-        ". " +
-        (!spaces[space - 1].depth
-          ? "Look for oxygen entering the dark mesh beneath the lining. The open capillary runs through a neighboring wall. Choose Above the middle to see the other side."
-          : "The enlarged capillary runs along one edge of this pocket. Oxygen crosses into blood and carbon dioxide comes back into the air. Choose At wall to inspect the barrier.")
-      : chosen && muscle
-        ? "Follow this cell as it bends. Blue pairs stay on it. Gold pairs cross the wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
+    title: receiver
+      ? "Receiving mitochondrion"
+      : space
+        ? "Air space " + space
         : chosen
-          ? "The cell folds where the vessel narrows. Blue pairs show the oxygen load. Follow the cell, then slide from Cell to Inside and tap a magnified hemoglobin protein. Each can hold four oxygen molecules."
-          : (site?.note ??
-            (muscle
-              ? "Watch red cells bend in the capillary. Tap one to follow its oxygen to a gold mitochondrion. Scrub O₂ crossing to slow the transfer."
-              : "Pick an air space or a passing red cell. Blue oxygen enters blood through the shared wall. Amber carbon dioxide leaves it. The open capillary is enlarged.")),
+          ? "Red cell " + chosen
+          : (site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac")),
+    note: receiver
+      ? "Gold pairs show oxygen leaving red cell " +
+        chosen +
+        ". The inner folds flash where oxygen arrives. Inside, the respiratory chain uses oxygen to make water and helps power ATP production."
+      : release === "arrived"
+        ? "The first gold pair has reached the bright folds. The blood has already lost oxygen. Tap the glowing mitochondrion to see where it goes."
+        : space
+          ? spaces[space - 1].name +
+            ". " +
+            (!spaces[space - 1].depth
+              ? "Look for oxygen entering the dark mesh beneath the lining. The open capillary runs through a neighboring wall. Choose Above the middle to see the other side."
+              : "The enlarged capillary runs along one edge of this pocket. Oxygen crosses into blood and carbon dioxide comes back into the air. Choose At wall to inspect the barrier.")
+          : chosen && muscle
+            ? "Follow this cell as it bends. Blue pairs stay on it. Gold pairs cross the wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
+            : chosen
+              ? "The cell folds where the vessel narrows. Blue pairs show the oxygen load. Follow the cell, then slide from Cell to Inside and tap a magnified hemoglobin protein. Each can hold four oxygen molecules."
+              : (site?.note ??
+                (muscle
+                  ? "Watch red cells bend in the capillary. Tap one to follow its oxygen to a gold mitochondrion. Scrub O₂ crossing to slow the transfer."
+                  : "Pick an air space or a passing red cell. Blue oxygen enters blood through the shared wall. Amber carbon dioxide leaves it. The open capillary is enlarged.")),
     scope: muscle
       ? "All skeletal muscles"
       : chosen
