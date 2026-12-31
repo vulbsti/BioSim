@@ -99,7 +99,7 @@ import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
-import { circuitSource, heldSac, tripAtCell } from "./circuitStudy";
+import { circuitAt, circuitSource, heldSac, tripAtCell } from "./circuitStudy";
 import { CircuitPanel } from "./CircuitPanel";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
@@ -142,7 +142,7 @@ import { UrineCharts, waterRate } from "./WaterSplit";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
-import { useState, useEffect, useEffectEvent, useRef, useMemo } from "react";
+import { useState, useEffect, useEffectEvent, useRef, useMemo, useSyncExternalStore } from "react";
 import {
   Activity,
   GlassWater,
@@ -771,6 +771,18 @@ export default function Body() {
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
+  const toHeart =
+    position?.path.label === "Oxygen" &&
+    !position.detour &&
+    focus === "vessels" &&
+    view.startsWith("oxygen-loop~") &&
+    !!circuitSource(view);
+  // The action changes at the edges of the left heart, not on every
+  // animation frame. A direct link may create the clock later in render.
+  const atLeftHeart = useSyncExternalStore(
+    (listen) => (toHeart ? replays.get("oxygen-loop")?.watch(listen) : undefined) ?? (() => {}),
+    () => toHeart && circuitAt(replays.get("oxygen-loop")?.current ?? 0).id === "left",
+  );
   const bloodStop = position?.path.stops[position.index].key === "delivery";
   const guidedPassage =
     !!position && !position.detour && ["Carbs", "Protein", "Water"].includes(position.path.label);
@@ -2144,6 +2156,22 @@ export default function Body() {
     }
     study(facial.view);
   }
+  const atriumAt = 0.19;
+  function rideToHeart() {
+    const next = enterInside.current?.carryFromProtein();
+    const origin = next && circuitSource(next);
+    if (!next || !origin) return;
+    pauseClocks();
+    animate(false);
+    select("vessels");
+    study(next);
+    pick("content");
+    const journey = clockFor(replays, studyFor("vessels", next, id), false)!;
+    journey.seek(tripAtCell(origin.cell, origin.phase));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) journey.seek(atriumAt);
+    else journey.playTo(atriumAt);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  }
   function inspectCircuit(selected: boolean) {
     if ((depth?.kind !== "oxygen-loop" && depth?.kind !== "blood-ride") || !clip) return;
     const stop = visitStop(depth, clip.current, selected);
@@ -2582,6 +2610,8 @@ export default function Body() {
       animate(false);
       expand(false);
       choose("vessels");
+      // This is a return to the same sample, including after a reload.
+      if (position?.path.label === "Oxygen" && circuitSource(trip.view)) setPathTag(currentTag);
       if (entered === "body" || (entered && circuitSource(trip.view))) rememberEntry(entered);
       study(trip.view);
       pick(studyFor("vessels", trip.view, id)?.carbonLoop ? "clearance" : "content");
@@ -4475,6 +4505,11 @@ export default function Body() {
     let destination = path.stops[index].view;
     pauseClocks();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    if (!alreadyHere && toHeart && clip && label === "Oxygen" && region === "heart") {
+      if (!atLeftHeart) clip.seek(atriumAt);
+      inspectCircuit(false);
+      return;
+    }
     if (alreadyHere) {
       setPathTag(pathAt(place));
       return;
@@ -5146,11 +5181,13 @@ export default function Body() {
     depth?.kind === "blood-ride"
       ? "Inspect this step"
       : depth?.kind === "oxygen-loop"
-        ? branchKey(depth.target)
-          ? "Clear branch"
-          : depth.target
-            ? "Enter " + stopName(depth.target)
-            : "Inspect this step"
+        ? atLeftHeart && !depth.target
+          ? "Enter left heart"
+          : branchKey(depth.target)
+            ? "Clear branch"
+            : depth.target
+              ? "Enter " + stopName(depth.target)
+              : "Inspect this step"
         : depth?.iliac && (depth.iliac.insulin || depth.parent === "leg")
           ? depth.back
           : depth && heldCircuit(depth.parent)
@@ -5538,11 +5575,18 @@ export default function Body() {
         )
       : -1;
   const pathAction =
-    nextInPath &&
+    nextInPath?.region === "heart" &&
     position?.path.label === "Oxygen" &&
-    depth?.kind === "air-sac" &&
-    (!depth.target || depth.target === "oxygen") &&
-    frame.uptake > 0 ? (
+    depth?.kind === "hemoglobin" &&
+    depth.parent.startsWith("air-sac~") ? (
+      <button className="launch" disabled={pending} onClick={rideToHeart}>
+        <Play size={14} fill="currentColor" /> Ride to heart
+      </button>
+    ) : nextInPath &&
+      position?.path.label === "Oxygen" &&
+      depth?.kind === "air-sac" &&
+      (!depth.target || depth.target === "oxygen") &&
+      frame.uptake > 0 ? (
       <button
         className="launch"
         data-air-ride=""

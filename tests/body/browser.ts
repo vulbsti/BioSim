@@ -47743,4 +47743,64 @@ async function inspectMovingTissue(
     await click("Back to air sac");
     await restore();
   }
+  {
+    // The guide can carry a named sample to the atrium. The path's forward
+    // arrow can also enter it directly during the ride.
+    const start =
+      url +
+      "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.4&trace=content&organ=lungs&view=hemoglobin~air-sac!FJ2441!red-2~~here&angle=surface&sacCut=88&sacView=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100&globin=1&compare=hemoglobin";
+    await p.goto(start);
+    await ready();
+    const rail = p.getByLabel("One oxygen circuit"),
+      at = p.getByRole("button", { name: "Enter at red cell", exact: true });
+    const organ = p.locator("canvas[data-tissue=chambers][data-extent=in-la-mitral]");
+    const save = async () => {
+      await click("Link to this view");
+      return p.getByLabel("View link", { exact: true }).inputValue();
+    };
+    const arrived = async () => {
+      await rail.waitFor();
+      await p.getByRole("button", { name: "Enter left heart", exact: true }).waitFor();
+      await p.getByRole("button", { name: "Play replay", exact: true }).waitFor();
+      assert.equal(await rail.inputValue(), "19");
+      await at.filter({ hasText: "134 mL/L" }).waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.4");
+    };
+    const heart = async () => {
+      await organ.waitFor();
+      await ready();
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.5");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await click("Ride to heart");
+    await arrived();
+    await click("Enter left heart");
+    await heart();
+    await p.goto(await save());
+    await ready();
+    await heart();
+    await click("Back to oxygen trip");
+    await arrived();
+    await click("Back to air sac");
+    await p.locator("canvas[data-extent=aboard-sac-2][data-target=red-2]").waitFor();
+    assert.equal(await p.getByLabel("Open red cell").inputValue(), "100");
+    assert.equal(await p.getByLabel("Oxygen in this moving sample").innerText(), "92 mL/L");
+    await click("Step back");
+    assert.equal(await p.getByLabel("Open air sac wall").inputValue(), "88");
+    await p.goto(start);
+    await ready();
+    await click("Ride to heart");
+    await rail.waitFor();
+    await rail.fill("11");
+    await p.waitForTimeout(560);
+    assert.equal(await rail.inputValue(), "11");
+    await click("Next stop");
+    await heart();
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.goto(start);
+    await ready();
+    await click("Ride to heart");
+    await arrived();
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+  }
 }

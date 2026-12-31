@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Compare oxygen here](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100&globin=1&compare=hemoglobin) · [PR 1136](https://github.com/vulbsti/BioSim/pull/1136). Drag Passage to the outlet. Tap Compare on the reading. Look at the site fraction, then at the number of proteins and oxygen per litre. Return to the same cell.
+**Current work.** [Ride to heart](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.4&trace=content&organ=lungs&view=hemoglobin~air-sac!FJ2441!red-2~~here&angle=surface&sacCut=88&sacView=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100&globin=1&compare=hemoglobin) · [PR 1137](https://github.com/vulbsti/BioSim/pull/1137). Take the moving sample out of the lung and into the left atrium. Choose Enter left heart to look down through the mitral valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect Carry oxygen to the left heart. Use the existing circulation route, start from the selected sample, pause at the left heart and offer inspection without losing the path or the way back. Then follow the same blood to thigh and fibre.
+**Next visible work.** Continue from the left heart to the working thigh. Show the arc through the aorta and its split before entry into muscle. Keep the oxygen phase and let someone return from a saved fibre view. Then revisit what the whole-body exercise comparison shows.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 41 focused tests passed. Tested touch and desktop in 320, 390 and 1366 pixel layouts. Compared at the same position, changed hemoglobin, saved a protein inspection, and reopened the route and returned with the same cell, protein, time, angle, oxygen and passage. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 48 focused checks passed. Tested automatic arrival, early scrubbing, the direct shortcut, reduced motion and a reloaded chamber in 320, 390 and 1366 pixel layouts. Checked the oxygen reading and original lung cuts on return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Travel from the selected lung sample to the left atrium · [PR 1137](https://github.com/vulbsti/BioSim/pull/1137)
+
+Carry oxygen now offers the lung-to-heart replay from the current cell or chosen endpoint. The local replay stops at the left atrium, with an immediate arrival for reduced motion. Inspect the mitral inlet, reopen a saved chamber, and return along the same route without dropping the guide. Direct entry with Next is still available.
 
 ### 31 December · Compare equal blood volumes at the selected red cell · [PR 1136](https://github.com/vulbsti/BioSim/pull/1136)
 

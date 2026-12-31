@@ -679,6 +679,7 @@ export type InsideView = {
   openBlood: (ride: boolean) => void;
   toggleBlood: () => void;
   crossOxygen: () => void;
+  carryFromProtein: () => string | undefined;
   rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
   fromPreview: () => string;
@@ -3139,6 +3140,21 @@ export function BodyView(props: Props) {
     pauseRoute: () => {
       trip.pause();
       return trip.active ? trip.clock.current / 1000 : undefined;
+    },
+    carryFromProtein: () => {
+      if (depth?.kind !== "hemoglobin" || !fromAirSac) return;
+      // A sample picked on the molecular page takes precedence over
+      // the local passage parked when the person entered it.
+      const cell = depth.lungCell ?? 1;
+      const phase = depth.sample ? passagePhase(cell, depth.sample === "arterial" ? 1 : 0) : airPhase.current;
+      const sac = depth.lungCell
+        ? depth.parent
+        : address("air-sac", unpackStudy(depth.parent).parent, "red-" + cell);
+      const window = seat === cell && cellCut ? { cut: cellCut, protein: activeGlobin } : undefined;
+      return address(
+        "oxygen-loop",
+        holdSac(sac, phase, openings["air-sac"] ?? 100, wallClose, gasLens, compareFilling, window),
+      );
     },
     crossOxygen: () => {
       if (!atSac || props.frame.uptake <= 0) return;

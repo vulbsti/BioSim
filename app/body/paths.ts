@@ -1,4 +1,6 @@
 import { address, unpackStudy } from "./studyAddress";
+import { circuitAt, circuitSource } from "./circuitStudy";
+import { heldCircuit } from "./circuitStops";
 import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
@@ -890,6 +892,22 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   if (!mark) return;
   const { path, index } = mark;
   const [kind, , , material] = view.split("~");
+  if (path.label === "Oxygen") {
+    // Follow the lung sample without leaving the guide. A free trip
+    // from an air sac still returns to the stop the visitor chose.
+    if (
+      focus === "vessels" &&
+      kind === "oxygen-loop" &&
+      circuitSource(view) &&
+      (path.stops[index].view.startsWith("hemoglobin~") || path.stops[index].region === "heart")
+    )
+      return { path, index: path.stops.findIndex((s) => s.view.startsWith("hemoglobin~")), detour: false };
+    if (focus === "heart" && kind === "chambers" && circuitSource(view)) {
+      const held = heldCircuit(unpackStudy(view).parent);
+      if (held && circuitAt(held.at).id === "left")
+        return { path, index: path.stops.findIndex((s) => s.region === "heart"), detour: false };
+    }
+  }
   if (kind === "villus" && material && Object.hasOwn(uptakeKinds, material)) {
     const contact = path.stops.find((s) => s.key === "contact");
     if (contact && !contact.view.endsWith("~" + material)) return { ...mark, detour: true };
