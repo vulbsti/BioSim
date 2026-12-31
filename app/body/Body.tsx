@@ -677,6 +677,7 @@ export default function Body() {
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
+  const [receivingCell, reportCrossing] = useState<number | null>(null);
   const [airRide, reportAirRide] = useState<AirRide>("ready");
   const [nutrientRide, reportRide] = useState<RideState>("closed");
   const [heldBlood, holdBlood] = useState(
@@ -4529,7 +4530,14 @@ export default function Body() {
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
       if (label === "Oxygen" && region === "lungs" && focus === "lungs") {
-        const visit = breathDestination(view, destination, prior);
+        const from =
+          destination.startsWith("hemoglobin~") &&
+          depth?.kind === "air-sac" &&
+          depth.target === "oxygen" &&
+          receivingCell
+            ? variant(depth, "received", "red-" + receivingCell)
+            : view;
+        const visit = breathDestination(from, destination, prior);
         if (visit.startsWith("air-sac~") && visit !== prior && depth?.kind !== "hemoglobin")
           enterInside.current?.prepare(visit, false, "branch-sac");
         prior = visit;
@@ -5521,7 +5529,40 @@ export default function Body() {
         )
       : -1;
   const pathAction =
-    breathStop && airRide === "fork" ? (
+    nextInPath &&
+    position?.path.label === "Oxygen" &&
+    depth?.kind === "air-sac" &&
+    (!depth.target || depth.target === "oxygen") &&
+    frame.uptake > 0 ? (
+      <button
+        className="launch"
+        data-air-ride=""
+        disabled={pending}
+        onClick={() => {
+          pauseClocks();
+          enterInside.current?.crossOxygen();
+        }}
+      >
+        {receivingCell === null ? (
+          <>
+            <Play size={14} fill="currentColor" /> Watch O₂ cross
+          </>
+        ) : receivingCell > 0 ? (
+          <>
+            Inspect cell {receivingCell}
+            <ChevronRight size={14} />
+          </>
+        ) : moving ? (
+          <>
+            <Pause size={14} fill="currentColor" /> Pause crossing
+          </>
+        ) : (
+          <>
+            <Play size={14} fill="currentColor" /> Continue crossing
+          </>
+        )}
+      </button>
+    ) : breathStop && airRide === "fork" ? (
       <div className="pickBronchus" role="group" aria-label="Ride into a lung">
         {(["right-main", "left-main"] as const).map((side) => {
           const chosen = depth?.target === "right-main" || depth?.target === "left-main";
@@ -5592,6 +5633,7 @@ export default function Body() {
     ) : nextInPath && position ? (
       <button
         className="launch"
+        data-air-ride={position.path.label === "Oxygen" && depth?.kind === "air-sac" ? "" : undefined}
         disabled={pending}
         onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true)}
       >
@@ -6869,6 +6911,7 @@ export default function Body() {
           reportRide={reportRide}
           breathStop={breathStop}
           reportAirRide={reportAirRide}
+          reportCrossing={reportCrossing}
           guidedFold={
             !!position &&
             !position.detour &&

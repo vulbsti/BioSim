@@ -556,7 +556,7 @@ import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
-import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
+import { advanceGas, crossingAt, gasProgress, gasMoment, oxygenRecipient, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
 import {
   cellId,
@@ -677,6 +677,7 @@ export type InsideView = {
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
   toggleBlood: () => void;
+  crossOxygen: () => void;
   rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
   fromPreview: () => string;
@@ -708,6 +709,7 @@ type Props = {
   reportRide: (value: RideState) => void;
   breathStop: boolean;
   reportAirRide: (value: AirRide) => void;
+  reportCrossing: (cell: number | null) => void;
   guidedCrossing: boolean;
   guidedFold: boolean;
   locate: (region: Region, partId?: string) => void;
@@ -3135,6 +3137,21 @@ export function BodyView(props: Props) {
       trip.pause();
       return trip.active ? trip.clock.current / 1000 : undefined;
     },
+    crossOxygen: () => {
+      if (!atSac || props.frame.uptake <= 0) return;
+      if (gasTrace === "oxygen") {
+        const cell = oxygenRecipient(airPhase.current);
+        if (cell && !props.moving) return pickRecipient("red-" + cell);
+        if (props.moving) props.freeze();
+        else props.toggleMotion();
+        return;
+      }
+      airPhase.current = gasMoment("oxygen", airPhase.current, 0);
+      boardCell(0);
+      seeGas(true);
+      study(address("air-sac", depth.parent, "oxygen"));
+      if (!props.moving) props.toggleMotion();
+    },
     rideAir: (to) => {
       if (!to) return toggleBreathRide();
       if (to === "tube") return intoTube();
@@ -3546,10 +3563,8 @@ export function BodyView(props: Props) {
   const airPocket = airDuct ? pocketId(depth.target) : 0;
   const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
   const wallCell = inPocket ? pocketCell(depth.target) : 0;
-  const [compareFilling, showFilling] = useState(
-    mark?.zone === "paired-filling" || mark?.zone === "cross-pair",
-  );
   const sacView = fromAirSac ? mark?.sacView : mark?.zone;
+  const [compareFilling, showFilling] = useState(sacView === "paired-filling" || sacView === "cross-pair");
   const [wallClose, seeWall] = useState(
     sacView === "gas-wall" || sacView === "cross-wall" || sacView?.startsWith("aboard-wall-") === true,
   );
@@ -3569,7 +3584,7 @@ export function BodyView(props: Props) {
       row.scrollLeft = x + (selected.offsetWidth - row.clientWidth) / 2;
   }, [depth?.kind, depth?.target]);
   const gasBar = useRef<HTMLDivElement>(null);
-  const [gasLens, seeGas] = useState(atGasCrossing(mark?.zone));
+  const [gasLens, seeGas] = useState(atGasCrossing(sacView));
   const arrivalPin = useRef<HTMLButtonElement>(null);
   const localSac = atSac && !!depth.branch && !wallClose && !seat && !gasLens;
   const fillingPair = localSac && compareFilling;
@@ -3586,6 +3601,17 @@ export function BodyView(props: Props) {
     gasChoice === "oxygen" ? props.frame.uptake : gasChoice === "carbon" ? props.frame.clearance : 0;
   const toBlood = gasChoice === "oxygen" ? gasValue > 0 : gasValue < 0;
   const gasTrace = gasLens && gasChoice && !seat && gasValue ? gasChoice : undefined;
+  const oxygenRide = gasTrace === "oxygen" && toBlood;
+  // The renderer owns the clock. Tell the path only when an action
+  // changes, including a stop at the wall or a link at the arrival.
+  useLayoutEffect(() => {
+    props.reportCrossing(!oxygenRide ? null : props.moving ? 0 : oxygenRecipient(airPhase.current));
+  }, [oxygenRide, props.moving, props.reportCrossing]);
+  function pickRecipient(target?: string) {
+    if (!atSac || !target || !cellId(target)) return;
+    scrubBreath(airPhase.current);
+    study(variant(depth, "received", target));
+  }
   const gasDirection = fillingPair && gasChoice && (
     <small className="gasDirection" data-gas={gasChoice}>
       {gasChoice === "oxygen" ? "O₂" : "CO₂"} {gasValue ? (toBlood ? "→ blood" : "→ air") : "· no transfer"}
@@ -22288,12 +22314,7 @@ export function BodyView(props: Props) {
               type="button"
               hidden
               aria-label="Inspect the cell receiving oxygen"
-              onClick={(event) => {
-                const target = event.currentTarget.dataset.target;
-                if (!target || !cellId(target)) return;
-                scrubBreath(airPhase.current);
-                study(variant(depth, "received", target));
-              }}
+              onClick={(event) => pickRecipient(event.currentTarget.dataset.target)}
             >
               <span />
             </button>
@@ -22461,6 +22482,7 @@ export function BodyView(props: Props) {
                     : atSac && seat
                       ? passagePhase(seat, phase)
                       : phase;
+                  if (oxygenRide) props.reportCrossing(oxygenRecipient(airPhase.current));
                 }}
               />
             </>
@@ -28702,9 +28724,15 @@ export function BodyView(props: Props) {
                   sacView: fromAirSac
                     ? seat
                       ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                      : wallClose
-                        ? "gas-wall"
-                        : undefined
+                      : gasLens
+                        ? wallClose
+                          ? "cross-wall"
+                          : compareFilling
+                            ? "cross-pair"
+                            : "cross-sac"
+                        : wallClose
+                          ? "gas-wall"
+                          : undefined
                     : undefined,
                   sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
                   branchAt: airway || airDuct || atSac || fromAirSac ? openings["branch-travel"] : undefined,

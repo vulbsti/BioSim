@@ -47493,4 +47493,72 @@ async function inspectMovingTissue(
     assert.equal(await phase.inputValue(), "41");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // From air to the named carrier, staying at the same exercise time.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441&phase=.41&still=1",
+    );
+    await ready();
+    const gas = p.getByLabel("Gas crossing", { exact: true });
+    const cv = p.locator("canvas[data-tissue=air-sac]");
+    const pin = p.getByRole("button", { name: "Inspect the cell receiving oxygen" });
+    const save = async () => {
+      await click("Link to this view");
+      return p.getByLabel("View link", { exact: true }).inputValue();
+    };
+    await click("Watch O₂ cross");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('input[aria-label="Gas crossing"]')?.value) > 9,
+    );
+    await click("Pause crossing");
+    const held = await gas.inputValue();
+    await p.waitForTimeout(480);
+    assert.equal(await gas.inputValue(), held);
+    await gas.fill("79");
+    await p.locator(".gasLoad[data-at=wall]").waitFor();
+    assert.equal(await pin.isVisible(), false);
+    const wall = await save();
+    await p.goto(wall);
+    await ready();
+    await p.locator(".gasLoad[data-at=wall]").waitFor();
+    assert.equal(await gas.inputValue(), "79");
+    await click("Continue crossing");
+    const inspect = p.getByRole("button", { name: /^Inspect cell [0-9]+$/ });
+    await inspect.waitFor();
+    await pin.waitFor();
+    assert.equal(await gas.inputValue(), "100");
+    const id = await pin.getAttribute("data-target");
+    assert.ok(id && /^red-[0-9]+$/.test(id));
+    const n = id.slice(4);
+    assert.match(await inspect.innerText(), new RegExp("cell " + n + "$"));
+    const before = await cv.getAttribute("data-camera");
+    await inspect.click();
+    await p.locator('canvas[data-target="' + id + '"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    const amount = await p.locator(".cellLoad").getAttribute("data-content");
+    assert.ok(Number(amount) > 0);
+    const cell = async () => {
+      await p.getByRole("button", { name: "Cell " + n, pressed: true, exact: true }).waitFor();
+      await p
+        .locator(".proteinPassage strong")
+        .filter({ hasText: amount + " mL/L" })
+        .waitFor();
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await click("Carry oxygen");
+    await cell();
+    const protein = await save();
+    assert.equal(new URL(protein).searchParams.get("sacView"), "cross-sac");
+    await p.goto(protein);
+    await ready();
+    await cell();
+    await click("Previous stop");
+    await p.locator('canvas[data-target="' + id + '"][data-extent=cross-sac]').waitFor();
+    await click("Step back");
+    await pin.waitFor();
+    assert.equal(await pin.getAttribute("data-target"), id);
+    await click("Next stop");
+    await cell();
+  }
 }
