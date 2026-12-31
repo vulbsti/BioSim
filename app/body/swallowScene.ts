@@ -891,15 +891,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
         throat ??= passageLayers(add, head, true, true);
         const q = swallowAt(at);
         mouth.pose(at, q, drink, false);
-        mouth.protect(
-          q.airway,
-          q.cords,
-          opening,
-          false,
-          q.breathing,
-          false,
-          0.91 * (1 - smooth(-13, 5, q.place)),
-        );
+
         throat.move(opening, q, drink, mouthful(q.place, drink, q.open));
       }
     }
@@ -921,6 +913,21 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
         first ? s : undefined,
       );
     } else if (intake) intake.root.visible = false;
+    const part = fromMouth && !filling && opening > 0 ? target : "";
+    scene.focus(part);
+    if (head.visible && mouth) {
+      const q = path ? swallowAt(3) : phase;
+      const dimAir = part && part !== "airway";
+      mouth.protect(
+        q.airway,
+        q.cords,
+        opening,
+        false,
+        q.breathing,
+        false,
+        (dimAir ? 0.13 : 0.91) * (1 - smooth(-13, 5, q.place)),
+      );
+    }
     const held = intake?.focus(filling && opening > 0 ? target : "");
     windowAt =
       frame === null || opening === 0
@@ -1002,6 +1009,20 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
       horizontal?.dispose();
       receiver?.dispose();
       dispose();
+    },
+    pickPassage(ray: T.Raycaster, sites: { id: string }[]) {
+      if (!head.visible || !group.visible) return;
+      // Ignore inactive batches and the clipped side of the mouth.
+      for (const h of hits(ray)) {
+        const name = h.object.name;
+        if (!sites.some((s) => s.id === name)) continue;
+        let item: T.Object3D | null = h.object;
+        while (item && item !== group && item.visible) item = item.parent;
+        if (item !== group) continue;
+        const mat = (h.object as T.Mesh).material as T.Material;
+        if (mat.clippingPlanes?.some((plane) => plane.distanceToPoint(h.point) < 0)) continue;
+        return name;
+      }
     },
     pickIntake(ray: T.Raycaster) {
       if (group.visible && pocket.visible) return intake?.pick(ray);

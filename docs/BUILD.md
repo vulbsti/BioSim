@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Watch the first bite from the tongue](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=0) · [PR 1124](https://github.com/vulbsti/BioSim/pull/1124). Play the earlier swallow. Look for the food going behind the windpipe. Compare [a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41) and [a sip](http://localhost:3016/body/?case=drink&dose=500&live=1&still=1&t=48&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41) at the same instant. **Follow swallow** opens the side section. Return and continue to the stomach.
+**Current work.** [Touch the tongue and the bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=0) · [PR 1125](https://github.com/vulbsti/BioSim/pull/1125). Select the bite in the circle, then the tongue underneath it. Hold [the vocal folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41&swallowPart=cords) as the mouthful goes past. Open **Follow swallow**. Return to the same moment and slide on toward the stomach.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor hold and select a working part in the first mouthful window. Show its job, the phase of that swallow and where to inspect it in section. Then check that a person can follow the first bite onto the wet lining and find the occupants of the gastric liquid in context.
+**Next visible work.** Follow a bite from its landing onto the wet stomach lining. Make it easy to discover what moves through the liquid and where gland output meets the meal. Check the route from the ordinary Meal screen at phone width.
 
-**Verification so far.** The 1121 suites passed 746 Body and 20 Pulse checks. A fresh run on the 1124 source is in progress. The long browser tour was exercised in sections. Six focused tests passed. A fresh atlas check measured tongue and larynx movement, the field of view around both mouthfuls and a return to the first pose. Browser tests at 320, 390 and 1366 pixels reopened a saved throat view, returned from the side section and followed both replays into filling. Reviewed the mouth, closing airway and turn into the neck. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1121 suites passed 746 Body and 20 Pulse checks. A fresh run on the 1124 source is in progress. The long browser tour was exercised in sections. Twenty targeted tests and an assembled head check passed. Verified fading and camera position with food and water. In browsers at 320, 390 and 1366 pixels picked the bite, tongue, palate, vocal folds and tube wall, opened the explanation, reloaded a link, entered the throat section, returned and continued to filling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Inspect the swallow on the body · [PR 1125](https://github.com/vulbsti/BioSim/pull/1125)
+
+Tap working tissue or the passing mouthful in the live section. The figure and window stay put. Neighbours fade, the label describes what the selection is doing and the part name opens its explanation. Follow swallow opens the relevant section at the same instant. Returning keeps the selection until it leaves the view. The keyboard menu follows the same passage.
 
 ### 31 December · Start the first bite and sip on the tongue · [PR 1124](https://github.com/vulbsti/BioSim/pull/1124)
 

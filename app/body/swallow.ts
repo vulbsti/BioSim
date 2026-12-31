@@ -152,6 +152,55 @@ export function swallowPart(view: string, key: string, place?: number) {
   return !["flap", "cords", "hyoid", "upper"].includes(key);
 }
 
+// The rim of the moving window can hide a small part of a structure.
+// Offer the keyboard route while its working region is in the section.
+const firstSites = [false, true].map((water) => swallowStudy(water, "", "").sites);
+export function firstSwallowParts(q: ReturnType<typeof swallowAt>, water: boolean) {
+  const s = q.place;
+  const gate = (open: number) => (open < 0.08 ? "Closed" : open > 0.94 ? "Open" : "Partly open");
+  const parts: { id: string; name: string; note: string; action: string; view: string }[] = [];
+  function add(id: string, when: boolean, action: string, view: string) {
+    if (!when) return;
+    const part = firstSites[Number(water)].find((site) => site.id === id)!;
+    parts.push({ id, name: part.name, note: part.note ?? "", action, view });
+  }
+  add(
+    "bolus",
+    s < (water ? 311 : 276),
+    s < -63
+      ? "On the tongue"
+      : s < 10
+        ? "Behind airway"
+        : q.waiting
+          ? "Held above inlet"
+          : s < 232
+            ? "Moving down"
+            : "At the inlet",
+    s > 211 ? "entrance" : "follow",
+  );
+  add(
+    "tongue",
+    s < -27,
+    q.tongue > 0.4 ? "Pushing back" : water ? "Holds the sip" : "Holds the bite",
+    "oral",
+  );
+  add("palate", s < -41, s < -82 ? "Roof of mouth" : "Lifts at back", "oral");
+  add("airway", s >= -69 && s < 0, q.airway > 0.9 ? "Entry closed" : "Entry closing", "throat");
+  add("flap", s >= -63 && s < 0, q.airway > 0.9 ? "Folded back" : "Folding back", "throat");
+  add("cords", s >= -57 && s < 0, q.cords > 0.9 ? "Closed" : "Closing", "throat");
+  add("hyoid", s >= -73 && s < -8, q.airway > 0.9 ? "Lifted forward" : "Moving up", "throat");
+  add("upper", s > -40 && s < 39, gate(q.upper), "throat");
+  add(
+    "tube",
+    s > -54 && s < 274,
+    s < 0 ? "Throat wall" : q.waiting ? "Stretched" : "Squeezes behind",
+    "follow",
+  );
+  add("inlet", s > 207, gate(q.open), "entrance");
+  add("folds", s > 232, "Receive the " + (water ? "sip" : "bite"), "entrance");
+  return parts;
+}
+
 export function swallowStudy(water: boolean, parent: string, target: string): Study {
   const sites: Site[] = [
     {

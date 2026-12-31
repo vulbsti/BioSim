@@ -47,6 +47,7 @@ export function RegionalSurface({
   changeFrame,
   landing,
   bites,
+  inspection,
   clear,
 }: {
   organ: Region;
@@ -61,6 +62,11 @@ export function RegionalSurface({
   changeFrame: () => void;
   landing?: { active: boolean; change: () => void };
   bites?: { selected: number; present: number; trackBite: (name: string) => void };
+  inspection?: {
+    sites: { name: string; id: string }[];
+    part?: { id: string };
+    inspect: (id: string) => void;
+  };
   clear: () => void;
 }) {
   return (
@@ -69,7 +75,21 @@ export function RegionalSurface({
       role="group"
       aria-label={organs[organ][0] + " in the body"}
     >
-      {bites ? (
+      {inspection ? (
+        <select
+          className="inPool inspectSwallow"
+          aria-label="Inspect this swallow"
+          value={inspection.part?.id ?? ""}
+          onChange={(e) => inspection.inspect(e.target.value)}
+        >
+          <option value="">{inspection.part ? "All parts" : "Pick a part"}</option>
+          {inspection.sites.map((s) => (
+            <option value={s.id} key={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      ) : bites ? (
         <select
           className="inPool"
           aria-label="Inspect a bite on the body"
@@ -104,7 +124,17 @@ export function RegionalSurface({
       <button onClick={changeFrame}>
         {framed ? "Step back" : area === "thymus" ? "Frame chest" : "Frame " + area}
       </button>
-      <button onClick={bites?.selected ? () => bites.trackBite("") : clear}>Clear</button>
+      <button
+        onClick={
+          inspection?.part
+            ? () => inspection.inspect("")
+            : bites?.selected
+              ? () => bites.trackBite("")
+              : clear
+        }
+      >
+        Clear
+      </button>
     </div>
   );
 }

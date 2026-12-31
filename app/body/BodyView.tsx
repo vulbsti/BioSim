@@ -1186,6 +1186,7 @@ export function BodyView(props: Props) {
           : 75;
   const openDigestiveWall = (amount: number) => {
     if (!amount && props.swallow?.held) props.swallow.trackBite("");
+    if (!amount && props.swallow?.inspection?.part) props.swallow.inspection.inspect("");
     if (sectionKind) {
       setBodyCut(amount);
       if (amount > 0 && !bodySection) {
@@ -8545,6 +8546,16 @@ export function BodyView(props: Props) {
         board.querySelector('[data-loupe="mouthful"][data-rect]') &&
         loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)
       ) {
+        const inspection = passage.inspection;
+        if (inspection) {
+          const id = swallowTube.pickPassage(ray, inspection.sites);
+          const site = inspection.sites.find((s) => s.id === id);
+          const clear = site?.id === inspection.part?.id;
+          if (site || inspection.part)
+            return choice(site && !clear ? site.name : "Clear part", () =>
+              inspection.inspect(clear ? "" : (site?.id ?? "")),
+            );
+        }
         if (passage.filling) {
           const bite = swallowTube.pickIntake(ray);
           if (bite && biteId(bite))
@@ -8883,6 +8894,14 @@ export function BodyView(props: Props) {
       }
       if (swallowTube?.group.visible) {
         const s = live.current.swallow;
+        if (s?.inspection && live.current.openInPlace && swallowTube.windowAt) {
+          const id = swallowTube.pickPassage(ray, s.inspection.sites);
+          const target = s.inspection.sites.find((part) => part.id === id);
+          if (target)
+            return choice(target.name, () =>
+              s.inspection?.inspect(s.inspection.part?.id === id ? "" : target.id),
+            );
+        }
         if (s?.filling && live.current.openInPlace) {
           const bite = swallowTube.pickIntake(ray);
           // The atlas wall is replaced for this replay. The visible
@@ -10911,7 +10930,7 @@ export function BodyView(props: Props) {
         (!releasingPair || releaseAtPair.current === oldReleaseAtPair) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         !!swallow?.filling === fillingBody &&
-        (swallow?.held ?? "") === heldMouthful &&
+        (swallow?.inspection?.part?.id ?? swallow?.held ?? "") === heldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
         (depth?.crossingPart ?? "") === (canvas.dataset.crossingPart ?? "") &&
@@ -11015,7 +11034,7 @@ export function BodyView(props: Props) {
       oldThrough = live.current.through;
       oldMouthful = swallow?.frame ?? -1;
       fillingBody = !!swallow?.filling;
-      heldMouthful = swallow?.held ?? "";
+      heldMouthful = swallow?.inspection?.part?.id ?? swallow?.held ?? "";
       oldDelay = swallow?.late ?? false;
       canvas.dataset.airSpot = String(live.current.airwaySpot ?? "");
       canvas.dataset.tipWall = String(live.current.airwayTip?.wall ?? "");
@@ -12462,7 +12481,7 @@ export function BodyView(props: Props) {
           sample ? sample.late : false,
           sample ? live.current.series.frames[0] : undefined,
           !!sample && sample.filling,
-          sample ? sample.held : "",
+          sample ? (sample.inspection?.part?.id ?? sample.held) : "",
           !!sample && !!sample.sequence,
         );
         if (sample && sample.held) canvas.dataset.mouthful = sample.held;
@@ -15269,12 +15288,18 @@ export function BodyView(props: Props) {
           {props.selectionInfo ? (
             <details
               key={
-                (props.preview ?? props.focus ?? "") + "~" + props.view + (props.selectedSection?.key ?? "")
+                (props.preview ?? props.focus ?? "") +
+                "~" +
+                props.view +
+                (props.selectedSection?.key ?? "") +
+                (props.swallow?.inspection?.part?.id ?? "")
               }
               className="spotInfo"
               data-ridges={ridgeSide}
               open={
                 showContext ||
+                (!!props.swallow?.inspection?.part &&
+                  window.matchMedia("(min-width:960px) and (min-height:560px)").matches) ||
                 (mealLens
                   ? window.matchMedia("(min-height:740px)").matches
                   : pressureAt
@@ -15472,7 +15497,7 @@ export function BodyView(props: Props) {
                 )}
                 {(!slimContext || shortEntry) && nextTissue}
                 {props.selectionViews}
-                {props.preview && props.siteAction && (
+                {props.preview && props.siteAction && !props.swallow?.inspection && (
                   <button className="toBody" onClick={props.enter}>
                     Enter {organs[props.preview][0].toLowerCase()} <ChevronRight size={14} />
                   </button>
@@ -25384,6 +25409,7 @@ export function BodyView(props: Props) {
               : undefined
           }
           bites={openInPlace && wallAmount > 0 ? props.swallow?.bites : undefined}
+          inspection={openInPlace && wallAmount > 0 ? props.swallow?.inspection : undefined}
           landing={
             localArea === "passage"
               ? {
