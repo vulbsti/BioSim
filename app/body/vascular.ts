@@ -117,6 +117,7 @@ export function wallsOn(
   structures: Map<string, T.BufferGeometry>,
   ids: string[],
   byPiece = false,
+  segments?: ReadonlySet<number>,
 ) {
   const pieces: T.BufferGeometry[] = [];
   const used: string[] = [];
@@ -128,7 +129,10 @@ export function wallsOn(
     const g = refine(source, source.getAttribute("position").count > 280 ? 2 : 1);
     const p = g.getAttribute("position");
     const distance = new Float32Array(p.count);
-    for (let i = 0; i < p.count; i++) distance[i] = alongRoute(v.fromBufferAttribute(p, i), route);
+    for (let i = 0; i < p.count; i++) {
+      const match = locate(v.fromBufferAttribute(p, i), route);
+      distance[i] = segments && !segments.has(match.segment) ? -1e6 : match.mm;
+    }
     g.setAttribute("station", new T.BufferAttribute(distance, 1));
     if (byPiece) used.push(id);
     pieces.push(extendTips(g, trees[id.slice(2)], route[0].sign));
@@ -180,8 +184,12 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
  varying float s;
  varying vec3 pos,eye,n;
  uniform float warm,sweep,speed,oxygen,wave,accent,alpha,upper,lower,retreat,course;
- #ifdef CIRCUIT_FLOW
- uniform vec2 nearHeart;
+ #ifdef INSULIN_PATH
+uniform vec4 passage;
+uniform vec2 spanMm;
+#endif
+#ifdef CIRCUIT_FLOW
+uniform vec2 nearHeart;
  uniform vec3 cursor;
  uniform float inPassage;
  #endif
@@ -221,7 +229,22 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
   float band=1.-smoothstep(.0,.097,abs(lead));
   c+=vec3(1.,.67,.287)*band*speed*(.65+.55*d);
   #endif
-  float fade=smoothstep(lower,lower+24.,pos.y)*smoothstep(0.,20.,upper-pos.y);
+  #ifdef INSULIN_PATH
+// Signed station along the registered surface. Only the part between
+// the chosen tributary and the actual junction carries this sample.
+float covered=step(spanMm.x,s)*step(s,spanMm.y);
+vec3 mint=vec3(.12,1.,.78), amber=vec3(1.,.57,.12);
+float both=step(passage.w,s);
+vec3 tint=mix(mint,amber,passage.z);
+float dist=passage.x-s;
+float here=1.-smoothstep(.0,passage.y,abs(dist));
+float trail=smoothstep(-passage.y*.38,passage.y,dist);
+vec3 weave=mix(mint,amber,.5+.5*sin(s*.39+N.x*7.+N.y*2.+sweep));
+tint=mix(tint,weave,both);
+c=mix(c,c*.41+tint*(.12+.17*d+.087*edge+.19*stream+.28*trail)+
+  here*(tint*.96+vec3(.65,.8,.72)*(.32+.17*glint)),covered);
+#endif
+float fade=smoothstep(lower,lower+24.,pos.y)*smoothstep(0.,20.,upper-pos.y);
   float back=retreat*smoothstep(130.,176.,s);
  gl_FragColor=vec4(c,alpha*fade*(1.-back));
  }`,

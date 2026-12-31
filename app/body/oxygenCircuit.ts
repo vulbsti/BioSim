@@ -19,7 +19,7 @@ import { oxygenPath, circuitBeat } from "./circuitPath";
 /** Subdued walls give the selected path its branches and opposite limb.
  * No motion is assigned to an untraced connection. Reuse the source
  * vertices and omit the walls drawn by the route itself. */
-function circuitBranches(
+export function circuitBranches(
   source: T.BufferGeometry,
   route: ReadonlySet<string>,
   warm: ReadonlyMap<string, boolean>,

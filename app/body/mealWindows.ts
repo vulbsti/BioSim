@@ -1441,6 +1441,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const link = el.firstElementChild as HTMLElement;
         const autoPlace =
           !item.slot ||
+          item.key === "source-pancreas" ||
+          item.key === "source-thigh" ||
           item.key === "portal-unit" ||
           item.key === "starch" ||
           item.key === "entry-cell" ||

@@ -24910,3 +24910,74 @@ test("The same folded molecule leaves its pair, crosses the capillary and travel
   assert.deepEqual(show(0.06), six);
   g.dispose();
 });
+
+import { insulinPaths } from "../../app/body/insulinReturn";
+import { compareOrigins, tissueOrigin, returnWindow } from "../../app/body/insulinReturnStudy";
+
+test("Insulin routes compare the original pancreatic and subcutaneous origins without changing the meal", () => {
+  for (const ride of [true, false])
+    for (const t of [0, 0.09321, 0.7, 1]) {
+      const view = address("insulin-depot", "insulin-route", "wall");
+      const key = compareOrigins(view, t, ride);
+      for (const other of ["run", "heat", "drink"] as const)
+        assert.equal(studyFor("vessels", key, other), null);
+      assert.equal(studyFor("skin", key, "meal"), null);
+      const d = studyFor("vessels", key, "meal")!;
+      assert.deepEqual(tissueOrigin(d.parent), { view, phase: t, ride });
+      const clocks = new Map();
+      const origin = clockFor(clocks, studyFor("skin", view, "meal"), false)!;
+      origin.seek(t);
+      const travel = clockFor(clocks, d, false)!;
+      const steps = stepsOf(d);
+      assert.equal(steps.length, 7);
+      for (const step of steps) {
+        travel.seek(step.at);
+        assert.equal(d.replay!.label(travel.current), step.name);
+        for (const left of [false, true]) {
+          const { id } = returnWindow(travel.current, left);
+          const selected = studyFor("vessels", targetAddress(d, id), "meal")!;
+          assert.equal(selected.target, id);
+          assert.equal(selected.parent, d.parent);
+          assert.equal(clockFor(clocks, selected, false), travel);
+        }
+        assert.equal(origin.current, t);
+      }
+    }
+});
+
+test("Insulin routes share only the terminal cava and do not bridge hepatic capillaries", () => {
+  const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  const paths = insulinPaths(g);
+  const { skin, portal, hepatic } = paths.tracks;
+  assert.deepEqual(skin.parts, ["FJ3441", "FJ3659", "FJ3465", "FJ3484", "FJ2102", "FJ2103"]);
+  assert.deepEqual(portal.parts, ["FJ1853", "FJ3655"]);
+  assert.deepEqual(hepatic.parts, ["FJ3441", "FJ2415"]);
+  for (const [k, track] of Object.entries(paths.tracks)) {
+    for (const i of track.chain) {
+      const s = g.segments[i];
+      assert.equal(s.away, false);
+      assert.equal(s.circuit, k === "portal" ? "portal" : "venous");
+      assert.ok(s.junction === "source" || s.junction === "contact");
+    }
+  }
+  assert.ok(portal.at(1).distanceTo(hepatic.at(0)) > 40);
+  assert.equal(paths.position(0.44).portal, 0);
+  assert.equal(paths.position(0.646).hepatic, -hepatic.length);
+  for (let i = 1; i <= 1000; i++) {
+    const early = paths.position((i - 1) / 1000),
+      late = paths.position(i / 1000);
+    for (const key of ["skin", "portal", "hepatic"] as const) {
+      assert.ok(late[key] >= early[key] && late[key] <= 0 && late[key] >= -paths.tracks[key].length);
+    }
+    if (i >= 884)
+      assert.ok(
+        skin.at(1 + late.skin / skin.length).distanceTo(hepatic.at(1 + late.hepatic / hepatic.length)) < 0.01,
+      );
+  }
+  assert.equal(paths.position(0.965).skin, 0);
+  const copy = structuredClone(g);
+  copy.segments[skin.chain.at(-1)!].junction = "detached";
+  assert.throws(() => insulinPaths(copy), /Unconfirmed vessel junction/);
+});

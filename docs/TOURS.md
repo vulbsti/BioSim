@@ -911,6 +911,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 [Compare two starting places](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=42&live=1&still=1). The pancreas is releasing insulin at the meal minute on the clock. Choose **Injected insulin** to look between fat cells under the skin. Use the step arrows to separate six folds into pairs, then choose **Follow insulin**. The bright fold reaches the capillary, crosses the lining and moves alongside red cells. Touch a red cell to see what it carries. [Open at the crossing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&angle=depot-ride&phase=.70&still=1&live=1) or choose **Full section** to see where the fold came from. **← Insulin** returns to the same point in the pancreatic route.
 
+**Which sample meets the liver before the heart?** Select **Compare paths** or [start with the two veins](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1). Tap either circle or the ring at the end of its line. Tap it again to return to the step caption. Step forward to watch the liver take up some pancreatic insulin while the teal sample follows deeper veins. At **Shared return**, look for the two folds among the same red cells. Choose **‹ tissue** to go back to the exact instant you left.
+
 The local replay illustrates one way regular human insulin can enter blood. Its speed is for inspection. The meal readings still describe the original body, with no added insulin.
 
 

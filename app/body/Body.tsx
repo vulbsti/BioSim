@@ -19,6 +19,7 @@ import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
+import { tissueOrigin } from "./insulinReturnStudy";
 import { unpackStudy } from "./studyAddress";
 import { matchTissue, pairedRing } from "./pairedMeal";
 import {
@@ -2535,6 +2536,24 @@ export default function Body() {
       study(vein?.study.target ? veinView : next);
       pick("portalInsulin");
       veinClock?.pause();
+      return;
+    }
+    if (id === "meal" && depth?.kind === "insulin-depot" && next.startsWith("insulin-return~")) {
+      pauseClocks();
+      choose("vessels");
+      study(next);
+      pick("release");
+      const origin = tissueOrigin(unpackStudy(next).parent);
+      clockFor(replays, studyFor("vessels", next, id), false)?.seek(origin.phase * 0.245);
+      return;
+    }
+    if (id === "meal" && depth?.kind === "insulin-return" && next === depth.parent) {
+      const origin = tissueOrigin(next);
+      pauseClocks();
+      choose("skin");
+      study(origin.view);
+      pick("release");
+      clockFor(replays, studyFor("skin", origin.view, id), false)?.seek(origin.phase);
       return;
     }
     if (!focus && id === "meal" && signalReplay.active && next === "insulin-depot~insulin-route") {

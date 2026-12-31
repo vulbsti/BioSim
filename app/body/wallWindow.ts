@@ -85,7 +85,7 @@ function coat(color: number, layer: number) {
   return mat;
 }
 
-function wallModel(s: WallSample) {
+export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared") {
   const d = diorama(),
     { track, width } = passage(s);
   const stops = s.vein ? [1, 0.886, 0.822, 0.78] : [1, 0.872, 0.714, 0.662];
@@ -150,7 +150,7 @@ function wallModel(s: WallSample) {
     }
   }
 
-  const portal = s.id === portalVeinId;
+  const portal = sample !== undefined || s.id === portalVeinId;
   const count = 72;
   const red = tissue(s.rich ? 0xcf2419 : 0xa91322, "vessel", 0.43, 5, 0.004);
   const blood = d.add("blood", new T.InstancedMesh(cellGeometry(), red, count));
@@ -179,9 +179,16 @@ function wallModel(s: WallSample) {
     );
     ring.rotation.x = pi * 0.5;
   }
-  const examples = portal
-    ? d.add("insulin", new T.InstancedMesh(molecule(true), marker.clone(), 53))
-    : undefined;
+  // Route comparisons show one example from each origin. They have no
+  // modeled concentration and must never populate the portal pool.
+  const other = sample === "shared" ? d.add("insulin", new T.Mesh(cell.geometry, marker.clone())) : undefined;
+  const gold = sample === "pancreas" ? marker : other?.material;
+  if (gold) {
+    gold.color.setHex(0xffbc31);
+    gold.emissive.setHex(0xff8105);
+  }
+  const examples =
+    portal && !sample ? d.add("insulin", new T.InstancedMesh(molecule(true), marker.clone(), 53)) : undefined;
   if (examples) examples.material.emissiveIntensity = 0.42;
   const hormoneAt = v3(),
     instance = v3();
@@ -249,11 +256,19 @@ function wallModel(s: WallSample) {
       const size = width(travel, pi * 0.5) * stops[3];
       cell.position.z += 0.55 * size;
       cell.rotation.set(1.28 + 0.28 * sin(phase * 9), 0.13, -0.38 + 0.28 * cos(phase * 7));
-      cell.scale.setScalar((portal ? 0.27 : 0.58) * size);
+      cell.scale.setScalar((sample ? (sample === "shared" ? 0.3 : 0.39) : portal ? 0.27 : 0.58) * size);
       if (portal) {
         cell.visible = signal > 0;
         cell.position.y += 0.054 * sin(14 * phase);
         cell.rotation.set(0.5 * sin(11 * phase), 4 * phase, 0.37 + 1.25 * phase);
+      }
+      if (other) {
+        other.position.copy(cell.position);
+        cell.position.y += 0.22 * size;
+        other.position.y -= 0.29 * size;
+        other.position.x += 0.21;
+        other.rotation.set(0.9, phase * 7.3, 1.2);
+        other.scale.copy(cell.scale);
       }
       // The same cell, section and clock in both views. Place the eye a
       // short distance behind the cell and aim the default view at it.
@@ -308,6 +323,12 @@ function wallModel(s: WallSample) {
             cell.scale.x + 0.055,
             cell.scale.x + 0.21,
             shape.position.distanceTo(cell.position),
+          );
+        if (other)
+          clear *= smooth(
+            other.scale.x + 0.055,
+            other.scale.x + 0.21,
+            shape.position.distanceTo(other.position),
           );
         shape.scale.setScalar(scale * Math.max(0.001, clear * smooth(0, 0.047, Math.min(u, 1 - u))));
         if (portal) blockers[i].set(shape.position, shape.scale.x * 0.47);

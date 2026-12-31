@@ -222,7 +222,7 @@ export function ReplayPlayer({
   const selected = atLining ? d.crossingPart : undefined;
   const beside = d.lobularCell?.held !== undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
-  const siteCaptions = d.kind === "vessel-wall" || d.kind === "insulin-depot";
+  const siteCaptions = d.kind === "vessel-wall" || d.kind === "insulin-depot" || d.kind === "insulin-return";
   const wall = siteCaptions && !!d.target;
   // Keep the time control about the travelling sample. The selected
   // structure already has a title and can span several replay steps.

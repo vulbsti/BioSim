@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Follow insulin under the skin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&angle=depot-ride&phase=.70&still=1&live=1) · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107). The tissue view is live. Two stomach rewinds now check exact piece data and visible changes in the same run · [PR 1108](https://github.com/vulbsti/BioSim/pull/1108).
+**Current work.** [Compare insulin from two starting places](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1) · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109). The tissue route and the pancreatic route now meet in venous blood just before the heart.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the tissue example to the thigh and the venous return. Compare it with the pancreatic path through the liver. Show the changes of scale at the edges of the atlas.
+**Next visible work.** Follow the shared return through the heart and lungs toward muscle. Let a visitor compare a meal with the same meal plus an explicitly fictional peripheral input. Keep the original readings untouched, account for the extra input, and show the consequences at the cell.
 
-**Verification so far.** The full run at 1106 passed 730 Body and 20 Pulse checks. The separate insulin scene passed ten targeted checks plus production journeys at 320, 390 and 1366 pixels. The longer browser walk is still in progress. Five targeted checks passed. Repeated the wet bite, camera, return, contraction and outlet interactions on the production build at 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite on 1108 passed 732 Body and 20 Pulse checks. The longer browser walk is still in progress. The held airway and two stomach views need GPU comparison checks. Six targeted checks passed. Tested the two return paths, picks on the body and windows, sharing, and the return through the tissue to the pancreatic starting point at 320, 390 and 1366 pixels on the production build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -28,7 +28,7 @@ The [coverage inventory](COVERAGE.md) tracks all 16 groups and [questions shared
 The current meal model starts at the pancreas. The next visitor question is what changes when a sample starts in tissue under the skin. Keep the pancreatic route intact as the control.
 
 1. **Working in [1107](https://github.com/vulbsti/BioSim/pull/1107)**. Open a section from the insulin route. Follow one representative sample of regular human insulin between fat cells. Show a cluster breaking up, passage through tissue fluid and entry into local blood. Tap the sample, surrounding tissue and vessel without moving the camera. Rewind or return to the same meal instant. No dosing, injection instructions or predicted arrival times.
-2. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
+2. **Working in [1109](https://github.com/vulbsti/BioSim/pull/1109)**. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
 3. Let the visitor follow the signal to a muscle and compare the response there. Keep route anatomy separate from the existing pancreatic readings. A quantitative response to an added source needs a separately declared, fictional exposure and a checked handoff to the circulating pool. Missing source data must leave the ordinary meal unchanged.
 
 ## How a session resumes
@@ -122,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Does insulin from the thigh reach the liver first? · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109)
+
+Open Compare paths from the tissue under the skin. Follow the two colours on fitted vessel surfaces. Look inside the vein windows, select the moving samples or nearby structures, and compare the portal route with return from the left leg. The liver window shows uptake. A different molecule continues into hepatic blood. The shared window then holds both origins beside the same red cells. Travel back to the original frame, sample and camera. The blood windows and the short heart cutaway illustrate the route. The meal still contains only pancreatic insulin.
 
 ### 31 December · Check rewind at the food surface and the stomach outlet · [PR 1108](https://github.com/vulbsti/BioSim/pull/1108)
 

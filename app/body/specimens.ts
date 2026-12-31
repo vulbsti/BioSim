@@ -73,6 +73,7 @@ import { pleuralSection, wetPleura } from "./pleura";
 import { bronchioleScene } from "./bronchiole";
 import { sinusoidScene } from "./crossSinusoid";
 import { arrivalScene } from "./insulinArrival";
+import { returnScene } from "./insulinReturn";
 import { depotScene } from "./insulinDepot";
 import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
@@ -308,6 +309,7 @@ export const specimens: Record<
   "pancreas-cut": pancreasSection,
   "liver-cut": liverSection,
   "sinusoid-wall": sinusoidScene,
+  "insulin-return": returnScene,
   "insulin-depot": depotScene,
   "insulin-capture": captureScene,
   "insulin-arrival": arrivalScene,
@@ -358,6 +360,7 @@ const anatomical = new Set<StudyKind>([
   "lung-loop",
   "vessel-wall",
   "oxygen-loop",
+  "insulin-return",
   "caval-return",
   "chambers",
   "adrenal",

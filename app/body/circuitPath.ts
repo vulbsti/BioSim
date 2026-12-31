@@ -40,7 +40,7 @@ export function circuitBeat(c: HeartCycle, t: number) {
 // Choose the closest *sample* of each named centreline in the atlas.
 // Segments begin at their parent even on the venous side. Follow each
 // parent to the heart, then reverse the returning tracks once.
-function vessel(g: VesselGraph, id: string, spot: T.Vector3) {
+export function vessel(g: VesselGraph, id: string, spot: T.Vector3) {
   let end = -1,
     offset = 0,
     dist = Infinity;
@@ -57,7 +57,7 @@ function vessel(g: VesselGraph, id: string, spot: T.Vector3) {
       }
     }
   });
-  if (end < 0) throw Error("Missing oxygen path " + id);
+  if (end < 0) throw Error("Missing vessel path " + id);
   const chain: number[] = [];
   for (let i: number | null = end; i !== null; i = g.segments[i].parent) {
     const j = g.segments[i].junction;
