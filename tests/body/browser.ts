@@ -46790,6 +46790,36 @@ async function inspectMovingTissue(
         .waitFor();
       await p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]").waitFor();
       await ready();
+      // The canvas may extend beneath the sidebars. All the ways into
+      // a tissue must still be clear of readings and other controls.
+      if (p.viewportSize()!.width > 960) {
+        const blocked = await p.locator(".bodyScene").evaluate((scene) => {
+          const panels = Array.from(
+            scene.parentElement!.querySelectorAll(":scope > .intro, :scope > .experiment"),
+            (panel) => panel.getBoundingClientRect(),
+          );
+          const controls = scene.querySelectorAll<HTMLElement>(
+            ":scope > :is(.sites,.depthTop,.liveTissue) :is(button,select),:scope > .axisSource,:scope > .playMoment",
+          );
+          return Array.from(controls)
+            .filter((el) => {
+              if (!el.offsetWidth || getComputedStyle(el).visibility !== "visible") return false;
+              const r = el.getBoundingClientRect();
+              return (
+                panels.some(
+                  (side) =>
+                    side.width > 0 &&
+                    side.bottom > r.top &&
+                    side.top < r.bottom &&
+                    side.left < r.right - 1 &&
+                    side.right > r.left + 1,
+                ) || !el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+              );
+            })
+            .map((el) => el.getAttribute("aria-label") || el.textContent);
+        });
+        assert.deepEqual(blocked, [], "Unobstructed controls at meal stop " + n + ": " + blocked.join(", "));
+      }
     };
     await station(3);
     for (let n = 2; n >= 1; n--) {

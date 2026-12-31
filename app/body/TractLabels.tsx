@@ -1,3 +1,4 @@
+import { panelInset } from "./panelInset";
 import type { Camera } from "three";
 import { targetAddress, type Study } from "./depth";
 import { display, timeLabel, type Frame } from "./model";
@@ -229,6 +230,7 @@ export function trackTract(board: HTMLElement, canvas: HTMLCanvasElement, camera
   // Keep the three leaders in projected order, including at the far edge.
   const points = labels.map(([id]) => tract[id].clone().project(camera));
   const rows = points.slice().sort((a, b) => b.y - a.y);
+  const left = Math.max(8, w * 0.5 - h * 0.58, panelInset(canvas, "left"));
   for (const tag of tags) {
     const p = points[labels.findIndex(([id]) => id === tag.dataset.tract)];
     const row = labels[rows.indexOf(p)][3];
@@ -238,7 +240,6 @@ export function trackTract(board: HTMLElement, canvas: HTMLCanvasElement, camera
       Math.abs(p.z) > 1 ||
       camera.matrixWorld.elements[10] < 0.76;
     if (tag.hidden) continue;
-    const left = Math.max(8, w * 0.5 - h * 0.58);
     const y = row * h,
       dx = (p.x + 1) * w * 0.5 - left - tag.offsetWidth,
       dy = (1 - p.y) * h * 0.5 - y;

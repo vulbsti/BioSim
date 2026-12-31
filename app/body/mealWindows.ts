@@ -1,4 +1,5 @@
 import * as T from "three";
+import { panelInset } from "./panelInset";
 import { absorptionEye, fatRelease, leaveCell } from "./absorptionStudy";
 import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
@@ -1303,7 +1304,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
 
         const inset = Math.max(w * 0.202, side * 0.5 + 6);
         const flank = Math.max(side * 0.5 + 4, w * 0.101);
-        const cx = Math.round(
+        const wanted = Math.round(
             leaf
               ? leaf.cx
               : mouth
@@ -1455,6 +1456,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                                         )
                                                       : h * 0.306,
           );
+        // The right-hand sample and its leader share one screen position.
+        const cx =
+          mealPump || item.key === "portal-unit"
+            ? Math.min(wanted, w - Math.ceil(side / 2) - panelInset(canvas, "right"))
+            : wanted;
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
         spot.set(item.point[0], item.point[1], item.point[2]);
