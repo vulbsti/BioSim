@@ -91,20 +91,43 @@ export function holdSac(
   wall: boolean,
   gas: boolean,
   pair: boolean,
+  inside?: Study["cellWindow"],
 ) {
   const lens = wall ? "wall" : pair ? "pair" : "sac";
-  return view + "~ride-" + Math.round(1e7 * phase) + "-" + Math.round(cut) + "-" + lens + (gas ? "-gas" : "");
+  return (
+    view +
+    "~ride-" +
+    Math.round(1e7 * phase) +
+    "-" +
+    Math.round(cut) +
+    "-" +
+    lens +
+    (gas ? "-gas" : "") +
+    (inside?.cut ? "-inside-" + Math.round(inside.cut) + "-" + inside.protein : "")
+  );
 }
 export function heldSac(origin: string) {
   if (!origin.startsWith("air-sac~")) return;
-  const hit = /^(.+)~ride-(\d{1,8})-(\d{1,3})-(wall|pair|sac)(-gas)?$/.exec(origin);
+  const hit = /^(.+)~ride-(\d{1,8})-(\d{1,3})-(wall|pair|sac)(-gas)?(?:-inside-(\d{1,3})-(\d{1,2}))?$/.exec(
+    origin,
+  );
   if (!hit) return;
   const view = hit[1],
     cell = cellId(unpackStudy(view).target),
     phase = +hit[2] / 1e7,
     cut = +hit[3];
   if (!cell || phase > 1 || cut > 100) return;
-  return { view, cell, phase, cut, wall: hit[4] === "wall", pair: hit[4] === "pair", gas: !!hit[5] };
+  const inside = hit[6] && +hit[6] <= 100 && +hit[7] <= 14 ? { cut: +hit[6], protein: +hit[7] } : undefined;
+  return {
+    view,
+    cell,
+    phase,
+    cut,
+    wall: hit[4] === "wall",
+    pair: hit[4] === "pair",
+    gas: !!hit[5],
+    ...(inside ? { inside } : {}),
+  };
 }
 // A stop inside another organ can still be saved and reopened. Resolve
 // the local airway settings against the branch that started the trip.
@@ -112,7 +135,8 @@ export function circuitSource(view: string) {
   if (!view.includes("~") || !view.includes("air-sac") || !view.includes("ride-")) return;
   while (view) {
     const { name, parent } = unpackStudy(view);
-    if (name === "oxygen-loop" && parent.startsWith("air-sac~")) return heldSac(parent);
+    if ((name === "oxygen-loop" || name === "capacity") && parent.startsWith("air-sac~"))
+      return heldSac(parent);
     view = parent;
   }
 }

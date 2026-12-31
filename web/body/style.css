@@ -11111,6 +11111,17 @@
 .whole .airSpace .cellLoad button:hover:not([aria-pressed="true"]) {
   background: #18524c;
 }
+.whole .airSpace .cellLoad button.equalVolumes {
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #112c37;
+  border-color: #417984;
+}
+.whole .cellLoad button.equalVolumes strong {
+  min-width: 0;
+}
 .whole .cellLoad .loadScale {
   width: 64px;
   height: 5px;
@@ -11140,6 +11151,17 @@
   }
   .whole .airSpace .cellLoad button {
     padding: 6px 11px;
+  }
+  .whole .airSpace .cellLoad button.equalVolumes {
+    flex-direction: column;
+    gap: 0;
+    border-radius: 14px;
+    padding: 2px 9px;
+    font-size: 10px;
+    line-height: 1.16;
+  }
+  .whole .cellLoad button.equalVolumes strong {
+    font-size: 11px;
   }
   .whole .cellLoad .loadScale {
     width: 42px;

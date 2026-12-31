@@ -504,6 +504,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
+**Compare equal volumes here** · Open the moving red cell in Exercise and choose Compare on its oxygen reading. With no change to the inputs the first row is at rest. Choose Lower Hb. At this same exercise effort and position, the top row should now match the preceding bottom row. Open one protein, save, reload and return to the same passage. To muscle and back should also restore the cut and selection.
+
 **See the contents of a moving cell** · Follow a red cell through the lung, slide from Cell to Inside and tap a protein. The other proteins should fade in place. Hold the cell halfway, go closer with Hemoglobin and return via the same saved link. Its passage, open membrane, selected protein and sample reading should agree. Closing the cell restores the load symbols. Stepping off restores the tissue’s separate cut.
 
 **Follow the moving cell** · In the air sac select a red cell, then Follow. The first tap leaves the section in place. Scrub from end to end. The near rim and dimple should turn into view, the lining should continue past the frame, and the oxygen number should rise through the bend in the exercise example. A shared link should reopen on the same cell and position. Step back should restore the full section.

@@ -47675,4 +47675,72 @@ async function inspectMovingTissue(
     await click("Step back");
     assert.equal(await p.getByLabel("Open air sac wall").inputValue(), "100");
   }
+  {
+    // Compare volumes at the cell in the lung. The reference follows the chosen comparison.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100&globin=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=aboard-sac-2][data-target=red-2]"),
+      vol = p.getByRole("button", { name: "Compare equal blood volumes" });
+    const value = p.getByLabel("Oxygen in this moving sample"),
+      r = p.locator(".sampleBar[data-blood=reference]"),
+      c = p.locator(".sampleBar[data-blood=current]");
+    const save = async () => {
+      await click("Link to this view");
+      return p.getByLabel("View link", { exact: true }).inputValue();
+    };
+    await cv.waitFor();
+    const before = await cv.getAttribute("data-camera"),
+      reading = await value.innerText();
+    const position = await p.getByLabel("Red cell passage").inputValue();
+    assert.match(reading, /^[1-9]\d+ mL\/L$/);
+    await vol.click();
+    await r.filter({ hasText: "At rest" }).waitFor();
+    assert.equal(await c.locator("b").innerText(), reading);
+    await click("Lower Hb");
+    await ready();
+    await r.filter({ hasText: "Usual Hb" }).waitFor();
+    await c.filter({ hasText: "Lower Hb" }).waitFor();
+    assert.equal(await r.locator("b").innerText(), reading);
+    const reduced = await c.locator("b").innerText();
+    assert.ok(parseFloat(reduced) < parseFloat(reading));
+    await click("Select this run");
+    await click("Open protein");
+    const protein = p.locator("canvas[data-tissue=hemoglobin]");
+    await protein.waitFor();
+    await p.locator(".scaleCell").filter({ hasText: reduced }).first().waitFor();
+    const restore = async () => {
+      await cv.waitFor();
+      await vol.waitFor();
+      assert.equal(await value.innerText(), reduced);
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.equal(await p.getByLabel("Open red cell").inputValue(), "100");
+      assert.equal(await p.getByLabel("Isolate hemoglobin").getAttribute("data-in-cell"), "1");
+      assert.equal(await p.getByLabel("Red cell passage").inputValue(), position);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await p.goto(await save());
+    await ready();
+    await protein.waitFor();
+    await click("Back to samples");
+    await c.waitFor();
+    assert.equal(await c.locator("b").innerText(), reduced);
+    await click("Back to red cell");
+    await restore();
+    await click("To muscle");
+    const rail = p.getByLabel("One oxygen circuit");
+    await rail.waitFor();
+    await p
+      .getByRole("button", { name: "Enter at red cell", exact: true })
+      .filter({ hasText: reduced })
+      .waitFor();
+    await rail.fill("19");
+    await p.goto(await save());
+    await ready();
+    await rail.waitFor();
+    await click("Back to air sac");
+    await restore();
+  }
 }
