@@ -1,4 +1,4 @@
-import { unpackStudy } from "./studyAddress";
+import { address, unpackStudy } from "./studyAddress";
 import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
@@ -64,6 +64,11 @@ function sameScene(a: string, b: string, path: Path) {
     if (kind === "gastric-fluid" || (kind === "gland" && path.label === "Carbs")) {
       const { parent } = unpackStudy(v);
       if (parent.split("~")[0] === "cutaway") return "cutaway";
+    }
+    if (kind === "sinusoid-wall" && path.label === "Carbs") {
+      const source = unpackStudy(unpackStudy(v).parent);
+      if (source.name === "sinusoids" && unpackStudy(source.parent).parent === "sugar-body")
+        return "sinusoids";
     }
     if (kind !== "tunnel" || !material) return kind;
     // A wet mark locates the fold in the passage. Only a transfer
@@ -143,6 +148,10 @@ function drainage(metric: "taggedPortal" | "proteinPortal" | "lymphFat" | "water
   };
 }
 
+// Keep the meal source in the return address. The same lobule opened
+// as general anatomy has no tagged meal flowing through its branches.
+const portalSection = address("liver-cut", "sugar-body", "portal");
+const portalInlet = address("sinusoids", portalSection, "portal");
 const sugar: Path = {
   label: "Carbs",
   title: "Where does the sugar go?",
@@ -189,21 +198,21 @@ const sugar: Path = {
     drainage("taggedPortal"),
     {
       region: "liver",
-      view: "liver-cut~sugar-body~portal",
+      view: portalSection,
       name: "Open the liver",
       measure: "Portal glucose",
       metric: "portal",
     },
     {
       region: "liver",
-      view: "sinusoids~liver-cut!!portal",
+      view: portalInlet,
       name: "Enter a lobule",
       measure: "Glucose in portal blood",
       metric: "portal",
     },
     {
       region: "liver",
-      view: "lobule~sinusoids!liver-cut%21%21portal",
+      view: address("lobule", portalInlet),
       name: "See liver storage",
       measure: "Stored from meal",
       metric: "mealLiver",

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Follow juice from a fold to the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=stomach&view=cutaway&path=Carbs.3&live=1) · [PR 1118](https://github.com/vulbsti/BioSim/pull/1118). Choose **Follow juice**, open **One gland** on the way, then let the stream reach the food. Select **Food edge** and use **Follow edge** to watch the seam darken and pull apart. Choose **Next** for the outlet or **Watch sorting** for two example sizes.
+**Current work.** [Enter the liver with the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.8&trace=absorption&organ=liver&view=liver-cut~sugar-body~portal) · [PR 1119](https://github.com/vulbsti/BioSim/pull/1119). Play the flow. **Next** carries your branch to an example inlet. Compare portal and arterial blood. Choose **Track glucose**, play the crossing and inspect the lining. **Next** opens storage. Going back returns to the held crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue the ordinary meal into portal blood, liver and muscle. Check the story, time and selected feature from a fresh start at phone and desktop widths. Check the cilia stop in a named branch where two screenshots differed.
+**Next visible work.** Continue through liver storage, circulating blood and muscle. Let the visitor see the response at a held minute and compare a change in input. Review the airway brush at the first frame after a change of scale and after return from a dust ride.
 
-**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Nine focused checks covered stream, tear, path and phase. Four preview sizes retained the camera and scene rectangle on selection. Reviewed first and late meals and a smaller meal. Production checks at 320, 390 and 1366 pixels took the ordinary route through the gland, the wet edge and sorting, then returned through the tear and continued to the outlet. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1117 suites passed 743 Body and 20 Pulse checks. Browser sections through asset fallback, Pulse and oxygen passed separately. The first cilia frame on return still needs review. Nine focused checks and browser checks at 320, 390 and 1366 pixels covered branch identity, still and moving blood, the enlarged pore, storage, return, an arterial switch and zero transfer. Reviewed framing on narrow and wide screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -37,7 +37,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 1. **Working in [1114](https://github.com/vulbsti/BioSim/pull/1114)**. Make motion easy to find at the stomach, outlet and first bend. Keep separate controls for watching an event and going to the next location.
 2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing. [1116](https://github.com/vulbsti/BioSim/pull/1116) links this step to a visible wet villus on the carbohydrate path.
 3. **Working in [1118](https://github.com/vulbsti/BioSim/pull/1118)**. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
-4. Walk on through the vessels, liver and muscle. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
+4. [1119](https://github.com/vulbsti/BioSim/pull/1119) connects a selected portal branch to an example inlet and pore. Walk on through storage, circulating blood and muscle. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
 
 ## How a session resumes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Keep the selected liver branch on the way into a lobule · [PR 1119](https://github.com/vulbsti/BioSim/pull/1119)
+
+Use the same meal source and inlet for the guide and the portal magnifier. Carry a named artery or portal branch. Start the glucose channel on the blood side during uptake. Keep the local phase on return from storage. Show the direction of portal delivery with a sweep along connected vessel walls. Leave the unlabeled anatomy outside this route available. The meal tracer at the inlet and net glucose exchange from all sources at the cell describe separate quantities.
 
 ### 31 December · Follow the stream into a wet tear from the ordinary meal · [PR 1118](https://github.com/vulbsti/BioSim/pull/1118)
 

@@ -3927,7 +3927,12 @@ try {
     const cut = p.getByLabel("Dissect the liver");
     await cut.fill("88");
     await click("Next stop");
+    await p.locator("canvas[data-extent=portal-tract][data-target=portal]").waitFor();
+    const inlet = p.getByRole("button", { name: "Portal blood in", exact: true });
+    assert.match(await inlet.innerText(), /73\.6 mg\/dL/);
+    await click("Full lobule");
     await click("At the edge");
+    await click("Arterial blood in");
     await click("Portal blood in");
     await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
     const pose = await scene.getAttribute("data-camera");
@@ -46561,5 +46566,89 @@ async function inspectMovingTissue(
     await click("Next stop");
     await near("Watch the outlet");
     await p.locator("canvas[data-tissue=antrum]").waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const branch = p.getByLabel("Inspect liver branch");
+    const path = p.getByRole("navigation", { name: "Following a path" });
+    const tract = p.locator("canvas[data-extent=portal-tract]");
+    const cut = p.locator("canvas[data-tissue=liver-cut]");
+    const through = p.locator("canvas[data-extent=with-solute]");
+    const crossing = p.getByLabel("Scrub nutrient crossing");
+    const at = async (name: string) => path.getByText(name, { exact: true }).first().waitFor();
+    await at("Follow portal blood");
+    await click("Next stop");
+    await cut.waitFor();
+    await at("Open the liver");
+    const clearPanels = async () => {
+      if (p.viewportSize()!.width <= 960) return;
+      await p.locator(".playMoment").waitFor();
+      const play = (await p.locator(".playMoment").boundingBox())!;
+      const left = (await p.locator("main>.intro").boundingBox())!;
+      const right = (await p.locator("main>.experiment").boundingBox())!;
+      assert.ok(play.x >= left.x + left.width && play.x + play.width <= right.x, "Keep the readings clear");
+    };
+    await clearPanels();
+    await click("Play this scene");
+    await p.waitForTimeout(720);
+    await click("Pause this scene");
+    assert.equal(await time.inputValue(), "48");
+    await branch.selectOption("FJ3074");
+    await p.locator('canvas[data-target="FJ3074"]').waitFor();
+    await click("Next stop");
+    await tract.and(p.locator('[data-target="portal"]')).waitFor();
+    await at("Enter a lobule");
+    const pose = await tract.getAttribute("data-camera");
+    const arterial = p.getByRole("button", { name: "Arterial blood in", exact: true });
+    await arterial.waitFor();
+    const button = p.locator('.playMoment[data-shot="inlet"]');
+    await button.waitFor();
+    await clearPanels();
+    const r = (await arterial.boundingBox())!,
+      b = (await button.boundingBox())!;
+    assert.ok(b.y + b.height <= r.y || b.x >= r.x + r.width, "Keep the arterial value readable");
+    await click("Play this scene");
+    await p.getByRole("button", { name: "Pause this scene" }).waitFor();
+    await click("Track glucose");
+    await through.waitFor();
+    await at("Enter a lobule");
+    assert.equal(await crossing.inputValue(), "10");
+    await click("Play this scene");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub nutrient crossing"]')?.value) >
+        19,
+    );
+    await click("Pause this scene");
+    await crossing.fill("98");
+    assert.equal(await crossing.getAttribute("aria-valuetext"), "Inside a cell");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await at("See liver storage");
+    await click("Previous stop");
+    await through.waitFor();
+    assert.equal(await crossing.inputValue(), "98");
+    await click("Back to lobule");
+    await tract.waitFor();
+    assert.equal(await tract.getAttribute("data-camera"), pose);
+    await click("Previous stop");
+    await cut.waitFor();
+    assert.equal(await branch.inputValue(), "FJ3074");
+    await branch.selectOption("FJ3075");
+    await p.locator('canvas[data-target="FJ3075"]').waitFor();
+    await click("Next stop");
+    await tract.and(p.locator('[data-target="artery"]')).waitFor();
+    assert.equal(await time.inputValue(), "48");
+    await time.fill("0");
+    await ready();
+    await click("Track glucose");
+    await p.locator("canvas[data-tissue=sinusoid-wall][data-extent=sieve-plate]").waitFor();
+    assert.equal(await crossing.count(), 0);
+    assert.equal(await p.locator(".playMoment").count(), 0);
   }
 }
