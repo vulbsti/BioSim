@@ -47215,4 +47215,81 @@ async function inspectMovingTissue(
     await trail.getByText("Cross an air sac", { exact: true }).first().waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.37&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=air-inside][data-camera]");
+    const map = p.getByRole("button", { name: "Upper airway map", exact: true });
+    const profile = p.locator(".upperProfile");
+    const rail = p.getByLabel("Travel from nose to bronchi");
+    const phase = p.getByLabel("Upper airway breath phase");
+    await cv.waitFor();
+    await map.waitFor();
+    const view = await cv.boundingBox(),
+      where = () =>
+        map
+          .locator("circle")
+          .last()
+          .evaluate((n) => [n.getAttribute("cx"), n.getAttribute("cy")].map(Number));
+    const start = await where();
+    await map.click();
+    await p.waitForTimeout(220);
+    const bounds = (await profile.boundingBox())!;
+    assert.ok(
+      view && bounds.y >= view.y - 1 && bounds.y + bounds.height <= view.y + view.height + 1,
+      "Fit the larger airway map inside the picture",
+    );
+    assert.equal(await map.getAttribute("aria-expanded"), "true");
+    await rail.fill("3");
+    await map.getByText("Nose").waitFor();
+    const entrance = await where();
+    await rail.fill("38");
+    await map.getByText("Turn").waitFor();
+    const turn = await where();
+    assert.ok(turn[0] > entrance[0] + 80 && start[1] > turn[1] + 145);
+    await rail.fill("61");
+    await map.getByText("Folds").waitFor();
+    await rail.fill("100");
+    await map.getByText("Fork").waitFor();
+    assert.deepEqual(await where(), start);
+    assert.equal(await phase.inputValue(), "37");
+    await map.click();
+    await p.waitForTimeout(350);
+    const next = (await cv.boundingBox())!;
+    assert.equal(next.width, view.width);
+    assert.equal(next.height, view.height);
+    const center = next.y + next.height / 2;
+    for (const sign of [1, -1]) {
+      const x = view.x + view.width / 2 + sign * Math.min(0.3 * view.width, 0.31 * view.height),
+        y = center;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      const id = sign === 1 ? "left-main" : "right-main";
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.deepEqual(await where(), start);
+    }
+    await click("Enter branch");
+    await p.getByRole("button", { name: "Branch map", exact: true }).waitFor();
+    await map.waitFor({ state: "hidden" });
+    await click("Back to fork");
+    await map.waitFor();
+    assert.deepEqual(await where(), start);
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=61&phase=.23&still=1&full=1",
+    );
+    await ready();
+    await map.click();
+    await p.waitForTimeout(300);
+    const menu = await p.locator(".bodyScene > .depthTop").boundingBox();
+    const below = await p.locator(".bodyScene > .opening").boundingBox();
+    const big = await map.boundingBox();
+    assert.ok(
+      big && menu && below && big.y >= menu.y + menu.height - 1 && big.y + big.height <= below.y + 1,
+      "The enlarged profile must leave the controls free",
+    );
+  }
 }

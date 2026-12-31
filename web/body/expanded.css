@@ -862,7 +862,7 @@
     & > .opening.pinching > span {
       width: auto;
     }
-    & > .bronchialMap {
+    & > .bronchialMap:where(:not(.upperProfile)) {
       right: var(--gap);
       top: 74px;
       width: clamp(78px, 13vw, 140px);
@@ -878,7 +878,7 @@
       }
     }
     @media (max-width: 1150px) {
-      & > .bronchialMap {
+      & > .bronchialMap:where(:not(.upperProfile)) {
         top: 104px;
       }
     }
@@ -886,7 +886,7 @@
       & > .airwayFlow {
         min-height: 32px;
       }
-      & > .bronchialMap {
+      & > .bronchialMap:where(:not(.upperProfile)) {
         top: 94px;
         width: 64px;
       }
@@ -9182,5 +9182,30 @@ dialog.circuitList {
     max-width: 88px;
     padding-inline: 4px;
     font-size: 11px;
+  }
+}
+
+.whole .bodyScene.study div.bronchialMap.upperProfile {
+  top: var(--profile-top, 62px);
+  right: var(--profile-right, 5%);
+  &[data-open="false"] {
+    width: clamp(58px, 14%, 84px);
+    font-size: 10px;
+    padding: 5px;
+    & svg {
+      max-height: min(112px, calc(var(--profile-space, 250px) * 0.37));
+    }
+  }
+  &[data-open="true"] {
+    padding: 7px;
+    min-width: 0;
+    width: min(45vw, 188px, max(112px, calc(var(--profile-space, 220px) * 0.92)));
+    & svg {
+      max-height: clamp(42px, calc(var(--profile-space, 200px) - 54px), 245px);
+    }
+    & small {
+      font-size: 10px;
+      line-height: 1;
+    }
   }
 }

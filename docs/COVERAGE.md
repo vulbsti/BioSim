@@ -504,6 +504,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
+**Orient inside the airway** · At the nose, turn and vocal folds, expand the map. Follow the marker relative to the face and top of the lungs. Select either opening at the fork and enter that bronchus. The second map should make the change from side view to front view easy to follow.
+
 **[Ride from nose to fork](TOURS.md#lungs-and-oxygen)** · The oxygen path stays at **Follow a breath** through the upper airway, bronchial tree, small airway and duct. Pause, select the vocal folds, reopen the link and continue. Open a main bronchus, then the smaller airway. Is the exercise minute unchanged? The next stop is gas exchange in an air sac.
 
 **[Reopen mid-breath](TOURS.md#lungs-and-oxygen)** · The first visible slider reading comes from the saved clock, including when the airway geometry is still loading. Compare the upper airway, a small branch, a duct and a sac.

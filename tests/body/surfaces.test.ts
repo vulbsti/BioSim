@@ -20,6 +20,7 @@ import { chamber } from "../../app/simulation/smallAirway";
 import { airwayTips } from "../../app/body/arbor";
 import { prepareCast, onBranch, splitStops, bearings } from "../../app/body/bronchialCast";
 import { branches, segmentEntry, airwaySample } from "../../app/body/bronchialRoutes";
+import { airwayPosition, upperProfile, lobeProfiles } from "../../app/body/BronchialMap";
 import { alongAirway } from "../../app/body/insideBreath";
 import { passageEye } from "../../app/body/insideBend";
 import { nasalBreath } from "../../app/body/nasalBreath";
@@ -1343,6 +1344,22 @@ test("the assembled body retains every selectable range, group and connection", 
       view.dispose();
     },
   );
+  {
+    const outline = upperProfile(body.get("skin")!.geometry)
+      .split(" ")
+      .map((p) => p.split(",").map(Number));
+    assert.equal(lobeProfiles(body.get("lungs")!.geometry).length, 5);
+    const nose = airwayPosition(0),
+      turn = airwayPosition(0.36),
+      fork = airwayPosition(1);
+    assert.ok(turn[0] - nose[0] > 80 && fork[1] - turn[1] > 150);
+    for (let step = 0; step <= 100; step++) {
+      const [x, y] = airwayPosition(step / 100);
+      const row = outline.filter((p) => p[1] === Math.round(y / 2) * 2);
+      assert.equal(row.length, 2);
+      assert.ok(row[0][0] <= x && x <= row[1][0], "Inside the upper airway profile at " + step);
+    }
+  }
   await t.test(
     "Travel follows the nasal opening through the folds and arrives at two joined, selectable bronchi",
     async () => {
