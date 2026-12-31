@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Insulin at muscle, with and without a second source](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=muscle&view=insulin-effect~insulin-route&phase=.789&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42) · [PR 1112](https://github.com/vulbsti/BioSim/pull/1112). Keep meal time at 24 minutes, inspect glucose 7 and advance two steps. Then move the upper meal slider back to zero. Return to the route at the same stop.
+**Current work.** [Compare release in the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=pancreas&view=insulin-feedback~insulin-effect!insulin-route!ring-7!ring-7~~at-990000-detail&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42&phase=.56) or [inspect the growing granule](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=muscle&view=insulin-stores~insulin-effect!insulin-route!ring-7!ring-7~~at-990000-detail&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42) · [PR 1113](https://github.com/vulbsti/BioSim/pull/1113). Turn and enlarge both samples together. Return to the same ring, then to the route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow up two observations in the matched runs. Open the pancreatic source from its release reading and compare secretion at the same minute. Look inside a muscle fibre and compare accumulated meal sugar against what the local crossing shows. Return to the marked transporter at its original phase.
+**Next visible work.** Review the direct path through a meal from the first screen. Make the important transitions obvious inside the body, from a bite to juice and breakdown, through the outlet, and across a living intestinal fold. Preserve free exploration, the visible clocks, and a straightforward return from each close-up.
 
-**Verification so far.** The full suite at 1108 passed 732 Body and 20 Pulse checks. The full 1112 run is underway. The longer browser walk continues in sections with GPU diagnostics. Eight held tissue journeys passed separately on 1110. Four targeted checks passed for the input boundary, insulin inventory, meal conservation, feedback and a reversal of the visible crossing. Production interaction checks at 320, 390 and 1366 pixels covered taps, the two clocks, links and the way back to the selected vein. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Eight focused checks covered the input and matched tissue, camera-independent branch positions and rewind. Production checks at 320, 390 and 1366 pixels covered direct transporter picks, paired release, empty input, meal time, rotation, camera restoration and return to the same marked glucose and route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -30,6 +30,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 1. **Working in [1107](https://github.com/vulbsti/BioSim/pull/1107)**. Open a section from the insulin route. Follow one representative sample of regular human insulin between fat cells. Show a cluster breaking up, passage through tissue fluid and entry into local blood. Tap the sample, surrounding tissue and vessel without moving the camera. Rewind or return to the same meal instant. No dosing, injection instructions or predicted arrival times.
 2. **Working in [1109](https://github.com/vulbsti/BioSim/pull/1109)**. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
 3. **Working in [1112](https://github.com/vulbsti/BioSim/pull/1112)**. Let the visitor follow the signal to a muscle and compare the response there. Keep route anatomy separate from the existing pancreatic readings. A quantitative response to an added source needs a separately declared, fictional exposure and a checked handoff to the circulating pool. Missing source data must leave the ordinary meal unchanged.
+4. **Working in [1113](https://github.com/vulbsti/BioSim/pull/1113)**. Inspect pancreatic release and muscle stores at that same minute. Magnify one granule, compare the two trajectories and go back to the marked ring.
 
 ## How a session resumes
 
@@ -122,6 +123,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow added insulin into pancreatic feedback and accumulated muscle storage · [PR 1113](https://github.com/vulbsti/BioSim/pull/1113)
+
+The two readings beneath the matching muscle sections now open paired tissue. Compare release from beta cells, hide the shared events, and trace both stores from zero to two hours. The central granule magnifies the same branches as in the fibre. Its older scaffold remains while labelled growth follows the meal. Both camera views turn and zoom together. The chart compares the same runs as the tissue. Links retain the sample and the way back to the original ring, phase, path and vein.
 
 ### 31 December · Compare two insulin inputs at the same muscle surface · [PR 1112](https://github.com/vulbsti/BioSim/pull/1112)
 

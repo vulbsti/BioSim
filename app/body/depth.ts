@@ -106,7 +106,7 @@ import { airwayStudy, ductStudy, ciliaSetting } from "./airwayStudy";
 import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { arrivalStudy } from "./insulinArrivalStudy";
-import { effectStudy } from "./signalEffect";
+import { effectStudy, pairedOutcome, resumePair, type ResponsePair } from "./signalEffect";
 import { returnStudy } from "./insulinReturnStudy";
 import { depotStudy } from "./insulinDepotStudy";
 import { captureStudy } from "./insulinCaptureStudy";
@@ -303,6 +303,8 @@ export type StudyKind =
   | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
+  | "insulin-feedback"
+  | "insulin-stores"
   | "insulin-effect"
   | "insulin-return"
   | "insulin-depot"
@@ -454,6 +456,8 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   "sinusoid-wall": "Liver · sinusoid wall",
+  "insulin-feedback": "Pancreas · meal and added insulin",
+  "insulin-stores": "Fibre · meal and added insulin",
   "insulin-effect": "Meal and added insulin · fictional input",
   "insulin-return": "Two starting places · illustrated timing",
   "insulin-depot": "Under skin · illustrated absorption",
@@ -498,6 +502,7 @@ export type Study = {
   crossingPart?: CrossingPart;
   hepatocyte?: string;
   cellPair?: boolean;
+  effect?: ResponsePair;
   effectSite?: string;
   effectNote?: string;
   isletNetwork?: boolean;
@@ -840,7 +845,12 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
-  if (d.kind === "insulin-effect") return variant(d, d.effectSite ?? "", d.target === target ? "" : target);
+  if (d.effect)
+    return variant(
+      d,
+      d.kind === "insulin-effect" ? (d.effectSite ?? "") : resumePair(d.effect),
+      d.target === target ? "" : target,
+    );
   if (d.renalTrip) return drainageAddress(d.parent, d.target === target ? "" : target);
   if (d.liverSugar)
     return variant(d, "entered" + Math.round(d.liverSugar * 100), d.target === target ? "" : target);
@@ -1248,6 +1258,12 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (
+    id === "meal" &&
+    ((focus === "pancreas" && name === "insulin-feedback") ||
+      (focus === "muscle" && name === "insulin-stores"))
+  )
+    return pairedOutcome(name, parent, target, sample);
   if (focus === "muscle" && name === "insulin-effect" && id === "meal")
     return effectStudy(parent, target, sample);
   if (focus === "vessels" && name === "insulin-return" && id === "meal") return returnStudy(parent, target);

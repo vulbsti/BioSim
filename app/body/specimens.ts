@@ -125,6 +125,7 @@ import { storeSugarScene } from "./storeSugar";
 import { branchTipScene } from "./branchTip";
 import { betaReleaseScene } from "./betaRelease";
 import { isletScene } from "./islet";
+import { insulinFibre } from "./glycogenParticle";
 import { storageScene } from "./storage";
 import { villusScene } from "./villus";
 import { gastricPumpScene } from "./gastricPump";
@@ -223,6 +224,8 @@ export const specimens: Record<
   heme: hemeScene,
   uptake: uptakeScene,
   "insulin-effect": uptakeScene,
+  "insulin-feedback": isletScene,
+  "insulin-stores": insulinFibre,
   hair: organOfCorti,
   ear: () => earScene(false),
   cochlea: () => earScene(true),

@@ -25056,3 +25056,91 @@ test("Added insulin pairs the same muscle address even when the earlier or later
   assert.equal(sampleStage(c[240], 0.99, later.id), "Inside cell");
   assert.equal(sampleStage(d[240], 0.99, later.id), "Stays outside");
 });
+
+import { pairedView, matchedRelease, comparisonOrgan } from "../../app/body/signalEffect";
+test("Added insulin outcomes keep the chosen site and muscle instant independently of islet replay and zoom", () => {
+  const source = "insulin-effect~insulin-route~ring-7~ring-7";
+  const a = timeline("meal", 75, false, null, "mixed");
+  const b = timeline("meal", 75, false, null, "mixed", "peripheral-example");
+  for (const cell of ["islet", "reserve"] as const) {
+    const organ = cell === "islet" ? "pancreas" : "muscle";
+    const v = pairedView(source, cell, 0.907324);
+    const at = (next: string) => studyFor(organ, next, "meal", true)!;
+    const d = at(v);
+    assert.equal(comparisonOrgan(d.kind), organ);
+    assert.equal(studyFor(organ, v, "run"), null);
+    assert.equal(d.parent, source);
+    assert.deepEqual(d.effect, { cell, at: 0.907324, detail: false });
+    const closer = at(v + "-detail");
+    assert.ok(closer.effect!.detail);
+    assert.equal(at(v.replace("907324", "1000001")), null);
+    assert.equal(at(v.replace("insulin-effect", "stomach")), null);
+    const id = cell === "islet" ? "beta-4" : "glycogen";
+    const picked = at(targetAddress(closer, id));
+    assert.equal(picked.target, id);
+    assert.deepEqual(picked.effect, closer.effect);
+    assert.equal(picked.parent, source);
+    assert.equal(at(targetAddress(picked, id)).target, "");
+    if (cell === "islet") {
+      assert.equal(stepsOf(d).length, 5);
+      assert.equal(extraPackets(a[48].release, b[48].release), 4);
+      assert.equal(extraPackets(b[48].release, a[48].release), 0);
+      assert.match(matchedRelease(a[0], b[0], closer), /No unmatched/);
+    } else {
+      assert.equal(d.replay, undefined);
+      assert.ok(a[48].mealMuscle < b[48].mealMuscle);
+    }
+  }
+});
+import { insulinFibre } from "../../app/body/glycogenParticle";
+import { sites as glycogenSites } from "../../app/body/glycogen";
+test("Magnified glycogen keeps the same centre granule, old scaffold and marked additions on rewind", () => {
+  const scene = insulinFibre(),
+    centre = glycogenSites[2];
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    extra = timeline("meal", 75, false, null, "mixed", "peripheral-example");
+  function capture(i: number, added = false) {
+    const f = (added ? extra : meal)[i];
+    const pairedStore = { sharedGrams: Math.min(meal[i].mealMuscle, extra[i].mealMuscle), oneGranule: true };
+    scene.update(f, 0, 0, "", 1, undefined, false, { ...pairedStudy("reserve"), pairedStore });
+    const older: string[] = [],
+      same: string[] = [],
+      only: string[] = [];
+    const point = (p: T.Vector3) =>
+      p
+        .toArray()
+        .map((x) => Math.round(x * 1000))
+        .join();
+    scene.group.traverseVisible((mesh) => {
+      if (!(mesh instanceof T.InstancedMesh) || !(mesh.geometry instanceof T.TorusGeometry)) return;
+      const tint = mesh.material.color,
+        layer = mesh.name === "reserve" ? older : tint.r > tint.b ? same : only;
+      for (let n = 0; n < mesh.count; n++) {
+        const m = new T.Matrix4();
+        mesh.getMatrixAt(n, m);
+        layer.push(point(new T.Vector3().setFromMatrixPosition(m)));
+      }
+    });
+    const expected = chains.slice(0, Math.ceil(f.mealMuscle * unitsPerGram)).filter((c) => c.site === 2);
+    assert.deepEqual(
+      [...same, ...only],
+      expected.map((c) => point(c.p.clone().sub(centre))),
+    );
+    return { older, same, only };
+  }
+  try {
+    const empty = capture(0);
+    assert.ok(empty.older.length > 0);
+    assert.deepEqual(empty.same, []);
+    const base = capture(48),
+      input = capture(48, true);
+    assert.deepEqual(input.older, empty.older);
+    assert.deepEqual(base.same, input.same);
+    assert.equal(input.only.length, 1);
+    assert.ok(capture(240, true).same.length > base.same.length);
+    assert.deepEqual(capture(48, true), input);
+    assert.deepEqual(capture(0, true), empty);
+  } finally {
+    scene.dispose();
+  }
+});

@@ -54,6 +54,12 @@ function frameSample(
   const islet = kind === "islet",
     transport = kind === "uptake";
   lens.aspect = width / height;
+  if (kind === "reserve" && site === "polymer") {
+    const span = Math.max(37, 39 / lens.aspect);
+    lens.position.set(0, 0, span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+    lens.updateProjectionMatrix();
+    return;
+  }
   if (kind === "reserve" && site === "granule") {
     // Hold the middle core at a fixed scale, even before the first
     // glucose arrives. Its neighbours stay in the wider sample.
@@ -157,6 +163,7 @@ export function drawPairedMeal(
   phase: number,
   match?: TissueMatch,
   site = "",
+  pose?: { rotation: T.Quaternion; scale: number },
 ): TissuePicker {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -182,10 +189,23 @@ export function drawPairedMeal(
           ...pairedStudy("reserve"),
           pairedStore: {
             sharedGrams: Math.min(usual.mealMuscle, half.mealMuscle),
-            oneGranule: site === "granule",
+            oneGranule: site === "granule" || site === "polymer",
           },
         }
       : undefined;
+  // The camera relative to each matched section is identical. Use this
+  // same projection for a later tap on either row, including after a turn.
+  function frame(kind: Sample, width: number, height: number) {
+    frameSample(lens, kind, width, height, site, phase, !!source);
+    lens.quaternion.identity();
+    if (!pose) return;
+    const sugar = kind === "uptake" ? sampleAtSite(site) : undefined;
+    const z = sugar ? finalSite(sugar).z : 0;
+    const range = (lens.position.z - z) * pose.scale;
+    lens.position.z = z;
+    lens.quaternion.copy(pose.rotation);
+    lens.translateZ(range);
+  }
   const slots = board.querySelectorAll<HTMLElement>("[data-tissue-slot]");
   try {
     for (const slot of slots) {
@@ -202,7 +222,7 @@ export function drawPairedMeal(
         bottom = h - Math.round(area.bottom - bounds.top);
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
-      frameSample(lens, kind, width, height, site, phase, !!source);
+      frame(kind, width, height);
       if (transport && site) {
         const readout = slot.querySelector("strong");
         const stage = sampleStage(second ? half : usual, phase, site);
@@ -210,7 +230,8 @@ export function drawPairedMeal(
       }
       const visible = detail.group.visible;
       detail.group.visible = true;
-      const highlight = !islet && metric === "mealMuscle" ? "glycogen" : "";
+      const highlight =
+        !islet && metric === "mealMuscle" && site !== "polymer" && site !== "fibre" ? "glycogen" : "";
       detail.update(
         second ? half : usual,
         second ? 0 : dt,
@@ -238,7 +259,7 @@ export function drawPairedMeal(
     const area = slot.getBoundingClientRect();
     const detail = get(kind),
       record = slot.dataset.half === "true" ? half : usual;
-    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site, phase, !!source);
+    frame(kind, Math.round(area.width), Math.round(area.height));
     lens.updateMatrixWorld();
     detail.update(
       record,

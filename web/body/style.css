@@ -20479,6 +20479,23 @@ body:has(.whereAtlas[open]) {
     & .effectHead em {
       font-style: normal;
     }
+    & .effectFoot:has(button) {
+      padding-block: 2px;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    & .effectFoot button {
+      font: inherit;
+      background: #102931;
+      padding: 4px 6px;
+      border: 1px solid #74dac13a;
+      border-radius: 10px;
+      color: var(--tone);
+      min-height: 28px;
+    }
+    & .effectFoot button:hover {
+      background: #23505b;
+    }
     & .effectFoot {
       font-size: 0.94em;
     }
@@ -20487,15 +20504,6 @@ body:has(.whereAtlas[open]) {
     position: relative;
     min-height: 0;
     isolation: isolate;
-  }
-  & .inspectCell {
-    position: absolute;
-    inset: 0;
-    border: none;
-    background: none;
-    padding: 0;
-    border-radius: 0;
-    cursor: crosshair;
   }
   & .effectRing {
     position: absolute;
@@ -20578,9 +20586,54 @@ body:has(.whereAtlas[open]) {
         gap: 5px;
         padding: 4px 8px;
       }
+      & .effectFoot:has(button) {
+        padding-inline: 5px;
+        gap: 2px;
+      }
+      & .effectFoot button {
+        padding: 2px 4px;
+        min-height: 25px;
+      }
       & .effectFoot {
         font-size: 10px;
       }
     }
+  }
+}
+
+.whole .signalPair .effectCell {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  container-type: inline-size;
+}
+.whole .signalPair .moreStored b {
+  color: #64e6ff;
+}
+.whole .storedPair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.whole .storedPair b {
+  color: #85eadd;
+}
+@container (max-width:320px) {
+  .whole .signalPair .effectCell .effectFoot:has(button) {
+    gap: 3px;
+    padding: 2px 4px;
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
+  .whole .signalPair .effectCell .effectFoot button {
+    padding: 2px 3px;
+    letter-spacing: -0.25px;
+  }
+  .whole .signalPair .effectCell .effectHead {
+    font-size: 10.5px;
+    gap: 4px;
+    padding-inline: 6px;
   }
 }

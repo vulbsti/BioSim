@@ -224,7 +224,7 @@ export function ReplayPlayer({
   const beside = d.lobularCell?.held !== undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const siteCaptions = d.kind === "vessel-wall" || d.kind === "insulin-depot" || d.kind === "insulin-return";
-  const wall = (siteCaptions || d.kind === "insulin-effect") && !!d.target;
+  const wall = (siteCaptions || !!d.effect) && !!d.target;
   // Keep the time control about the travelling sample. The selected
   // structure already has a title and can span several replay steps.
   const label = d.replay!.label(clock.current);
@@ -359,10 +359,15 @@ export function ReplayPlayer({
                 <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
               </div>
             ))}
-        {d.kind === "insulin-effect" && d.target && (
+        {d.effect && d.target && (
           <div className="currentStep">
             <strong>{d.title}</strong>
-            <p>{d.effectNote && sampleAtSite(d.target) ? d.effectNote : d.note}</p>
+            <p>
+              {d.effectNote &&
+              (sampleAtSite(d.target) || (d.kind === "insulin-feedback" && d.targetGroup === "beta"))
+                ? d.effectNote
+                : d.note}
+            </p>
           </div>
         )}
         {siteCaptions &&
