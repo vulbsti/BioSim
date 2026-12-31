@@ -19,7 +19,7 @@ import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
-import { tissueOrigin } from "./insulinReturnStudy";
+import { tissueOrigin, pathsQuery } from "./insulinReturnStudy";
 import { unpackStudy } from "./studyAddress";
 import { matchTissue, pairedRing } from "./pairedMeal";
 import {
@@ -1349,6 +1349,7 @@ export default function Body() {
     (signalReplay.active
       ? (focus ? "&signalFrom=" : "&signalAt=") +
         Math.floor(signalReplay.clock.current) +
+        pathsQuery(signalReplay.paths) +
         (signalReplay.source ? "&islet=" + signalReplay.source.number : "") +
         (signalReplay.release
           ? "&releaseView=" +
@@ -2060,6 +2061,41 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "insulin-return" && next === "through-heart" && id === "meal") {
+      const mark = {
+        view,
+        phase: clip?.current ?? 0.08,
+        before: signalReplay.active ? signalReplay.clock.current : undefined,
+      };
+      pauseClocks();
+      returnToBodyOnOverview();
+      setWatch(true);
+      setPaired(false);
+      signalReplay.throughHeart(mark);
+      return;
+    }
+    if (
+      !focus &&
+      id === "meal" &&
+      (next === "back-to-paths" || next === "inspect-junction") &&
+      signalReplay.paths
+    ) {
+      const mark = signalReplay.paths,
+        before = mark.before;
+      const veins =
+        next === "inspect-junction"
+          ? address("insulin-return", unpackStudy(mark.view).parent, "cava")
+          : mark.view;
+      const phase = next === "inspect-junction" ? 0.932 : mark.phase;
+      pauseClocks();
+      signalReplay.leaveHeart();
+      if (before === undefined) setWatch(false);
+      choose("vessels");
+      study(veins);
+      pick("release");
+      clockFor(replays, studyFor("vessels", veins, id), false)?.seek(phase);
+      return;
+    }
     if (depth?.kind === "tunnel" && next.startsWith("colon-path~")) {
       pauseClocks();
       passage.seek(laterMinute(frame.time));

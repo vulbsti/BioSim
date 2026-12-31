@@ -87,6 +87,7 @@ function PortalGlass({ sample, pick, frame }: { sample: VeinSample; pick: PickVe
   );
 }
 export function ResponseWindows({
+  seeJunction,
   pickVein,
   crossing,
   frame,
@@ -104,6 +105,7 @@ export function ResponseWindows({
   capture: (follow: boolean) => void;
   atMuscle: (binding: boolean) => void;
   watch: WatchResponse;
+  seeJunction: () => void;
   pickVein: PickVein;
   crossing?: import("react").ReactNode;
 }) {
@@ -122,6 +124,7 @@ export function ResponseWindows({
           undefined,
           0,
           watch.vein?.study.wallSample ? { point: watch.vein.study.wallSample.center.toArray() } : undefined,
+          !!watch.replay?.paths,
         );
   return (
     <>
@@ -131,9 +134,14 @@ export function ResponseWindows({
             <PortalGlass key={id} sample={watch.vein} frame={frame} pick={pickVein} />
           ) : null;
         const binding = id === "muscle-receptor";
+        const joined = kind === "caval-return" && !!watch.replay?.paths;
         const onMembrane = kind === "uptake" && watch.replay?.stage.metric === "action";
         const site = binding ? "receptor" : "carrier";
-        const selected = onMembrane ? watch.replay?.site === site : undefined;
+        const selected = joined
+          ? watch.replay?.wall?.id === "FJ3441"
+          : onMembrane
+            ? watch.replay?.site === site
+            : undefined;
         const backToSac =
           id === "pancreas" && watch.replay?.stage.metric === "portalInsulin" && watch.replay.release;
         const key =
@@ -188,7 +196,14 @@ export function ResponseWindows({
                       : "Select " + name.toLowerCase()
               }
               aria-pressed={selected ?? preview === key}
-              onClick={() => (onMembrane ? watch.replay?.chooseSite(site) : inspect(key))}
+              onClick={() => {
+                if (joined && watch.replay) {
+                  const wall = watch.replay.nearest.current?.("FJ3441");
+                  if (wall) watch.replay.chooseWall(wall);
+                  else seeJunction();
+                } else if (onMembrane) watch.replay?.chooseSite(site);
+                else inspect(key);
+              }}
             />
             <button
               className="insideGlass"
@@ -228,15 +243,17 @@ export function ResponseWindows({
                                             : "Enter pancreatic islet"
               }
               onClick={
-                onMembrane
-                  ? () => atMuscle(binding)
-                  : kind === "insulin-capture"
-                    ? () => capture(id === "receptor")
-                    : kind === "beta-release"
-                      ? watch.releasePacket
-                      : kind === "branch-tip"
-                        ? watch.addSugar
-                        : () => watch.open(key, undefined, kind === "uptake")
+                joined
+                  ? seeJunction
+                  : onMembrane
+                    ? () => atMuscle(binding)
+                    : kind === "insulin-capture"
+                      ? () => capture(id === "receptor")
+                      : kind === "beta-release"
+                        ? watch.releasePacket
+                        : kind === "branch-tip"
+                          ? watch.addSugar
+                          : () => watch.open(key, undefined, kind === "uptake")
               }
             >
               <span>
@@ -282,7 +299,11 @@ export function ResponseWindows({
                     display(frame, "adhRelease") + "× release"
                   )
                 ) : kind === "caval-return" ? (
-                  display(frame, "liverInsulin") + "× leaving liver"
+                  joined ? (
+                    "Both origins"
+                  ) : (
+                    display(frame, "liverInsulin") + "× leaving liver"
+                  )
                 ) : kind === "chambers" ? (
                   <>
                     {watch.replay?.chest === "tricuspid" || watch.replay?.chest === "mitral"

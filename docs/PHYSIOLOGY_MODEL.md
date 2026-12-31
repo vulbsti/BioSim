@@ -1251,6 +1251,8 @@ The other example follows [pancreatic drainage into portal blood](https://pmc.nc
 
 Both [paths](../app/body/circuitPath.ts) use contiguous atlas segments in the venous direction. The coloured fronts use distance along the surfaces. The windows beside them show representative venous sections fitted to the atlas, with an enlarged protein and separately enlarged red cells. The two colours tell the origins apart. They describe neither the speed nor the relative amount of insulin. The two paths share a replay only so their landmarks can be compared. The original meal supplies the pancreatic readings and heart cycle. This view adds no insulin to those pools.
 
+After mixing, **Heart to muscle** joins the [insulin replay](../app/body/InsulinJourney.tsx) at the tricuspid valve. This comparison begins in the vena cava. It keeps the portal and hepatic tributaries out of the highlighted course. The two colours remain in the representative venous window. Teal alone traces the common onward route, with no way to infer the source of a molecule at the receptor. Valve motion, blood readings and muscle response come from the held meal frame.
+
 ### Pancreatic release and local response
 
 The pancreas model owns the current secretion rate. In the islet, visible events increase with that rate up to a drawing limit of four times baseline. The gold signal in the capillary tracks the glucose reading. A held frame and a sensitivity comparison can therefore use the same camera and phase. The cells occupy a curved section around a vessel. Their numbering, spacing and contents are illustrative. The close view uses 18 cells for legibility. This is a sample of a capillary interface within an islet, with secretory cells enlarged and other cell types left undifferentiated.

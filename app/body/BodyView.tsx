@@ -493,6 +493,7 @@ import { absorptionField } from "./absorbed";
 import { PortalSample } from "./MealMarker";
 import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins, shareReading, tracerReading } from "./mealBlood";
+import { sharedBlood } from "./insulinReturn";
 import { compareOrigins, tissueOrigin } from "./insulinReturnStudy";
 import { ReturnWindows, originAtMarker } from "./ReturnWindows";
 import { unpackStudy } from "./studyAddress";
@@ -5518,6 +5519,7 @@ export function BodyView(props: Props) {
     let swallowTube: ReturnType<typeof bodyEsophagus> | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
+    let shared: ReturnType<typeof sharedBlood>;
     // Separate copy for the fixed cut. Recutting the moving chamber
     // twice per frame would also disturb hit tests in the main view.
     let locatorHeart: InteriorScene | undefined;
@@ -12387,6 +12389,7 @@ export function BodyView(props: Props) {
             timing,
             returnTiming,
             outlet,
+            !!routeClock?.paths,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -13942,6 +13945,13 @@ export function BodyView(props: Props) {
             | "lung-loop"
             | "caval-return",
         ) => {
+          if (kind === "caval-return" && routeClock?.paths && vessels) {
+            shared ??= sharedBlood(meshes, vessels);
+            if (shared) {
+              shared.pose(signalProgress(routeClock.index, routeClock.clock.current));
+              return shared;
+            }
+          }
           const q = responseSection(kind);
           if (kind === "vessel-wall" && vein) {
             q.group.userData.viewportAspect = 1;
@@ -14103,6 +14113,7 @@ export function BodyView(props: Props) {
                     vein?.study.wallSample
                       ? { point: vein.study.wallSample.center.toArray(), lens: portalLens }
                       : undefined,
+                    !!routeClock?.paths,
                   ),
             obtain,
             false,
@@ -14545,6 +14556,7 @@ export function BodyView(props: Props) {
       bloodOverview.current?.dispose();
       bloodOverview.current = null;
       sugarOverview.current = null;
+      shared?.dispose();
       loupes?.dispose();
       oneCoil?.dispose();
       starchChain?.dispose();
@@ -17985,6 +17997,11 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </>
+            )}
+            {depth.kind === "insulin-return" && (
+              <button type="button" className="depthBack primaryVisit" onClick={() => study("through-heart")}>
+                Heart to muscle
+              </button>
             )}
             {depth.kind === "insulin-depot" && (
               <>
@@ -26940,6 +26957,7 @@ export function BodyView(props: Props) {
                 </TissueComparison>
               ) : (
                 <ResponseWindows
+                  seeJunction={() => study("inspect-junction")}
                   pickVein={(x, y) => pickVein.current(x, y)}
                   crossing={
                     uptakeWindow &&
@@ -27931,7 +27949,9 @@ export function BodyView(props: Props) {
                 nextTissue
               ) : props.signalReplay || zone === "oxygen" || zone === "adh" ? (
                 <>
-                  {props.signalReplay && <RouteToggle replay={props.signalReplay} metric={props.metric} />}
+                  {props.signalReplay && (
+                    <RouteToggle replay={props.signalReplay} metric={props.metric} study={study} />
+                  )}
                   {!props.preview && (
                     <button
                       className="openSignal torsoFit"
