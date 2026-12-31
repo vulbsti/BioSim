@@ -689,6 +689,17 @@ export function programsReady(renderer: T.WebGLRenderer, work: ReturnType<typeof
     return true;
   };
 }
+// The right column holds the heart and muscle readings. Their centres
+// are 61% of the canvas height apart on compact maps and 44% apart on
+// tall maps. Leave room for the two half labels and the window caption.
+function bloodWindowSize(w: number, h: number) {
+  let room: number;
+  if (h < 290) room = h * (h < 244 ? 0.24 : 0.29);
+  else if (h < 495) room = Math.min(h * 0.36, h * 0.61 - 99);
+  else room = Math.max(110, h * 0.44 - 103);
+  return Math.min(w * 0.336, room, 260);
+}
+
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   const network = metabolicStudy("islet", "meal", "", "", true);
   // chamberContents masks blood to the exposed chamber with stencil bits.
@@ -1217,7 +1228,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                 : work
                   ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
                   : mealPump
-                    ? Math.min(w * 0.296, h * (h < 244 ? 0.24 : h < 315 ? 0.27 : 0.31), 248)
+                    ? bloodWindowSize(w, h)
                     : pump
                       ? Math.min(w * 0.34, h * 0.46, 312)
                       : leg
@@ -1389,7 +1400,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                           ? h < 244
                             ? h * 0.37
                             : h < 495
-                              ? 0.45 * h - 15
+                              ? 0.455 * h - (h < 290 ? 8 : 16)
                               : 0.485 * h - 7
                           : leg
                             ? Math.min(
@@ -1464,7 +1475,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           item.key === "fibre-band" ||
           item.key === "fibre-energy";
         if (autoPlace) positionLens(el, left, top, x, y, side, h, i, !!together);
-        if (mealPump) el.toggleAttribute("data-tight", h < 244);
+        if (mealPump) el.toggleAttribute("data-tight", h < 290);
         if (!locating && autoPlace) pointToSite(link, spot, dx, dy, side);
         if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [At the liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.9&trace=absorption&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521portal!portal&angle=with-solute&phase=.98) · [PR 1120](https://github.com/vulbsti/BioSim/pull/1120). Choose **Store this sugar**. Play the addition and see the new stores. In [muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.11&trace=absorption&organ=muscle&view=reserve~blood-trip), follow glucose 6, play it through and switch to **Half sensitivity**. Where did the sugar end up? Is any still stored across all muscle?
+**Current work.** [Start at a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1) · [PR 1121](https://github.com/vulbsti/BioSim/pull/1121). Choose **Follow this meal**. Use **Previous** for the first bite. After liver storage, [ride to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.delivery&trace=mealCirculating). Pause to select the heart in place, then try the window at a valve or air sac. **Resume here** keeps the same sample.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the normal meal walk from the start. Make the ride from the liver through the heart and lungs into muscle visible, and check the transitions on phone and desktop. Review the first frame of the airway brush on entry and after a dust ride.
+**Next visible work.** Inspect the airway brush at cell scale. Make it possible to see a tuft bend against the film, carry a fleck and stop while air keeps moving. Check first-frame lighting and the held stroke after returning from a dust ride. Reassess the remaining tissue and whole-body gaps against the visual standard.
 
-**Verification so far.** The full 1117 suites passed 743 Body and 20 Pulse checks. Browser sections through asset fallback, Pulse and oxygen passed separately. The first cilia frame on return still needs review. Fifteen focused checks passed. Browser tests at 320, 390 and 1366 pixels followed storage, the capillary, the carrier and the two outcomes at site 6. Checked wrapped part labels at 962 and 1050 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1117 suites passed 743 Body and 20 Pulse checks. A full rerun on the 1121 source is in progress. Separate browser sections covered asset fallback, Pulse and oxygen. The return to the airway brush still needs review. Twelve focused tests passed. The browser went through all 14 carbohydrate stops at 320, 390 and 1366 pixels, including a camera check, two tissue detours, muscle entry and an empty tracer. Window placement was checked at eight widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -37,7 +37,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 1. **Working in [1114](https://github.com/vulbsti/BioSim/pull/1114)**. Make motion easy to find at the stomach, outlet and first bend. Keep separate controls for watching an event and going to the next location.
 2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing. [1116](https://github.com/vulbsti/BioSim/pull/1116) links this step to a visible wet villus on the carbohydrate path.
 3. **Working in [1118](https://github.com/vulbsti/BioSim/pull/1118)**. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
-4. [1119](https://github.com/vulbsti/BioSim/pull/1119) connects a selected portal branch to an example inlet and pore. [1120](https://github.com/vulbsti/BioSim/pull/1120) follows storage and the response at a muscle site. Make the ride between those tissues clear. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
+4. [1119](https://github.com/vulbsti/BioSim/pull/1119) connects a selected portal branch to an example inlet and pore. [1120](https://github.com/vulbsti/BioSim/pull/1120) follows storage and the response at a muscle site. [1121](https://github.com/vulbsti/BioSim/pull/1121) plays the intervening trip, with a complete walkthrough from a fresh start. Still to observe with someone new to BioSim — can they distinguish a local sample from the whole meal and predict what changing sensitivity will do?
 
 ## How a session resumes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Ride from the liver through the heart and lungs to muscle · [PR 1121](https://github.com/vulbsti/BioSim/pull/1121)
+
+Keep portal flow at the portal stop. Make the main action on the subsequent blood map play, pause and complete the ride to muscle. Leave Next available throughout. Give the map and its window the space previously occupied by meal shortcuts. Preserve the body pose on selection, the replay phase across close-ups and the meal minute throughout the trip. At zero tracer offer a visible change of time. Local blood readings describe one instant. Storage and continued circulation are separate fates.
 
 ### 31 December · Follow glucose onto a glycogen branch and test its entry in muscle · [PR 1120](https://github.com/vulbsti/BioSim/pull/1120)
 

@@ -20707,3 +20707,13 @@ body:has(.whereAtlas[open]) {
 .whole .depthTop button.playTissue svg {
   color: #89f1db;
 }
+
+/* The blood walk has its own tissue window. Put the space used by the
+   two entry thumbnails back into the body, including on a held organ. */
+@media (max-width: 710px) and (orientation: portrait) {
+  .whole[data-blood-walk]:not(.journey)
+    main
+    .bodyScene.mealStage.accounting:not(.maximized):not(.compareInsulin) {
+    height: clamp(346px, 100svh - 241px, 770px);
+  }
+}

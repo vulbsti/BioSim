@@ -13,7 +13,7 @@ import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./W
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { mealPassage } from "./chamberSection";
-import { inspectedPool } from "./FoodJourney";
+import { inspectedPool, type RideState } from "./FoodJourney";
 import { bowelNow, organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
@@ -674,6 +674,7 @@ export default function Body() {
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
+  const [nutrientRide, reportRide] = useState<RideState>("closed");
   const [heldBlood, holdBlood] = useState(
     initialFocus && params.get("scope") === "body" ? markedView?.bloodAt : undefined,
   );
@@ -765,6 +766,7 @@ export default function Body() {
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
+  const bloodStop = position?.path.stops[position.index].key === "delivery";
   const guidedPassage =
     !!position && !position.detour && ["Carbs", "Protein", "Water"].includes(position.path.label);
   const lastStop = useRef(new Map<string, { region: Region; view: string }>());
@@ -817,11 +819,15 @@ export default function Body() {
     const stop = enterInside.current?.pauseRoute();
     if (!preview || stop !== undefined) holdBlood(stop);
     pinSection("");
-    setPathTag(null);
+    // Keep the guided sample when inspecting one of the map readings
+    // in place, even when the visitor selects a second organ.
+    const mapTag = bloodStop && (stop ?? heldBlood) !== undefined ? currentTag : null;
     if (preview && focus === r && !locating) {
       choose(null);
+      setPathTag(mapTag);
       return;
     }
+    setPathTag(mapTag);
     expand(false);
     setStage(-1);
     select(r);
@@ -4578,6 +4584,7 @@ export default function Body() {
     choose(null);
   }
   function returnToBody() {
+    if (bloodStop && preview && heldBlood !== undefined) return takeStop(position, false, true);
     if (!entered || entered === "body" || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (entered === "stomach" && swallowing && enteredPatch.current === "surface~esophagus") {
@@ -5446,8 +5453,39 @@ export default function Body() {
       (!locateAction && !fatAction && !clip))
       ? position.path.stops[position.index + 1]
       : null;
+  const deliveryStop = guidedPassage && bloodStop;
+  // Keep Next in the path bar as a shortcut. The prominent action plays
+  // through the intervening organs before offering a look inside muscle.
+  const bloodExample =
+    deliveryStop && nutrientRide === "waiting"
+      ? data.frames.findIndex(
+          (f) =>
+            f.time >= 24 * 60 &&
+            f.mealBlood[position.path.label === "Protein" ? "aminoAcids" : "glucose"].muscle > 0,
+        )
+      : -1;
   const pathAction =
-    nextInPath && position ? (
+    deliveryStop && nutrientRide === "closed" ? (
+      <button className="launch" disabled={pending} onClick={() => takeStop(position, false, true)}>
+        Show blood route
+      </button>
+    ) : deliveryStop && bloodExample >= 0 ? (
+      <button className="launch" disabled={pending} onClick={() => seek(bloodExample)}>
+        See blood at {timeLabel(data.frames[bloodExample].time)}
+      </button>
+    ) : deliveryStop && (nutrientRide === "ready" || nutrientRide === "riding") ? (
+      <button className="launch" disabled={pending} onClick={() => enterInside.current?.toggleBlood()}>
+        {nutrientRide === "riding" ? (
+          <>
+            <Pause size={14} fill="currentColor" /> Pause ride
+          </>
+        ) : (
+          <>
+            <Play size={14} fill="currentColor" /> Ride to muscle
+          </>
+        )}
+      </button>
+    ) : nextInPath && position ? (
       <button
         className="launch"
         disabled={pending}
@@ -5460,7 +5498,11 @@ export default function Body() {
     <>
       <h1 aria-live="polite">{title}</h1>
       <p className={atOrgan ? "organNow" : undefined}>
-        {atOrgan?.note ?? locationInfo?.note ?? momentNote ?? note}
+        {deliveryStop && nutrientRide !== "closed"
+          ? nutrientRide === "waiting"
+            ? "There is no meal tracer in blood yet. Move the meal clock forward to see it arrive."
+            : "Follow what remains in blood after the liver. Tap the round window to look inside a working valve, an air sac or the muscle. Each reading samples the same meal minute."
+          : (atOrgan?.note ?? locationInfo?.note ?? momentNote ?? note)}
       </p>
     </>
   );
@@ -5645,6 +5687,7 @@ export default function Body() {
         undefined
       }
       data-experiment={id}
+      data-blood-walk={(bloodStop && (deliveryStop || (preview && heldBlood !== undefined))) || undefined}
       data-updating={pending || drawing}
       data-switching={preparing}
       data-drawing={drawing || undefined}
@@ -5988,6 +6031,7 @@ export default function Body() {
           {nearMeal ? <div className="mealCaption">{description}</div> : description}
           {!focus &&
             !step &&
+            !deliveryStop &&
             (compareInsulin ? (
               !pending &&
               (!pairMode && (k === "portalInsulin" || k === "liverInsulin") ? (
@@ -6716,6 +6760,7 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          reportRide={reportRide}
           guidedFold={
             !!position &&
             !position.detour &&
