@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Ride to a smaller fork](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=bronchiole~air-entry!air-entry%2521air-entry%252521activity%2521left-main%2521inside!!to-FJ2446&pose=0,0,1,0,0,0&angle=bore&cut=49&phase=.38&branchAt=100&still=1) · [PR 1132](https://github.com/vulbsti/BioSim/pull/1132). Press the triangle in the picture. Select each opening at the fork. Enter one, change the diameter and follow it on to the duct. Choose a pocket and **At rim**.
+**Current work.** [Watch O₂ cross](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441&phase=.41&still=1) · [PR 1133](https://github.com/vulbsti/BioSim/pull/1133). Follow a blue pair from air through the wall. Pause, resume and inspect the cell it reaches. Carry the sample into hemoglobin and return to the same crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make one oxygen crossing easy to start and follow into the receiving cell, then carry that sample through the heart and into the working muscle. Check the route at one held exercise time.
+**Next visible work.** Review the close view of the moving red cell. The cup often reads as a block with symbols on the surface. Make deformation, volume and the relation to the capillary legible before travelling through the heart to muscle.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. At 320, 390 and 1366 pixels selected both openings without changing the camera, entered the lower one, interrupted motion with a slider and returned from the duct rim with narrowing and breath held. Repeated the expanded fork and pocket checks at desktop and phone size. The return-image comparison permits occasional one-level GPU rounding. Both outlets remain visibly distinct. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Thirty-one focused tests passed. In 320, 390 and 1366 pixel layouts paused, scrubbed to the wall, reopened a link, continued to the receiving cell and inspected it without moving the camera. Carried the same sample to hemoglobin and reloaded back to the same crossing. Tested the path shortcut too. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -43,7 +43,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 
 1. [1128](https://github.com/vulbsti/BioSim/pull/1128), [1129](https://github.com/vulbsti/BioSim/pull/1129) and [1130](https://github.com/vulbsti/BioSim/pull/1130) link the upper airway, orientation maps and chosen bronchus during a held exercise.
 2. [1131](https://github.com/vulbsti/BioSim/pull/1131) and [1132](https://github.com/vulbsti/BioSim/pull/1132) keep the chosen route and local comparison through small-airway travel, a duct opening, a red cell and hemoglobin. Named branches lead to representative tissue. Local diameter changes do not alter the whole-lung readings.
-3. **Next.** Show one oxygen crossing, the cell that receives it and the four binding sites. Use the existing motion, keep the chosen cell and preserve direct shortcuts. Continue to the heart and working muscle through the existing circulation example. Verify that returning to the lung brings back the same event.
+3. [1133](https://github.com/vulbsti/BioSim/pull/1133) follows a blue pair through the wall to the receiving cell and its hemoglobin. Keep the chosen cell and preserve direct shortcuts. Continue to the heart and working muscle through the existing circulation example. Verify that returning to the lung brings back the same event.
 4. Revisit the body overview and compare a held exercise with a changed input. Check what is actually visible and which connections still look like disconnected samples. Use the same standard for the water and heat experiments.
 
 ## How a session resumes
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Guide oxygen from an air space into a specific red cell · [PR 1133](https://github.com/vulbsti/BioSim/pull/1133)
+
+The oxygen path offers the existing enlarged gas crossing before jumping to the molecular scale. Pause at the wall or let the motion stop on arrival. Pick the actual receiving cell by its pin or the path action, then see the same blood sample at hemoglobin. Reopening there preserves the crossing view. The path’s shortcut stays available.
 
 ### 31 December · Travel through smaller airways without leaving the main view · [PR 1132](https://github.com/vulbsti/BioSim/pull/1132)
 

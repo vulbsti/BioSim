@@ -6546,7 +6546,13 @@ test("Each air space is a separate pick, with the same gas crossings before and 
     scene.dispose();
   }
 });
-import { advanceGas, gasMoment, gasProgress, crossingAt as gasCrossingAt } from "../../app/body/gasPassage";
+import {
+  advanceGas,
+  gasMoment,
+  gasProgress,
+  oxygenRecipient,
+  crossingAt as gasCrossingAt,
+} from "../../app/body/gasPassage";
 test("An enlarged gas follows the same crossing in either direction and stops at the far side", () => {
   const frame = timeline("run", 60)[48],
     scene = exchangeScene();
@@ -6563,6 +6569,7 @@ test("An enlarged gas follows the same crossing in either direction and stops at
           assert.ok(Math.abs(gasProgress(gas, phase) - i / 100) < 1e-6);
           assert.ok(Math.abs(phase - gasMoment(gas, from, i / 100)) < 1e-6);
           const mark = gasCrossingAt(oxygen, oxygen, phase).point!;
+          if (oxygen) assert.equal(oxygenRecipient(phase), i === 100 ? mark.receiving : 0);
           layers.add(mark.place);
           if (i % 20 === 0) {
             const b = sacBreath(frame, phase);

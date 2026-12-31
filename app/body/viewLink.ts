@@ -66,7 +66,9 @@ export function readView(params: URLSearchParams) {
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
     ...(fibreAt !== undefined ? { fibreAt } : {}),
-    ...(sacView && /^(?:gas-wall|aboard-(wall|sac)-(?:[1-9]|10|11))$/.test(sacView) ? { sacView } : {}),
+    ...(sacView && /^(?:gas-wall|cross-(?:wall|pair|sac)|aboard-(wall|sac)-(?:[1-9]|10|11))$/.test(sacView)
+      ? { sacView }
+      : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
     ...(kneeCut !== undefined ? { kneeCut } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),

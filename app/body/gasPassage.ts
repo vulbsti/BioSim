@@ -51,3 +51,11 @@ export function crossingAt(oxygen: boolean, toBlood: boolean, position: number, 
   const receiving = oxygen && toBlood ? (((cell % cellCount) + cellCount) % cellCount) + 1 : undefined;
   return { id, t, jitter, sample, point: { x, y, z, place, receiving } };
 }
+
+// The guided handoff uses the same crossing as the enlarged pair in
+// the picture. A cell becomes available when this particular ride ends.
+export function oxygenRecipient(position: number) {
+  if (gasProgress("oxygen", position) < 1 - 1e-6) return 0;
+  const { point } = crossingAt(true, true, position);
+  return point?.place === "blood" ? (point.receiving ?? 0) : 0;
+}
