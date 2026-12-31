@@ -91,7 +91,18 @@ diffuseColor.rgb*=1.-.73*crevice*contact;
 vec3 poolLight=posLocal*vec3(.13,.29,.24)+vec3(-2.4*filmAndGap.x,.54*filmAndGap.x,.34*filmAndGap.x);
 float caustic=1.-smoothstep(.017,.113,abs(tissueField(poolLight+.093*medium)-.53));
 diffuseColor.rgb*=(.68+.46*caustic);
-    #include <roughnessmap_fragment>
+// Liquid first catches in pores along the join, then spreads over
+// both halves. Leave the newly exposed centre pale.
+float seam=surfaceUV.x-${(rows / (rows + cap)).toFixed(7)};
+float reach=2.16*abs(seam)+.023*posLocal.y+.12*(medium-.5)+.07*(pores-.5);
+float advance=smoothstep(.035,.73,filmAndGap.x)*.79-.108;
+float wetted=(1.-smoothstep(advance-.07,advance+.06,reach))*(1.-smoothstep(.02,.18,seam));
+float leading=(1.-smoothstep(.0,.08,abs(reach-advance)))*wetted;
+diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.49,.42),wetted);
+diffuseColor.rgb+=vec3(.43,.33,.21)*leading*(.4+caustic);
+bumpHeight*=1.-.38*wetted;
+#include <roughnessmap_fragment>
+roughnessFactor=mix(roughnessFactor,.135,.91*wetted);
    `,
     );
   };

@@ -46494,4 +46494,72 @@ async function inspectMovingTissue(
     await cv.and(p.locator("canvas[data-extent=gut-passage]")).waitFor();
     assert.equal(await mark.count(), 0);
   }
+  {
+    // Leave an ordinary meal for the lining, then come back via the outlet.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&still=1");
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    const release = p.getByLabel("Scrub gastric secretion");
+    const current = p.getByLabel("Scrub the current");
+    const food = p.getByRole("button", { name: "Food edge", exact: true });
+    const scene = p.locator(".bodyScene canvas");
+    const near = async (name: string) => {
+      await trail.getByText(name, { exact: true }).first().waitFor();
+      if (await time.count()) assert.equal(await time.inputValue(), "48");
+      else assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    };
+    await click("Follow this meal");
+    await near("Mix the meal");
+    await click("Follow juice");
+    await p.getByRole("button", { name: "Pause secretion", exact: true }).waitFor();
+    await release.fill("35");
+    await food.waitFor({ state: "hidden" });
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    await near("Mix the meal");
+    await click("Back to stream");
+    await release.waitFor();
+    assert.equal(await release.inputValue(), "35");
+    await click("Play secretion");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "88",
+    );
+    await food.waitFor();
+    await ready();
+    const area = await scene.boundingBox();
+    const pose = await scene.getAttribute("data-camera");
+    if (p.viewportSize()!.width < 711) await food.tap();
+    else await food.click();
+    await p.locator("canvas[data-target=wet-piece]").waitFor();
+    await ready();
+    assert.equal(await food.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await scene.boundingBox(), area);
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Follow edge");
+    await p.locator("canvas[data-extent=with-flake]").waitFor();
+    await near("Mix the meal");
+    assert.equal(await current.inputValue(), "40");
+    await click("Play this scene");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub the current"]')?.value) > 53,
+    );
+    await click("Pause this scene");
+    const torn = await current.inputValue();
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=sorting]").waitFor();
+    await near("Round the bend");
+    await click("The small flake crosses the outlet");
+    await click("Back to loose edge");
+    await near("Mix the meal");
+    assert.equal(await current.inputValue(), torn);
+    await click("Back to stream");
+    await p.locator("canvas[data-target=wet-piece]").waitFor();
+    assert.equal(await release.inputValue(), "88");
+    await click("Follow edge");
+    await near("Mix the meal");
+    await click("Next stop");
+    await near("Watch the outlet");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+  }
 }

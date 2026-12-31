@@ -1,3 +1,4 @@
+import { unpackStudy } from "./studyAddress";
 import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
@@ -55,9 +56,15 @@ function atRegion(s: Stop, focus: Region | null) {
     (s.view.startsWith("mixing~") && (focus === "gut" || focus === "gallbladder" || focus === "liver"))
   );
 }
-function sameScene(a: string, b: string) {
+function sameScene(a: string, b: string, path: Path) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
+    // The gland and the enlarged current belong to the cutaway that
+    // opened them. Protein has a separate gland stop of its own.
+    if (kind === "gastric-fluid" || (kind === "gland" && path.label === "Carbs")) {
+      const { parent } = unpackStudy(v);
+      if (parent.split("~")[0] === "cutaway") return "cutaway";
+    }
     if (kind !== "tunnel" || !material) return kind;
     // A wet mark locates the fold in the passage. Only a transfer
     // on that villus is the next stop.
@@ -813,7 +820,7 @@ export function pathSelection(
         (!focus && watch ? s.view === "insulin" || s.view === "adh" || s.view === "oxygen" : s.view === view),
     );
   const matches = (p: Path) =>
-    !focus ? -1 : p.stops.findIndex((s) => atRegion(s, focus) && sameScene(s.view, view));
+    !focus ? -1 : p.stops.findIndex((s) => atRegion(s, focus) && sameScene(s.view, view, p));
   const p =
     options.find((p) => p.label === preferred && hit(p) >= 0) ??
     options.find((p) => hit(p) >= 0) ??
@@ -850,7 +857,7 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
     if (contact && !contact.view.endsWith("~" + material)) return { ...mark, detour: true };
   }
   const sameView = (stop: Stop) =>
-    atRegion(stop, focus) && (focus ? sameScene(stop.view, view) : !!stop.view === watch);
+    atRegion(stop, focus) && (focus ? sameScene(stop.view, view, path) : !!stop.view === watch);
   if (sameView(path.stops[index])) return { ...mark, detour: false };
   const exact = path.stops.findIndex((s) => s.region === focus && s.view === view);
   const hits = path.stops.filter(sameView);

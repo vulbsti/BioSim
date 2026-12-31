@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Meet the lining under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~passage&path=Carbs.6&live=1) · [1116](https://github.com/vulbsti/BioSim/pull/1116). Move along the passage, select the marked villus and follow uptake. The scale changes, and going back returns to the selected patch. Check the [inlet carrying that nutrient](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=.763&angle=in-rv-tricuspid&cut=93&bloodAt=.43&full=1&still=1) · [PR 1117](https://github.com/vulbsti/BioSim/pull/1117).
+**Current work.** [Follow juice from a fold to the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=stomach&view=cutaway&path=Carbs.3&live=1) · [PR 1118](https://github.com/vulbsti/BioSim/pull/1118). Choose **Follow juice**, open **One gland** on the way, then let the stream reach the food. Select **Food edge** and use **Follow edge** to watch the seam darken and pull apart. Choose **Next** for the outlet or **Watch sorting** for two example sizes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make secretion and food breakdown visible from the ordinary meal entry. Follow juice down the wall and see where a fragment separates. Then follow the meal onward from portal blood to liver and muscle.
+**Next visible work.** Continue the ordinary meal into portal blood, liver and muscle. Check the story, time and selected feature from a fresh start at phone and desktop widths. Check the cilia stop in a named branch where two screenshots differed.
 
-**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Four focused checks and the inlet comparison at 320, 390 and 1366 pixels covered the beat, empty and restored meals, and return to the blood map. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Nine focused checks covered stream, tear, path and phase. Four preview sizes retained the camera and scene rectangle on selection. Reviewed first and late meals and a smaller meal. Production checks at 320, 390 and 1366 pixels took the ordinary route through the gland, the wet edge and sorting, then returned through the tear and continued to the outlet. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -36,7 +36,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 
 1. **Working in [1114](https://github.com/vulbsti/BioSim/pull/1114)**. Make motion easy to find at the stomach, outlet and first bend. Keep separate controls for watching an event and going to the next location.
 2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing. [1116](https://github.com/vulbsti/BioSim/pull/1116) links this step to a visible wet villus on the carbohydrate path.
-3. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
+3. **Working in [1118](https://github.com/vulbsti/BioSim/pull/1118)**. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
 4. Walk on through the vessels, liver and muscle. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
 
 ## How a session resumes
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow the stream into a wet tear from the ordinary meal · [PR 1118](https://github.com/vulbsti/BioSim/pull/1118)
+
+Keep the guided path on mixing through a cutaway stream and its enlarged current. Preserve the separate gland step on the protein path. Let the visitor select the food in place, share the moving seam and local phase at both scales and play the tear on the tissue. Illustrate liquid spreading into the porous surface. Keep the physical tear separate from the smaller protein cut and from the later sorting examples.
 
 ### 31 December · Check the meal marker at the tricuspid inlet · [PR 1117](https://github.com/vulbsti/BioSim/pull/1117)
 

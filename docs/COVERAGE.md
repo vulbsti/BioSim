@@ -163,6 +163,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[From the wall to a wet edge](TOURS.md#how-to-explore)** · Follow a stream from one pit to a wet fragment. The held stream and magnified sample share the same tear. The dark seam illustrates wetting. The meal model supplies mixing and remaining food. It does not predict a measured pH, a particle size distribution or the trajectory of a particular mouthful.
+
 **[Follow this meal](TOURS.md#how-to-explore)** · The guided carbohydrate and protein paths have short replays on the stomach, at the outlet and around the bend. The ring opens on the same crest that reaches the bend. A representative portion illustrates the flow when the stomach is emptying. No individual fragment is tracked in these three views.
 
 **[A flake tears free](TOURS.md#mouth-and-stomach)** · At the wet edge of one coarse piece a crack opens from one side. The two faces can be picked, rewound or followed through the sorting wave. Ride flake keeps the same torn section of the edge and both pieces are still selectable on the approach. Only the small piece continues into the intestine. The location and controls follow it from the stomach to the open ring, the ducts and a villus in contact with the liquid. Rejoin flow returns to that piece.

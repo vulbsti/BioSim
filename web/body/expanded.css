@@ -8122,6 +8122,10 @@ dialog.circuitList {
 }
 
 .whole .bodyScene .wetVillus[data-food]:not([hidden]) {
+  &[aria-pressed="true"] span {
+    color: #10262d;
+    background: #95efda;
+  }
   transform: translate(-50%, clamp(34px, 6vh, 57px));
   width: 96px;
   border-radius: 22px;
