@@ -72,7 +72,7 @@ import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
 import { activitySample, bodySection, fromSection, lobuleFromSection } from "./BodySection";
 import { drainageAddress } from "./renalDrain";
-import { ureterDestination } from "./ureterStudy";
+import { ureterDestination, upstreamUrine } from "./ureterStudy";
 import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
@@ -665,6 +665,11 @@ export default function Body() {
         recipeFor(start.id, params) === "mixed",
       );
       clockFor(cache, scene, false)?.seek(markedView.moment);
+      const via = upstreamUrine(scene);
+      if (via.ureter && markedView.ureterAt !== undefined)
+        clockFor(cache, studyFor("kidneys", via.ureter, start.id), false)?.seek(markedView.ureterAt);
+      if (via.kidney && markedView.cupsAt !== undefined)
+        clockFor(cache, studyFor("kidneys", via.kidney, start.id), false)?.seek(markedView.cupsAt);
     }
     return cache;
   });
@@ -1890,6 +1895,7 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   if (depth?.kind === "water-crossing") setWaterPath(depth, data.frames[i]);
   const clip = clockFor(replays, depth, moving);
+  const viaUrine = upstreamUrine(depth);
   // Both scales use the same crossing schedule. The fold clock stays
   // parked at the point of departure while the cell is inspected.
   const cellStop =
@@ -3660,6 +3666,8 @@ export default function Body() {
         return;
       }
       if (depth?.kind === "ureter") {
+        if (guidedWater && focus === "kidneys")
+          enterInside.current?.prepare(inGland.view, false, "urine-arrival");
         select("bladder");
         pick("bladder");
         expand(false);
@@ -4693,6 +4701,8 @@ export default function Body() {
           animate(false);
         } else if (destination === "reservoir" && depth.kind === "ureter") {
           destination = address("reservoir", view, ureterDestination(depth));
+          if (!prior || unpackStudy(prior).parent !== view)
+            enterInside.current?.prepare(destination, false, "urine-arrival");
           if (!prior || unpackStudy(prior).parent !== view) prior = undefined;
         } else if (destination.startsWith("nephron~") && depth.kind === "kidney") {
           if (depth.renalTrip?.duct) {
@@ -7207,6 +7217,8 @@ export default function Body() {
           airwayTip={branch.tip}
           share={{
             mark: markedView,
+            ureterAt: viaUrine.ureter ? replays.get("ureter")?.current : undefined,
+            cupsAt: viaUrine.kidney ? replays.get("kidney")?.current : undefined,
             query: query + (view ? "&view=" + encodeURIComponent(view) : ""),
             pause: pauseClocks,
           }}

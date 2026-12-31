@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Watch a duct empty](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney!surface%2521kidney-right!pyramid-9) · [PR 1143](https://github.com/vulbsti/BioSim/pull/1143). Follow right pyramid 9 from the small cup through the renal pelvis and moving ureter wall to its bladder inlet. Go back three times to revisit the held duct.
+**Current work.** [Inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right) · [PR 1144](https://github.com/vulbsti/BioSim/pull/1144). Compare inlet pulses from just inside the wall. From a guided kidney, reopen the shared view and use Back to retrace all three upstream moments.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the arrival from the ureter visible at the bladder wall and support reopening a held wave after a shared link. Inspect the start of the Water journey and then heat.
+**Next visible work.** Improve the visible jet and mixing inside the bladder. Inspect the start of Water, then compare heat responses.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 18 kidney and water checks passed. Exercised the right side, three held returns and the unlocated example at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 33 related tests passed. At 320, 390 and 1366 pixels a share link at 86% returned to the same left inlet, ureter at 56%, kidney cups at 64% and duct at 58% while the body remained at 24 minutes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Arrive at an opening and preserve the upstream moments · [PR 1144](https://github.com/vulbsti/BioSim/pull/1144)
+
+A Water visit from the ureter reaches the selected opening or the pair if the side is unknown. Tapping a jet from close range visits that opening. Links preserve separate times for kidney, ureter and bladder. Very low stored volume and absent production retain the full-organ view.
 
 ### 31 December · Follow the duct, kidney cups and ureter to the bladder · [PR 1143](https://github.com/vulbsti/BioSim/pull/1143)
 

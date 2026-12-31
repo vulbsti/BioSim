@@ -14,6 +14,8 @@ export function readView(params: URLSearchParams) {
   const tubeSite = params.get("tubeSite");
   const skinPass = bounded(params, "skinPass", 1);
   const jetAt = bounded(params, "jetAt", 1);
+  const ureterAt = bounded(params, "ureterAt", 1),
+    cupsAt = bounded(params, "cupsAt", 1);
   const bloodAt = bounded(params, "bloodAt", 1);
   const bloodFrom = bloodAt !== undefined ? params.get("bloodFrom") : undefined;
   const filterAt = bounded(params, "filterAt", 1);
@@ -56,6 +58,8 @@ export function readView(params: URLSearchParams) {
       : {}),
     ...(skinPass !== undefined ? { skinPass } : {}),
     ...(jetAt !== undefined ? { jetAt } : {}),
+    ...(ureterAt !== undefined ? { ureterAt } : {}),
+    ...(cupsAt !== undefined ? { cupsAt } : {}),
     ...(bloodAt !== undefined ? { bloodAt } : {}),
     ...(bloodFrom?.startsWith("sinusoids~") ? { bloodFrom } : {}),
     ...(filterAt !== undefined ? { filterAt } : {}),
@@ -139,6 +143,8 @@ export function viewLink(url: string, mark: ViewMark) {
     "junctionAt",
     "filterAt",
     "jetAt",
+    "ureterAt",
+    "cupsAt",
     "bloodAt",
   ] as const) {
     const value = mark[name];

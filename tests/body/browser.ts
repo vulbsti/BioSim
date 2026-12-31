@@ -48151,4 +48151,56 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-tissue=reservoir][data-target=ureters]").waitFor();
     assert.equal(tag(), "Water.7");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney!surface%2521kidney-left!pyramid-9",
+    );
+    await ready();
+    const tip = p.getByLabel("Into the small cup", { exact: true });
+    const cups = p.getByLabel("Urine through the cups", { exact: true });
+    const wave = p.getByLabel("Ureter wave", { exact: true });
+    const pulse = p.getByLabel("Compare inlet pulses", { exact: true });
+    const left = p.locator("canvas[data-extent=bladder-left][data-target=left-inlet]");
+    await click("Watch duct empty");
+    await tip.fill("58");
+    await click("Trace through cups");
+    await cups.fill("64");
+    await click("Follow the wave");
+    await wave.fill("56");
+    await click("Follow into bladder");
+    await left.waitFor();
+    await ready();
+    await p.waitForTimeout(370);
+    assert.equal(await pulse.inputValue(), "75");
+    await click("Right jet");
+    await p.locator("canvas[data-extent=bladder-right][data-target=right-inlet]").waitFor();
+    await click("Left jet");
+    await left.waitFor();
+    await click("Play inflow");
+    await p.waitForTimeout(400);
+    await click("Pause inflow");
+    await pulse.fill("86");
+    await p.locator(".inletAction").filter({ hasText: "Left jet mixes" }).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cupsAt"), "0.64");
+    assert.equal(new URL(link).searchParams.get("ureterAt"), "0.56");
+    await p.goto(link);
+    await ready();
+    await left.waitFor();
+    assert.equal(await pulse.inputValue(), "86");
+    await click("Full organ");
+    await pulse.waitFor({ state: "hidden" });
+    await click("Back to ureter");
+    await wave.waitFor();
+    assert.equal(await wave.inputValue(), "56");
+    await click("Previous stop");
+    await cups.waitFor();
+    assert.equal(await cups.inputValue(), "64");
+    await click("Previous stop");
+    await tip.waitFor();
+    assert.equal(await tip.inputValue(), "58");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -25935,3 +25935,24 @@ test("Water visits the original kidney and a ureter before it reaches the correc
     assert.equal(studyFor("bladder", reservoir, "drink")!.parent, tube);
   }
 });
+
+test("Bladder arrival respects an unlocated source, low volume and the clocks of upstream structures", async () => {
+  const { bladderArrival } = await import("../../app/body/BladderControls");
+  const { upstreamUrine } = await import("../../app/body/ureterStudy");
+  const cups = address("kidney", "kidney", "minor") + "~drain";
+  const ureter = address("ureter", cups);
+  const left = address("reservoir", ureter, "left-inlet");
+  assert.deepEqual(upstreamUrine(studyFor("bladder", left, "drink")), { ureter, kidney: cups });
+  assert.deepEqual(upstreamUrine(studyFor("kidneys", ureter, "drink")), { ureter: undefined, kidney: cups });
+  assert.equal(upstreamUrine(studyFor("bladder", "reservoir", "drink")).ureter, undefined);
+  assert.deepEqual(bladderArrival(left, 50, 2), { phase: 0.75, seat: "bladder-left" });
+  assert.equal(bladderArrival(left, 50, 0), undefined);
+  assert.equal(bladderArrival(left, 6, 1), undefined);
+  assert.equal(bladderArrival(address("reservoir", ureter, "ureters"), 50, 2)!.seat, "bladder-floor");
+  const params = new URLSearchParams("still=1&phase=.75&ureterAt=0&cupsAt=1");
+  const mark = readView(params)!;
+  const sent = new URL(viewLink("http://localhost/body/", mark));
+  assert.equal(sent.searchParams.get("ureterAt"), "0");
+  assert.equal(sent.searchParams.get("cupsAt"), "1");
+  assert.equal(readView(new URLSearchParams("still=1&ureterAt=-1&cupsAt=4"))!.cupsAt, undefined);
+});
