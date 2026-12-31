@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Meet the lining under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~passage&path=Carbs.6&live=1) · [PR 1116](https://github.com/vulbsti/BioSim/pull/1116). Move along the passage, select the marked villus and follow uptake. The scale changes, and going back returns to the selected patch.
+**Current work.** [Meet the lining under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~passage&path=Carbs.6&live=1) · [1116](https://github.com/vulbsti/BioSim/pull/1116). Move along the passage, select the marked villus and follow uptake. The scale changes, and going back returns to the selected patch. Check the [inlet carrying that nutrient](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=.763&angle=in-rv-tricuspid&cut=93&bloodAt=.43&full=1&still=1) · [PR 1117](https://github.com/vulbsti/BioSim/pull/1117).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Reconnect gastric juice, secretion and food breakdown from the ordinary meal entry. Keep the outlet, folds and tracked crossings available afterward. Verify the heart inlet comparison using the valve state and measured image differences.
+**Next visible work.** Make secretion and food breakdown visible from the ordinary meal entry. Follow juice down the wall and see where a fragment separates. Then follow the meal onward from portal blood to liver and muscle.
 
-**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Seven focused checks covered camera, site and path identity. In the preview, three positions at four sizes selected three different wet sites with zero change to the viewport. Production checks at 320, 390 and 1366 pixels covered ordinary entry, the selected position, return from the cell, all four materials and an empty start. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Four focused checks and the inlet comparison at 320, 390 and 1366 pixels covered the beat, empty and restored meals, and return to the blood map. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Check the meal marker at the tricuspid inlet · [PR 1117](https://github.com/vulbsti/BioSim/pull/1117)
+
+Test the incoming current separately from blood already in the ventricle. Sample the valve state through the beat. Compare glucose and amino acids in the same inlet, with the leaflets open and shut. Repeated captures of the same closed inlet differed by up to 2 levels in fewer than 0.2% of colour channels on the review GPU. Allow up to 2 in 0.3% for this comparison and require a visible difference when open.
 
 ### 31 December · Carry a wet site through the guided meal · [PR 1116](https://github.com/vulbsti/BioSim/pull/1116)
 
