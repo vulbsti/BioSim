@@ -48,7 +48,7 @@ export function fibreScene(): InteriorScene {
       const following = !!study?.followingMuscleCell;
       extend(following);
       open(sat(opening), following);
-      blood.update(f, dt, target, passage, study?.muscleSeat, following);
+      blood.update(f, dt, target, passage, study?.muscleSeat, following, study?.release === "receiver");
       follow.copy(blood.follow).multiply(group.scale);
     },
   };

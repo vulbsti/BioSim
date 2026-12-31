@@ -270,6 +270,9 @@ import {
   carrierId,
   muscleSeat,
   rideProgress,
+  muscleTransfer,
+  advanceTransfer,
+  sourceCarrier,
   phaseAtCell,
   localPassage,
   transitFraction,
@@ -679,6 +682,7 @@ export type InsideView = {
   openBlood: (ride: boolean) => void;
   toggleBlood: () => void;
   crossOxygen: () => void;
+  releaseOxygen: () => void;
   carryFromProtein: () => string | undefined;
   rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
@@ -3156,6 +3160,29 @@ export function BodyView(props: Props) {
         holdSac(sac, phase, openings["air-sac"] ?? 100, wallClose, gasLens, compareFilling, window),
       );
     },
+    releaseOxygen: () => {
+      if (depth?.kind !== "fibres" || !selectedCell) return;
+      if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+      const { arrival, start } = muscleTransfer(selectedCell);
+      const t = transitFraction(passage.current, selectedCell - 1);
+      const skip = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (depth.release === "arrived") {
+        props.freeze();
+        study(variant(depth, "receiver", depth.target));
+        return;
+      }
+      if (depth.release === "offload" && props.moving) return props.freeze();
+      behindCell(0);
+      setTravelCell(true);
+      seeFibre(true);
+      // Entering from the circulation preserves the amount already
+      // released. Seek back only for a repeat or a far-away cell.
+      const from = t >= arrival - 1e-6 || t < start ? start : t;
+      passage.current = phaseAtCell(selectedCell, skip ? arrival : from);
+      study(variant(depth, skip ? "arrived" : "offload", depth.target));
+      if (skip) props.freeze();
+      else if (!props.moving) props.toggleMotion();
+    },
     crossOxygen: () => {
       if (!atSac || props.frame.uptake <= 0) return;
       if (gasTrace === "oxygen") {
@@ -3501,11 +3528,16 @@ export function BodyView(props: Props) {
   const atSac = depth?.kind === "air-sac";
   const lungSource = depth?.lungCell;
   const proteinBar = useRef<HTMLDivElement>(null);
+  const fromFibre = depth?.kind !== "fibres" && props.id === "run" ? sourceCarrier(props.view) : 0;
+  const resumeCarrier = !!fromFibre && mark?.fibreAt !== undefined;
   const [byFibre, seeFibre] = useState(
-    mark?.zone === "fibre-wall" || mark?.zone === "along-wall" || !!mark?.zone.startsWith("behind-wall-"),
+    resumeCarrier ||
+      mark?.zone === "fibre-wall" ||
+      mark?.zone === "along-wall" ||
+      !!mark?.zone.startsWith("behind-wall-"),
   );
   const [travelCell, setTravelCell] = useState(
-    mark?.zone === "along-wall" || mark?.zone === "along-fibre" || !!muscleSeat(mark?.zone),
+    resumeCarrier || mark?.zone === "along-wall" || mark?.zone === "along-fibre" || !!muscleSeat(mark?.zone),
   );
   const [insideCell, behindCell] = useState(muscleSeat(mark?.zone));
   const ridingInside = depth?.kind === "fibres" ? insideCell : 0;
@@ -3516,11 +3548,13 @@ export function BodyView(props: Props) {
   const passage = useRef(
     cellAtWork && mark?.moment !== undefined
       ? phaseAtCell(cellAtWork, mark.moment)
-      : resumePhase("fibres", mark?.legPass ?? mark?.fibreAt ?? 0.512),
+      : resumeCarrier
+        ? phaseAtCell(fromFibre, mark!.fibreAt!)
+        : resumePhase("fibres", mark?.legPass ?? mark?.fibreAt ?? 0.512),
   );
   useEffect(() => {
-    if (!cellAtWork) setTravelCell(false);
-  }, [cellAtWork]);
+    if (!cellAtWork && !fromFibre) setTravelCell(false);
+  }, [cellAtWork, fromFibre]);
   const split = cellAtWork ? oxygenSplit(props.frame) : null;
   const carriedOxygen = useRef<HTMLOutputElement>(null);
   const releasedOxygen = useRef<HTMLOutputElement>(null);
@@ -7573,7 +7607,7 @@ export function BodyView(props: Props) {
         ) {
           // Keep the cell, its oxygen and the receiving mitochondrion
           // between the reading and the part picker on a short phone.
-          size = Math.max(canvas.clientHeight < 235 ? 3.54 : 2.93, 3.65 / camera.aspect);
+          size = Math.max(canvas.clientHeight < 235 ? 3.98 : 3.06, 3.65 / camera.aspect);
           center.set(0, 1.34, 0.94);
           camera.near = 0.04;
         } else if (mode === "fibres" && live.current.zone === "fibre-wall") {
@@ -8914,6 +8948,13 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
             study(d.skinLoop === n ? targetAddress(d, "vessel") : variant(d, target, "vessel"));
+          });
+        }
+        if (d.kind === "fibres" && target === "receiver" && carrierId(d.target)) {
+          return choice("Receiving mitochondrion", () => {
+            live.current.moving = false;
+            live.current.freeze();
+            study(variant(d, d.release === "receiver" ? "" : "receiver", d.target));
           });
         }
         if (
@@ -11549,6 +11590,7 @@ export function BodyView(props: Props) {
                 ? deliverySeconds
                 : mixingSeconds);
         if (moving && !depth?.knee && !depth?.elbow) {
+          if (carrier && depth?.release === "arrived") live.current.study(variant(depth, "", depth.target));
           const next = at.current + dt / span;
           if (followingResponse) {
             at.current = advanceResponse(at.current, dt);
@@ -11573,6 +11615,14 @@ export function BodyView(props: Props) {
             if (at.current >= 0.92) {
               live.current.moving = false;
               live.current.freeze();
+            }
+          } else if (carrier && depth?.release === "offload" && !seatInBlood) {
+            const step = advanceTransfer(carrier, at.current, dt);
+            at.current = step.phase;
+            if (step.end) {
+              live.current.moving = false;
+              live.current.freeze();
+              live.current.study(variant(depth, "arrived", depth.target));
             }
           } else if (seatInBlood) {
             const step = rideProgress(seatInBlood, at.current, dt, span);
@@ -20753,6 +20803,7 @@ export function BodyView(props: Props) {
                         <button
                           className="depthBack"
                           onClick={() => {
+                            if (depth.release) study(variant(depth, "", depth.target));
                             behindCell(cellAtWork);
                             setTravelCell(true);
                           }}
@@ -22818,6 +22869,7 @@ export function BodyView(props: Props) {
                   props.freeze();
                   const v = Number(e.currentTarget.value) / 100;
                   passage.current = cellAtWork ? phaseAtCell(cellAtWork, v) : v;
+                  if (depth?.release === "arrived") study(variant(depth, "", depth.target));
                 }}
               />
               <span ref={dropLabel}>
@@ -28887,10 +28939,12 @@ export function BodyView(props: Props) {
                       : undefined,
                   skinPass: dermalView ? skinPass.current : undefined,
                   fibreAt:
-                    (props.id === "run" && (together || atSac || sampledMuscle)) ||
-                    (walkTrial && (together?.[1].kind === "fibres" || depth?.kind === "fibres"))
-                      ? localPassage(passage.current)
-                      : undefined,
+                    fromFibre && travelCell
+                      ? transitFraction(passage.current, fromFibre - 1)
+                      : (props.id === "run" && (together || atSac || sampledMuscle)) ||
+                          (walkTrial && (together?.[1].kind === "fibres" || depth?.kind === "fibres"))
+                        ? localPassage(passage.current)
+                        : undefined,
                   junctionAt:
                     props.id === "meal" &&
                     (destination === "lymph" || pairedDuct || (!!depth && isDrainage(depth.parent)))

@@ -1,3 +1,4 @@
+import { unpackStudy } from "./studyAddress";
 import type { Frame } from "./model";
 
 // The clock covers one traverse of the *window*, in slowed illustration
@@ -84,6 +85,18 @@ export function carrierId(key: string) {
   const hit = /^carrier-([1-9]|1[0-2])$/.exec(key);
   return hit ? Number(hit[1]) : 0;
 }
+// A saved close-up on the fold or motor keeps the passage through
+// the surrounding fibre. Positions are fractions of that cell's trip.
+export function sourceCarrier(view: string) {
+  for (let i = 0; i < 5; i++) {
+    const { name, parent, target } = unpackStudy(view);
+    if (name === "fibres") return carrierId(target);
+    if (name !== "mitochondrion" && name !== "crista" && name !== "synthase") break;
+    view = parent;
+  }
+  return 0;
+}
+
 export function phaseAtCell(id: number, progress: number) {
   const phase = 0.22 + ((progress - middleRelease) * samples - (id - 1)) / perWindow;
   const turns = samples / perWindow;
@@ -101,6 +114,19 @@ export function leavingAt(lane: number) {
 }
 export const transferSpan = 0.19,
   stagger = 0.019;
+// Hold the first pair just as the receiving folds light up. Later
+// pairs can still be on the way after the blood reaches its exit load.
+export function muscleTransfer(cell: number) {
+  const start = leavingAt((cell - 1) % perWindow);
+  return { start: start - 0.037, arrival: start + 1.075 * transferSpan };
+}
+export function advanceTransfer(cell: number, phase: number, dt: number) {
+  const { start, arrival } = muscleTransfer(cell);
+  const t = transitFraction(phase, cell - 1);
+  const next = (t >= arrival - 1e-7 ? start : t) + dt / 17;
+  return { phase: phaseAtCell(cell, Math.min(arrival, next)), end: next >= arrival };
+}
+
 // One illustrative scale across exercise, rest and recovery. Work
 // is the model estimate, separate from the packet size.
 export const muscleActivity = (used: number) => Math.sqrt(Math.min(1, Math.max(0, used) / 1350));
