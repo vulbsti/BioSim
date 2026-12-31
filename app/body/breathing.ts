@@ -25,6 +25,11 @@ export function breathAt(f: Pick<Frame, "tidal" | "breaths">, phase: number) {
       Math.abs(flow) < 0.001 ? (full < 0.5 ? "End exhale" : "End inhale") : inhaling ? "Inhale" : "Exhale",
   };
 }
+// The camera makes one slow approach. Leave some inhalation to
+// inspect the flow into the two bronchi at the fork.
+export function inhalationAt(position: number) {
+  return inhaleShare * (0.035 + 0.85 * sat(position / 100));
+}
 export type Breath = ReturnType<typeof breathAt>;
 
 export function airwaySurface(raw: T.BufferGeometry, id: string) {

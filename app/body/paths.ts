@@ -68,6 +68,10 @@ function fromFibre(source: ReturnType<typeof unpackStudy>) {
 function sameScene(a: string, b: string, path: Path) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
+    // The nasal section, both large and small airways and the duct
+    // all lead to the air-sac stop. Exploring them stays on this breath.
+    if (path.label === "Oxygen" && (kind === "air-entry" || kind === "bronchiole" || kind === "alveoli"))
+      return "activity";
     // The gland and the enlarged current belong to the cutaway that
     // opened them. Protein has a separate gland stop of its own.
     if (kind === "gastric-fluid" || (kind === "gland" && path.label === "Carbs")) {

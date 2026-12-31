@@ -1,6 +1,7 @@
 import { LungSignals, signalView } from "./LungSignals";
 import { ribView, layerNumber, intercostals } from "./chestWall";
-import { type RefObject } from "react";
+import { type RefObject, useLayoutEffect, useState, useRef } from "react";
+
 import type { Detail } from "./explore";
 import type { Breath } from "./breathing";
 export function breathingView(target: string) {
@@ -254,4 +255,77 @@ export function LungsInPlace({
       {panel && <LungVolume panel={panel} onInput={onInput} compare={{ view, choose }} />}
     </div>
   );
+}
+
+// One slow camera journey. A rail position determines which part of the
+// illustrated inhalation to show, never the flight time of an air parcel.
+// Manual camera and breath controls are independent again on interruption.
+export type AirRide = "ready" | "running" | "paused" | "fork";
+
+export function useBreathRide(
+  enabled: boolean,
+  inside: boolean,
+  ready: boolean,
+  at: number,
+  move: (t: number, begin: boolean) => void,
+  report: (value: AirRide) => void,
+) {
+  const [running, run] = useState(false);
+  const live = useRef({ at, move });
+  useLayoutEffect(() => {
+    live.current = { at, move };
+  });
+  const state: AirRide = !enabled
+    ? "ready"
+    : running
+      ? "running"
+      : !inside || at <= 3
+        ? "ready"
+        : at >= 100
+          ? "fork"
+          : "paused";
+  useLayoutEffect(() => report(state), [state, report]);
+  useLayoutEffect(() => {
+    if (!enabled) {
+      run(false);
+      return;
+    }
+    if (!running) return;
+    // Wait for the real cutaway and bronchial tree. Travelling during
+    // loading would skip the turn behind the nose on a cold visit.
+    let frame = 0;
+    let position = live.current.at;
+    let last = performance.now();
+    const pause = () => run(false);
+    const advance = (now: number) => {
+      position = Math.min(100, position + 0.009 * Math.max(0, Math.min(100, now - last)));
+      last = now;
+      live.current.move(Math.round(position * 100) / 100, false);
+      if (position >= 100) pause();
+      else frame = requestAnimationFrame(advance);
+    };
+    if (ready && inside) frame = requestAnimationFrame(advance);
+    const interrupt = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest("[data-air-ride]")) return;
+      pause();
+    };
+    window.addEventListener("pointerdown", interrupt, true);
+    window.addEventListener("keydown", interrupt, true);
+    window.addEventListener("wheel", pause, true);
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", interrupt, true);
+      window.removeEventListener("keydown", interrupt, true);
+      window.removeEventListener("wheel", pause, true);
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", pause);
+    };
+  }, [enabled, inside, ready, running]);
+  return () => {
+    if (!enabled) return;
+    if (!running) move(inside && at < 100 ? at : 3, true);
+    run(!running);
+  };
 }
