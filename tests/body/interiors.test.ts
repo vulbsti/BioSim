@@ -20188,6 +20188,40 @@ test("One oxygen circuit reversibly tracks regional and mixed samples and respon
 import { heldCircuit, visitStop } from "../../app/body/circuitStops";
 import { lungProgress, tripAtCell, circuitSource, holdSac, heldSac } from "../../app/body/circuitStudy";
 import { passagePhase as phaseInLung } from "../../app/body/oxygenCarrier";
+test("A guided trip from the moving sample pauses at the atrium without stranding the replay", () => {
+  const from = holdSac("air-sac~FJ2441~red-2", phaseInLung(2, 0.51), 88, false, false, false);
+  const view = address("oxygen-loop", from);
+  const trip = studyFor("vessels", view, "run")!;
+  const guide = readPath("run", false, "Oxygen.4")!;
+  assert.equal(onPath(guide, "vessels", view, true)?.detour, false);
+  assert.equal(onPath(guide, "vessels", "oxygen-loop~exercise", true)?.detour, true);
+  const clock = clockFor(new Map(), trip, false)!;
+  clock.seek(tripAtCell(2, phaseInLung(2, 0.51)));
+  clock.playTo(0.19);
+  assert.equal(clock.playing, true);
+  clock.current += 0.25;
+  assert.equal(clock.playing, false);
+  assert.equal(clock.current, 0.19);
+  const chamber = visitStop(trip, clock.current, false);
+  assert.equal(chamber.key, "left");
+  const step = onPath(guide, "heart", chamber.view, true)!;
+  assert.equal(pathAt(step), "Oxygen.5");
+  assert.equal(step.detour, false);
+  assert.equal(pathAt(onPath(step, "vessels", view, true)!), "Oxygen.4");
+  clock.toggle();
+  clock.current += 0.21;
+  assert.ok(clock.playing);
+  assert.equal(clock.current, 0.4);
+  clock.playTo(0.55);
+  clock.seek(0.8);
+  assert.equal(clock.current, 0.8);
+  assert.ok(!clock.playing);
+  clock.replay();
+  clock.current = 0.9;
+  assert.ok(clock.playing);
+  clock.current = 1;
+  assert.ok(!clock.playing);
+});
 test("A selected capillary sample enters the oxygen trip at the same oxygen content", () => {
   const normal = timeline("run", 60)[48],
     low = timeline("run", 60, false, "hemoglobin")[48];

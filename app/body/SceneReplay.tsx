@@ -24,6 +24,7 @@ type Schedule = NonNullable<Study["replay"]>;
 export class SceneClock {
   private at: number;
   private run: boolean;
+  private end = 1;
   private listeners = new Set<() => void>();
   constructor(replay: Schedule, moving: boolean) {
     this.at = replay.moment ?? (moving ? 0 : replay.start);
@@ -36,11 +37,23 @@ export class SceneClock {
     return this.at;
   }
   set current(t: number) {
-    this.at = Math.max(0, Math.min(1, t));
-    if (this.at >= 1) this.run = false;
+    this.at = Math.max(0, Math.min(this.end, t));
+    if (this.at >= this.end) {
+      this.run = false;
+      this.end = 1;
+    }
     for (const f of this.listeners) f();
   }
+  // A guided ride can stop for inspection. Scrubbing or replaying
+  // restores the full interval, as does passing the destination.
+  playTo = (t: number) => {
+    if (t <= this.at) return this.seek(t);
+    this.end = Math.min(t, 1);
+    this.run = true;
+    this.current = this.at;
+  };
   seek = (t: number) => {
+    this.end = 1;
     this.run = false;
     this.current = t;
   };
@@ -51,6 +64,7 @@ export class SceneClock {
     this.current = restart ? 0 : this.at;
   };
   replay = () => {
+    this.end = 1;
     this.run = true;
     this.current = 0;
   };
