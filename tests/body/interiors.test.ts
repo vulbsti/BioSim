@@ -25909,3 +25909,29 @@ test("A drink enters the shared pool before filtration and the two water shifts 
     scene.dispose();
   }
 });
+
+test("Water visits the original kidney and a ureter before it reaches the correct bladder inlet", async () => {
+  const { drainageAddress } = await import("../../app/body/renalDrain");
+  const mark = readPath("drink", false, "Water.5")!;
+  for (const side of ["right", "left", undefined]) {
+    const section = side ? address("kidney", "surface~kidney-" + side, "pyramid-9") : "kidney";
+    const tip = address("nephron", section, "papilla") + "~exit-670-83";
+    const cups = drainageAddress(tip, "pelvis");
+    const tube = address("ureter", cups, "muscle");
+    const at = ureterDestination(studyFor("kidneys", tube, "drink")!);
+    assert.equal(at, side ? side + "-inlet" : "ureters");
+    const reservoir = address("reservoir", tube, at);
+    for (const [view, key] of [
+      [tip, "5"],
+      [cups, "6"],
+      [tube, "ureter"],
+      [reservoir, "7"],
+    ]) {
+      const here = onPath(mark, key === "7" ? "bladder" : "kidneys", view, false)!;
+      assert.equal(here.detour, false);
+      assert.equal(pathAt(here), "Water." + key);
+      assert.equal(here.index, mark.index + ["5", "6", "ureter", "7"].indexOf(key));
+    }
+    assert.equal(studyFor("bladder", reservoir, "drink")!.parent, tube);
+  }
+});

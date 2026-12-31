@@ -692,6 +692,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
+**A drink through the outlet** · Slow the exit from a duct into its cup. Continue through the cups to the pelvis, then watch the ureter wall propel a pocket toward the bladder. The guide preserves a known side, the selected pyramid and separate replay positions. An example with no known side reaches the pair of inlets. These local replays illustrate direction and mechanism. They give no individual duct or left/right rates.
+
 **Shared water before filtration** · From the gut veins, play water exchange and select either boundary in tissue. Compare the net directions at 24, 50 and 100 minutes. The same guide returns to the selected gut branch or continues into a nephron.
 
 **After a drink** Choose **Body water** beside **First sip**. Try 24, 50 and 100 minutes with 600 mL. Tap the fluid between the blood and the cell, then the cell itself. The clock and camera should hold. Check that the blue arrows can point away from the middle at minute 50 and both reverse by minute 100. Return to zero to remove both net shifts while blood can still move. Open the balance above the tissue. Follow gut veins, kidney flow and ADH separately at the same time. Compare the three changes with the total, allowing for rounding. The values cover the whole body. The view cannot assign any of the water still there to the original drink.

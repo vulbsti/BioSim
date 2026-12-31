@@ -71,6 +71,7 @@ import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
 import { activitySample, bodySection, fromSection, lobuleFromSection } from "./BodySection";
+import { drainageAddress } from "./renalDrain";
 import { ureterDestination } from "./ureterStudy";
 import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
@@ -685,6 +686,7 @@ export default function Body() {
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
   const [receivingCell, reportCrossing] = useState<number | null>(null);
   const [airRide, reportAirRide] = useState<AirRide>("ready");
+  const [atCup, reportCup] = useState(markedView?.zone === "renal-cup");
   const [nutrientRide, reportRide] = useState<RideState>("closed");
   const [heldBlood, holdBlood] = useState(
     initialFocus && params.get("scope") === "body" ? markedView?.bloodAt : undefined,
@@ -4667,6 +4669,45 @@ export default function Body() {
       let prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (label === "Water" && position?.path === path && !position.detour && depth) {
+        // Carry the actual section forward. An illustrative nephron
+        // has no known side, so its route reaches the inlet pair.
+        const throughKidney = destination === "kidney" && depth.kind === "nephron";
+        const throughTube = path.stops[index].key === "ureter" && depth.kind === "kidney";
+        if (throughKidney || throughTube) {
+          const section = depth.parent.split("~")[0] === "kidney" ? depth.parent : "kidney";
+          destination = throughTube
+            ? address("ureter", view)
+            : renalIllustration()
+              ? section
+              : (atCup && enterInside.current?.drainageView()) || drainageAddress(section);
+          if (prior !== destination) prior = undefined;
+          const trip = studyFor("kidneys", destination, id, mixed);
+          const walk = clockFor(replays, trip, false);
+          if (walk) {
+            const until = throughTube ? 0.91 : 0.883;
+            if (!prior || (ride && walk.current >= until))
+              walk.seek(throughTube ? 0.14 : trip?.renalTrip?.duct ? 0.26 : 0.105);
+            if (ride) walk.playTo(until);
+          }
+          animate(false);
+        } else if (destination === "reservoir" && depth.kind === "ureter") {
+          destination = address("reservoir", view, ureterDestination(depth));
+          if (!prior || unpackStudy(prior).parent !== view) prior = undefined;
+        } else if (destination.startsWith("nephron~") && depth.kind === "kidney") {
+          if (depth.renalTrip?.duct) {
+            enterInside.current?.restoreTip();
+            prior = depth.parent;
+          } else if (!prior) destination = address("nephron", depth.renalTrip ? depth.parent : view);
+        } else if (
+          (destination === "kidney" && depth.kind === "ureter" && depth.parent.startsWith("kidney")) ||
+          (path.stops[index].key === "ureter" &&
+            depth.kind === "reservoir" &&
+            depth.parent.startsWith("ureter~"))
+        ) {
+          prior = depth.parent;
+        }
+      }
       if (label === "Water" && path.stops[index].key === "pool" && isDrainage(view)) {
         destination = address("body-water", view);
         if (prior && unpackStudy(prior).parent !== view) prior = undefined;
@@ -5708,8 +5749,26 @@ export default function Body() {
     depth?.kind === "fibres" &&
     carrierId(depth.target) > 0 &&
     frame.content > frame.muscleOutlet;
+  const guidedWater = position?.path.label === "Water" && !position.detour && !preview;
+  const throughCups = guidedWater && depth?.kind === "nephron" && !renalIllustration();
+  const followWave = guidedWater && depth?.kind === "kidney";
   const pathAction =
-    watchRelease && depth ? (
+    position && (throughCups || followWave) ? (
+      throughCups && !atCup && frame.urine > 0 ? (
+        <button className="launch" disabled={pending} onClick={() => enterInside.current?.watchOutlet()}>
+          <Play size={14} fill="currentColor" />
+          Watch duct empty
+        </button>
+      ) : (
+        <button
+          className="launch"
+          disabled={pending}
+          onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true, true)}
+        >
+          {followWave ? "Follow the wave" : "Trace through cups"} <ChevronRight size={15} />
+        </button>
+      )
+    ) : watchRelease && depth ? (
       <button
         className="launch"
         disabled={pending}
@@ -7154,6 +7213,7 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          reportCup={reportCup}
           reportRide={reportRide}
           breathStop={breathStop}
           reportAirRide={reportAirRide}
@@ -7612,13 +7672,17 @@ export default function Body() {
               clock={clip}
               reading={depth.reading(frame, k)}
               next={
-                cellStop
-                  ? cellStop.path.stops[cellStop.index].name
-                  : (locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined))
+                followWave
+                  ? "Follow the wave"
+                  : cellStop
+                    ? cellStop.path.stops[cellStop.index].name
+                    : (locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined))
               }
               follow={() => {
                 expand(false);
                 if (cellStop) takeStop(cellStop);
+                else if (followWave && position)
+                  takeStop({ path: position.path, index: position.index + 1 }, false, true, true);
                 else follow();
               }}
               close={() => {
