@@ -52,6 +52,11 @@ try {
   // Cap that allowance at one level in one channel per thousand. Use the
   // same criterion for a visible change and for returning to a held frame.
   const mealChanged = (a: Buffer, b: Buffer) => frameChanged(a, b, 1, 0.001);
+  // In the airway films and the meal windows a second render of an
+  // unchanged surface can differ by one colour level on the GPU. Check
+  // both motion and rewind against the same bound. Even a single channel
+  // changing by two levels counts as a change.
+  const surfaceChanged = (a: Buffer, b: Buffer, limit = 0.005) => frameChanged(a, b, 1, limit);
   await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
   await click("All controls");
@@ -11483,8 +11488,8 @@ try {
     }
   }
   await inspectWorkingStructures(p, click, ready, heading, mealChanged);
-  await followThroughTissues(p, click, ready, heading);
-  await inspectSharedControls(p, click, ready, heading);
+  await followThroughTissues(p, click, ready, heading, surfaceChanged);
+  await inspectSharedControls(p, click, ready, heading, surfaceChanged);
   {
     await p.goto(
       url + "?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42",
@@ -13991,6 +13996,7 @@ async function inspectSharedControls(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
+  surfaceChanged: (a: Buffer, b: Buffer, limit?: number) => Promise<boolean>,
 ) {
   {
     await p.goto(
@@ -14446,7 +14452,10 @@ async function inspectSharedControls(
     await phase.fill("72");
     await p.locator(".airwayFlow[data-flow=out]").waitFor();
     await p.waitForTimeout(270);
-    assert.ok(!image.equals(await section.screenshot()), "the dust travels over the fixed wall");
+    assert.ok(
+      await surfaceChanged(image, await section.screenshot()),
+      "the dust travels over the fixed wall",
+    );
     assert.equal(await section.getAttribute("data-camera"), fixed);
     await click("Stop cilia");
     await p.getByRole("button", { name: "Restart cilia" }).waitFor();
@@ -14455,11 +14464,11 @@ async function inspectSharedControls(
     await phase.fill("34");
     await p.locator(".airwayFlow[data-flow=in]").waitFor();
     await p.waitForTimeout(270);
-    assert.ok(held.equals(await section.screenshot()), "the gel and tips stay still");
+    assert.ok(!(await surfaceChanged(held, await section.screenshot())), "the gel and tips stay still");
     await click("Restart cilia");
     await p.mouse.move(1, 1);
     await p.waitForTimeout(305);
-    assert.ok(image.equals(await section.screenshot()), "same fleck and same roots");
+    assert.ok(!(await surfaceChanged(image, await section.screenshot())), "same fleck and same roots");
     await click("Cilia");
     await section.and(p.locator("[data-target=cilia]")).waitFor();
     const box = (await section.boundingBox())!;
@@ -14482,28 +14491,32 @@ async function inspectSharedControls(
     await p.waitForTimeout(290);
     assert.equal(await riding.getAttribute("data-camera"), eye);
     assert.ok(
-      frozen.equals(await riding.screenshot()),
+      !(await surfaceChanged(frozen, await riding.screenshot())),
       "air can reverse while the cilia and mucus stay still",
     );
     await click("Restart cilia");
     await p.waitForTimeout(330);
     assert.equal(await phase.inputValue(), "72");
-    assert.ok(!frozen.equals(await riding.screenshot()), "the lining moves past the trapped grain again");
+    assert.ok(
+      await surfaceChanged(frozen, await riding.screenshot()),
+      "the lining moves past the trapped grain again",
+    );
     await click("Back to lining");
     await cv.waitFor();
     await phase.fill("34");
     await click("Cilia");
     await cv.and(p.locator("[data-target=cilia]")).waitFor();
     await p.waitForTimeout(300);
-    const still = await cv.screenshot();
+    const surface = () => steadyFrame(p, () => cv.screenshot());
+    const still = await surface();
     await phase.fill("72");
     await p.locator(".airwayFlow[data-flow=out]").waitFor();
     await p.waitForTimeout(240);
-    assert.ok(!still.equals(await cv.screenshot()));
+    assert.ok(await surfaceChanged(still, await surface()));
     await phase.fill("34");
     await p.locator(".airwayFlow[data-flow=in]").waitFor();
     await p.waitForTimeout(240);
-    assert.ok(still.equals(await cv.screenshot()), "same stroke, dust and fluid on rewind");
+    assert.ok(!(await surfaceChanged(still, await surface())), "same stroke, dust and fluid on rewind");
     assert.equal(await cv.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
   }
@@ -15226,10 +15239,13 @@ async function inspectSharedControls(
     );
     const spread = await view(48),
       first = await view(0);
-    assert.ok(!spread.equals(first));
+    assert.ok(await surfaceChanged(spread, first));
     await view(240);
     assert.ok(await lens.isHidden());
-    assert.ok((await view(48)).equals(spread), "Rewinding restores the same fragments and liquid");
+    assert.ok(
+      !(await surfaceChanged(await view(48), spread)),
+      "Rewinding restores the same fragments and liquid",
+    );
     await hand.selectOption("bite-7");
     const enter = p.getByRole("button", { name: "Follow Bite 7 inside the stomach" });
     await enter.waitFor();
@@ -15262,20 +15278,23 @@ async function inspectSharedControls(
     };
     const eye = await cv.getAttribute("data-camera"),
       before = await view(11);
-    assert.ok(!before.equals(await view(74)));
+    assert.ok(await surfaceChanged(before, await view(74)));
     assert.equal(await cv.getAttribute("data-camera"), eye);
     await click("Through inlet");
     await p.locator("canvas[data-extent=gastric-cavity][data-target=juice]").waitFor();
     await click("By folds");
     const along = await view(74);
-    assert.ok(!along.equals(await view(11)));
+    assert.ok(await surfaceChanged(along, await view(11)));
     assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "57");
     await click("Back to cutaway");
     await p.getByLabel("Open stomach wall").waitFor();
     await p.waitForTimeout(620);
     assert.equal(await cv.getAttribute("data-camera"), eye);
     assert.equal(await wave.inputValue(), "11");
-    assert.ok(before.equals(await settledFluid()), "The same liquid and streaks return after travel");
+    assert.ok(
+      !(await surfaceChanged(before, await settledFluid())),
+      "The same liquid and streaks return after travel",
+    );
   }
   {
     await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1");
@@ -15448,10 +15467,10 @@ async function inspectSharedControls(
     await p.waitForTimeout(530);
     assert.equal(await cv.getAttribute("data-target"), "droplet-9");
     assert.match(await p.locator(".readout strong").first().innerText(), /0\.0 mg/);
-    assert.ok(!now.equals(await p.screenshot({ clip: inside })));
+    assert.ok(await surfaceChanged(now, await p.screenshot({ clip: inside })));
     await clock.fill("180");
     await p.waitForTimeout(450);
-    assert.ok(now.equals(await p.screenshot({ clip: inside })));
+    assert.ok(!(await surfaceChanged(now, await p.screenshot({ clip: inside }))));
     await click("Droplet");
     await heading("Inside fat tissue");
     await p.mouse.click(b.x + 0.746 * b.width, b.y + 0.54 * b.height);
@@ -16322,13 +16341,13 @@ async function inspectSharedControls(
     await cargo.fill("84");
     await p.waitForTimeout(270);
     assert.match((await cargo.getAttribute("aria-valuetext")) ?? "", /lacteal/);
-    assert.ok(!wall.equals(await image(gut)));
-    assert.ok(pool.equals(await image(stomach)));
+    assert.ok(await surfaceChanged(wall, await image(gut), 0.001));
+    assert.ok(!(await surfaceChanged(pool, await image(stomach), 0.001)));
     const parcel = await image(gut);
     await wave.fill("61");
     await p.waitForTimeout(320);
-    assert.ok(!pool.equals(await image(stomach)));
-    assert.ok(parcel.equals(await image(gut)));
+    assert.ok(await surfaceChanged(pool, await image(stomach), 0.001));
+    assert.ok(!(await surfaceChanged(parcel, await image(gut), 0.001)));
     await click("Enter · Intestinal villus");
     const slide = p.getByLabel("Scrub absorption");
     await p.locator("canvas[data-extent=with-nutrient][data-crossing=fat]").waitFor();
@@ -16538,11 +16557,11 @@ async function inspectSharedControls(
       out = await cv.screenshot();
     await slide.fill("6");
     await p.waitForTimeout(450);
-    assert.ok(!out.equals(await cv.screenshot()));
+    assert.ok(await surfaceChanged(out, await cv.screenshot(), 0.001));
     assert.equal(await cv.getAttribute("data-camera"), view);
     await slide.fill("89");
     await p.waitForTimeout(430);
-    assert.ok(out.equals(await cv.screenshot()));
+    assert.ok(!(await surfaceChanged(out, await cv.screenshot(), 0.001)));
     await click("Back to body");
     await bar.waitFor();
     await p.waitForTimeout(450);
@@ -16857,25 +16876,25 @@ async function inspectSharedControls(
     await bar.fill("93");
     await p.waitForTimeout(330);
     const pool = await cv.screenshot();
-    assert.ok(!pool.equals(wall));
+    assert.ok(await surfaceChanged(pool, wall, 0.001));
     await mix.fill("77");
     await p.waitForTimeout(360);
-    assert.ok(!pool.equals(await cv.screenshot()));
+    assert.ok(await surfaceChanged(pool, await cv.screenshot(), 0.001));
     await mix.fill("43");
     await p.waitForTimeout(360);
-    assert.ok(pool.equals(await cv.screenshot()));
+    assert.ok(!(await surfaceChanged(pool, await cv.screenshot(), 0.001)));
     const experiment = p.getByLabel("Experiment time");
     await experiment.fill("0");
     await ready();
     await p.waitForTimeout(370);
     assert.equal(await mix.inputValue(), "43");
     assert.equal(await camera(), near);
-    assert.ok(!pool.equals(await cv.screenshot()));
+    assert.ok(await surfaceChanged(pool, await cv.screenshot(), 0.001));
     await experiment.fill("48");
     await ready();
     await p.waitForTimeout(370);
     assert.equal(await camera(), near);
-    assert.ok(pool.equals(await cv.screenshot()));
+    assert.ok(!(await surfaceChanged(pool, await cv.screenshot(), 0.001)));
     await click("See uptake");
     await p.locator("canvas[data-target=uptake][data-tissue=passage]").waitFor();
     await click("Back to intestine");
@@ -16921,6 +16940,7 @@ async function followThroughTissues(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
+  surfaceChanged: (a: Buffer, b: Buffer, limit?: number) => Promise<boolean>,
 ) {
   {
     await p.goto(
@@ -18197,8 +18217,11 @@ async function followThroughTissues(
     const past = await seek("15");
     const pos = await cv.getAttribute("data-camera");
     const future = await seek("61");
-    assert.ok(!past.equals(future), "the pocket responds to the breath slider");
-    assert.ok(past.equals(await seek("15")), "a held breath restores the same capillary bed");
+    assert.ok(await surfaceChanged(past, future), "the pocket responds to the breath slider");
+    assert.ok(
+      !(await surfaceChanged(past, await seek("15"))),
+      "a held breath restores the same capillary bed",
+    );
     assert.equal(await cv.getAttribute("data-camera"), pos);
     assert.equal(await narrow.inputValue(), "40");
     const frame = await seek("45");
@@ -18211,7 +18234,7 @@ async function followThroughTissues(
     assert.equal(await slider.inputValue(), "45");
     assert.equal(await cv.getAttribute("data-camera"), pos);
     assert.ok(
-      frame.equals(await steadyFrame(p, () => cv.screenshot())),
+      !(await surfaceChanged(frame, await steadyFrame(p, () => cv.screenshot()))),
       "air pocket, turn and moving blood survive the trip",
     );
   }
