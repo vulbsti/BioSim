@@ -337,7 +337,7 @@ test("The gastric gland returns through the same internal and wall selections", 
   assert.equal(bonds.count, 0);
   g.dispose();
 });
-import { swallowAt, wallPhase, wallMoments } from "../../app/body/swallow";
+import { swallowAt, wallPhase, wallMoments, firstSwallowParts, swallowPart } from "../../app/body/swallow";
 import { bolusEye, swallowScene } from "../../app/body/swallowScene";
 test("The same wall section opens, takes a bite or sip, contracts and relaxes", () => {
   for (const drink of [false, true])
@@ -25329,4 +25329,32 @@ test("Meal storage stays with the cell that opened a molecular replay", async ()
   assert.equal(reachesStorage(usual, sample.id), true);
   assert.equal(reachesStorage(half, sample.id), false);
   assert.ok(half.mealMuscle > 0 && usual.mealMuscle > half.mealMuscle);
+});
+
+test("The moving swallow section offers a matching deeper view for each structure in reach", () => {
+  for (const water of [true, false]) {
+    const at = (i: number, late = false) => firstSwallowParts(swallowAt(i / 30, late), water);
+    assert.deepEqual(
+      at(0).map((p) => p.name),
+      [water ? "Sip" : "Bite", "Tongue", "Palate"],
+    );
+    assert.equal(at(41).find((p) => p.id === "cords")?.action, "Closed");
+    assert.deepEqual(
+      at(130).map((p) => p.id),
+      ["bolus", "tube"],
+    );
+    assert.equal(at(249, true).find((p) => p.id === "inlet")?.action, "Closed");
+    assert.equal(at(249, true).find((p) => p.id === "bolus")?.action, "Held above inlet");
+    const seen = new Set<string>();
+    for (let i = 0; i <= 330; i++)
+      for (const late of [false, true]) {
+        const parts = at(i, late);
+        assert.ok(parts.length);
+        for (const item of parts) {
+          seen.add(item.id);
+          assert.ok(item.note && item.action && swallowPart(item.view, item.id), item.id + " at " + i);
+        }
+      }
+    assert.equal(seen.size, 11);
+  }
 });

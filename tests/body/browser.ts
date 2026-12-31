@@ -46958,4 +46958,80 @@ async function inspectMovingTissue(
     assert.equal(await clock.inputValue(), "48");
     assert.equal(await rail.inputValue(), "1000");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=0",
+    );
+    await ready();
+    const seq = p.getByLabel("First swallow through filling");
+    const parts = p.getByLabel("Inspect this swallow");
+    const lens = p.locator(".arrivalGlass[data-rect]");
+    const canvas = p.locator(".bodyScene canvas");
+    await lens.waitFor();
+    await parts.waitFor();
+    const pose = await canvas.getAttribute("data-camera"),
+      site = (await lens.boundingBox())!;
+    const pick = async (x: number, y: number) => {
+      const a = site.x + x * site.width,
+        b = site.y + y * site.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+    };
+    const check = async (id: string) => {
+      await lens.locator('[data-part="' + id + '"]').waitFor();
+      assert.equal(await parts.inputValue(), id);
+      assert.equal(await canvas.getAttribute("data-camera"), pose);
+      assert.deepEqual(await lens.boundingBox(), site);
+    };
+    const start = await lens.screenshot();
+    await pick(0.5, 0.5);
+    await check("bolus");
+    const selected = await lens.screenshot();
+    assert.ok(
+      await frameChanged(start, selected, 1, 0, 2),
+      "The bite becomes visible through its surroundings",
+    );
+    await pick(0.47, 0.64);
+    await check("tongue");
+    assert.ok(await frameChanged(selected, await lens.screenshot(), 1, 0, 2));
+    assert.equal(await seq.inputValue(), "-56");
+    await parts.selectOption("palate");
+    await check("palate");
+    await seq.fill("-15");
+    await p.locator('canvas[data-gullet="41"]').waitFor();
+    assert.equal(await parts.inputValue(), "");
+    await pick(0.32, 0.53);
+    await check("cords");
+    const about = p.getByLabel("About Vocal folds", { exact: true });
+    const note = p.locator(".spotInfo p").filter({ hasText: "Two folds" });
+    if (p.viewportSize()!.width < 960) await about.click();
+    await note.waitFor();
+    assert.equal(await p.locator(".spotInfo .toBody").count(), 0);
+    await about.click();
+    await note.waitFor({ state: "hidden" });
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("swallowPart"), "cords");
+    await p.goto(href);
+    await ready();
+    await check("cords");
+    await click("Follow swallow");
+    await p.locator("canvas[data-tissue=swallow][data-target=cords]").waitFor();
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "41");
+    await click("Back to body");
+    await check("cords");
+    await seq.fill("80");
+    await p.locator('canvas[data-gullet="136"]').waitFor();
+    assert.equal(await parts.inputValue(), "");
+    await pick(0.5, 0.5);
+    await check("bolus");
+    await pick(0.339, 0.42);
+    await check("tube");
+    await click("Clear Wall");
+    assert.equal(await parts.inputValue(), "");
+    await seq.fill("215");
+    await p.getByLabel("Inspect a bite on the body").waitFor();
+    assert.equal(await parts.count(), 0);
+  }
 }

@@ -9161,3 +9161,26 @@ dialog.circuitList {
     }
   }
 }
+
+.whole .bodyScene .regionChoice .inspectSwallow {
+  max-width: 111px;
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.whole .liveTissue.arrivalGlass > button[data-part] {
+  border-color: #82dfc4;
+  white-space: normal;
+  width: max-content;
+  max-width: max(112px, 100%);
+  & strong::after {
+    content: " ×";
+    color: #9ce8da;
+  }
+}
+@media (max-width: 510px) {
+  .whole .bodyScene .regionChoice .inspectSwallow {
+    max-width: 88px;
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}

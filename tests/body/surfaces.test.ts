@@ -2783,6 +2783,23 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(past.lift > ready.lift + 7);
       assert.ok(Math.abs(push.y - ready.y) > 0.35);
       assert.deepEqual(beforeThroat(0, drink), ready);
+      const alpha = (name: string) =>
+        (
+          (name === "bolus" ? active()! : passage.group.getObjectByName(name)) as T.Mesh<
+            T.BufferGeometry,
+            T.Material
+          >
+        ).material.opacity;
+      const tongueAlpha = alpha("tongue"),
+        foodAlpha = alpha("bolus");
+      const eye = fromLens().position;
+      for (const part of ["tongue", "bolus", ""]) {
+        passage.update(1, 0, drink, false, first, false, part, true);
+        assert.deepEqual(bounds().getCenter(new T.Vector3()), ready.p);
+        assert.deepEqual(fromLens().position, eye);
+        assert.equal(alpha("tongue") === tongueAlpha, part !== "bolus");
+        assert.equal(alpha("bolus") === foodAlpha, part !== "tongue");
+      }
     }
     const arrived = (frame: number, filling = true) => {
       passage.update(1, frame, false, false, first, filling);

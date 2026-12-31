@@ -14,6 +14,7 @@ import { cutPit, releaseAt } from "./gastricPits";
 import { visibleBites } from "./bodyIntake";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
+  firstSwallowParts,
   lastSwallowFrame as end,
   swallowAt,
   swallowingBreath,
@@ -290,6 +291,26 @@ export function useSwallow(
     play(!playing);
   }
   const phase = swallowAt((filling ? end : frame) / 30, late);
+  const [partId, pinPart] = useState(() => (arrivalHere ? (params.get("swallowPart") ?? "") : ""));
+  const sites = arrivalHere && !filling ? firstSwallowParts(phase, drink) : undefined;
+  const part = sites?.find((s) => s.id === partId);
+  useEffect(() => {
+    // Don't resurrect a target after the mouthful has left it behind.
+    if (partId && (!arrival || !active || filling || (inBody && !part))) pinPart("");
+  }, [partId, part?.id, arrival, active, filling, inBody]);
+  function inspect(name: string) {
+    seek(frame);
+    pinPart(name);
+  }
+  function rejoin(name: string) {
+    if (filling) {
+      trackBite(name);
+      seeInside(false);
+    } else {
+      inspect(name);
+      lookAt("route");
+    }
+  }
   const beside = Math.round(phase.place);
   return {
     frame,
@@ -309,7 +330,10 @@ export function useSwallow(
     received: active && filling ? receiving(frame / end) : undefined,
     held,
     bites: onBody ? { selected, present, settled, trackBite } : undefined,
+    inspection: sites ? { sites, part, inspect } : undefined,
+    rejoin,
     playArrival() {
+      pinPart("");
       setArrival(true);
       setAnchor(undefined);
       setZone("route");
@@ -381,6 +405,7 @@ export function useSwallow(
     query: active
       ? (arrival ? "&arrival=1" : "") +
         (held ? "&mouthful=" + held : "") +
+        (part ? "&swallowPart=" + part.id : "") +
         "&swallow=" +
         (filling ? prior.current.frame + "&filling=" + frame + "&fillFrom=" + prior.current.zone : frame) +
         (late ? "&inlet=late" : "") +
@@ -395,36 +420,42 @@ export function ArrivalGlass({ s, water }: { s: Replay; water: boolean }) {
   const seq = s.sequence!;
   const name = water ? "sip" : "bite";
   const selected = s.bites?.selected;
-  const label = selected
-    ? "Bite " + selected
-    : s.filling
-      ? water
-        ? "Water collects"
-        : "Food collects"
-      : s.phase.waiting
-        ? "Waiting at inlet"
-        : s.frame < 6
-          ? "On the tongue"
-          : s.phase.place < -63
-            ? "Tongue lifts"
-            : s.phase.place < 0
-              ? "Airway closes"
-              : s.phase.place < 22
-                ? "First " + name
-                : s.phase.place < 211
-                  ? "Wall squeezes"
-                  : s.phase.place < 272
-                    ? "Through the inlet"
-                    : "On the folds";
-  const note = selected
-    ? "Clear bite"
-    : !water && s.filling
-      ? "Pick a piece"
-      : s.playing
-        ? "Pause here"
-        : "Continue";
+  const part = s.inspection?.part;
+  const label = part
+    ? part.name
+    : selected
+      ? "Bite " + selected
+      : s.filling
+        ? water
+          ? "Water collects"
+          : "Food collects"
+        : s.phase.waiting
+          ? "Waiting at inlet"
+          : s.frame < 6
+            ? "On the tongue"
+            : s.phase.place < -63
+              ? "Tongue lifts"
+              : s.phase.place < 0
+                ? "Airway closes"
+                : s.phase.place < 22
+                  ? "First " + name
+                  : s.phase.place < 211
+                    ? "Wall squeezes"
+                    : s.phase.place < 272
+                      ? "Through the inlet"
+                      : "On the folds";
+  const note = part
+    ? part.action
+    : selected
+      ? "Clear bite"
+      : !water && s.filling
+        ? "Pick a piece"
+        : s.playing
+          ? "Pause here"
+          : "Continue";
   const pick = () => {
-    if (selected) s.trackBite("");
+    if (part) s.inspection?.inspect("");
+    else if (selected) s.trackBite("");
     else if (s.filling && !water && s.bites) s.trackBite("bite-" + s.bites.present);
     else if (s.playing) seq.seek(seq.at);
     else s.toggle();
@@ -435,14 +466,17 @@ export function ArrivalGlass({ s, water }: { s: Replay; water: boolean }) {
       <button
         type="button"
         onClick={pick}
+        data-part={part?.id}
         aria-label={
-          selected
-            ? "Clear bite " + selected
-            : !water && s.filling
-              ? "Select latest bite"
-              : s.playing
-                ? "Hold this " + name
-                : "Continue this " + name
+          part
+            ? "Clear " + part.name
+            : selected
+              ? "Clear bite " + selected
+              : !water && s.filling
+                ? "Select latest bite"
+                : s.playing
+                  ? "Hold this " + name
+                  : "Continue this " + name
         }
       >
         <strong>{label}</strong>
