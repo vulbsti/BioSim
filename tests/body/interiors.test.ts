@@ -25867,3 +25867,45 @@ test("Matching two muscle passages holds cell position, not extraction or flow",
   );
   assert.equal(studyFor("muscle", "fibres~oxygen-match~carrier-1", "run")?.back, "Back to comparison");
 });
+
+test("A drink enters the shared pool before filtration and the two water shifts can oppose one another", async () => {
+  const { bodyWaterScene } = await import("../../app/body/bodyWaterScene");
+  const { waterDirection } = await import("../../app/body/water");
+  const pool = readPath("drink", false, "Water.pool")!;
+  assert.equal(pathAt({ ...pool, index: pool.index - 1 }), "Water.drainage");
+  assert.equal(pathAt({ ...pool, index: pool.index + 1 }), "Water.5");
+  assert.equal(pool.path.stops[pool.index + 1].view, "nephron~kidney");
+  const origin = address("body-water", "absorption-route~jejunum");
+  const d = studyFor("vessels", origin, "drink")!;
+  for (const name of ["plasma-shift", "cell-shift"]) {
+    const v = targetAddress(d, name),
+      selected = studyFor("vessels", v, "drink")!;
+    assert.equal(selected.target, name);
+    assert.equal(selected.parent, "absorption-route~jejunum");
+    assert.equal(targetAddress(selected, name), origin);
+    assert.equal(onPath(pool, "vessels", v, false)?.detour, false);
+  }
+  assert.equal(studyFor("vessels", "body-water~unknown", "drink")!.parent, "body");
+  assert.equal(waterDirection(0, true), "No net shift recorded");
+  const f = timeline("drink", 600)[100];
+  assert.match(waterDirection(f.tissueShift, true), /^Tissue fluid to plasma/);
+  assert.match(waterDirection(f.cellShift, false), /^Tissue fluid to cells/);
+  const scene = bodyWaterScene();
+  try {
+    const part = (name: string) =>
+      (scene.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.Material>).material.opacity;
+    const update = (target: string) => {
+      scene.update(f, 0, 0, target, 1, 0.2);
+      return ["vessel", "tissue", "interior"].map(part);
+    };
+    const [blood, fluid, cell] = update("");
+    const wall = update("plasma-shift"),
+      membrane = update("cell-shift");
+    assert.deepEqual(wall.slice(0, 2), [blood, fluid]);
+    assert.ok(wall[2] < cell);
+    assert.deepEqual(membrane.slice(1), [fluid, cell]);
+    assert.ok(membrane[0] < blood);
+  } finally {
+    scene.dispose();
+  }
+});

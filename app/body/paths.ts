@@ -659,6 +659,14 @@ const drink: Path = {
     },
     drainage("waterUptake"),
     {
+      key: "pool",
+      region: "vessels",
+      view: "body-water~absorption-route",
+      name: "Mix with body water",
+      measure: "Change in body water",
+      metric: "waterGain",
+    },
+    {
       region: "kidneys",
       view: "nephron~kidney",
       name: "Filter and recover",

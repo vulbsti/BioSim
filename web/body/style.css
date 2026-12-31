@@ -19952,7 +19952,7 @@ body:has(.whereAtlas[open]) {
   width: min(100%, 425px);
   flex: 1 0 min(100%, 425px);
   display: grid;
-  grid-template-columns: 1fr 0.37fr 1.27fr 0.37fr 1.12fr;
+  grid-template-columns: 1fr minmax(32px, 0.48fr) 1.33fr minmax(32px, 0.48fr) 1.13fr;
   gap: 3px;
   align-items: center;
   font-variant-numeric: tabular-nums;
@@ -19985,6 +19985,30 @@ body:has(.whereAtlas[open]) {
     & span {
       color: #90defb;
     }
+  }
+  & .waterShift {
+    border-radius: 10px;
+    gap: 0;
+    padding: 2px 0;
+    border-color: #87d6ed52;
+  }
+  & .waterShift[aria-pressed="true"] {
+    color: #061a24;
+    background: #90e1f7;
+  }
+  & .waterPlay {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 7px;
+    min-height: 24px;
+    font-size: 11px;
+    white-space: nowrap;
+    color: #a8f1eb;
+    background: #112d39;
+    border: 1px solid #447080;
+    border-radius: 17px;
   }
   & .waterShift {
     color: #86e0ff;

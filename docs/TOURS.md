@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[From the veins to shared water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=vessels&scope=body&trace=waterUptake&view=absorption-route&path=Water.drainage)** · Choose **Mix with body water** after gut veins. Play the exchange and tap either boundary. Change from minute 24 to 50, then 100. Which transfer reverses first? Follow **Filter and recover** to the nephron.
+
 [Where did the drink go?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body) On the Water overview, **Body water** sits beside **First sip**. At minute 24 about 320 mL has entered blood, yet body water is up only 268 mL. Press the two numbers above the tissue for the balance. Open and close the walls. Tap between the red cells and the large cell, then inside it. The gold amounts show change since the start and the blue arrows show current net movement.
 
 [Which way is water moving now?](http://localhost:3016/body/?case=drink&dose=600&t=100&organ=vessels&view=body-water~body&trace=waterGain&live=1&back=body&still=1&phase=.37&cut=100) At 50 minutes, look for arrows pointing away from the middle in both directions. Press **Resume motion**. Choose 100 minutes and see whether the cells are still taking in water. In the balance, **Kidney flow** takes you to urine production at that minute and **ADH response** shows the signal. The tissue illustrates whole-body shifts, including return via lymph.

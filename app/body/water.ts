@@ -1,6 +1,7 @@
 import { display, type Frame } from "./model";
 import type { Study, Site } from "./depth";
 import { noise, sat } from "./tissue";
+import { isDrainage } from "./mealRoute";
 
 // Fixed sites make it possible to compare the same patch after a drink.
 // They sample the visual response, never the number of AQP2 proteins.
@@ -594,7 +595,25 @@ export function loopReturnStudy(parent: string, target: string): Study {
   };
 }
 
+export function waterDirection(rate: number, blood: boolean) {
+  const [a, b] = blood ? ["Plasma", "Tissue fluid"] : ["Tissue fluid", "Cells"];
+  if (rate === 0) return "No net shift recorded";
+  const amount = Math.abs(rate) < 0.05 ? "<0.1" : Math.abs(rate).toFixed(1);
+  return (
+    (rate > 0 ? a + " to " + b.toLowerCase() : b + " to " + a.toLowerCase()) + " · " + amount + " mL/min"
+  );
+}
 const waterSpaces: Site[] = [
+  {
+    id: "plasma-shift",
+    name: "Plasma and tissue",
+    note: "Water moves both ways. Blue shows the net change between plasma and tissue fluid across the body. Return to plasma includes lymph. Compare 24 and 50 minutes.",
+  },
+  {
+    id: "cell-shift",
+    name: "Across the cell membrane",
+    note: "Water can cross the cell membrane in both directions. Compare 50 and 100 minutes. The blue wash shows which way more water moves.",
+  },
   {
     id: "vessel",
     name: "Plasma",
@@ -625,22 +644,29 @@ const waterSpaces: Site[] = [
   },
 ];
 
-export function bodyWaterStudy(target: string): Study {
+export function bodyWaterStudy(target: string, parent = "body"): Study {
+  const fromGut = isDrainage(parent);
   const site = waterSpaces.find((s) => s.id === target);
   return {
     kind: "body-water",
-    parent: "body",
+    parent: fromGut ? parent : "body",
     title: site?.name ?? "Where water goes",
     target: site?.id ?? "",
     sites: waterSpaces,
     metrics: ["waterGain", "plasmaGain", "betweenGain", "cellGain"],
-    back: "Back to body",
+    back: fromGut ? "Back to gut veins" : "Back to body",
     opening: "Open vessel and cell",
     scope: "Whole-body changes · example tissue",
     note:
       site?.note ??
-      "Blue shows the net movement of water. Watch the fluid between the vessel and the cell. At 50 minutes, is it feeding one side or both?",
+      (fromGut
+        ? "Water from the gut mixes with the circulating blood. Tap a blue arrow to watch the exchange. The kidneys draw from this shared supply."
+        : "Blue shows the net movement of water. Tap an arrow to isolate a shift. At 50 minutes, does the fluid between cells feed one side or both?"),
     reading: (f) =>
+      (target === "plasma-shift" || target === "cell-shift"
+        ? waterDirection(target === "plasma-shift" ? f.tissueShift : f.cellShift, target === "plasma-shift") +
+          ". "
+        : "") +
       display(f, "absorbed") +
       " mL absorbed. Body water has changed by " +
       display(f, "waterGain") +

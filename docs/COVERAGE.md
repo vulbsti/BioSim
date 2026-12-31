@@ -692,6 +692,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
+**Shared water before filtration** · From the gut veins, play water exchange and select either boundary in tissue. Compare the net directions at 24, 50 and 100 minutes. The same guide returns to the selected gut branch or continues into a nephron.
+
 **After a drink** Choose **Body water** beside **First sip**. Try 24, 50 and 100 minutes with 600 mL. Tap the fluid between the blood and the cell, then the cell itself. The clock and camera should hold. Check that the blue arrows can point away from the middle at minute 50 and both reverse by minute 100. Return to zero to remove both net shifts while blood can still move. Open the balance above the tissue. Follow gut veins, kidney flow and ADH separately at the same time. Compare the three changes with the total, allowing for rounding. The values cover the whole body. The view cannot assign any of the water still there to the original drink.
 
 **Water returning to blood** Find **vasa recta** in Explore from a meal. Choose **This experiment**, hold the arrival in blood and go back to the loop. Check the meal time and local slider. From the open loop choose **To blood ↗**. Slide from the thin limb on the right through the tissue and into the plasma around red cells on the left. Reverse the slider. The tint and cells should retrace their positions. Tap the tissue without moving the camera. Check a shared view with a partial cut and Red cells selected. Return to the same point in the loop. This magnifies one example of exchange. The number under the chart covers both kidneys.
