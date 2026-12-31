@@ -693,7 +693,7 @@ Following glucose and albumin at the same instant, opening both kidneys in place
 
 ## Skin and temperature
 
-**[How does insulin reach blood under the skin?](TOURS.md#insulin-and-storage)** Open **Injected insulin** on the first pancreatic route stop or search Explore. See pairs come apart in tissue fluid. Tap a cell or follow one enlarged fold into the cut vessel. The local illustration currently ends in that capillary. A whole-body comparison of the two return paths is still to come.
+**[How does insulin reach blood under the skin?](TOURS.md#insulin-and-storage)** Open **Injected insulin** on the first pancreatic route stop or search Explore. See pairs come apart in tissue fluid. Tap a cell or follow one enlarged fold into the cut vessel. Choose **Compare paths** to see where the blood goes next. Inspect a vein on the body, look for the liver on the gold route, and watch both colours arrive together in the vena cava. The added sample illustrates the route only.
 
 **[When does sweat cool the body?](TOURS.md#water-heat-and-salt)** Move between a gland, its duct and the skin. Change the heat example. Compare what evaporates with what runs off.
 

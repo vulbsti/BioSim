@@ -20343,3 +20343,45 @@ body:has(.whereAtlas[open]) {
     bottom: 120px;
   }
 }
+
+.whole .liveTissue.originGlass {
+  color: #67ecd9;
+  &[data-loupe="source-pancreas"] {
+    color: #ffc478;
+  }
+  & .glass {
+    border: 1.5px solid currentColor;
+    background: transparent;
+  }
+  & .glass:hover,
+  & .glass:focus-visible,
+  &.focused .glass {
+    border-width: 3px;
+  }
+  & .glass span {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    white-space: nowrap;
+    font-size: clamp(11px, 1.05vw, 14px);
+    padding: 2px 4px;
+    line-height: 1.32;
+    font-weight: 650;
+    color: inherit;
+    background: #0b151ede;
+    border-radius: 6px;
+  }
+  & > i {
+    background: currentColor;
+  }
+  & > i::after {
+    background: transparent;
+    width: 10px;
+    height: 10px;
+    right: -5px;
+    top: -5px;
+    box-shadow: 0 0 7px currentColor;
+  }
+}

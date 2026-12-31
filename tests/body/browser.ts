@@ -45883,4 +45883,81 @@ async function inspectMovingTissue(
     assert.equal(await shown.innerText(), release);
     assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "42");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&angle=depot-ride&phase=.70&still=1&live=1",
+    );
+    await ready();
+    const depot = p.locator("canvas[data-tissue=insulin-depot][data-extent=depot-ride][data-camera]");
+    await depot.waitFor();
+    await p.waitForTimeout(490);
+    const depotCamera = await depot.getAttribute("data-camera");
+    await click("Compare paths");
+    const cv = p.locator('canvas[data-tissue="insulin-return"][data-camera]'),
+      phase = p.getByLabel("Scrub insulin routes");
+    await cv.waitFor();
+    await p.waitForTimeout(640);
+    const fixed = await cv.getAttribute("data-camera");
+    const note = p.locator(".stepCaption .currentStep");
+    assert.equal(await phase.inputValue(), "17");
+    await phase.fill("35");
+    const probe = async (id: string, message: string) => {
+      await cv.and(p.locator('[data-target="' + id + '"]')).waitFor();
+      await note.filter({ hasText: message }).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), fixed);
+    };
+    await click("Inspect portal vein");
+    await probe("portal", "pancreatic blood");
+    assert.equal(await phase.inputValue(), "35");
+    await click("Inspect portal vein");
+    await probe("", "inner thigh");
+    // Tap the marked sample on the body itself where the deep vein
+    // can lie in front of the highlighted superficial route.
+    const pin = await p.locator("[data-loupe=source-thigh] i").evaluate((el) => {
+      const glass = el.parentElement!.getBoundingClientRect();
+      const line = getComputedStyle(el);
+      const matrix = new DOMMatrix(line.transform);
+      const length = parseFloat(line.width) + glass.width * 0.5;
+      return {
+        x: glass.x + glass.width * 0.5 + matrix.a * length,
+        y: glass.y + glass.height * 0.5 + matrix.b * length,
+      };
+    });
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(pin.x, pin.y);
+    else await p.mouse.click(pin.x, pin.y);
+    await probe("thigh", "great saphenous");
+    await click("Inspect thigh vein");
+    await click("Next replay step");
+    await probe("", "takes up some");
+    await click("Inspect liver cell");
+    await probe("liver", "hepatic vein");
+    await click("Inspect deep veins");
+    await probe("pelvis", "external iliac");
+    await click("Inspect deep veins");
+    await phase.fill("93");
+    await click("Inspect shared return");
+    await probe("cava", "behind the liver");
+    await click("Inspect right heart");
+    await probe("heart", "tricuspid");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const params = new URL(saved).searchParams;
+    assert.equal(params.get("organ"), "vessels");
+    assert.equal(params.get("signalFrom"), "42");
+    assert.equal(params.get("t"), "48");
+    assert.match(params.get("view")!, /ride-700000/);
+    await p.goto(saved);
+    await ready();
+    await cv.waitFor();
+    await probe("heart", "tricuspid");
+    assert.equal(await phase.inputValue(), "93");
+    await click("Back to tissue");
+    await depot.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await p.getByLabel("Scrub injected insulin").inputValue(), "70");
+    assert.equal(await depot.getAttribute("data-camera"), depotCamera);
+    await click("Back to insulin route");
+    await p.locator('canvas[data-signal-at="0.042"]').waitFor();
+  }
 }

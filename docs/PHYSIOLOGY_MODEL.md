@@ -1243,6 +1243,14 @@ The folded shapes use the alpha-carbon positions of [T6 human insulin, RCSB PDB 
 
 Only the starting structure comes from a measured molecule. Positions in the cut tissue, the route through the fluid, and the order and duration of the visible events are illustrative. The capillary is open to the viewer. Its section and the proteins have different enlargements. The replay omits the microscopic crossing mechanism and the other possible fates of the sample. It does not estimate absorption, dose, blood concentrations or effects on glucose. The existing pancreatic release and circulating pools stay on the meal clock.
 
+### Two routes to the right atrium
+
+The [leg example](../app/body/insulinReturn.ts) starts on the left great saphenous vein. This [superficial vein drains to the femoral vein](https://www.ncbi.nlm.nih.gov/books/NBK538501/), which continues as the external iliac vein. The [iliac veins](https://www.ncbi.nlm.nih.gov/books/NBK554574/) drain to the inferior vena cava. The [cava receives the hepatic veins](https://pmc.ncbi.nlm.nih.gov/articles/PMC8405820/) and enters the right atrium. We use one accessible superficial drainage path as an example. We cannot identify which vessel would drain a given location in an individual.
+
+The other example follows [pancreatic drainage into portal blood](https://pmc.ncbi.nlm.nih.gov/articles/PMC6734066/). The liver takes up some of this insulin. The window pauses on a cell taking up insulin. The gold label then follows a different molecule leaving in hepatic blood. A captured molecule does not reappear downstream. There is no continuous vessel across the missing small channels within fat or liver.
+
+Both [paths](../app/body/circuitPath.ts) use contiguous atlas segments in the venous direction. The coloured fronts use distance along the surfaces. The windows beside them show representative venous sections fitted to the atlas, with an enlarged protein and separately enlarged red cells. The two colours tell the origins apart. They describe neither the speed nor the relative amount of insulin. The two paths share a replay only so their landmarks can be compared. The original meal supplies the pancreatic readings and heart cycle. This view adds no insulin to those pools.
+
 ### Pancreatic release and local response
 
 The pancreas model owns the current secretion rate. In the islet, visible events increase with that rate up to a drawing limit of four times baseline. The gold signal in the capillary tracks the glucose reading. A held frame and a sensitivity comparison can therefore use the same camera and phase. The cells occupy a curved section around a vessel. Their numbering, spacing and contents are illustrative. The close view uses 18 cells for legibility. This is a sample of a capillary interface within an islet, with secretory cells enlarged and other cell types left undifferentiated.
