@@ -32,6 +32,7 @@ export function useSwallow(
   motion: boolean,
   drink: boolean,
   inBody = false,
+  inPoolSample = false,
 ) {
   const number = Number(params.get("swallow") ?? (inBody ? 184 : 0));
   const views = ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite", "at-wall"];
@@ -154,7 +155,9 @@ export function useSwallow(
     () => (fixed ? wallMoments(level, drink, late) : undefined),
     [fixed, level, drink, late],
   );
-  const [inside, seeInside] = useState(beginFilling && params.get("angle") === "inside-filling");
+  const [inside, seeInside] = useState(
+    beginFilling && (inPoolSample || params.get("angle") === "inside-filling"),
+  );
   function lookAt(name: string) {
     if (name === zone) return;
     follow(0);

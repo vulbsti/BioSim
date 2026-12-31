@@ -33,6 +33,7 @@ export function juiceFlow(s: Section) {
   const wall = tissue(0x934b35, "mucosa", 0.42, 0.38, 0.185);
   const wave = { value: 0 },
     suspended = { value: 0 },
+    clearWater = { value: 0 },
     pair = { value: v3() };
   for (const mat of [wall, coat, wet]) {
     const compile = mat.onBeforeCompile;
@@ -41,9 +42,10 @@ export function juiceFlow(s: Section) {
       compile.call(mat, sh, renderer);
       sh.uniforms.currentWave = wave;
       sh.uniforms.suspended = suspended;
+      sh.uniforms.clearWater = clearWater;
       sh.uniforms.pairCenter = pair;
       sh.fragmentShader =
-        "uniform float currentWave;uniform float suspended;uniform vec3 pairCenter;\n" +
+        "uniform float currentWave;uniform float suspended; uniform float clearWater;uniform vec3 pairCenter;\n" +
         sh.fragmentShader
           .replace(
             "#include <roughnessmap_fragment>",
@@ -74,7 +76,13 @@ export function juiceFlow(s: Section) {
           vec3 haze=mix(vec3(.081,.025,.017),vec3(.212,.082,.024),suspended);
           float fade=farFold*(.41+suspended*.37);
           outgoingLight=mix(outgoingLight, haze*(.43+.89*cloud+.19*grainMix), fade);
-          #include <opaque_fragment>`,
+          // Carry the cooler light of the water surface into the distance.
+// Keep the foreground gel and the section through the buffer warm.
+float depthLight=clearWater*farFold;
+float shimmer=caustic*(.33+.67*cloud);
+vec3 throughWater=outgoingLight*vec3(.47,.87,1.07)+vec3(.014,.095,.15)*(.34+.47*cloud+shimmer*.82);
+outgoingLight=mix(outgoingLight,throughWater,depthLight);
+#include <opaque_fragment>`,
           );
     };
   }
@@ -126,6 +134,9 @@ export function juiceFlow(s: Section) {
   const liquid = scatter(s, "juice", new T.SphereGeometry(1, 12, 7), small, 118);
   function draw(t: number, state: ReturnType<typeof gastricState>, edge: number, near: T.Vector3) {
     wave.value = t;
+    clearWater.value = state.water && state.amountVisible ? 1 : 0;
+    haze.color.setHex(state.water ? 0xc5e9f0 : 0xffcf85);
+    small.color.setHex(state.water ? 0xaadffa : 0xffdfaa);
     const load = state.fill;
     suspended.value = state.water || !state.amountVisible ? 0 : Math.sqrt(load);
     pair.value.copy(near);

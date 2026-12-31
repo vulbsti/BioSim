@@ -180,10 +180,17 @@ import {
   emptyingTarget,
   OutletWindows,
 } from "./GastricCycle";
-import { batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
+import { atArrival, batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
 import { biteSight, biteState, biteWindow, findBite } from "./bolus";
 import { bodyBend } from "./bend";
-import { currentSpan, stomachSample, wetSample, outletFromPiece, pieceAtOutlet } from "./juiceStudy";
+import {
+  currentSpan,
+  stomachSample,
+  wetSample,
+  overFillingPool,
+  outletFromPiece,
+  pieceAtOutlet,
+} from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
 import { foldNumber } from "./gastricFolds";
 import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./gastric";
@@ -2668,9 +2675,16 @@ export function BodyView(props: Props) {
   useLayoutEffect(() => {
     const source = currentFrom.current,
       clip = props.clip;
-    if (depth?.kind !== "gastric-fluid" || !clip || !source || source.view !== depth.parent) return;
+    if (depth?.kind !== "gastric-fluid" || !clip) return;
+    // A link can start inside the liquid without passing the pool window.
+    const site = depth.parent.startsWith("swallow~")
+      ? "juice"
+      : source?.view === depth.parent
+        ? source.site
+        : undefined;
+    if (!site) return;
     return () => {
-      patchTimes.current[source.site] = clip.current;
+      patchTimes.current[site] = clip.current;
     };
   }, [depth?.kind, depth?.parent, props.clip]);
   const patch = wetSample(depth);
@@ -2699,7 +2713,9 @@ export function BodyView(props: Props) {
   function openCurrent() {
     if (!liquidSample) return;
     props.freeze();
-    withCurrent(liquidSample.focus === "flake" ? "with-flake" : "");
+    const filling = depth?.kind === "swallow" && depth.arrival !== undefined;
+    if (filling && props.swallow) props.swallow.seek(props.swallow.frame);
+    withCurrent(filling ? "with-current" : liquidSample.focus === "flake" ? "with-flake" : "");
     setOpenings((prev) => ({ ...prev, "gastric-fluid": liquidSample.opening }));
     currentFrom.current = patch ? { view: props.view, site: patch } : undefined;
     study(
@@ -13562,7 +13578,7 @@ export function BodyView(props: Props) {
       if (wallDetail && mode && depth) {
         const tag = board.querySelector<HTMLElement>("[data-loupe=" + wallDetail + "]");
         if (tag) {
-          if (wetSite && moving)
+          if (wetSite && (depth.kind === "swallow" ? swallow?.playing : moving))
             patchTimes.current[wetSite] = wrap(patchTimes.current[wetSite] + dt / currentSpan);
           const t = wetSite ? patchTimes.current[wetSite] : 0;
           const stomach = details.get(mode)!.group;
@@ -13577,7 +13593,15 @@ export function BodyView(props: Props) {
               details.set(wallDetail, sample);
               scene.add(sample.group);
             }
-            if (wetSite) sample.update(f, 0, 0, "", wetSite === "lining" ? 1 : 0, t);
+            if (wetSite)
+              sample.update(
+                depth.arrival === undefined ? f : atArrival(f, depth.arrival),
+                0,
+                0,
+                "",
+                wetSite === "lining" ? 1 : 0,
+                t,
+              );
             else {
               const clock =
                 depth.arrival === undefined ? lastWave : fillingFilmPhase(depth.arrival) * squeezeSeconds;
@@ -17636,7 +17660,7 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {atCrumb && props.clip && !depth.byGel && (
+            {atCrumb && props.clip && !depth.byGel && !overFillingPool(props.view) && (
               <button
                 className="depthBack primaryVisit"
                 title="Compare two example sizes at the stomach outlet at this meal minute"
@@ -26628,7 +26652,14 @@ export function BodyView(props: Props) {
             onClick={openCurrent}
           >
             <span className="insideGlass">
-              <span>{depth?.kind === "gland" ? "In liquid" : patch === "juice" ? "Microbe" : "Mucus"} ↗</span>
+              <span>
+                {depth?.kind === "gland" || depth?.kind === "swallow"
+                  ? "In liquid"
+                  : patch === "juice"
+                    ? "Microbe"
+                    : "Mucus"}{" "}
+                ↗
+              </span>
             </span>
           </button>
         </div>

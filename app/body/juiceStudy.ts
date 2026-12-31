@@ -16,13 +16,13 @@ export const juiceSteps: Moment[] = [
     start: 0.24,
     at: 0.36,
     name: "The fluid turns",
-    what: "The upper microbe tumbles. The pair stays closer to the mucus. Slide toward Wall to see acid meet bicarbonate below them.",
+    what: "This microbe turns with the liquid. In the whole sample, look for a slower pair just above the mucus.",
   },
   {
     start: 0.51,
     at: 0.62,
     name: "Across the surface",
-    what: "Juice sweeps over the gel. In the cut wall the pale band shows amber acid meeting turquoise bicarbonate.",
+    what: "Juice sweeps over the gel. In the whole sample, open the wall to see where acid meets the buffer.",
   },
   {
     start: 0.78,
@@ -119,11 +119,26 @@ export function gelSteps(low: boolean): Moment[] {
 }
 export const sampleSteps = (target: string) =>
   target === "near" ? pairSteps : target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
+// A sample can open the mucus section or its buffer comparison. Keep
+// the original pool paused through those nested local views.
+export function overFillingPool(view: string, fromBody = false) {
+  let source = unpackStudy(view);
+  if (source.name !== "gastric-fluid" && source.name !== "barrier") return false;
+  do {
+    source = unpackStudy(source.parent);
+  } while (source.name === "gastric-fluid" || source.name === "barrier");
+  return (
+    source.name === "swallow" &&
+    source.target === "meal" &&
+    (!fromBody || source.parent === "surface~esophagus~body")
+  );
+}
 // A surface selection remains in place until the visitor explicitly
 // enters. Only offer a solid-food sample when that meal is present.
 export function wetSample(d?: Study | null): "juice" | "lining" | "" {
   // The sample belongs to swallowed material above the surface.
   // A pit or a secreting cell alone is never a source of microbes.
+  if (d?.kind === "swallow" && d.lumen && d.arrival !== undefined && d.target === "meal") return "juice";
   if (d?.kind === "gland" && d.target === "juice") return "juice";
   if (!(d?.kind === "cutaway" && d.arrival === undefined) && !(d?.kind === "antrum" && !d.submerged))
     return "";
@@ -170,7 +185,7 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
       color: "#74dac9",
       note: byGel
         ? "This enlarged example tumbles as juice flows over the wall. Return to Whole sample to follow it."
-        : "This enlarged bacterial cell turns as the surrounding fluid carries it along. Choose Follow drifter to follow the same cell.",
+        : "This enlarged example turns as fluid carries it along. Watch its two ends trade places against the fold.",
     },
     {
       id: "near",
@@ -243,17 +258,19 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
     opening: "Open the mucus layer",
     back: byGel
       ? "Whole sample"
-      : parent.startsWith("gland~")
-        ? "Back to gland"
-        : parent.startsWith("barrier")
-          ? "Back to mucus"
-          : trackedPit(parent.split("~")[3])
-            ? "Back to stream"
-            : parent.startsWith("cutaway") && parent.split("~")[3] === "inside"
-              ? "Back to pool"
-              : parent.startsWith("cutaway")
-                ? "Back to cutaway"
-                : "Back inside",
+      : parent.startsWith("swallow~")
+        ? "Back to filling"
+        : parent.startsWith("gland~")
+          ? "Back to gland"
+          : parent.startsWith("barrier")
+            ? "Back to mucus"
+            : trackedPit(parent.split("~")[3])
+              ? "Back to stream"
+              : parent.startsWith("cutaway") && parent.split("~")[3] === "inside"
+                ? "Back to pool"
+                : parent.startsWith("cutaway")
+                  ? "Back to cutaway"
+                  : "Back inside",
     title: chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice"),
     note:
       chosen?.note ??

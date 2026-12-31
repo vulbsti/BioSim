@@ -47034,4 +47034,70 @@ async function inspectMovingTissue(
     await p.getByLabel("Inspect a bite on the body").waitFor();
     assert.equal(await parts.count(), 0);
   }
+  {
+    // The mouthful and the greatly enlarged current use independent clocks.
+    const current = p.getByRole("button", { name: "Open the magnified current", exact: true });
+    const cv = p.locator(".bodyScene canvas");
+    const flow = p.getByLabel("Scrub the current");
+    const held = p.getByLabel("Stomach filling", { exact: true });
+    for (const [food, query] of [
+      [
+        true,
+        "case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1",
+      ],
+      [
+        false,
+        "case=drink&dose=500&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + query.replace("~meal&pose", "&pose"));
+      await ready();
+      await held.waitFor();
+      await click("Gastric juice");
+      await p.locator("canvas[data-target=juice]").waitFor();
+      assert.equal(await current.count(), 0, "The gland stream is a separate sample");
+      await click("Contents");
+      await p.locator("canvas[data-target=meal][data-extent=inside-filling]").waitFor();
+      await current.waitFor();
+      const pose = await cv.getAttribute("data-camera");
+      await current.click();
+      await p.locator('canvas[data-tissue="gastric-fluid"][data-extent="with-current"]').waitFor();
+      await flow.fill("35");
+      await p.waitForTimeout(540);
+      const eye = await cv.getAttribute("data-camera");
+      const box = (await cv.boundingBox())!;
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-target=passing]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      await flow.fill("65");
+      await p.waitForTimeout(480);
+      assert.notEqual(await cv.getAttribute("data-camera"), eye);
+      assert.equal(await p.getByRole("button", { name: "Loose edge", exact: true }).count(), food ? 1 : 0);
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(new URL(link).searchParams.get("filling"), "201");
+      await p.goto(link);
+      await ready();
+      await p.locator("canvas[data-target=passing]").waitFor();
+      assert.equal(await flow.inputValue(), "65");
+      await click("Whole sample");
+      await click("Near the mucus");
+      await click("Follow pair");
+      await p.locator('canvas[data-target=near][data-extent="with-pair"]').waitFor();
+      await click("Back to filling");
+      await current.waitFor();
+      await p.locator("canvas[data-target=meal][data-extent=inside-filling]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await held.inputValue(), "201");
+      await current.click();
+      await flow.waitFor();
+      assert.equal(await flow.inputValue(), "65");
+      await click("Back to filling");
+      await click("Back to body");
+      assert.equal(await p.getByLabel("First swallow through filling").inputValue(), "410");
+    }
+  }
 }
