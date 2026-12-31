@@ -4359,6 +4359,9 @@ export default function Body() {
       setPathTag(pathAt(place));
       return;
     }
+    // Enter a guided meal scene on a held frame. The short replay and
+    // the experiment clock can then be played separately.
+    if (label === "Carbs" || label === "Protein") animate(false);
     const saved = resume ? lastStop.current.get(pathAt(place)) : undefined;
     choose(saved?.region ?? region);
     setPathTag(pathAt(place));
@@ -4406,6 +4409,8 @@ export default function Body() {
       const prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (!prior && destination === "antrum~cutaway")
+        enterInside.current?.prepare(destination, false, "outlet-open");
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
         enterInside.current?.prepare(destination, true);
       if (!prior && destination === "bend~cutaway~papilla") enterInside.current?.prepare(destination);

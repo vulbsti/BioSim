@@ -168,6 +168,9 @@ import {
   locateWallWave,
   locatePortion,
   GastricCycle,
+  mealScenes,
+  mealCue,
+  type MealScene,
   startSorting,
   endSorting,
   startSplit,
@@ -2327,6 +2330,34 @@ export function BodyView(props: Props) {
   // A selected fold or pool has a useful view of its own. The wall
   // position, the wave and the camera inside are independent.
   const atSurface = depth?.kind === "cutaway" && !inStomach && depth.arrival === undefined;
+  const mealScene: MealScene | undefined =
+    props.guidedPassage && props.id === "meal" && !depth?.target && followingAllowed(entryAt(props.frame, 0))
+      ? atSurface && opening >= 65
+        ? "cutaway"
+        : depth?.kind === "antrum" && props.view === "antrum~cutaway"
+          ? "antrum"
+          : depth?.kind === "bend" && bendSeat === "in-bend"
+            ? "bend"
+            : undefined
+      : undefined;
+  const [replaying, replayMeal] = useState<MealScene>();
+  const replayHere = mealScene === replaying ? replaying : undefined;
+  const wavePlaying = props.localMotion.enabled ? replayHere : undefined;
+  const cue = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (replaying && (!replayHere || (props.moving && !props.localMotion.enabled))) replayMeal(undefined);
+  }, [replaying, replayHere, props.moving, props.localMotion.enabled]);
+  function playMealScene(scene: MealScene) {
+    if (wavePlaying) {
+      live.current.moving = false;
+      props.freeze();
+      return;
+    }
+    if (!replayHere) gastricTime.current = mealScenes[scene].start;
+    stopAt.current = undefined;
+    replayMeal(scene);
+    props.localMotion.start();
+  }
   const atFold = depth?.kind === "cutaway" && depth.targetGroup === "lining";
   const foldHere = atFold ? foldNumber(depth.target) : 0;
   const canWatchFold = !!(inStomach && foldHere && wallSources.some((s) => s.fold === foldHere));
@@ -3061,6 +3092,8 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
+        if (viewpoint === "outlet-open" && followingAllowed(entryAt(props.frame, 0)))
+          gastricTime.current = mealScenes.antrum.end;
         if (viewpoint === "villus-glucose" || viewpoint === "tunnel") {
           seeLining(false);
           followContact(viewpoint === "villus-glucose");
@@ -4951,6 +4984,7 @@ export function BodyView(props: Props) {
       selection,
       zone,
       slowWave,
+      wavePlaying,
       flowOnly,
       lowered,
       archAt,
@@ -5032,6 +5066,7 @@ export function BodyView(props: Props) {
     selection,
     zone,
     slowWave,
+    wavePlaying,
     flowOnly,
     lowered,
     archAt,
@@ -7992,6 +8027,28 @@ export function BodyView(props: Props) {
       resizeNeeded = false;
       const w = Math.max(1, canvas.clientWidth),
         h = Math.max(1, canvas.clientHeight);
+      // The canvas occupies a grid row on a phone and an inset part
+      // of the scene on a wide screen. Anchor replay to the image.
+      if (
+        live.current.id === "meal" &&
+        live.current.depth &&
+        ["cutaway", "antrum", "bend"].includes(live.current.depth.kind)
+      ) {
+        const parent = board.getBoundingClientRect(),
+          image = canvas.getBoundingClientRect();
+        const ceiling = board.matches(".immersed")
+          ? Math.max(
+              ...Array.from(
+                board.querySelectorAll(":scope > .spot, :scope > .depthTop"),
+                (e) => e.getBoundingClientRect().bottom,
+              ),
+              image.top,
+            )
+          : image.top;
+        board.style.setProperty("--moment-left", image.left - parent.left + "px");
+        board.style.setProperty("--moment-top", ceiling - parent.top + "px");
+        board.style.setProperty("--moment-edge", parent.bottom - image.bottom + "px");
+      }
       if (live.current.zone === "through-neck") {
         const bottom = board.getBoundingClientRect().bottom - canvas.getBoundingClientRect().bottom;
         board.style.setProperty("--bile-floor", Math.max(0, bottom) + "px");
@@ -10943,7 +11000,21 @@ export function BodyView(props: Props) {
         travel += dt;
         if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
           mixAt.current += dt;
-        if (live.current.flowOnly) wallFlow.current += dt;
+        const guided = live.current.wavePlaying;
+        if (guided) {
+          const { end, speed } = mealScenes[guided];
+          const next = Math.min(end, gastricTime.current + dt * speed);
+          gastricTime.current = next;
+          if (cue.current) {
+            const message = mealCue(guided, next);
+            if (cue.current.textContent !== message) cue.current.textContent = message;
+          }
+          if (next >= end) {
+            live.current.moving = false;
+            replayMeal(undefined);
+            live.current.freeze();
+          }
+        } else if (live.current.flowOnly) wallFlow.current += dt;
         else if (onPortion(zone) && zone !== "bend-tip") {
           const wave = live.current.slowWave;
           const hold = zone === "in-bend" && depth?.target === "flake" ? stopAt.current : undefined;
@@ -24072,6 +24143,7 @@ export function BodyView(props: Props) {
             props.freeze();
             if (depth?.targetGroup === "villi" && wallSeat(bendSeat) === undefined) leaveVillus();
             stopAt.current = undefined;
+            replayMeal(undefined);
             gastricTime.current = part * portionSeconds;
           }}
         />
@@ -24094,6 +24166,7 @@ export function BodyView(props: Props) {
             props.freeze();
             slowSplit.current = false;
             watchSorting.current = false;
+            replayMeal(undefined);
             gastricTime.current = (percent / 100) * squeezeSeconds;
           }}
         />
@@ -25668,6 +25741,25 @@ export function BodyView(props: Props) {
       <div className="pointName" aria-hidden="true" ref={nameTag} hidden>
         <span />
       </div>
+      {state === "ready" && mealScene && (
+        <button
+          className="playMoment"
+          data-shot={mealScene}
+          type="button"
+          aria-label={(wavePlaying ? "Pause" : replayHere ? "Resume" : "Play") + " this scene"}
+          title={mealScenes[mealScene].label + " at the current meal time"}
+          onClick={() => playMealScene(mealScene)}
+        >
+          {wavePlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+          <span ref={cue}>
+            {wavePlaying
+              ? mealCue(mealScene, gastricTime.current)
+              : replayHere
+                ? "Resume scene"
+                : mealScenes[mealScene].label}
+          </span>
+        </button>
+      )}
       <canvas
         ref={ref}
         aria-label="Rotate and explore the body"
