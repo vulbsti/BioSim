@@ -46123,4 +46123,98 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-tissue=insulin-return][data-target=thigh]").waitFor();
     assert.equal(await p.getByLabel("Scrub insulin routes").inputValue(), "35");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=muscle&view=insulin-effect~insulin-route~ring-7~ring-7&phase=.99&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42",
+    );
+    await ready();
+    const frame = p.locator("canvas[data-camera][data-effects]");
+    const parent = p.locator('canvas[data-effects="1440/2.567/3.245/0.990/ring-7"][data-target=ring-7]');
+    const assertCounts = async (left: string, right: string) =>
+      assert.deepEqual(await p.locator(".effectHead em").allTextContents(), [left, right]);
+    const at = (suffix: string) => p.locator('canvas[data-effects$="/' + suffix + '"]').waitFor();
+    const link = async () => {
+      await click("Link to this view");
+      const href = await p.getByLabel("View link", { exact: true }).inputValue();
+      await p.goto(href);
+      await ready();
+      return new URL(href).searchParams;
+    };
+    await parent.waitFor();
+    await click("Compare pancreatic release · Meal alone");
+    await at("islet");
+    await assertCounts("46 releases", "42 releases");
+    const local = p.getByLabel("Scrub paired release");
+    await local.fill("66");
+    await click("Differences");
+    await at("islet-detail");
+    await assertCounts("4 releases", "0 releases");
+    const close = await link();
+    assert.equal(close.get("organ"), "pancreas");
+    assert.equal(close.get("phase"), "0.66");
+    await at("islet-detail");
+    await p.getByLabel("Compare meal time").fill("0");
+    await frame.and(p.locator('[data-effects^="0/"]')).waitFor();
+    await assertCounts("0 releases", "0 releases");
+    assert.equal(await local.inputValue(), "66");
+    await click("At peak input");
+    await click("All releases");
+    await at("islet");
+    await click("Beta cells");
+    await frame.and(p.locator("[data-target=beta]")).waitFor();
+    await click("Back to comparison");
+    await parent.waitFor();
+    await click("Compare muscle stores · Meal + signal");
+    await at("reserve");
+    await assertCounts("0.22 g stored", "0.30 g stored");
+    await click("One granule");
+    await at("reserve-detail");
+    const meal = p.getByLabel("Experiment time", { exact: true });
+    await meal.fill("0");
+    await frame.and(p.locator('[data-effects^="0/"]')).waitFor();
+    await assertCounts("0.00 g stored", "0.00 g stored");
+    await meal.fill("240");
+    await frame.and(p.locator('[data-effects^="7200/"]')).waitFor();
+    await assertCounts("11.31 g stored", "11.48 g stored");
+    assert.ok(!(await p.locator("footer").innerText()).includes("Half sensitivity"));
+    await click("At peak input");
+    await frame.and(p.locator('[data-effects^="1440/"]')).waitFor();
+    const patch = p.locator(".effectImage").last();
+    const area = (await patch.boundingBox())!;
+    const x = area.x + area.width / 2,
+      y = area.y + area.height / 2;
+    const cam = () => frame.getAttribute("data-camera");
+    const original = await cam();
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 50, y - 24, { steps: 8 });
+    await p.mouse.up();
+    await p.mouse.move(4, 4);
+    await p.waitForTimeout(550);
+    assert.notEqual(await cam(), original);
+    assert.equal(await frame.getAttribute("data-target"), "");
+    await click("Zoom in");
+    await click("Zoom in");
+    const zoom = await cam();
+    await p.mouse.click(x, y);
+    await p.mouse.move(4, 4);
+    await frame.and(p.locator("[data-target=reserve]")).waitFor();
+    const selected = await cam();
+    assert.notEqual(zoom, original);
+    const bookmark = await link();
+    assert.equal(bookmark.get("angle"), "store-core");
+    assert.match(bookmark.get("view")!, /ring-7!ring-7~reserve~at-990000-detail$/);
+    await frame.and(p.locator("[data-target=reserve]")).waitFor();
+    const restored = (await cam())!.split(",").map(Number);
+    assert.ok(selected!.split(",").every((n, i) => Math.abs(+n - restored[i]) < 1));
+    await click("Meal sugar");
+    await frame.and(p.locator("[data-target=glycogen]")).waitFor();
+    await click("Whole fibre");
+    await at("reserve");
+    await click("Back to comparison");
+    await parent.waitFor();
+    await click("Back to route");
+    await p.locator('canvas[data-signal-at="0.855"]').waitFor();
+  }
 }

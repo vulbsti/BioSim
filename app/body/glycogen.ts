@@ -9,7 +9,7 @@ import type { Frame } from "./model";
 // a different scale so that the much smaller new contribution can be seen.
 export const unitsPerGram = 64;
 export const sites = [v3(-80, -23, 8), v3(-41, -28, 9), v3(-1, -18, 8), v3(40, -26, 9), v3(80, -19, 8)];
-type Unit = { site: number; p: T.Vector3; r: number; angle: number };
+type Unit = { site: number; p: T.Vector3; from: T.Vector3; r: number; angle: number };
 function branch(site: number, spoke: number) {
   const center = sites[site],
     seed = 33.6 * site + 17.81 * spoke;
@@ -22,8 +22,9 @@ function branch(site: number, spoke: number) {
       const t = seed + units.length * 7.13;
       const a = dir + 0.36 * cos(i + seed) + 0.19 * sin(t);
       const d = 1.82 + 0.27 * cos(t * 3.17);
+      const previous = p;
       p = p.clone().add(v3(d * cos(a), d * sin(a), depth + 0.51 * sin(1.7 * t)));
-      units.push({ site, p, r: 1.27 + 0.27 * noise(5 + t), angle: a });
+      units.push({ site, p, from: previous, r: 1.27 + 0.27 * noise(5 + t), angle: a });
     }
     return p;
   }

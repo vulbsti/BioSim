@@ -21,7 +21,7 @@ import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { tissueOrigin, pathsQuery } from "./insulinReturnStudy";
 import { unpackStudy } from "./studyAddress";
-import { matchingSignalNote, secondMuscle } from "./signalEffect";
+import { matchingSignalNote, secondResponse, comparisonOrgan, matchedRelease } from "./signalEffect";
 import { matchTissue, pairedRing } from "./pairedMeal";
 import {
   useSignalReplay,
@@ -1037,11 +1037,11 @@ export default function Body() {
             : calculated,
     [usual, shown.trial, calculated],
   );
-  // Only the explicit two-muscle study asks for a second signal.
+  // Only the explicit added-insulin comparison asks for a second signal.
   // A standard meal can share a worker result with the sensitivity
   // trial. Use the actual visible conditions for the comparison.
   const peripheral =
-    !switchTo && config.id === "meal" && focus === "muscle" && view.split("~")[0] === "insulin-effect"
+    !switchTo && config.id === "meal" && focus && comparisonOrgan(view.split("~")[0]) === focus
       ? config.trial
       : undefined;
   const matches = (s: Series | undefined) =>
@@ -1604,10 +1604,16 @@ export default function Body() {
   const ride =
     depth?.kind === "bend" && followingAllowed(entryAt(data.frames[i], 0)) ? foodRide[0] : undefined;
   if (ride && depth?.target === "flake") depth.note = flakeNote(ride, mixed);
-  if (depth?.kind === "insulin-effect") {
+  if (depth?.effect) {
     const f = data.frames[i],
-      other = secondMuscle(data, f);
-    if (other) depth.effectNote = matchingSignalNote(f, other);
+      other = secondResponse(data, f);
+    if (other)
+      depth.effectNote =
+        depth.effect.cell === "uptake"
+          ? matchingSignalNote(f, other)
+          : depth.effect.cell === "islet"
+            ? matchedRelease(f, other, depth)
+            : "";
   }
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
@@ -2093,6 +2099,27 @@ export default function Body() {
       pick("action");
       clockFor(replays, studyFor("muscle", next, id), false)?.seek(0.789);
       return;
+    }
+    if (depth?.effect && id === "meal") {
+      const nextOrgan = comparisonOrgan(next.split("~")[0]);
+      if (nextOrgan) {
+        const toward = studyFor(nextOrgan, next, id, mixed);
+        if (!toward?.effect) return;
+        pauseClocks();
+        if (toward.kind !== depth.kind) {
+          select(nextOrgan);
+          pick(
+            toward.effect.cell === "islet"
+              ? "release"
+              : toward.effect.cell === "reserve"
+                ? "mealMuscle"
+                : "action",
+          );
+          clockFor(replays, toward, false)?.seek(toward.kind === "insulin-effect" ? depth.effect.at : 0.56);
+        }
+        study(next);
+        return;
+      }
     }
     if (depth?.kind === "insulin-effect" && next === depth.parent) {
       pauseClocks();
@@ -3992,6 +4019,10 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const storePair =
+    depth?.kind === "insulin-stores" && data.peripheral?.trial === data.trial
+      ? data.peripheral.frames
+      : undefined;
   const muscleRing = onMuscle && !pairMode ? pairedRing(normal, reduced, heldGlucose) : undefined;
   const ringHere = !!muscleRing && heldGlucose?.id === muscleRing.id;
   const urineCharts =
@@ -7544,9 +7575,9 @@ export default function Body() {
             urineCharts={urineCharts}
             portalPair={portalPair}
             samples={samplesShown}
-            moments={moments}
-            data={data}
-            k={k}
+            moments={storePair ? [] : moments}
+            data={storePair ? { ...data, reference: storePair } : data}
+            k={storePair ? "mealMuscle" : k}
             i={i}
             seek={
               insideBeat || selectedBite
@@ -7577,123 +7608,136 @@ export default function Body() {
                   : "")
             }
           >
-            {urineCharts ? (
-              <UrineCharts frame={frame} reference={ref} metric={k} choose={trace} />
-            ) : releaseChart ? (
-              <div
-                className="rateLegend glandRates"
-                role="group"
-                aria-label={releaseChart.label + " relative to rest"}
-              >
-                <b>
-                  Release <strong>{display(frame, releaseChart.release)}×</strong>
-                </b>
-                <b className="intoBlood">
-                  Blood <strong>{display(frame, releaseChart.blood)}×</strong>
-                </b>
-                <small>
-                  {releaseChart.label}
-                  <br />
-                  vs rest
-                </small>
+            {storePair ? (
+              <div className="storedPair" role="group" aria-label="Meal sugar stored in all skeletal muscles">
+                <span>
+                  Meal <b>{mealStoreLabel(frame.mealMuscle)}</b>
+                </span>
+                <span>
+                  – – Added <b>{mealStoreLabel(storePair[i].mealMuscle)}</b>
+                </span>
               </div>
-            ) : bilePair ? (
-              <div
-                className="rateLegend bilePair"
-                role="group"
-                aria-label="Stored bile and release per minute"
-              >
-                <b aria-current={k === "bileStore"}>
-                  Stored <strong>{display(frame, "bileStore")}%</strong>
-                </b>
-                <b aria-current={k === "bileRelease"}>
-                  Out <strong>{display(frame, "bileRelease")}%/min</strong>
-                </b>
-              </div>
-            ) : portalPair ? (
-              <div
-                className="rateLegend portalPair"
-                role="group"
-                aria-label="Portal glucose including glucose from this meal"
-              >
-                <b className="portal">
-                  Portal glucose <strong>{display(frame, "portal")}</strong>
-                </b>
-                <b className="taggedPortal">
-                  From meal <strong>{display(frame, "taggedPortal")}</strong>
-                </b>
-                <small>mg/dL blood</small>
-              </div>
-            ) : waterRates ? (
-              <div className="rateLegend">
-                <b className="intoBlood">
-                  Into blood <strong>{display(frame, "waterUptake")}</strong>
-                </b>
-                <b className="toUrine">
-                  Urine <strong>{display(frame, "urine")}</strong>
-                </b>
-                <small>mL/min</small>
-              </div>
-            ) : samplesShown ? (
-              <b>
-                Model{" "}
-                <strong>
-                  {display(frame, k)} {desc[1]}
-                </strong>
-              </b>
             ) : (
               <>
-                <b>
-                  {depth?.cellPair && "Half · "}
-                  {depth?.branch && k === "uptake" ? "O₂ · both lungs" : readingName(k)}
-                </b>
-                <strong>{noInterval ? "—" : quantityLabel(frame, k)}</strong>
-              </>
-            )}
-            {samplesShown && (
-              <span className="testedNow">
-                ◆{" "}
-                {currentSample
-                  ? currentSample.glucose === null
-                    ? "Missing"
-                    : "Test " + currentSample.glucose
-                  : "Samples"}
-              </span>
-            )}
-            <span>
-              – –{" "}
-              {releaseChart
-                ? "Release · "
-                : waterRates
-                  ? "Urine · "
-                  : portalPair
-                    ? k === "portal"
-                      ? "Total · "
-                      : "Meal · "
-                    : ""}
-              {labels[1]}
-            </span>
-            {insideBeat ? (
-              <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>
-            ) : (
-              <button
-                className="bodyMotion"
-                data-active={moving}
-                aria-describedby="bodyMotionHint"
-                title={
-                  moving
-                    ? "Stop the repeating motion without changing the experiment clock"
-                    : "See the repeating motion at this time in the experiment"
-                }
-                onClick={toggleMotion}
-              >
-                {moving ? (
-                  <Pause size={12} fill="currentColor" aria-hidden />
+                {urineCharts ? (
+                  <UrineCharts frame={frame} reference={ref} metric={k} choose={trace} />
+                ) : releaseChart ? (
+                  <div
+                    className="rateLegend glandRates"
+                    role="group"
+                    aria-label={releaseChart.label + " relative to rest"}
+                  >
+                    <b>
+                      Release <strong>{display(frame, releaseChart.release)}×</strong>
+                    </b>
+                    <b className="intoBlood">
+                      Blood <strong>{display(frame, releaseChart.blood)}×</strong>
+                    </b>
+                    <small>
+                      {releaseChart.label}
+                      <br />
+                      vs rest
+                    </small>
+                  </div>
+                ) : bilePair ? (
+                  <div
+                    className="rateLegend bilePair"
+                    role="group"
+                    aria-label="Stored bile and release per minute"
+                  >
+                    <b aria-current={k === "bileStore"}>
+                      Stored <strong>{display(frame, "bileStore")}%</strong>
+                    </b>
+                    <b aria-current={k === "bileRelease"}>
+                      Out <strong>{display(frame, "bileRelease")}%/min</strong>
+                    </b>
+                  </div>
+                ) : portalPair ? (
+                  <div
+                    className="rateLegend portalPair"
+                    role="group"
+                    aria-label="Portal glucose including glucose from this meal"
+                  >
+                    <b className="portal">
+                      Portal glucose <strong>{display(frame, "portal")}</strong>
+                    </b>
+                    <b className="taggedPortal">
+                      From meal <strong>{display(frame, "taggedPortal")}</strong>
+                    </b>
+                    <small>mg/dL blood</small>
+                  </div>
+                ) : waterRates ? (
+                  <div className="rateLegend">
+                    <b className="intoBlood">
+                      Into blood <strong>{display(frame, "waterUptake")}</strong>
+                    </b>
+                    <b className="toUrine">
+                      Urine <strong>{display(frame, "urine")}</strong>
+                    </b>
+                    <small>mL/min</small>
+                  </div>
+                ) : samplesShown ? (
+                  <b>
+                    Model{" "}
+                    <strong>
+                      {display(frame, k)} {desc[1]}
+                    </strong>
+                  </b>
                 ) : (
-                  <Play size={12} fill="currentColor" aria-hidden />
+                  <>
+                    <b>
+                      {depth?.cellPair && "Half · "}
+                      {depth?.branch && k === "uptake" ? "O₂ · both lungs" : readingName(k)}
+                    </b>
+                    <strong>{noInterval ? "—" : quantityLabel(frame, k)}</strong>
+                  </>
                 )}
-                {moving ? "Freeze motion" : "Resume motion"}
-              </button>
+                {samplesShown && (
+                  <span className="testedNow">
+                    ◆{" "}
+                    {currentSample
+                      ? currentSample.glucose === null
+                        ? "Missing"
+                        : "Test " + currentSample.glucose
+                      : "Samples"}
+                  </span>
+                )}
+                <span>
+                  – –{" "}
+                  {releaseChart
+                    ? "Release · "
+                    : waterRates
+                      ? "Urine · "
+                      : portalPair
+                        ? k === "portal"
+                          ? "Total · "
+                          : "Meal · "
+                        : ""}
+                  {labels[1]}
+                </span>
+                {insideBeat ? (
+                  <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>
+                ) : (
+                  <button
+                    className="bodyMotion"
+                    data-active={moving}
+                    aria-describedby="bodyMotionHint"
+                    title={
+                      moving
+                        ? "Stop the repeating motion without changing the experiment clock"
+                        : "See the repeating motion at this time in the experiment"
+                    }
+                    onClick={toggleMotion}
+                  >
+                    {moving ? (
+                      <Pause size={12} fill="currentColor" aria-hidden />
+                    ) : (
+                      <Play size={12} fill="currentColor" aria-hidden />
+                    )}
+                    {moving ? "Freeze motion" : "Resume motion"}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </footer>

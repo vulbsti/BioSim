@@ -73,6 +73,10 @@ export function uptakeScene(): InteriorScene {
     if (o.name === "glucose" || o.name === "carrier") entryPair.add(o.material);
   });
   const centers = [
+    // The pore and gaps between helices are part of the transporter.
+    // Include the constitutive carriers as well as the recruited ones.
+    ...baseline.map((molecule) => ({ id: "carrier", molecule, r: 1.32 })),
+    { id: "glucose", molecule: basal, r: 1.28 },
     ...cargo.map(({ id, molecule }) => ({ id, molecule, r: 1.28 })),
     ...cargo.map(({ id, channel }) => ({ id, molecule: channel, r: 1.32 })),
     ...relay.proteins.map((molecule) => ({

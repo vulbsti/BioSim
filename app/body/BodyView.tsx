@@ -87,7 +87,7 @@ import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
 import { SignalPair } from "./SignalPair";
-import { secondMuscle } from "./signalEffect";
+import { secondResponse } from "./signalEffect";
 import { drawPairedMeal, pairedRing, matchTissue, type TissuePicker } from "./pairedMeal";
 import { CompareParts, TissueComparison, PairCaption } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -3505,10 +3505,16 @@ export function BodyView(props: Props) {
                     ? rideGranule
                       ? "adh-release-ride"
                       : "open-ending"
-                    : depth?.kind === "insulin-effect"
-                      ? depth.effectSite
-                        ? "signal-close"
-                        : "signal-wide"
+                    : depth?.effect
+                      ? depth.effect.cell === "islet"
+                        ? "signal-islet"
+                        : depth.effect.cell === "reserve"
+                          ? depth.effect.detail
+                            ? "store-core"
+                            : "store-fibre"
+                          : depth.effectSite
+                            ? "signal-close"
+                            : "signal-wide"
                       : depth?.kind === "insulin-return"
                         ? "source-map"
                         : depth?.kind === "insulin-depot"
@@ -6098,7 +6104,7 @@ export function BodyView(props: Props) {
         orbit.maxAzimuthAngle = 0.54;
         orbit.minPolarAngle = 1.23;
         orbit.maxPolarAngle = 1.91;
-      } else if (mode === "insulin-effect") {
+      } else if (mode === "insulin-effect" || mode === "insulin-feedback" || mode === "insulin-stores") {
         size = 80;
         center.set(0, -6, 0);
       } else if (mode === "insulin-return") {
@@ -7443,6 +7449,18 @@ export function BodyView(props: Props) {
         orbit.enablePan = false;
         orbit.zoomToCursor = false;
       }
+      if (live.current.depth?.effect) {
+        orbit.enablePan = false;
+        orbit.zoomToCursor = false;
+        orbit.minDistance = distance * 0.38;
+        orbit.maxDistance = distance * 1.22;
+        if (live.current.zone !== "store-core") {
+          orbit.minAzimuthAngle = -0.72;
+          orbit.maxAzimuthAngle = 0.72;
+          orbit.minPolarAngle = Math.PI / 2 - 0.55;
+          orbit.maxPolarAngle = Math.PI / 2 + 0.55;
+        }
+      }
       orbit.target.copy(center);
       if (relative) restore(relative);
       else if (focus === "heart" && live.current.zone === "surface") {
@@ -8445,6 +8463,25 @@ export function BodyView(props: Props) {
       }
       const d = live.current.depth;
       if (d) {
+        if (d.effect) {
+          for (const slot of board.querySelectorAll<HTMLElement>(".signalPair [data-tissue-slot]")) {
+            const bounds = slot.getBoundingClientRect();
+            if (
+              e.clientX < bounds.left ||
+              e.clientX > bounds.right ||
+              e.clientY < bounds.top ||
+              e.clientY > bounds.bottom
+            )
+              continue;
+            const hit = sampleAt.current(slot, e.clientX, e.clientY).split(".")[1];
+            if (!hit && !d.target) return;
+            const next = targetAddress(d, hit ?? "");
+            const picked = studyFor(focus, next, live.current.id, live.current.digestion.mixed);
+            if (!picked || (hit && d.target !== hit && picked.target !== hit)) return;
+            return path(picked.target ? picked.title : "Clear selection", next);
+          }
+          return;
+        }
         const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
         if (d.kind === "chambers" && !d.inRoom) {
           const marker = chamberAtMarker(board, e.clientX - b.left, e.clientY - b.top);
@@ -10796,7 +10833,7 @@ export function BodyView(props: Props) {
         depth?.kind === "synthase" || depth?.kind === "pore" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = depth?.kind ?? "";
-      if (depth?.kind !== "insulin-effect") delete canvas.dataset.effects;
+      if (!depth?.effect) delete canvas.dataset.effects;
       canvas.dataset.esophagus = depth?.esophagus?.kind ?? "";
       canvas.dataset.target = target;
       oldLens = lens;
@@ -12706,15 +12743,16 @@ export function BodyView(props: Props) {
           );
           for (const q of fresh) q.getUniforms();
         }
-        if (mode === "insulin-effect" && depth) {
+        if (depth?.effect && mode === depth.kind) {
           const panel = board.querySelector<HTMLElement>(".signalPair");
           if (panel) {
             panel.style.inset = canvas.offsetTop + "px auto auto " + canvas.offsetLeft + "px";
             panel.style.width = canvas.clientWidth + "px";
             panel.style.height = canvas.clientHeight + "px";
           }
-          const second = secondMuscle(live.current.series, f);
-          const detail = details.get("insulin-effect");
+          const second = secondResponse(live.current.series, f);
+          const detail = details.get(depth.kind);
+          const { cell, detail: zoomed } = depth.effect;
           if (second && detail && board.querySelector(".signalPair [data-tissue-slot]")) {
             sampleAt.current = drawPairedMeal(
               renderer,
@@ -12724,18 +12762,29 @@ export function BodyView(props: Props) {
               f,
               second,
               0,
-              "action",
+              cell === "islet" ? "release" : cell === "reserve" ? "mealMuscle" : "action",
               () => detail,
               oldDrop,
-              matchTissue("uptake." + depth.target, true),
-              oldDrop >= 0.76 ? depth.effectSite : undefined,
+              matchTissue(cell + "." + depth.target, cell === "uptake"),
+              cell === "uptake"
+                ? oldDrop >= 0.76
+                  ? depth.effectSite
+                  : undefined
+                : cell === "islet"
+                  ? zoomed
+                    ? "extra"
+                    : undefined
+                  : zoomed
+                    ? "polymer"
+                    : "fibre",
+              { rotation: camera.quaternion.clone(), scale: orbit.getDistance() / distance },
             );
             canvas.dataset.effects = [
               f.time,
               f.insulin.toFixed(3),
               second.insulin.toFixed(3),
               oldDrop.toFixed(3),
-              depth.effectSite ?? "",
+              cell === "uptake" ? (depth.effectSite ?? "") : cell + (zoomed ? "-detail" : ""),
             ].join("/");
           } else {
             renderer.setClearColor(0, 0);
@@ -15844,7 +15893,7 @@ export function BodyView(props: Props) {
                                                                 : depth.kind === "water-crossing" ||
                                                                     depth.kind === "adh-release" ||
                                                                     depth.kind === "insulin-return" ||
-                                                                    depth.kind === "insulin-effect" ||
+                                                                    depth.effect ||
                                                                     depth.kind === "insulin-depot" ||
                                                                     depth.kind === "beta-release" ||
                                                                     depth.kind === "islet" ||
@@ -21594,7 +21643,7 @@ export function BodyView(props: Props) {
               depth.kind === "pancreas-cut" ||
               depth.kind === "sinusoids" ||
               depth.kind === "insulin-return" ||
-              depth.kind === "insulin-effect" ||
+              depth.effect ||
               depth.kind === "insulin-depot" ||
               depth.kind === "insulin-capture" ||
               depth.kind === "insulin-arrival" ||
@@ -25015,13 +25064,12 @@ export function BodyView(props: Props) {
           back={() => study(depth.parent)}
         />
       )}
-      {depth?.kind === "insulin-effect" && state === "ready" && props.clip && props.comparisonTime && (
+      {depth?.effect && state === "ready" && props.comparisonTime && (
         <SignalPair
           clock={props.clip}
           view={depth}
           a={props.frame}
-          b={secondMuscle(props.series, props.frame)}
-          pick={(slot, x, y) => sampleAt.current(slot, x, y)}
+          b={secondResponse(props.series, props.frame)}
           go={study}
           time={props.comparisonTime}
         />
@@ -27991,7 +28039,7 @@ export function BodyView(props: Props) {
                 {branch === "ldl" ? "Add example scan" : "Use LDL only"}
               </button>
             </>
-          ) : depth?.kind === "insulin-effect" ? null : paired ? (
+          ) : paired ? (
             <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
