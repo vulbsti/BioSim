@@ -43,6 +43,8 @@ export function readView(params: URLSearchParams) {
     rimAt = bounded(params, "rimAt", 48);
   const sacView = params.get("sacView");
   const sacCut = bounded(params, "sacCut", 100);
+  const cellCut = bounded(params, "cellCut", 100);
+  const globin = bounded(params, "globin", 14);
   const arm = params.get("arm");
   const armAt = bounded(params, "armAt", 100);
   return {
@@ -70,6 +72,9 @@ export function readView(params: URLSearchParams) {
       ? { sacView }
       : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
+    ...(cellCut
+      ? { cellCut, ...(cellCut >= 38 && globin && Number.isInteger(globin) ? { globin } : {}) }
+      : {}),
     ...(kneeCut !== undefined ? { kneeCut } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),
     ...(airwayAt !== undefined ? { airwayAt } : {}),
@@ -121,6 +126,8 @@ export function viewLink(url: string, mark: ViewMark) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
   for (const name of [
+    "cellCut",
+    "globin",
     "airAt",
     "fibreAt",
     "skinPass",

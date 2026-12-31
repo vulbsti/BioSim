@@ -64,6 +64,9 @@ export function ribbon(points: T.Vector3[], helices: number[][], samples = 6, co
 }
 const coat = (color: number, roughness = 0.38, emissive = 0) =>
   new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness, emissive });
+// One illustrative occupancy order across the travelling cell and the iron close-up.
+export const occupiedChain = (index: number, sites: number) => [0, 3, 2, 1][index] < sites;
+
 export function hemoglobinScene(): InteriorScene {
   const { group, add, focus, pick, dispose } = diorama();
   const body = new T.Group();
@@ -182,7 +185,7 @@ export function hemoglobinScene(): InteriorScene {
       let n = 0;
       const count = study?.loadedSites ?? boundSites(f, study?.sample);
       gas.forEach((g, i) => {
-        const wanted = [0, 3, 2, 1][i] < count ? 1 : 0;
+        const wanted = occupiedChain(i, count) ? 1 : 0;
         if (g.occupancy < 0 || !dt) g.occupancy = wanted;
         else
           g.occupancy +=

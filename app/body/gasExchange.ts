@@ -1,4 +1,6 @@
 import * as T from "three";
+import { cellAperture, cellContents, inCellRadius } from "./inCell";
+import { lungProtein } from "./bloodStudy";
 import { cellCount as count, cellId, spaceId, cellTransit, arrival } from "./oxygenCarrier";
 import { crossingAt } from "./gasPassage";
 import { bloodLoad, oxygenSites } from "./micro";
@@ -100,6 +102,8 @@ export function exchangeScene(): InteriorScene {
     materials.add(localO2.m);
     materials.add(localCO2.m);
   }
+  const windows = cells.map((c) => cellAperture(c.material));
+  let inside: ReturnType<typeof cellContents> | undefined;
   const seats = cells.map((c, index) => {
     c.userData.ride = "red-" + (index + 1);
     return new Set<T.Material>([c.material, individual.m]);
@@ -115,11 +119,14 @@ export function exchangeScene(): InteriorScene {
     dispose: d.dispose,
     follow,
     pick(ray) {
+      const target = inside?.hit(ray);
+      if (target) return target;
       const hit = d.firstHit(ray);
       if (!hit) return;
       const owner = o2.attached(hit) || individual.attached(hit);
       if (owner) return "red-" + owner;
       const item = hit.object;
+      if (item.name.startsWith("globin-") || item.name === "bound") return;
       return item.userData.ride ?? item.userData.space ?? item.name;
     },
     update(f, dt, breath, target, opening, _t, _delayed, study, cycle) {
@@ -134,6 +141,10 @@ export function exchangeScene(): InteriorScene {
       }
       position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
       const chosen = cellId(target);
+      const cut = chosen && riding === chosen && study?.cellWindow ? study.cellWindow.cut / 100 : 0;
+      const aperture = inCellRadius(cut);
+      if (aperture && !inside) inside = cellContents(d, parent, profile);
+      if (!aperture) inside?.hide();
       const trace = study?.gasPassage && (target === "oxygen" || target === "carbon");
       d.group.userData.receiving = undefined;
       d.focus(
@@ -185,8 +196,19 @@ export function exchangeScene(): InteriorScene {
         const load = bloodLoad(f, false, t);
         cell.material.color.copy(dark).lerp(bright, smooth(0.28, 0.99, load.tint));
         if (i + 1 === riding) follow.copy(cell.position).multiply(parent.scale);
-        if (trace) return;
         const selected = chosen === i + 1;
+        windows[i](selected ? aperture : 0);
+        if (trace) return;
+        if (selected && aperture && inside) {
+          inside.show(
+            cell,
+            cut,
+            study?.cellWindow?.protein ?? 0,
+            lungProtein(f, chosen, position).sites,
+            position,
+          );
+          return;
+        }
         const marker = selected ? individual : o2;
         // Keep the existing symbols attached to the cell as it turns.
         // Show an approaching pair just before it joins a selected load.

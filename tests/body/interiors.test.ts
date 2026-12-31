@@ -8694,6 +8694,75 @@ test("A lung protein loads from the moving sample without replacing the selected
   }
 });
 
+test("The red cell opens on the same moving protein and the same oxygen sites as its molecular view", () => {
+  const s = exchangeScene(),
+    d = studyFor("lungs", "air-sac~FJ2441~red-2", "run")!;
+  const get = (name: string) =>
+    s.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const centers: T.Vector3[] = [];
+  try {
+    for (const trial of [null, "hemoglobin"] as const) {
+      const f = timeline("run", 60, false, trial)[48];
+      for (const step of [0, 0.5, 1]) {
+        const phase = passagePhase(2, step),
+          b = sacBreath(f, phase);
+        const draw = (cut: number, protein = 0) => {
+          s.update(
+            f,
+            0,
+            b.full,
+            d.target,
+            1,
+            0,
+            false,
+            { ...d, carrier: 2, cellWindow: { cut, protein } },
+            b,
+          );
+          s.group.updateMatrixWorld();
+        };
+        draw(100);
+        const protein = get("globin-1"),
+          other = get("globin-4"),
+          bound = s.group.getObjectByName("bound") as T.InstancedMesh;
+        assert.ok(protein.visible && other.visible && bound.visible);
+        assert.equal(bound.count, 2 * lungProtein(f, 2, phase).sites);
+        const p = protein.getWorldPosition(new T.Vector3());
+        assert.ok(p.distanceTo(s.follow!) < 0.3);
+        if (trial === null) centers.push(p);
+        const ray = new T.Raycaster(
+          p.clone().add(new T.Vector3(0.61, 0.124, 1)),
+          new T.Vector3(-0.61, -0.124, -1).normalize(),
+        );
+        assert.match(s.pick(ray) ?? "", /^globin-/);
+        draw(100, 1);
+        assert.equal(protein.material.opacity, 1);
+        assert.ok(other.material.opacity < 0.2);
+        assert.deepEqual(protein.getWorldPosition(new T.Vector3()), p);
+        draw(0);
+        assert.ok(!protein.visible && !other.visible && !bound.visible);
+        assert.doesNotMatch(s.pick(ray) ?? "", /^globin-/);
+      }
+    }
+    assert.ok(centers[2].x - centers[0].x > 7);
+  } finally {
+    s.dispose();
+  }
+});
+test("The travelling window has its own range and never opens using the vessel cut", () => {
+  const q = new URLSearchParams("angle=aboard-wall-2&still=1&cut=85&cellCut=72&globin=3");
+  const saved = readView(q)!;
+  assert.equal(saved.cut, 85);
+  assert.equal(saved.cellCut, 72);
+  assert.equal(saved.globin, 3);
+  const linked = new URL(viewLink("http://localhost/body/", saved));
+  assert.deepEqual(readView(linked.searchParams), saved);
+  q.set("cellCut", "107");
+  assert.equal(readView(q)!.cellCut, undefined);
+  assert.equal(readView(q)!.globin, undefined);
+  q.set("cellCut", "100");
+  q.set("globin", "-2");
+  assert.equal(readView(q)!.globin, undefined);
+});
 test("Riding a red cell extends the lining beyond the sample and stepping off restores the same cut", () => {
   const f = timeline("run", 60)[48],
     s = exchangeScene();

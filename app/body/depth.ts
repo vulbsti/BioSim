@@ -644,6 +644,7 @@ export type Study = {
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;
   carrier?: number;
+  cellWindow?: { cut: number; protein: number };
   muscleSeat?: number;
   gasPassage?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
@@ -1804,7 +1805,7 @@ export function studyFor(
       : chosen && muscle
         ? "Follow this cell as it bends. Blue pairs stay on it. Gold pairs cross the wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
         : chosen
-          ? "The cell folds where the vessel narrows. Blue pairs show oxygen in this moving blood sample. Compare it with the blood leaving the lungs. One pass per illustrated breath."
+          ? "The cell folds where the vessel narrows. Blue pairs show the oxygen load. Follow the cell, then slide from Cell to Inside and tap a magnified hemoglobin protein. Each can hold four oxygen molecules."
           : (site?.note ??
             (muscle
               ? "Watch red cells bend in the capillary. Tap one to follow its oxygen to a gold mitochondrion. Scrub O₂ crossing to slow the transfer."
