@@ -47605,4 +47605,74 @@ async function inspectMovingTissue(
     await cv.waitFor();
     assert.equal(await bar.isVisible(), false);
   }
+  {
+    // Start on the carrier. Open the cell, then choose a protein in place.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=aboard-sac-2&cut=100&phase=.425232&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=aboard-sac-2][data-target=red-2]");
+    const bar = p.getByLabel("Red cell passage", { exact: true });
+    const inside = p.getByLabel("Open red cell", { exact: true });
+    const selected = p.getByRole("button", { name: "Isolate hemoglobin", exact: true });
+    const note = p.locator(".cellLoad [data-bound-count]");
+    const value = p.getByLabel("Oxygen in this moving sample", { exact: true });
+    const link = async () => {
+      await click("Link to this view");
+      return p.getByLabel("View link", { exact: true }).inputValue();
+    };
+    await cv.waitFor();
+    await bar.fill("51");
+    await p.waitForTimeout(310);
+    const before = await cv.getAttribute("data-camera");
+    assert.equal(await inside.inputValue(), "0");
+    await inside.fill("100");
+    await selected.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    const box = (await cv.boundingBox())!;
+    const x = box.x + 0.5 * box.width + 0.056 * box.height,
+      y = box.y + 0.5 * box.height;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator(".cellLoad button[aria-pressed=true]").waitFor();
+    const which = await selected.getAttribute("data-in-cell");
+    assert.ok(Number(which) > 0);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    for (const [progress, count] of [
+      [0, 2],
+      [100, 4],
+      [51, 3],
+    ]) {
+      await bar.fill(String(progress));
+      await note.filter({ hasText: count + "/4" }).waitFor();
+      assert.equal(await selected.getAttribute("data-in-cell"), which);
+    }
+    const amount = await value.innerText();
+    const saved = await link();
+    assert.equal(new URL(saved).searchParams.get("globin"), which);
+    await p.goto(saved);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await inside.inputValue(), "100");
+    assert.equal(await selected.getAttribute("data-in-cell"), which);
+    assert.equal(await value.innerText(), amount);
+    await click("Hemoglobin");
+    await p.locator(".proteinPassage strong").filter({ hasText: amount }).waitFor();
+    assert.equal(await p.locator(".proteinPassage b").innerText(), "3 of 4 sites");
+    const molecular = await link();
+    await p.goto(molecular);
+    await ready();
+    await click("Back to air sac");
+    await cv.waitFor();
+    assert.equal(await selected.getAttribute("data-in-cell"), which);
+    assert.equal(await bar.inputValue(), "51");
+    await selected.click();
+    assert.equal(await selected.getAttribute("aria-pressed"), "false");
+    await inside.fill("0");
+    assert.equal(await selected.isVisible(), false);
+    await click("Step back");
+    assert.equal(await p.getByLabel("Open air sac wall").inputValue(), "100");
+  }
 }

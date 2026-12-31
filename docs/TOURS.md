@@ -1053,6 +1053,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+**[Inside the moving cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100)** · Pull **Inside** back to **Cell**, then open it again. Pick one of the enlarged folded proteins. Scrub **Passage** from the inlet to the outlet. Count the blue pairs on this protein, compare the sample oxygen per litre, then open **Hemoglobin** to see the iron inside the folds.
+
 **[Travel with a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=surface&cut=100&phase=.425232&still=1)** · Choose **Follow** and scrub **Red cell passage**. Look into the dimple as the disc cups through the narrow stretch. Compare oxygen here before and after the crossing. The blue pairs summarize the load. **Hemoglobin** shows the sites that hold it.
 
 **[Watch oxygen enter blood](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441&phase=.41&still=1)** Choose **Watch O₂ cross** and follow the enlarged blue pair. Pause or drag the crossing control. The labels below the picture tell you when it reaches the wall. Wait for the pair to reach blood and use **Inspect cell**. Note its oxygen content. Choose **Carry oxygen** and move **Passage**. Which of the four sites fill as the sample travels? These are illustrative molecules. The reading is for a moving blood sample.

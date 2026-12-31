@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Ride a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=surface&cut=100&phase=.425232&still=1) · [PR 1134](https://github.com/vulbsti/BioSim/pull/1134). Choose Follow. Watch the cup turn in the narrowing vessel and see the oxygen load rise through the passage.
+**Current work.** [Open a moving red cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100) · [PR 1135](https://github.com/vulbsti/BioSim/pull/1135). Slide from Cell to Inside. Tap a magnified protein, scrub Passage, compare the blue pairs with the reading per litre and open Hemoglobin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the travelling cell and see magnified hemoglobin collect oxygen in it. Keep the actual passage, preserve the vessel on stepping back and test a saved crossing before following the sample to heart and muscle.
+**Next visible work.** Connect the held cell to the existing comparison of equal blood volumes, then carry the same sample through heart and muscle. Make it clear why both proteins can have four occupied sites while one sample delivers less oxygen.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. 44 focused checks passed. Inspected seven held positions on the GPU. In 320, 390 and 1366 pixel layouts followed a cell, scrubbed in both directions, compared oxygen, reopened at the held position and stepped back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 49 focused checks passed. On the GPU, inspected closed, partly open and open cells. Selected a protein on the model in 320, 390 and 1366 pixel layouts, travelled from inlet to outlet, saved and reopened both levels, and returned to the held cell. At the exercise outlet, Less hemoglobin changed the reading from 193 to 134 mL/L with four sites still shown filled. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -43,7 +43,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 
 1. [1128](https://github.com/vulbsti/BioSim/pull/1128), [1129](https://github.com/vulbsti/BioSim/pull/1129) and [1130](https://github.com/vulbsti/BioSim/pull/1130) link the upper airway, orientation maps and chosen bronchus during a held exercise.
 2. [1131](https://github.com/vulbsti/BioSim/pull/1131) and [1132](https://github.com/vulbsti/BioSim/pull/1132) keep the chosen route and local comparison through small-airway travel, a duct opening, a red cell and hemoglobin. Named branches lead to representative tissue. Local diameter changes do not alter the whole-lung readings.
-3. [1133](https://github.com/vulbsti/BioSim/pull/1133) follows a blue pair through the wall to the receiving cell and its hemoglobin. Keep the chosen cell and preserve direct shortcuts. Continue to the heart and working muscle through the existing circulation example. Verify that returning to the lung brings back the same event.
+3. [1133](https://github.com/vulbsti/BioSim/pull/1133) follows a blue pair through the wall to the receiving cell and its hemoglobin. [1134](https://github.com/vulbsti/BioSim/pull/1134) and [1135](https://github.com/vulbsti/BioSim/pull/1135) let you follow, open and inspect that cell. Continue to the heart and working muscle through the existing circulation example. Verify that returning to the lung brings back the same event.
 4. Revisit the body overview and compare a held exercise with a changed input. Check what is actually visible and which connections still look like disconnected samples. Use the same standard for the water and heat experiments.
 
 ## How a session resumes
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · See hemoglobin inside a moving cell · [PR 1135](https://github.com/vulbsti/BioSim/pull/1135)
+
+Follow a red cell at a lung wall and open its membrane. The proteins move with the deformation, with their positions interpolated between opposing faces of the cup. Tap a folded protein to see the four-site example on it. Its neighbours fade without reframing. The wall and cell have separate openings. Both are preserved through hemoglobin and shared views. Protein positions, sizes and the occupancy sequence are illustrative.
 
 ### 31 December · Follow the cupped cell through the bend · [PR 1134](https://github.com/vulbsti/BioSim/pull/1134)
 

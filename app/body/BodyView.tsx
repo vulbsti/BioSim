@@ -555,6 +555,7 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
+import { lungProtein } from "./bloodStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
 import { advanceGas, crossingAt, gasProgress, gasMoment, oxygenRecipient, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -3570,6 +3571,14 @@ export function BodyView(props: Props) {
   );
   const [seat, boardCell] = useState(rideId(sacView ?? ""));
   const redCell = atSac ? cellId(depth.target) : 0;
+  const [cellCut, openCell] = useState(mark?.cellCut ?? 0),
+    [activeGlobin, lightGlobin] = useState(mark?.globin ?? 0);
+  const aboard = atSac && seat > 0 && seat === redCell;
+  const ridingWindow = useMemo(
+    () => (aboard && cellCut ? { cut: cellCut, protein: activeGlobin } : undefined),
+    [aboard, cellCut, activeGlobin],
+  );
+  const proteinsVisible = aboard && cellCut >= 38;
   const cellBar = useRef<HTMLDivElement>(null);
   const juiceSites = useRef<HTMLDivElement>(null);
   const alongMucus = depth?.kind === "gastric-fluid" || depth?.kind === "barrier";
@@ -4825,6 +4834,8 @@ export function BodyView(props: Props) {
     seeWall(false);
     seeGas(false);
     boardCell(0);
+    openCell(0);
+    lightGlobin(0);
     goInHeart("");
     behindCell(0);
     seeFibre(false);
@@ -5125,6 +5136,7 @@ export function BodyView(props: Props) {
     live = useRef({
       ...props,
       veinCut: openings["vessel-wall"] ?? 82,
+      cellWindow: ridingWindow,
       moving: props.moving || waterPlayback.playing,
       admittedSugar,
       ring,
@@ -5207,6 +5219,7 @@ export function BodyView(props: Props) {
   live.current = {
     ...props,
     veinCut: openings["vessel-wall"] ?? 82,
+    cellWindow: ridingWindow,
     moving: props.moving || waterPlayback.playing,
     admittedSugar,
     ring,
@@ -5465,6 +5478,8 @@ export function BodyView(props: Props) {
       if (mode === "air-sac" && cellBar.current) {
         const id = rider || cellId(target);
         if (id) showCarrier(cellBar.current, id, oldResp, f);
+        const sites = cellBar.current.querySelector("[data-bound-count]");
+        if (sites && rider) sites.textContent = lungProtein(f, rider, oldResp).sites + "/4";
         if (rider) {
           const step = Math.round(100 * progressOfCell(rider, oldResp));
           range.value = String(step);
@@ -7536,7 +7551,7 @@ export function BodyView(props: Props) {
           camera.near = 0.04;
         }
         if (sac && rideId(live.current.zone)) {
-          size = Math.max(1.49, 1.94 / camera.aspect);
+          size = Math.max(1.32, 1.63 / camera.aspect);
           center.set(0, 0, 0);
           camera.near = 0.035;
         }
@@ -8870,6 +8885,17 @@ export function BodyView(props: Props) {
             study(d.skinLoop === n ? targetAddress(d, "vessel") : variant(d, target, "vessel"));
           });
         }
+        if (
+          d.kind === "air-sac" &&
+          target?.startsWith("globin-") &&
+          (live.current.cellWindow?.cut ?? 0) >= 38
+        ) {
+          const id = Number(target.slice(7));
+          return choice("Hemoglobin " + id, () => {
+            live.current.freeze();
+            lightGlobin((previous) => (previous === id ? 0 : id));
+          });
+        }
         if (d.kind === "cochlea" && target === "partition" && section) {
           const hz = section.group.userData.siteHz;
           return choice("Membrane · about " + hz + " Hz", () => {
@@ -9971,6 +9997,7 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
+      oldCellWindow: Study["cellWindow"],
       oldThrough: ViewMark["through"],
       tubeOffset = inletTime(bladderPhase.current),
       oldStride = -1,
@@ -11038,6 +11065,7 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        live.current.cellWindow === oldCellWindow &&
         live.current.through === oldThrough &&
         (!replay ||
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
@@ -11158,6 +11186,7 @@ export function BodyView(props: Props) {
       oldLens = lens;
       oldReveal = reveal;
       oldOpening = live.current.opening;
+      oldCellWindow = live.current.cellWindow;
       oldThrough = live.current.through;
       oldMouthful = swallow?.frame ?? -1;
       fillingBody = !!swallow?.filling;
@@ -11895,7 +11924,7 @@ export function BodyView(props: Props) {
                         : onProtein && depth
                           ? { ...depth, loadedSites: paintPassage(proteinBar.current, f, onProtein, oldResp) }
                           : rider && depth
-                            ? { ...depth, carrier: rider }
+                            ? { ...depth, carrier: rider, cellWindow: live.current.cellWindow }
                             : mode === "stride" && depth
                               ? { ...depth, calfLens: zone === "calf-view" }
                               : mode === "ovarian" && depth
@@ -22357,11 +22386,29 @@ export function BodyView(props: Props) {
           {(!!wallCell || (atSac && !fillingPair && !!(seat || redCell))) && (
             <div className="cellLoad" ref={cellBar}>
               <span>Cell {wallCell || seat || redCell}</span>
-              <span className="loadScale" title="Sample oxygen content relative to binding capacity">
-                <i />
-              </span>
+              {proteinsVisible ? (
+                <button
+                  type="button"
+                  aria-label="Isolate hemoglobin"
+                  aria-pressed={!!activeGlobin}
+                  data-in-cell={activeGlobin}
+                  title="Oxygen sites on one enlarged hemoglobin protein"
+                  onClick={() => {
+                    props.freeze();
+                    lightGlobin(activeGlobin ? 0 : 1);
+                  }}
+                >
+                  Hb{" "}
+                  <span data-bound-count="">{lungProtein(props.frame, seat, airPhase.current).sites}/4</span>
+                </button>
+              ) : (
+                <span className="loadScale" title="Sample oxygen content relative to binding capacity">
+                  <i />
+                </span>
+              )}
               <strong title="Estimated oxygen content of this moving blood sample">
-                O₂ here <output aria-live="off" aria-label="Oxygen in this moving sample" />
+                {proteinsVisible ? "O₂ " : "O₂ here "}
+                <output aria-live="off" aria-label="Oxygen in this moving sample" />
               </strong>
               {wallCell ? (
                 <button
@@ -22994,47 +23041,50 @@ export function BodyView(props: Props) {
                 }
               >
                 <span>
-                  {depth.kind === "joint"
-                    ? "Outside"
-                    : depth.kind === "cones"
-                      ? "Face"
-                      : depth.elbow
-                        ? "Muscles"
-                        : depth.waterStep
-                          ? "Salt"
-                          : submerged
-                            ? "Above"
-                            : atFolds
-                              ? "Film"
-                              : throughCoronary
-                                ? "Inlet"
-                                : inColon
-                                  ? "Behind"
-                                  : receivingView
-                                    ? "Inlet"
-                                    : alongBranch
-                                      ? "Fork"
-                                      : inAirway
-                                        ? "Nose"
-                                        : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                          ? "Wall"
-                                          : depth.kind === "gas-cell"
-                                            ? "Intact"
-                                            : depth.kind === "capacity"
-                                              ? "Cells"
-                                              : depth.kind === "hemoglobin"
-                                                ? "Surface"
-                                                : depth.kind === "pelvis"
-                                                  ? "Surroundings"
-                                                  : depth.kind === "barrier" || depth.kind === "gastric-fluid"
-                                                    ? "Juice"
-                                                    : returning || branchMap || lungLoop
-                                                      ? "Tissue"
-                                                      : "Closed"}
+                  {aboard
+                    ? "Cell"
+                    : depth.kind === "joint"
+                      ? "Outside"
+                      : depth.kind === "cones"
+                        ? "Face"
+                        : depth.elbow
+                          ? "Muscles"
+                          : depth.waterStep
+                            ? "Salt"
+                            : submerged
+                              ? "Above"
+                              : atFolds
+                                ? "Film"
+                                : throughCoronary
+                                  ? "Inlet"
+                                  : inColon
+                                    ? "Behind"
+                                    : receivingView
+                                      ? "Inlet"
+                                      : alongBranch
+                                        ? "Fork"
+                                        : inAirway
+                                          ? "Nose"
+                                          : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                            ? "Wall"
+                                            : depth.kind === "gas-cell"
+                                              ? "Intact"
+                                              : depth.kind === "capacity"
+                                                ? "Cells"
+                                                : depth.kind === "hemoglobin"
+                                                  ? "Surface"
+                                                  : depth.kind === "pelvis"
+                                                    ? "Surroundings"
+                                                    : depth.kind === "barrier" ||
+                                                        depth.kind === "gastric-fluid"
+                                                      ? "Juice"
+                                                      : returning || branchMap || lungLoop
+                                                        ? "Tissue"
+                                                        : "Closed"}
                 </span>
                 <input
                   type="range"
-                  aria-label={depth.opening}
+                  aria-label={aboard ? "Open red cell" : depth.opening}
                   step={depth.waterStep ? 0.5 : 1}
                   onPointerDown={depth.waterStep ? waterPlayback.pause : undefined}
                   disabled={depth.waterStep && !props.colon?.f.uptake}
@@ -23049,12 +23099,17 @@ export function BodyView(props: Props) {
                         : "Sample absent"
                       : undefined
                   }
-                  value={swallowing && !props.swallow?.filling ? swallowCut : opening}
+                  value={aboard ? cellCut : swallowing && !props.swallow?.filling ? swallowCut : opening}
                   min={0}
                   max={100}
                   onChange={(e) => {
                     const n = Number(e.target.value);
                     if (depth.waterStep) waterPlayback.pause();
+                    if (aboard) {
+                      openCell(n);
+                      if (n < 38) lightGlobin(0);
+                      return;
+                    }
                     (inAirway ? travelAir : swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
                     if (
                       !n &&
@@ -23066,49 +23121,51 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.kind === "joint"
-                    ? "Inner pad"
-                    : depth.kind === "cones"
-                      ? "Side"
-                      : depth.elbow
-                        ? "Bones"
-                        : depth.waterStep
-                          ? "Blood"
-                          : submerged
-                            ? "Below"
-                            : atFolds
-                              ? "Tissue"
-                              : throughCoronary
-                                ? "Outlet"
-                                : inColon
-                                  ? "Ahead"
-                                  : receivingView
-                                    ? "Pool"
-                                    : alongBranch
-                                      ? "Branch"
-                                      : inAirway
-                                        ? "Fork"
-                                        : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                          ? "Section"
-                                          : depth.kind === "gas-cell"
-                                            ? "Pocket"
-                                            : depth.kind === "capacity"
-                                              ? "Proteins"
-                                              : depth.kind === "hemoglobin"
-                                                ? "Ribbons"
-                                                : depth.kind === "pelvis"
-                                                  ? "Organs"
-                                                  : depth.kind === "gastric-fluid"
-                                                    ? "Wall"
-                                                    : depth.kind === "barrier"
-                                                      ? "Cells"
-                                                      : lungLoop
-                                                        ? "Vessels"
-                                                        : branchMap
-                                                          ? "Arteries"
-                                                          : returning
-                                                            ? "Veins"
-                                                            : "Open"}
+                  {aboard
+                    ? "Inside"
+                    : depth.kind === "joint"
+                      ? "Inner pad"
+                      : depth.kind === "cones"
+                        ? "Side"
+                        : depth.elbow
+                          ? "Bones"
+                          : depth.waterStep
+                            ? "Blood"
+                            : submerged
+                              ? "Below"
+                              : atFolds
+                                ? "Tissue"
+                                : throughCoronary
+                                  ? "Outlet"
+                                  : inColon
+                                    ? "Ahead"
+                                    : receivingView
+                                      ? "Pool"
+                                      : alongBranch
+                                        ? "Branch"
+                                        : inAirway
+                                          ? "Fork"
+                                          : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                            ? "Section"
+                                            : depth.kind === "gas-cell"
+                                              ? "Pocket"
+                                              : depth.kind === "capacity"
+                                                ? "Proteins"
+                                                : depth.kind === "hemoglobin"
+                                                  ? "Ribbons"
+                                                  : depth.kind === "pelvis"
+                                                    ? "Organs"
+                                                    : depth.kind === "gastric-fluid"
+                                                      ? "Wall"
+                                                      : depth.kind === "barrier"
+                                                        ? "Cells"
+                                                        : lungLoop
+                                                          ? "Vessels"
+                                                          : branchMap
+                                                            ? "Arteries"
+                                                            : returning
+                                                              ? "Veins"
+                                                              : "Open"}
                 </span>
                 {!!aimPit && (
                   <button type="button" onClick={() => faceJuice.current(aimPit)}>
@@ -28739,6 +28796,8 @@ export function BodyView(props: Props) {
                           : undefined
                     : undefined,
                   sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
+                  cellCut: (aboard || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
+                  globin: (aboard || (fromAirSac && seat)) && activeGlobin ? activeGlobin : undefined,
                   branchAt: airway || airDuct || atSac || fromAirSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     airway && !downTube

@@ -11104,7 +11104,11 @@
   padding: 7px 12px;
   cursor: pointer;
 }
-.whole .airSpace .cellLoad button:hover {
+.whole .airSpace .cellLoad button[aria-pressed="true"] {
+  color: #0d3936;
+  background: #80e6d4;
+}
+.whole .airSpace .cellLoad button:hover:not([aria-pressed="true"]) {
   background: #18524c;
 }
 .whole .cellLoad .loadScale {
