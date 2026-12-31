@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Follow regular insulin under the skin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&phase=0.06&still=1&live=1) · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107). Open Injected insulin on the first stop of the insulin route. Stay with the tissue or choose Follow insulin to see the same fold move from a group of six into local blood. The local example leaves the meal and its readings alone.
+**Current work.** [Follow insulin under the skin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&angle=depot-ride&phase=.70&still=1&live=1) · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107). The tissue view is live. Two stomach rewinds now check exact piece data and visible changes in the same run · [PR 1108](https://github.com/vulbsti/BioSim/pull/1108).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Finish the two stomach rewind checks, then locate the sample on the body and follow its peripheral return toward the heart. Compare with the pancreas and liver at the same meal instant. Continue the plan below.
+**Next visible work.** Connect the tissue example to the thigh and the venous return. Compare it with the pancreatic path through the liver. Show the changes of scale at the edges of the atlas.
 
-**Verification so far.** The full run at 1106 passed 730 Body and 20 Pulse checks. The browser walk has reached the later organ checks. Its two stomach rewinds differ by a single shade in a small fraction of pixels. The contraction geometry returns exactly. Update the comparison and repeat both interactions. Ten targeted checks passed for the new scene and catalog. On the production build at 320, 390 and 1366 pixels, direct picks on five structures held the camera, the separate tracking view followed the fold, and a shared link returned to the original insulin stop and reading. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full run at 1106 passed 730 Body and 20 Pulse checks. The separate insulin scene passed ten targeted checks plus production journeys at 320, 390 and 1366 pixels. The longer browser walk is still in progress. Five targeted checks passed. Repeated the wet bite, camera, return, contraction and outlet interactions on the production build at 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -122,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Check rewind at the food surface and the stomach outlet · [PR 1108](https://github.com/vulbsti/BioSim/pull/1108)
+
+The same bite came back to the same coordinates, instance colour and scale. The renderer rounded a small number of colour channels by one in the translucent view. Check the underlying piece data exactly. Allow one level in at most one in a thousand image channels for both the change and the rewind in these two journeys. Preserve the stricter comparison for other scenes.
 
 ### 31 December · One insulin molecule between fat cells · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107)
 
