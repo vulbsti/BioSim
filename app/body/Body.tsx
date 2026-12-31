@@ -248,7 +248,22 @@ const initialPath =
 const firstStop = initialPath?.path.stops[initialPath.index];
 const startsInBlood = firstStop?.key === "delivery";
 function startupView() {
-  if (!startsInBlood || params.has("pose") || params.has("angle")) return readView(params);
+  if (params.has("pose") || params.has("angle")) return readView(params);
+  if (initialFocus === "gut" && (start.id === "drink" || start.id === "meal")) {
+    const view = params.get("view") ?? "";
+    const position = readPath(start.id, recipeFor("meal", params) === "mixed", params.get("path"));
+    if (
+      position?.path.stops[position.index].key === "contact" &&
+      !onPath(position, initialFocus, view, false)?.detour &&
+      view.split("~")[2] === "uptake"
+    ) {
+      const at = new URLSearchParams(params);
+      at.set("angle", "gut-contact-track");
+      at.set("still", "1");
+      return readView(at);
+    }
+  }
+  if (!startsInBlood) return readView(params);
   const at = new URLSearchParams(params);
   at.set("angle", "meal-route");
   at.set("still", "1");
@@ -1807,6 +1822,22 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   if (depth?.kind === "water-crossing") setWaterPath(depth, data.frames[i]);
   const clip = clockFor(replays, depth, moving);
+  // Both scales use the same crossing schedule. The fold clock stays
+  // parked at the point of departure while the cell is inspected.
+  const cellStop =
+    position &&
+    !position.detour &&
+    clip &&
+    depth?.kind === "tunnel" &&
+    depth.transfer &&
+    position.path.stops[position.index].key === "contact" &&
+    position.path.stops[position.index + 1]?.view.startsWith("villus~")
+      ? {
+          path: position.path,
+          index: position.index + 1,
+          view: address("villus", view) + "~~" + depth.transfer,
+        }
+      : undefined;
 
   const afterExit =
     depth?.kind === "glut2" && depth.richerSide === "cell" ? heldBrush(depth.parent)?.poreView : undefined;
@@ -2091,6 +2122,19 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    // "Where food crosses" and Next on the passage use one entry.
+    if (position && !position.detour && depth?.kind === "tunnel" && !depth.transfer) {
+      const index = position.index + 1;
+      const crossing = position.path.stops[index];
+      if (crossing?.key === "contact" && next === crossing.view) {
+        takeStop({ path: position.path, index }, false, true);
+        return;
+      }
+    }
+    if (cellStop && next === cellStop.view) {
+      takeStop(cellStop);
+      return;
+    }
     if (!focus && id === "meal" && signalReplay.active && next === "insulin-effect~insulin-route") {
       pauseClocks();
       signalReplay.seek(signalReplay.clock.current);
@@ -4397,6 +4441,15 @@ export default function Body() {
       return;
     }
     saveMetric(record);
+    if (cellStop?.path === path && cellStop.index === index && clip) {
+      animate(false);
+      const inside = studyFor("gut", cellStop.view, id, mixed);
+      clockFor(replays, inside, false)?.seek(clip.current);
+      enterInside.current?.prepare(cellStop.view, false, "track-absorption");
+      study(cellStop.view);
+      pick(metric ?? record);
+      return;
+    }
     if (region) {
       if (destination === "swallow~body") replay.start();
       // Next from the moving blood map and Enter muscle should agree.
@@ -4409,6 +4462,14 @@ export default function Body() {
       const prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (!prior && path.stops[index].key === "contact") {
+        const crossing = studyFor("gut", destination, id, mixed);
+        if (data && crossing?.transfer && crossing.replay && inTransit(data.frames[i], crossing.transfer)) {
+          animate(false);
+          enterInside.current?.prepare(destination, false, "track-absorption");
+          clockFor(replays, crossing, false)?.seek(crossing.replay.start);
+        }
+      }
       if (!prior && destination === "antrum~cutaway")
         enterInside.current?.prepare(destination, false, "outlet-open");
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
@@ -5314,7 +5375,7 @@ export default function Body() {
       </button>
     ) : null;
   const nextInPath =
-    position && !position.detour && !locateAction && !fatAction && !clip
+    position && !position.detour && (cellStop || (!locateAction && !fatAction && !clip))
       ? position.path.stops[position.index + 1]
       : null;
   const pathAction =
@@ -6587,6 +6648,13 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          guidedCrossing={
+            !!cellStop ||
+            (!!position &&
+              !position.detour &&
+              depth?.kind === "villus" &&
+              position.path.stops[position.index - 1]?.key === "contact")
+          }
           foodRide={foodRide}
           atrialWallView={atrialWallView}
           resumeBeat={resumeBeat}
@@ -7021,10 +7089,15 @@ export default function Body() {
               d={depth}
               clock={clip}
               reading={depth.reading(frame, k)}
-              next={locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined)}
+              next={
+                cellStop
+                  ? cellStop.path.stops[cellStop.index].name
+                  : (locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined))
+              }
               follow={() => {
                 expand(false);
-                follow();
+                if (cellStop) takeStop(cellStop);
+                else follow();
               }}
               close={() => {
                 if (depth.target) study(targetAddress(depth, depth.target));

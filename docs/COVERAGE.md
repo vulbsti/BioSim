@@ -288,6 +288,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[From the brush to the far side of a cell](TOURS.md#intestines-and-digestion)** · The four guided transfers follow the selected material into a larger cell view at the same replay time. Select the brush for entry or the opposite face for exit. Going back recovers the earlier local view. The quantities describe transport across the whole small intestine.
+
 **[Pick the first wet villus as you enter](TOURS.md#intestines-and-digestion)** · Choose **Step inside** on the ileum and immediately tap **Find a wet villus**. The passage picks against the lining once it appears. Check for a ring at the liquid edge, then follow fat into lymph and return to the same crossing. If there is no visible contact, the example remains a separate choice.
 
 **[What moves alongside glucose?](TOURS.md#intestines-and-digestion)** · Open a moving fold and stay with the sample through the receiving blood vessel. Two red cells bracket the plasma gap through the turn. The interval follows the rendered vessel as the tissue leans. Check the opening edge-on. Select the edge to restore its full contrast, then switch to fat and look for the pale channel.

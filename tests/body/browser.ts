@@ -46299,4 +46299,108 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-tissue=antrum]").waitFor();
     assert.equal(await p.locator(".playMoment").count(), 0);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~passage&path=Carbs.6&live=1",
+    );
+    await ready();
+    const atFold = p.locator("canvas[data-tissue=tunnel][data-extent=gut-contact-track]");
+    const atCell = p.locator("canvas[data-tissue=villus][data-extent=with-nutrient]");
+    const fold = p.getByLabel("Scrub contact");
+    const cell = p.getByLabel("Scrub absorption");
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    const part = p.getByLabel("Inspect at the lining");
+    const follow = p.getByLabel("Follow at the lining");
+    const waitForButton = async (name: string) =>
+      p.getByRole("button", { name, exact: true }).first().waitFor();
+    await click("Next stop");
+    await atFold.waitFor();
+    assert.equal(await fold.inputValue(), "25");
+    await click("Play this scene");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub contact"]')?.value) > 31,
+    );
+    await click("Pause this scene");
+    const t = await fold.inputValue();
+    const pose = await atFold.getAttribute("data-camera");
+    await part.selectOption("brush");
+    await waitForButton("Glucose entry");
+    assert.equal(await atFold.getAttribute("data-camera"), pose);
+    assert.equal(await fold.inputValue(), t);
+    assert.match(await trail.innerText(), /Sugar uptake/);
+    await click("At cell scale");
+    await atCell.waitFor();
+    assert.equal(await cell.inputValue(), t);
+    assert.match(await trail.innerText(), /Cross the lining/);
+    await click("Next replay step");
+    assert.notEqual(await cell.inputValue(), t);
+    await click("Back inside");
+    await atFold.waitFor();
+    assert.equal(await fold.inputValue(), t);
+    await p.waitForFunction(
+      (expected) =>
+        document.querySelector("canvas[data-tissue=tunnel]")?.getAttribute("data-camera") === expected,
+      pose,
+    );
+    assert.equal(await part.inputValue(), "brush");
+    await follow.selectOption("amino");
+    await waitForButton("Resume here");
+    await click("Resume here");
+    await atFold.waitFor();
+    assert.equal(await follow.inputValue(), "glucose");
+    await click("Next stop");
+    await atCell.waitFor();
+    assert.equal(await cell.inputValue(), t);
+    await click("Next stop");
+    await trail.getByText("Follow portal blood", { exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Previous stop");
+    await atCell.waitFor();
+    assert.equal(await cell.inputValue(), t);
+    await click("Previous stop");
+    await atFold.waitFor();
+    assert.equal(await fold.inputValue(), t);
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=tunnel][data-extent=gut-passage]").waitFor();
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~glucose&angle=gut-contact-track&path=Carbs.contact&live=1&phase=.33",
+    );
+    await ready();
+    await heading("No uptake yet");
+    assert.equal(await fold.count(), 0);
+    assert.equal(await p.locator(".playMoment").count(), 0);
+    for (const [q, k] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~amino&path=Protein.contact&live=1",
+        "amino",
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~fat&path=Fat.contact&live=1",
+        "fat",
+      ],
+      [
+        "case=drink&dose=600&t=24&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~water&path=Water.contact&live=1",
+        "water",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + q);
+      await ready();
+      await atFold.waitFor();
+      assert.equal(await atFold.getAttribute("data-crossing"), k);
+      await click("Next replay step");
+      const at = await fold.inputValue();
+      await click("Next stop");
+      await atCell.waitFor();
+      assert.equal(await atCell.getAttribute("data-crossing"), k);
+      assert.equal(await cell.inputValue(), at);
+    }
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~glucose&path=Carbs.contact&live=1&angle=gut-contact&phase=.21",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=gut-contact]").waitFor();
+    assert.equal(await fold.inputValue(), "21");
+  }
 }

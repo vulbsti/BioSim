@@ -255,7 +255,7 @@ import { glandState } from "./sweat";
 import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
-import { StorageEnzyme, type SceneClock } from "./SceneReplay";
+import { CrossingReplay, StorageEnzyme, type SceneClock } from "./SceneReplay";
 import {
   passageSeconds,
   passageLabel,
@@ -684,6 +684,7 @@ type Props = {
   enterInside: Ref<InsideView>;
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
+  guidedCrossing: boolean;
   locate: (region: Region, partId?: string) => void;
   openMap: () => void;
   otherRun: string;
@@ -3084,9 +3085,12 @@ export function BodyView(props: Props) {
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
       // Going to the vessel wall is an explicit trip. A simple Back still
       // returns to the same whole villus, cell frame or tracking shot.
-      if (viewpoint === "capillary-entry") {
+      if (viewpoint === "capillary-entry" || viewpoint === "track-absorption") {
         if (destination.startsWith("villus~")) trackNutrient(true);
-        else followContact(true);
+        else {
+          if (viewpoint === "track-absorption") seeLining(false);
+          followContact(true);
+        }
         return;
       }
       // Explorer can go straight to a working surface. Keep the current
@@ -3856,7 +3860,7 @@ export function BodyView(props: Props) {
                                         ? "beside-gel"
                                         : depth?.kind === "gastric-fluid" && inCurrent
                                           ? inCurrent
-                                          : depth?.transfer && ride
+                                          : depth?.kind === "villus" && depth.transfer && ride
                                             ? ride === "cell"
                                               ? "at-enterocyte"
                                               : "with-nutrient"
@@ -8030,9 +8034,9 @@ export function BodyView(props: Props) {
       // The canvas occupies a grid row on a phone and an inset part
       // of the scene on a wide screen. Anchor replay to the image.
       if (
-        live.current.id === "meal" &&
+        (live.current.id === "meal" || live.current.id === "drink") &&
         live.current.depth &&
-        ["cutaway", "antrum", "bend"].includes(live.current.depth.kind)
+        ["cutaway", "antrum", "bend", "villus", "tunnel"].includes(live.current.depth.kind)
       ) {
         const parent = board.getBoundingClientRect(),
           image = canvas.getBoundingClientRect();
@@ -25741,6 +25745,12 @@ export function BodyView(props: Props) {
       <div className="pointName" aria-hidden="true" ref={nameTag} hidden>
         <span />
       </div>
+      {state === "ready" &&
+        !maximized &&
+        props.guidedCrossing &&
+        depth?.transfer &&
+        !depth.crossingPart &&
+        props.clip && <CrossingReplay d={depth} clock={props.clip} />}
       {state === "ready" && mealScene && (
         <button
           className="playMoment"

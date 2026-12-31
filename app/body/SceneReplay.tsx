@@ -99,6 +99,26 @@ export function clockFor(
   return clock;
 }
 type Clip = { d: Study; clock: SceneClock };
+// The button on the tissue plays the same sample as the rail below.
+// Subscribe to the short caption only. Seeking within one step need
+// not re-render either the button or its parent.
+export function CrossingReplay({ d, clock }: Clip) {
+  const steps = stepsOf(d);
+  const name = useSyncExternalStore(clock.watch, () =>
+    clock.playing ? steps[stepAt(steps, clock.current)].name : "",
+  );
+  return (
+    <button
+      type="button"
+      className="playMoment"
+      aria-label={name ? "Pause this scene" : "Play this scene"}
+      onClick={clock.toggle}
+    >
+      {name ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      {name || "Watch crossing"}
+    </button>
+  );
+}
 export function ReplaySteps({
   d,
   clock,
