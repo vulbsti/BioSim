@@ -25265,3 +25265,51 @@ test("The meal guide keeps the portal sample in the lobule and its channel", () 
       true,
     );
 });
+
+test("Meal storage stays with the cell that opened a molecular replay", async () => {
+  const { atBinding } = await import("../../app/body/insulinArrivalStudy");
+  const inlet = readPath("meal", true, "Carbs.9")!;
+  const liver = readPath("meal", true, "Carbs.10")!;
+  const muscle = readPath("meal", true, "Carbs.11")!;
+  const channel = address("sinusoid-wall", inlet.path.stops[inlet.index].view);
+  const cells = liver.path.stops[liver.index].view;
+  const fromCell = address("sinusoid-wall", cells);
+  const storage = (parent: string) => address("store-glucose", parent) + "~~entered98";
+  for (const view of [storage(channel), fromCell, storage(fromCell), address("branch-tip", cells)]) {
+    const place = onPath(inlet, "liver", view, false)!;
+    assert.ok(studyFor("liver", view, "meal", true));
+    assert.equal(place.detour, false);
+    assert.equal(place.index, liver.index);
+    assert.equal(onPath(place, "liver", channel, false)?.index, inlet.index);
+  }
+  for (const parent of ["reserve~blood-trip", "reserve~inside", "reserve~blood-trip~ring-6"]) {
+    const arrival = address("insulin-arrival", parent);
+    const membrane = address("uptake", parent, "ring-6");
+    const bound = atBinding(arrival, 0.41);
+    for (const view of [
+      address("branch-tip", parent),
+      arrival,
+      bound,
+      membrane,
+      address("store-glucose", membrane),
+      address("store-glucose", bound + "~ring-6"),
+    ]) {
+      const place = onPath(liver, "muscle", view, false)!;
+      assert.ok(studyFor("muscle", view, "meal", true), view);
+      assert.equal(place.detour, false);
+      assert.equal(place.index, muscle.index);
+    }
+  }
+  const blood = "uptake~blood-trip~ring-6";
+  for (const view of [blood, address("store-glucose", blood), address("insulin-arrival", "arterial-insulin")])
+    assert.equal(onPath(muscle, "muscle", view, false)?.detour, true);
+  assert.equal(onPath(liver, "liver", storage("sinusoid-wall~blood-trip!glucose"), false)?.detour, true);
+  const sample = glucoseSamples[5],
+    usual = timeline("meal", 75, false, null, "mixed")[48],
+    half = timeline("meal", 75, false, "sensitivity", "mixed")[48];
+  assert.equal(crossingStage(usual, 1, sample), "Inside cell");
+  assert.equal(crossingStage(half, 1, sample), "Stays outside");
+  assert.equal(reachesStorage(usual, sample.id), true);
+  assert.equal(reachesStorage(half, sample.id), false);
+  assert.ok(half.mealMuscle > 0 && usual.mealMuscle > half.mealMuscle);
+});

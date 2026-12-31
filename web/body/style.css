@@ -20697,3 +20697,13 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene.immersed:has(.spot details[open]) button.playMoment {
   visibility: hidden;
 }
+
+.whole .depthTop button.playTissue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.whole .depthTop button.playTissue svg {
+  color: #89f1db;
+}

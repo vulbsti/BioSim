@@ -5437,7 +5437,13 @@ export default function Body() {
       </button>
     ) : null;
   const nextInPath =
-    position && !position.detour && (cellStop || (!locateAction && !fatAction && !clip))
+    position &&
+    !position.detour &&
+    (cellStop ||
+      // The molecular replay still belongs to the liver storage stop.
+      // Its main exit should follow the blood rather than jump upstream.
+      (position.path.label === "Carbs" && position.path.stops[position.index].metric === "mealLiver") ||
+      (!locateAction && !fatAction && !clip))
       ? position.path.stops[position.index + 1]
       : null;
   const pathAction =
