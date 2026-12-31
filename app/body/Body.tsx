@@ -67,7 +67,7 @@ import { routeChamber, legWall, vesselRoute } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
-import { activitySample, bodySection, fromSection } from "./BodySection";
+import { activitySample, bodySection, fromSection, lobuleFromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
 import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
@@ -2122,6 +2122,32 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    // The magnifier and One lobule should follow the same branch as
+    // Next, including when the visitor chose an arterial branch.
+    if (
+      guidedPassage &&
+      depth?.kind === "liver-cut" &&
+      depth.portalCargo &&
+      next.startsWith("sinusoids~") &&
+      unpackStudy(next).parent === view
+    ) {
+      enterInside.current?.prepare(next, false, "meal-inlet");
+      pauseClocks();
+      animate(false);
+    }
+    if (
+      guidedPassage &&
+      depth?.kind === "sinusoids" &&
+      depth.portalCargo &&
+      next.startsWith("sinusoid-wall~") &&
+      unpackStudy(next).parent === view &&
+      contactAt === undefined &&
+      data
+    ) {
+      const passage = cargoAt(depth.portalCargo, data.frames[i]);
+      enterInside.current?.prepare(next, false, passage.direction ? "with-solute" : "sieve-plate");
+      contactAt = 0.1;
+    }
     // "Where food crosses" and Next on the passage use one entry.
     if (position && !position.detour && depth?.kind === "tunnel" && !depth.transfer) {
       const index = position.index + 1;
@@ -4463,6 +4489,28 @@ export default function Body() {
       let prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (label === "Carbs" && destination.startsWith("sinusoids~")) {
+        if (depth?.kind === "liver-cut" && depth.portalCargo === "glucose") {
+          // Follow the open branch. A stored channel from a different
+          // branch must not replace the visitor's new choice.
+          destination = lobuleFromSection(depth, view);
+          if (prior) {
+            const source = unpackStudy(prior);
+            const inlet = source.name === "sinusoid-wall" ? unpackStudy(source.parent) : source;
+            if (inlet.parent !== view) prior = undefined;
+          }
+        }
+        if (!prior) enterInside.current?.prepare(destination, false, "meal-inlet");
+      }
+      if (
+        label === "Carbs" &&
+        destination.startsWith("lobule~") &&
+        ((depth?.kind === "sinusoids" && depth.portalCargo === "glucose") ||
+          depth?.liverPass?.kind === "glucose")
+      ) {
+        destination = address("lobule", view);
+        if (prior && unpackStudy(prior).parent !== view) prior = undefined;
+      }
       // A guided entry can use a particular wet villus in the passage.
       // The view contains its identity, local time and incoming camera.
       // If there is no visible contact, keep the ordinary example.

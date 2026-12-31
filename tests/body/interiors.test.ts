@@ -25231,3 +25231,37 @@ test("Following juice from the cutaway keeps the meal stop and the separate prot
   for (const parent of ["barrier", "antrum~cutaway", "gland~cutaway"])
     assert.equal(onPath(guide, "stomach", address("gastric-fluid", parent, "flake"), false)?.detour, true);
 });
+
+test("The meal guide keeps the portal sample in the lobule and its channel", () => {
+  const section = readPath("meal", true, "Carbs.8")!;
+  const inlet = readPath("meal", true, "Carbs.9")!;
+  const storage = readPath("meal", true, "Carbs.10")!;
+  const view = section.path.stops[section.index].view;
+  const from = studyFor("liver", view, "meal", true)!;
+  const lobule = lobuleFromSection(from, view);
+  assert.equal(lobule, inlet.path.stops[inlet.index].view);
+  assert.equal(studyFor("liver", lobule, "meal", true)!.portalCargo, "glucose");
+  assert.equal(studyFor("liver", storage.path.stops[storage.index].view, "meal", true)!.parent, lobule);
+  for (const [branch, target] of [
+    ["FJ3074", "portal"],
+    ["FJ3075", "artery"],
+  ]) {
+    const tree = address("liver-cut", "sugar-body", branch);
+    const entry = lobuleFromSection(studyFor("liver", tree, "meal", true)!, tree);
+    const channel = address("sinusoid-wall", entry);
+    assert.equal(studyFor("liver", entry, "meal", true)!.target, target);
+    assert.equal(studyFor("liver", channel, "meal", true)!.liverPass?.kind, "glucose");
+    assert.equal(pathAt(onPath(section, "liver", entry, false)!), "Carbs.9");
+    const held = onPath(inlet, "liver", channel, false)!;
+    assert.equal(held.detour, false);
+    assert.equal(pathAt(held), "Carbs.9");
+    const next = onPath(held, "liver", address("lobule", channel), false)!;
+    assert.equal(pathAt(next), "Carbs.10");
+    assert.equal(onPath(next, "liver", channel, false)?.index, inlet.index);
+  }
+  for (const elsewhere of ["body", "portal-amino", "liver-cut~protein-body~portal", "liver-cut~~portal"])
+    assert.equal(
+      onPath(inlet, "liver", address("sinusoid-wall", address("sinusoids", elsewhere)), false)?.detour,
+      true,
+    );
+});

@@ -20638,11 +20638,18 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+@media (min-width: 961px) {
+  /* Side panels start at --edge. The scene extends beneath them
+     to 2vw beyond the panel width, to allow room for rotation. */
+  .whole .bodyScene.study:not(.maximized) {
+    --moment-inset: max(0px, var(--edge) - 2vw);
+  }
+}
 .whole .bodyScene button.playMoment {
   position: absolute;
   z-index: 4;
   bottom: calc(var(--moment-edge, 0px) + 9px);
-  left: calc(var(--moment-left, 0px) + 9px);
+  left: calc(var(--moment-left, 0px) + var(--moment-inset, 0px) + 9px);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -20657,6 +20664,13 @@ body:has(.whereAtlas[open]) {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+.whole .bodyScene button.playMoment[data-shot="inlet"] {
+  /* The labels for the two incoming vessels occupy the left edge. */
+  top: calc(var(--moment-top, 0px) + 7px);
+  right: calc(var(--moment-right, 0px) + var(--moment-inset, 0px) + 9px);
+  bottom: auto;
+  left: auto;
 }
 .whole .bodyScene button.playMoment svg {
   color: #89f1db;

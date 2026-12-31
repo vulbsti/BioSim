@@ -140,6 +140,21 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
        ${role === "portal" ? "hue=mix(hue,tint,sugar);diffuseColor.rgb=mix(diffuseColor.rgb,tint*.38,sugar*.58*enabled);" : ""}
        float wave=pow(max(0.,.59+.41*cos(mm*.225-speed)),5.);
        diffuseColor.rgb+=hue*(.063+(.84+.22*connected)*wave*enabled);
+${
+  role === "portal"
+    ? `
+// A wider highlight shows the direction of delivery on a small screen.
+// The registered trunk runs from about -52 mm to the first split at
+// zero. Its two trees continue to positive stations. The sweep is a
+// visual aid. Timing and spacing do not represent a measured bolus.
+float behind=mod((elapsed*40.-41.)-mm+60.,226.)-60.;
+float lead=smoothstep(-5.,0.,behind)*(1.-smoothstep(0.,34.,behind));
+float streak=enabled*lead*sugar;
+diffuseColor.rgb*=1.-.31*sugar*enabled;
+diffuseColor.rgb+=tint*streak*2.25;
+`
+    : ""
+}
       `,
         );
     };

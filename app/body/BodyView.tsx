@@ -2351,6 +2351,18 @@ export function BodyView(props: Props) {
             ? "bend"
             : undefined
       : undefined;
+  const showHepaticFlow =
+    props.guidedPassage &&
+    !maximized &&
+    !!depth?.portalCargo &&
+    ((depth.kind === "liver-cut" &&
+      opening >= 65 &&
+      ["portal", "supply"].includes(depth.targetGroup ?? depth.target)) ||
+      (depth.kind === "sinusoids" &&
+        !depth.replay &&
+        depth.canal === undefined &&
+        !depth.lumen &&
+        (!depth.target || ["central", "blood", "portal", "artery"].includes(depth.target))));
   const [replaying, replayMeal] = useState<MealScene>();
   const replayHere = mealScene === replaying ? replaying : undefined;
   const wavePlaying = props.localMotion.enabled ? replayHere : undefined;
@@ -3115,6 +3127,15 @@ export function BodyView(props: Props) {
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
       // Going to the vessel wall is an explicit trip. A simple Back still
       // returns to the same whole villus, cell frame or tracking shot.
+      if (viewpoint === "meal-inlet") {
+        setSector(0);
+        seeTract(["portal", "artery"].includes(unpackStudy(destination).target));
+        return;
+      }
+      if (viewpoint === "with-solute" || viewpoint === "sieve-plate") {
+        seeWindow(viewpoint);
+        return;
+      }
       if (viewpoint === "capillary-entry" || viewpoint === "track-absorption") {
         if (destination.startsWith("villus~")) trackNutrient(true);
         else {
@@ -8066,7 +8087,17 @@ export function BodyView(props: Props) {
       if (
         (live.current.id === "meal" || live.current.id === "drink") &&
         live.current.depth &&
-        ["cutaway", "antrum", "bend", "villus", "tunnel", "gastric-fluid"].includes(live.current.depth.kind)
+        [
+          "cutaway",
+          "antrum",
+          "bend",
+          "villus",
+          "tunnel",
+          "gastric-fluid",
+          "liver-cut",
+          "sinusoids",
+          "sinusoid-wall",
+        ].includes(live.current.depth.kind)
       ) {
         const parent = board.getBoundingClientRect(),
           image = canvas.getBoundingClientRect();
@@ -8080,6 +8111,7 @@ export function BodyView(props: Props) {
             )
           : image.top;
         board.style.setProperty("--moment-left", image.left - parent.left + "px");
+        board.style.setProperty("--moment-right", parent.right - image.right + "px");
         board.style.setProperty("--moment-top", ceiling - parent.top + "px");
         board.style.setProperty("--moment-edge", parent.bottom - image.bottom + "px");
       }
@@ -25801,6 +25833,25 @@ export function BodyView(props: Props) {
         props.clip && <ScenePlay d={depth} clock={props.clip} label="Watch crossing" />}
       {state === "ready" && !maximized && props.guidedPassage && atCrumb && !depth.byGel && props.clip && (
         <ScenePlay d={depth} clock={props.clip} label="Watch it tear" />
+      )}
+      {state === "ready" && !maximized && props.guidedPassage && depth?.liverPass && props.clip && (
+        <ScenePlay
+          d={depth}
+          clock={props.clip}
+          label={depth.liverPass.direction > 0 ? "Watch entry" : "Watch release"}
+        />
+      )}
+      {state === "ready" && showHepaticFlow && (
+        <button
+          className="playMoment"
+          data-shot={depth?.kind === "sinusoids" ? "inlet" : "liver"}
+          type="button"
+          aria-label={(props.moving ? "Pause" : "Play") + " this scene"}
+          onClick={props.moving ? props.freeze : props.localMotion.start}
+        >
+          {props.moving ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+          {props.moving ? "Pause blood flow" : "Watch blood flow"}
+        </button>
       )}
       {state === "ready" && mealScene && (
         <button
