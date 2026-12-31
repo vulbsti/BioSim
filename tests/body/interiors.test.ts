@@ -11091,6 +11091,16 @@ test("Meal entry, lining activity and named path all agree on the selected mater
   const lumen = readPath("meal", true, "Carbs.6")!;
   const gain = onPath(lumen, "gut", "tunnel~tunnel~uptake~glucose", false)!;
   assert.equal(pathAt(gain), "Carbs.contact");
+  const fold = "tunnel~passage~villus-5714~wet-0";
+  assert.equal(pathAt(onPath(lumen, "gut", fold, false)!), "Carbs.6");
+  const fromFold = address("tunnel", fold, "villus-5714");
+  for (const material of ["glucose", "glucose-brush", "glucose-base"]) {
+    const transfer = onPath(lumen, "gut", fromFold + "~" + material, false)!;
+    assert.equal(transfer.detour, false);
+    assert.equal(pathAt(transfer), "Carbs.contact");
+    assert.equal(pathAt(onPath(transfer, "gut", fold, false)!), "Carbs.6");
+  }
+  assert.equal(onPath(lumen, "gut", fromFold + "~fat", false)?.detour, true);
   assert.equal(onPath(gain, "gut", "tunnel~tunnel~uptake~fat", false)?.detour, true);
   assert.equal(pathAt(onPath(gain, "gut", "tunnel", false)!), "Carbs.6");
   assert.equal(readPath("meal", true, "Carbs.7")!.path.stops[gain.index + 1].view, "villus~passage");
