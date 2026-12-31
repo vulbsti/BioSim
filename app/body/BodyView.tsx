@@ -342,7 +342,16 @@ import { Narrow, BreathStrip, BoreTravel, AirwaySection, alignFork, type useSmal
 import { chamber, regionAt } from "../simulation/smallAirway";
 import { viewForValve, arteryRoom } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
-import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace, LungVolume } from "./Breath";
+import {
+  type AirRide,
+  useBreathRide,
+  BreathRange,
+  BreathControls,
+  breathingView,
+  updateBreath,
+  LungsInPlace,
+  LungVolume,
+} from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
 import {
@@ -364,7 +373,7 @@ import {
   lobeSupply,
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
-import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
+import { inhalationAt, breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { beltAt } from "../simulation/regionalBreath";
 import { signalView, sideView, showSignals } from "./LungSignals";
 import { muscleLayers, relaySites } from "./uptakeStudy";
@@ -668,6 +677,7 @@ export type InsideView = {
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
   toggleBlood: () => void;
+  rideAir: () => void;
   showBody: (experiment: Case) => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
@@ -696,6 +706,8 @@ type Props = {
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
   reportRide: (value: RideState) => void;
+  breathStop: boolean;
+  reportAirRide: (value: AirRide) => void;
   guidedCrossing: boolean;
   guidedFold: boolean;
   locate: (region: Region, partId?: string) => void;
@@ -3116,6 +3128,7 @@ export function BodyView(props: Props) {
       trip.pause();
       return trip.active ? trip.clock.current / 1000 : undefined;
     },
+    rideAir: () => toggleBreathRide(),
     toggleBlood: () => {
       if (trip.active && trip.available) trip.toggle();
     },
@@ -5545,6 +5558,25 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  const toggleBreathRide = useBreathRide(
+    props.breathStop,
+    inAirway,
+    state === "ready",
+    opening,
+    (n, begin) => {
+      if (begin) {
+        props.freeze();
+        live.current.moving = false;
+        if (!inAirway || depth?.target) {
+          const head = depth?.kind === "air-entry" ? props.view : address("air-entry", props.view);
+          study(address("air-entry", inAirway ? depth!.parent : head) + "~~inside");
+        }
+      }
+      airPhase.current = inhalationAt(n);
+      setOpenings((prev) => ({ ...prev, "air-travel": n }));
+    },
+    props.reportAirRide,
+  );
   // Use only existing gallery illustrations. No second renderer or
   // synthetic reading should compete with opening the visitor's scene.
   const pictures = usePreviews(!!depth && maximized, false);

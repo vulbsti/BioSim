@@ -2100,7 +2100,7 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
   assert.deepEqual(start, render(0.04));
   scene.dispose();
 });
-import { breathAt } from "../../app/body/breathing";
+import { breathAt, inhalationAt } from "../../app/body/breathing";
 
 import { airwayRow, cellOnFilm } from "../../app/body/airwayRow";
 import { strokeAt, perCell as tuftHairs } from "../../app/body/ciliaryStroke";
@@ -25423,4 +25423,31 @@ test("Following a different passenger or a protein cut keeps the parent current 
   assert.equal(currentDestination("crumb", true, "with-current")?.zone, "with-flake");
   assert.equal(currentDestination("flake", true, "with-flake"), undefined);
   assert.equal(currentDestination("crumb", false, "with-current"), undefined);
+});
+
+test("The slow inhalation advances along the oxygen path without skipping the selected bronchi", () => {
+  const route = readPath("run", false, "Oxygen.2")!;
+  for (const zone of [
+    "activity",
+    "air-entry~activity",
+    "air-entry~air-entry!activity~cords~inside",
+    "air-entry~activity~~to-FJ2458",
+    "bronchiole~activity",
+    "alveoli~bronchiole",
+  ]) {
+    const p = onPath(route, "lungs", zone, true)!;
+    assert.equal(p.detour, false, zone);
+    assert.equal(pathAt(p), "Oxygen.2");
+  }
+  assert.equal(onPath(route, "lungs", "pleura~activity", true)?.detour, true);
+  assert.equal(pathAt(onPath(route, "lungs", "air-sac~alveoli", true)!), "Oxygen.3");
+  const f = { tidal: 900, breaths: 24 };
+  let last = 0;
+  for (let n = 3; n <= 100; n++) {
+    const breath = breathAt(f, inhalationAt(n));
+    assert.equal(breath.label, "Inhale");
+    assert.ok(breath.air > last && breath.air <= f.tidal);
+    last = breath.air;
+  }
+  assert.ok(last > 0.9 * f.tidal);
 });

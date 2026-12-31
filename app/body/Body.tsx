@@ -13,6 +13,7 @@ import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./W
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { mealPassage } from "./chamberSection";
+import type { AirRide } from "./Breath";
 import { inspectedPool, type RideState } from "./FoodJourney";
 import { bowelNow, organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
@@ -676,6 +677,7 @@ export default function Body() {
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
+  const [airRide, reportAirRide] = useState<AirRide>("ready");
   const [nutrientRide, reportRide] = useState<RideState>("closed");
   const [heldBlood, holdBlood] = useState(
     initialFocus && params.get("scope") === "body" ? markedView?.bloodAt : undefined,
@@ -5495,6 +5497,13 @@ export default function Body() {
       ? position.path.stops[position.index + 1]
       : null;
   const deliveryStop = guidedPassage && bloodStop;
+  const breathStop =
+    !!position &&
+    !position.detour &&
+    position.path.label === "Oxygen" &&
+    focus === "lungs" &&
+    !preview &&
+    (view === "activity" || (depth?.kind === "air-entry" && !depth.bronchus));
   // Keep Next in the path bar as a shortcut. The prominent action plays
   // through the intervening organs before offering a look inside muscle.
   const bloodExample =
@@ -5506,7 +5515,26 @@ export default function Body() {
         )
       : -1;
   const pathAction =
-    deliveryStop && nutrientRide === "closed" ? (
+    breathStop && airRide !== "fork" ? (
+      <button
+        className="launch"
+        data-air-ride=""
+        disabled={pending}
+        onClick={() => enterInside.current?.rideAir()}
+      >
+        {airRide === "running" ? (
+          <>
+            <Pause size={14} fill="currentColor" />
+            Pause ride
+          </>
+        ) : (
+          <>
+            <Play size={14} fill="currentColor" />
+            {airRide === "paused" ? "Continue ride" : "Ride a breath"}
+          </>
+        )}
+      </button>
+    ) : deliveryStop && nutrientRide === "closed" ? (
       <button className="launch" disabled={pending} onClick={() => takeStop(position, false, true)}>
         Show blood route
       </button>
@@ -6804,6 +6832,8 @@ export default function Body() {
           enterInside={enterInside}
           guidedPassage={guidedPassage}
           reportRide={reportRide}
+          breathStop={breathStop}
+          reportAirRide={reportAirRide}
           guidedFold={
             !!position &&
             !position.detour &&

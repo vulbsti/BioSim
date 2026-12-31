@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Switch from a drifter to a piece of food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=gastric-fluid~swallow!surface%2521esophagus%2521body!meal~crumb&pose=0,.1675955,.9858558,0,0,0&angle=with-current&cut=0&phase=.71&full=1&still=1) · [PR 1127](https://github.com/vulbsti/BioSim/pull/1127). **Follow edge** frames the selected fragment. Slide across the tear. Choose **One protein cut → See the link**. Go back to the same fragment, then to the same pool.
+**Current work.** [Ride a breath](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=activity&pose=0.3047446,0.0142849,0.952327,0,0,0&angle=breath&phase=0.16&still=1) · [PR 1128](https://github.com/vulbsti/BioSim/pull/1128). Choose **Ride a breath**. Pause at the bend or touch a vocal fold. Continue to the fork, choose either bronchus and enter it. **Small airway** leads to the next scale. The path stays on this breath until the air sac.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at Exercise on a phone and on a wide screen. Check whether someone can follow an inhalation through a chosen airway, enter an air sac and follow oxygen all the way to a working muscle. Give priority to missing links and motion the visitor can see.
+**Next visible work.** Give the upper airway the same orientation help as the branch map. Then keep the chosen bronchus, time and local illustration clear when continuing to an air sac and blood.
 
-**Verification so far.** The 1124 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. Twenty-one targeted tests passed. At 320, 390 and 1366 pixels, selected a fragment in place, switched rides, reopened a saved link at the bond and got back to the tear and held pool. Checked the regular meal branch still shows protein, time and pH controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1124 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. Twenty-six targeted tests passed. At 320, 390 and 1366 pixels rode from the lungs view, paused, selected vocal folds, reopened a link, continued to the fork and entered the right bronchus. Checked the oxygen path remained active in the small airway and progressed to the air sac at the original exercise minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Ride from the nose through the vocal folds to the main fork · [PR 1128](https://github.com/vulbsti/BioSim/pull/1128)
+
+The oxygen path keeps its place through the head, bronchial branches, small airway and duct. A deliberate ride through the upper airway advances one slowed inhalation while exercise time holds. Touch a structure or use the manual controls to interrupt. Continue to the two open bronchi or inspect a section. The camera is an illustration and does not measure transit time.
 
 ### 31 December · Distinguish a wet tear from one protein cut · [PR 1127](https://github.com/vulbsti/BioSim/pull/1127)
 
