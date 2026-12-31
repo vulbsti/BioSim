@@ -141,7 +141,7 @@ import { NightSites } from "./EveningTrace";
 import { entryAt, outletAction } from "./inlet";
 import { prepareCast, castReady, splitStops, bearings } from "./bronchialCast";
 import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
-import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
+import { AirwayMap, BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
 import { ilealPassage, laterPassage, sampleReading, strandNumber, strandsPresent } from "./colonStudy";
@@ -5326,6 +5326,7 @@ export function BodyView(props: Props) {
         : props.id === "drink"
           ? "This drink"
           : "Water lost";
+  const [profileSkin, setProfileSkin] = useState<T.BufferGeometry>();
   const [lungSurface, setLungSurface] = useState<T.BufferGeometry>();
   const [routeGraph, setRouteGraph] = useState<VesselGraph>();
   function showBreathingControls(
@@ -9872,6 +9873,7 @@ export function BodyView(props: Props) {
           dirty = true;
           for (const m of data.values()) scene.add(m);
           setAvailable(new Set(data.keys()));
+          setProfileSkin(data.get("skin")?.geometry);
           setLungSurface(data.get("lungs")?.geometry);
           setParts(
             [...data.values()]
@@ -15892,6 +15894,7 @@ export function BodyView(props: Props) {
         )}
       {state === "ready" && depth && (
         <>
+          {inAirway && !alongBranch && <AirwayMap position={opening} skin={profileSkin} lung={lungSurface} />}
           {alongBranch && (
             <BronchialMap
               id={alongBranch}
