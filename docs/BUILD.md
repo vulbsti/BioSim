@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Compare insulin from two starting places](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1) · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109). The tissue route and the pancreatic route now meet in venous blood just before the heart.
+**Current work.** [Compare insulin from two starting places](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1) · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109). The tissue route and the pancreatic route now meet in venous blood just before the heart. Rechecked held frames and visible motion in airway, digestive and kidney scenes · [PR 1110](https://github.com/vulbsti/BioSim/pull/1110).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the shared return through the heart and lungs toward muscle. Let a visitor compare a meal with the same meal plus an explicitly fictional peripheral input. Keep the original readings untouched, account for the extra input, and show the consequences at the cell.
+**Next visible work.** Continue the two paths through the right heart, lungs and arterial return to muscle. Keep both the origin and the anatomical route when sharing a link. Compare the muscle surface at the same meal instant with and without a separate fictional input.
 
-**Verification so far.** The full suite on 1108 passed 732 Body and 20 Pulse checks. The longer browser walk is still in progress. The held airway and two stomach views need GPU comparison checks. Six targeted checks passed. Tested the two return paths, picks on the body and windows, sharing, and the return through the tissue to the pancreatic starting point at 320, 390 and 1366 pixels on the production build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite on 1108 passed 732 Body and 20 Pulse checks. Tested the two insulin routes on 1109 at 320, 390 and 1366 pixels. The long browser walk is still running in sections with image diagnostics. Seven targeted checks passed. Repeated eight journeys on the production build at 1366 pixels including the held air pocket, cilia, food, gastric juice, fat storage, nutrient windows, kidney tubule and intestine. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -122,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Check actual movement across translucent tissue · [PR 1110](https://github.com/vulbsti/BioSim/pull/1110)
+
+Check for motion and the return to the same held image with the same GPU rounding limit in each journey. More than one level in any channel fails a rewind. The airway film and selected wet cutaways allow at most five rounded channels per thousand. The paired digestive and kidney studies use one per thousand. Wait for the airway view to settle when returning from the moving fleck. Keep camera, controls and material checks exact.
 
 ### 31 December · Does insulin from the thigh reach the liver first? · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109)
 
