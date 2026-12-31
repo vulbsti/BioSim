@@ -91,7 +91,7 @@ import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { HeatOutput } from "./SweatSignal";
 import { carrierId } from "./fibreExchange";
-import { pocketId, ciliaSetting } from "./airwayStudy";
+import { pocketId, ciliaSetting, breathDestination } from "./airwayStudy";
 import { branchCue } from "./LungGuide";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { regionalSac } from "./bronchialRoutes";
@@ -4528,6 +4528,12 @@ export default function Body() {
       let prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (label === "Oxygen" && region === "lungs" && focus === "lungs") {
+        const visit = breathDestination(view, destination, prior);
+        if (visit.startsWith("air-sac~") && visit !== prior && depth?.kind !== "hemoglobin")
+          enterInside.current?.prepare(visit, false, "branch-sac");
+        prior = visit;
+      }
       if (label === "Carbs" && destination.startsWith("sinusoids~")) {
         if (depth?.kind === "liver-cut" && depth.portalCargo === "glucose") {
           // Follow the open branch. A stored channel from a different
@@ -6028,7 +6034,9 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "air-sac" ? (
+              {tubeOrigin ? (
+                tubeOrigin.name + " · " + tubeOrigin.region + " · Example"
+              ) : depth.kind === "air-sac" ? (
                 fromTube ? (
                   "Air sacs · branch example"
                 ) : (
@@ -6099,8 +6107,6 @@ export default function Body() {
                 <KidneyLabel right={depth.kidneySide === "right"} />
               ) : depth.carbonLoop || depth.cellFuel?.cell ? (
                 depth.scope
-              ) : tubeOrigin ? (
-                tubeOrigin.name + " · " + tubeOrigin.region + " · Example"
               ) : (
                 (locationCaptions[depth.kind] ??
                 (focus ? organs[focus][0] + " · " : "") + "Representative tissue")

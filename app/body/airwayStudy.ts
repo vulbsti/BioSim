@@ -1,7 +1,8 @@
 import { cellOnFilm } from "./airwayRow";
 import type { Study, Site } from "./depth";
 import { address, unpackStudy } from "./studyAddress";
-import { cellCount } from "./oxygenCarrier";
+import { cellCount, cellId } from "./oxygenCarrier";
+import { airwayOrigin, branchTo } from "./bronchialRoutes";
 const parts: Site[] = [
   {
     id: "muscle",
@@ -141,6 +142,51 @@ export function wallSample(pocket: number, phase: number, station = 0.5) {
   const slot = Math.round((station - phase) * cellCount);
   return "pocket-" + pocket + "-red-" + (1 + (((slot % cellCount) + cellCount) % cellCount));
 }
+
+// A path shortcut should arrive at the same sample as opening the tissue.
+// Treat the exact parent as the source. Even two pockets under one bronchus
+// or two patches on one tree may represent different local comparisons.
+export function breathDestination(view: string, destination: string, saved?: string) {
+  const to = unpackStudy(destination).name;
+  const current = unpackStudy(view);
+  const back = current.name === "hemoglobin" ? current.parent : view;
+  const here = unpackStudy(back);
+  const prior = saved ? unpackStudy(saved) : undefined;
+  const fallback = saved ?? destination;
+  if (to === "activity" && here.name === "air-sac") {
+    const source = unpackStudy(here.parent);
+    if (source.name === "bronchiole" || source.name === "alveoli" || airwayOrigin(here.parent)) {
+      if (source.name === "bronchiole" && saved === source.parent) return saved;
+      return here.parent;
+    }
+    return fallback;
+  }
+  if (to !== "air-sac" && to !== "hemoglobin") return fallback;
+  if (here.name === "air-sac" && to === "air-sac") return back;
+  let parent = "";
+  if (
+    here.name === "alveoli" ||
+    here.name === "bronchiole" ||
+    (here.name === "activity" && airwayOrigin(back))
+  )
+    parent = back;
+  if (here.name === "air-entry") {
+    if (!here.sample?.startsWith("to-") && (here.target === "left-main" || here.target === "right-main"))
+      parent = address("bronchiole", address("air-entry", back) + "~~to-" + branchTo(here.target));
+    else if (airwayOrigin(back)) parent = address("bronchiole", back);
+  }
+  if (!parent && here.name !== "air-sac") return saved && airwayOrigin(saved) ? destination : fallback;
+  const cell = here.name === "alveoli" ? pocketCell(here.target) : 0;
+  const sac = here.name === "air-sac" ? back : address("air-sac", parent, cell ? "red-" + cell : "");
+  if (to === "air-sac")
+    return prior?.name === to && prior.parent === parent && (!cell || prior.target === "red-" + cell)
+      ? saved!
+      : sac;
+  if (prior?.name === to && prior.parent === sac) return saved!;
+  const sample = cellId(unpackStudy(sac).target);
+  return address("hemoglobin", sac) + (sample ? "~~here" : "");
+}
+
 export function ductStudy(parent: string, target: string): Study {
   const single = pocketId(target),
     cell = pocketCell(target);

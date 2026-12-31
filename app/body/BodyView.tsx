@@ -1064,6 +1064,9 @@ export function BodyView(props: Props) {
     () => (colonClock?.current ?? 0) > 0.812,
   );
   const mark = props.share.mark;
+  // The hemoglobin lens can inspect a named cell or the whole blood
+  // sample. Both have the same way back to this airway.
+  const fromAirSac = props.depth?.kind === "hemoglobin" && props.depth.parent.startsWith("air-sac~");
   const { maximized, maximize } = props;
   const sectionLayout = useStageLayout(!!props.watchingHome);
   const resumePhase = (kind: StudyKind, fallback: number) =>
@@ -1097,7 +1100,7 @@ export function BodyView(props: Props) {
       props.depth && mark
         ? {
             ...(props.depth.refill && mark.kneeCut !== undefined ? { joint: mark.kneeCut } : {}),
-            ...(props.depth.lungCell && mark.sacCut !== undefined ? { "air-sac": mark.sacCut } : {}),
+            ...(fromAirSac && mark.sacCut !== undefined ? { "air-sac": mark.sacCut } : {}),
             ...(mark.branchAt !== undefined ? { "branch-travel": mark.branchAt } : {}),
             ...(mark.airwayAt !== undefined ? { bronchiole: mark.airwayAt } : {}),
             ...((props.depth.bronchus && props.depth.parent.startsWith("air-entry~")) ||
@@ -3190,6 +3193,13 @@ export function BodyView(props: Props) {
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
       // Going to the vessel wall is an explicit trip. A simple Back still
       // returns to the same whole villus, cell frame or tracking shot.
+      if (viewpoint === "branch-sac") {
+        showFilling(false);
+        seeWall(false);
+        boardCell(0);
+        seeGas(false);
+        return;
+      }
       if (viewpoint === "meal-inlet") {
         setSector(0);
         seeTract(["portal", "artery"].includes(unpackStudy(destination).target));
@@ -3496,7 +3506,7 @@ export function BodyView(props: Props) {
   const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
   const [through, followArm] = useState<ViewMark["through"]>(mark?.through);
-  const inFork = downTube || airDuct || atSac;
+  const inFork = downTube || airDuct || atSac || fromAirSac;
   useEffect(() => {
     if (!inFork) followArm(undefined);
   }, [inFork]);
@@ -3531,7 +3541,7 @@ export function BodyView(props: Props) {
   const [compareFilling, showFilling] = useState(
     mark?.zone === "paired-filling" || mark?.zone === "cross-pair",
   );
-  const sacView = lungSource ? mark?.sacView : mark?.zone;
+  const sacView = fromAirSac ? mark?.sacView : mark?.zone;
   const [wallClose, seeWall] = useState(
     sacView === "gas-wall" || sacView === "cross-wall" || sacView?.startsWith("aboard-wall-") === true,
   );
@@ -5035,7 +5045,7 @@ export function BodyView(props: Props) {
         airway ||
         airDuct ||
         atSac ||
-        lungSource ||
+        fromAirSac ||
         (monitoring && oxygenResponse)
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
@@ -28623,7 +28633,7 @@ export function BodyView(props: Props) {
                                                             airway ||
                                                             airDuct ||
                                                             atSac ||
-                                                            lungSource ||
+                                                            fromAirSac ||
                                                             depth?.kind === "pleural-film" ||
                                                             depth?.kind === "pleura" ||
                                                             depth?.airPair ||
@@ -28689,24 +28699,24 @@ export function BodyView(props: Props) {
                       : props.bloodVisit?.at,
                   bloodFrom: fromLobule,
                   kneeCut: fromKnee ? (openings.joint ?? 0) : undefined,
-                  sacView: lungSource
+                  sacView: fromAirSac
                     ? seat
                       ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
                       : wallClose
                         ? "gas-wall"
                         : undefined
                     : undefined,
-                  sacCut: lungSource ? (openings["air-sac"] ?? 100) : undefined,
-                  branchAt: airway || airDuct || atSac || lungSource ? openings["branch-travel"] : undefined,
+                  sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
+                  branchAt: airway || airDuct || atSac || fromAirSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     airway && !downTube
                       ? openings.bronchiole
-                      : (airDuct || atSac || lungSource) && tubeView === "bore"
+                      : (airDuct || atSac || fromAirSac) && tubeView === "bore"
                         ? (openings.bronchiole ?? 0)
                         : undefined,
                   through: inFork ? through : undefined,
-                  ductAt: (airDuct || atSac || lungSource) && lookDuct ? ductTravel : undefined,
-                  rimAt: (atSac || lungSource) && mouth ? mouth : undefined,
+                  ductAt: (airDuct || atSac || fromAirSac) && lookDuct ? ductTravel : undefined,
+                  rimAt: (atSac || fromAirSac) && mouth ? mouth : undefined,
                   pose,
                   zone,
                   csf: cast && close,

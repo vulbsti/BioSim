@@ -47355,4 +47355,69 @@ async function inspectMovingTissue(
       .waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Follow a sample whose branch is narrowed. Reload at molecular
+    // scale, then use the path and the actual anatomy to return.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=alveoli~bronchiole!air-entry%2521air-entry%252521air-entry%25252521activity%252521left-main%252521inside%2521%2521to-FJ2446!lower~pocket-17-red-2&pose=0,0,1,0,0,0&angle=at-rim-end-17&cut=100&phase=.45&branchAt=100&airwayAt=95&arm=lower&armAt=61&ductAt=28&narrow=39&rimAt=17&still=1",
+    );
+    await ready();
+    const duct = p.locator("canvas[data-target=pocket-17-red-2][data-extent=at-rim-end-17]");
+    const sac = p.locator("canvas[data-tissue=air-sac][data-target=red-2]");
+    const loss = p.getByLabel("Airway diameter loss");
+    const origin = p.locator(".partOrigin").filter({ hasText: "Left lower · Base · back · Example" });
+    const cell = p.locator(".cellLoad");
+    await duct.waitFor();
+    await origin.waitFor({ state: "attached" });
+    assert.equal(await loss.inputValue(), "39");
+    const amount = await cell.getAttribute("data-content");
+    assert.ok(Number(amount) > 0);
+    await click("Next stop");
+    await sac.waitFor();
+    await origin.waitFor({ state: "attached" });
+    assert.equal(await cell.getAttribute("data-content"), amount);
+    await click("Next stop");
+    const atCell = async () => {
+      await p.getByRole("button", { name: "Cell 2", exact: true, pressed: true }).waitFor();
+      await p
+        .locator(".proteinPassage strong")
+        .filter({ hasText: amount + " mL/L" })
+        .waitFor();
+      await origin.waitFor({ state: "attached" });
+    };
+    await atCell();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const params = new URL(link).searchParams;
+    assert.match(params.get("view")!, /to-FJ2446/);
+    for (const [name, val] of Object.entries({
+      phase: "0.45",
+      arm: "lower",
+      armAt: "61",
+      airwayAt: "95",
+      ductAt: "28",
+      rimAt: "17",
+      branchAt: "100",
+      narrow: "39",
+      path: "Oxygen.4",
+    }))
+      assert.equal(params.get(name), val, name);
+    await p.goto(link);
+    await ready();
+    await atCell();
+    await click("Previous stop");
+    await sac.waitFor();
+    assert.equal(await cell.getAttribute("data-content"), amount);
+    await click("Previous stop");
+    await duct.waitFor();
+    assert.equal(await cell.getAttribute("data-content"), amount);
+    assert.equal(await loss.inputValue(), "39");
+    await click("Back to airway");
+    await p.locator("canvas[data-tissue=bronchiole][data-extent=bore]").waitFor();
+    await click("Expand anatomy");
+    assert.equal(await p.getByLabel("Travel through the lower branch").inputValue(), "61");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
