@@ -1710,7 +1710,9 @@ export default function Body() {
         (id === "meal" ? "meal." : "drink.");
     depth.scope = "Illustration · before minute zero";
     depth.reading = () =>
-      "Filling is paused. The microbes illustrate swallowed material. They do not come from the gland or show a measured count.";
+      depth.target === "crumb" || depth.target === "flake"
+        ? "This tear splits a wet piece. One protein cut shows a change inside the food on a much smaller scale."
+        : "Filling is paused. The microbes illustrate swallowed material. They do not come from the gland or show a measured count.";
   }
   function showFilling() {
     if (depth?.kind !== "swallow") return;
@@ -2612,7 +2614,11 @@ export default function Body() {
       if (sample?.target === "flake" && contactAt === undefined) current?.replay();
       else current?.seek(contactAt ?? (depth.target === "lining" ? 0.62 : 0.39));
     }
-    if (depth?.kind === "bend" && next.startsWith("gastric-fluid~") && contactAt !== undefined)
+    if (
+      (depth?.kind === "bend" || depth?.kind === "pepsin") &&
+      next.startsWith("gastric-fluid~") &&
+      contactAt !== undefined
+    )
       clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(contactAt);
     if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {
       clip.pause();

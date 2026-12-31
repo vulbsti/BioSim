@@ -123,6 +123,7 @@ export const sampleSteps = (target: string) =>
 // the original pool paused through those nested local views.
 export function overFillingPool(view: string, fromBody = false) {
   let source = unpackStudy(view);
+  if (source.name === "pepsin") source = unpackStudy(source.parent);
   if (source.name !== "gastric-fluid" && source.name !== "barrier") return false;
   do {
     source = unpackStudy(source.parent);
@@ -147,23 +148,36 @@ export function wetSample(d?: Study | null): "juice" | "lining" | "" {
 
 export const currentSpan = 12;
 
-// An enlarged tear, a secretion seen from the pool and a squeeze at
-// the outlet have different clocks. Hold the first two on the way out.
-// Keep them in the parent address as visitors continue along the gut.
-export function outletFromPiece(d: Study, at: number, wave: number, cut: number, follow: boolean) {
+// Choosing a target preserves the camera. Only the separate follow
+// action changes the frame, even when already riding another object.
+export function currentDestination(target: string, food: boolean, ride: string) {
+  const dest =
+    food && (target === "flake" || target === "crumb")
+      ? { zone: "with-flake", label: "Follow edge", target: "flake" }
+      : target === "near"
+        ? { zone: "with-pair", label: "Follow pair", target: "near" }
+        : !ride || target === "passing"
+          ? { zone: "with-current", label: "Follow drifter", target: target ? "passing" : "" }
+          : undefined;
+  return dest?.zone === ride ? undefined : dest;
+}
+// An enlarged tear, a secretion, a squeeze and an enzyme cut have
+// different clocks. Keep the current in the next view's return address.
+export function heldFragment(d: Study, at: number, wave: number, cut: number, ride: string) {
   const site = address("gastric-fluid", d.parent, d.target);
   const moment = [Math.round(at * 1e6), Math.round(wave * 1e6), Math.round(cut)].join("-");
-  return address("bend", site + "~" + (follow ? "follow-" : "piece-") + moment, "sorting");
+  const mode = ride === "with-flake" ? "follow" : ride === "with-current" ? "drift" : "piece";
+  return site + "~" + mode + "-" + moment;
 }
 
-export function pieceAtOutlet(parent: string) {
+export function fragmentOrigin(parent: string) {
   const { name, parent: source, target, sample } = unpackStudy(parent);
   if (name !== "gastric-fluid" || (target !== "crumb" && target !== "flake")) return;
-  const m = /^(follow|piece)-(\d{1,7})-(\d{1,7})-(\d{1,3})$/.exec(sample ?? "");
+  const m = /^(follow|piece|drift)-(\d{1,7})-(\d{1,7})-(\d{1,3})$/.exec(sample ?? "");
   if (!m || +m[2] > 1e6 || +m[3] > 1e6 || +m[4] > 100) return;
   return {
     view: address("gastric-fluid", source, target),
-    follow: m[1] === "follow",
+    ride: m[1] === "follow" ? "with-flake" : m[1] === "drift" ? "with-current" : "",
     at: +m[2] / 1e6,
     wave: +m[3] / 1e6,
     cut: +m[4],

@@ -1,3 +1,4 @@
+import { overFillingPool } from "./juiceStudy";
 import type { Study, Site } from "./depth";
 import { display, type Frame } from "./model";
 import type { Moment } from "./replaySteps";
@@ -7,7 +8,7 @@ export const pepsinSteps: Moment[] = [
     start: 0,
     at: 0.04,
     name: "Approach",
-    what: "A chain drifts toward pepsin. This replay shows a successful cut. The meal samples stay at the minute you chose.",
+    what: "A short stretch of a protein chain drifts toward pepsin. This replay shows one successful cut.",
   },
   {
     start: 0.24,
@@ -25,7 +26,7 @@ export const pepsinSteps: Moment[] = [
     start: 0.66,
     at: 0.91,
     name: "Release",
-    what: "Two shorter chains leave pepsin. Change the meal minute to see how much of the protein still here is in shorter chains.",
+    what: "Two shorter chains leave pepsin. This change in one protein happens on a much smaller scale than a food fragment tearing.",
   },
 ];
 
@@ -67,6 +68,7 @@ export function pepsinStudy(parent: string, target: string): Study {
     },
   ];
   const chosen = sites.find((s) => s.id === target);
+  const beforeMeal = overFillingPool(parent);
   const from = parent.split("~")[0];
   const valid = ["gland", "antrum", "cutaway", "gastric-fluid", "chief-cell"].includes(from);
   return {
@@ -87,20 +89,24 @@ export function pepsinStudy(parent: string, target: string): Study {
     title: chosen?.name ?? "One cut · replay",
     note:
       chosen?.note ??
-      "The replay shows how one cut works. The ten samples represent equal shares of the protein still in the stomach. Change the meal minute or pH to see how many are split.",
-    scope: "Model · whole stomach",
+      (beforeMeal
+        ? "A crumb holds many protein chains. Watch pepsin cut one link in a single chain. The crumb keeps its size in this example."
+        : "The replay shows how one cut works. The ten samples represent equal shares of the protein still in the stomach. Change the meal minute or pH to see how many are split."),
+    scope: beforeMeal ? "One example · filling paused" : "Model · whole stomach",
     metrics: ["stomachPeptides", "intactProtein", "activePepsin", "stomachProtein"],
     reading: (f: Frame) =>
-      "At " +
-      (f.time / 60).toFixed(f.time % 60 ? 1 : 0) +
-      " min, " +
-      display(f, "stomachPeptides") +
-      " g of the " +
-      display(f, "stomachProtein") +
-      " g still here is in shorter chains. " +
-      (f.time === 0
-        ? "Move the meal clock forward to see the difference."
-        : "Pepsin works more slowly at pH 4 in this example."),
+      beforeMeal
+        ? "The stomach is still filling. Return to the pool and start digestion to see how much protein changes across the meal."
+        : "At " +
+          (f.time / 60).toFixed(f.time % 60 ? 1 : 0) +
+          " min, " +
+          display(f, "stomachPeptides") +
+          " g of the " +
+          display(f, "stomachProtein") +
+          " g still here is in shorter chains. " +
+          (f.time === 0
+            ? "Move the meal clock forward to see the difference."
+            : "Pepsin works more slowly at pH 4 in this example."),
     replay: {
       name: "One pepsin cut",
       start: 0.4,
