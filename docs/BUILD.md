@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Look up from the vocal folds](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=61&phase=.23&still=1) · [PR 1129](https://github.com/vulbsti/BioSim/pull/1129). Open the small profile and move back towards the nose. Follow the bend to the fork, tap an opening and enter. Open the next map to see the branch in its lung.
+**Current work.** [Choose a lung at the fork](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.37&still=1) · [PR 1130](https://github.com/vulbsti/BioSim/pull/1130). Tap either opening. Ride the chosen branch, pause and change its destination. Follow the map until **Into small airway** appears. The next view is a representative tube under the last chosen branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the fork and the chosen bronchus a clear continuation. Let the visitor ride the branch they picked, then keep that source and the held exercise minute when they enter a small airway and follow oxygen into blood.
+**Next visible work.** Keep the chosen airway, including any local narrowing, when using the oxygen path to visit an air sac and its red cells. Test the automatic shortcut against the explicit tube and duct route and revisit a different lung.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Checked 101 positions along the route against the skin profile. In 320, 390, 844 and 1366 pixel layouts, scrubbed back from the fork, picked both bronchi on the actual image, entered a branch, returned and checked the expanded view against the controls. Also repeated the guided ride at three sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Checked that the two rides meet at one phase and inhaled volume continues to rise. At 320, 390 and 1366 pixels selected the left bronchus, rode, paused, changed lobes, arrived at the small airway and checked the held exercise time. Repeated the upper ride through selection, saved link and branch entry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Ride a chosen bronchus through the lung · [PR 1130](https://github.com/vulbsti/BioSim/pull/1130)
+
+Travel through either side of the bronchial tree on the continuation of one slow inhalation. Select a bronchus in place or start the ride directly. Pause, change destination and follow the new route to the small airway. The mobile ride controls stay with the picture when the selected part gains an explanation.
 
 ### 31 December · Show the camera’s position inside the upper airway · [PR 1129](https://github.com/vulbsti/BioSim/pull/1129)
 

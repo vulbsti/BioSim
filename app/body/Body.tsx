@@ -5503,7 +5503,7 @@ export default function Body() {
     position.path.label === "Oxygen" &&
     focus === "lungs" &&
     !preview &&
-    (view === "activity" || (depth?.kind === "air-entry" && !depth.bronchus));
+    (view === "activity" || depth?.kind === "air-entry");
   // Keep Next in the path bar as a shortcut. The prominent action plays
   // through the intervening organs before offering a look inside muscle.
   const bloodExample =
@@ -5515,7 +5515,36 @@ export default function Body() {
         )
       : -1;
   const pathAction =
-    breathStop && airRide !== "fork" ? (
+    breathStop && airRide === "fork" ? (
+      <div className="pickBronchus" role="group" aria-label="Ride into a lung">
+        {(["right-main", "left-main"] as const).map((side) => {
+          const chosen = depth?.target === "right-main" || depth?.target === "left-main";
+          if (chosen && side !== depth.target) return null;
+          return (
+            <button
+              key={side}
+              className="launch"
+              data-air-ride=""
+              disabled={pending}
+              onClick={() => enterInside.current?.rideAir(side)}
+            >
+              <Play size={13} fill="currentColor" />
+              Ride {side === "right-main" ? "right" : "left"}
+              {chosen ? " branch" : ""}
+            </button>
+          );
+        })}
+      </div>
+    ) : breathStop && airRide === "tip" ? (
+      <button
+        className="launch"
+        data-air-ride=""
+        disabled={pending}
+        onClick={() => enterInside.current?.rideAir("tube")}
+      >
+        Into small airway <ChevronRight size={14} />
+      </button>
+    ) : breathStop ? (
       <button
         className="launch"
         data-air-ride=""
@@ -5530,7 +5559,7 @@ export default function Body() {
         ) : (
           <>
             <Play size={14} fill="currentColor" />
-            {airRide === "paused" ? "Continue ride" : "Ride a breath"}
+            {airRide === "paused" ? "Continue ride" : depth?.bronchus ? "Ride branch" : "Ride a breath"}
           </>
         )}
       </button>

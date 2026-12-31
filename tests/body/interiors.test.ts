@@ -25450,4 +25450,12 @@ test("The slow inhalation advances along the oxygen path without skipping the se
     last = breath.air;
   }
   assert.ok(last > 0.9 * f.tidal);
+  assert.equal(inhalationAt(100), inhalationAt(0, true));
+  for (let n = 1; n <= 100; n++) {
+    const breath = breathAt(f, inhalationAt(n, true));
+    assert.equal(breath.label, "Inhale");
+    assert.ok(breath.air > last && breath.air < f.tidal);
+    last = breath.air;
+  }
+  assert.ok(last > 0.999 * f.tidal);
 });

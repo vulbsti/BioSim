@@ -677,7 +677,7 @@ export type InsideView = {
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
   toggleBlood: () => void;
-  rideAir: () => void;
+  rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
@@ -1786,6 +1786,10 @@ export function BodyView(props: Props) {
   const takeAirway = (id: string, start = 0) => {
     setOpenings((prev) => ({ ...prev, "branch-travel": start }));
     study(address("air-entry", alongBranch ? depth!.parent : props.view || "surface") + "~~to-" + id);
+  };
+  const intoTube = () => {
+    setTube("bore");
+    study(address("bronchiole", props.view));
   };
   const travelAir = (n: number) => {
     cut(n);
@@ -3128,7 +3132,16 @@ export function BodyView(props: Props) {
       trip.pause();
       return trip.active ? trip.clock.current / 1000 : undefined;
     },
-    rideAir: () => toggleBreathRide(),
+    rideAir: (to) => {
+      if (!to) return toggleBreathRide();
+      if (to === "tube") return intoTube();
+      toggleBreathRide(() => {
+        props.freeze();
+        live.current.moving = false;
+        airPhase.current = inhalationAt(0, true);
+        takeAirway(branchTo(to));
+      });
+    },
     toggleBlood: () => {
       if (trip.active && trip.available) trip.toggle();
     },
@@ -5562,19 +5575,21 @@ export function BodyView(props: Props) {
   const toggleBreathRide = useBreathRide(
     props.breathStop,
     inAirway,
+    !!alongBranch,
     state === "ready",
     opening,
     (n, begin) => {
       if (begin) {
         props.freeze();
         live.current.moving = false;
-        if (!inAirway || depth?.target) {
+        if (alongBranch && depth?.target) study(targetAddress(depth, depth.target));
+        else if (!inAirway || depth?.target) {
           const head = depth?.kind === "air-entry" ? props.view : address("air-entry", props.view);
           study(address("air-entry", inAirway ? depth!.parent : head) + "~~inside");
         }
       }
-      airPhase.current = inhalationAt(n);
-      setOpenings((prev) => ({ ...prev, "air-travel": n }));
+      airPhase.current = inhalationAt(n, !!alongBranch);
+      setOpenings((prev) => ({ ...prev, [alongBranch ? "branch-travel" : "air-travel"]: n }));
     },
     props.reportAirRide,
   );
@@ -19164,13 +19179,7 @@ export function BodyView(props: Props) {
             {alongBranch ? (
               <>
                 <BronchialRoutes route={alongBranch} choose={(id) => takeAirway(id, opening)} />
-                <button
-                  className="depthBack"
-                  onClick={() => {
-                    setTube("bore");
-                    study(address("bronchiole", props.view));
-                  }}
-                >
+                <button className="depthBack" onClick={intoTube}>
                   Small airway
                 </button>
               </>

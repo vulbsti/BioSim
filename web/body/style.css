@@ -20743,3 +20743,39 @@ body:has(.whereAtlas[open]) {
     height: clamp(346px, 100svh - 241px, 770px);
   }
 }
+
+.whole .pickBronchus {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.whole .pickBronchus .launch {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 7px;
+  gap: 4px;
+}
+
+@media (max-width: 710px) {
+  /* Keep the ride within reach of the picture even after a long
+     part explanation appears beneath it. */
+  .whole:not(:has(.maximized)) .quick:has([data-air-ride]) {
+    order: -1;
+    margin-block: 6px 0;
+    & button {
+      padding-inline: 6px;
+      white-space: nowrap;
+    }
+    & .pickBronchus {
+      flex: 1.6;
+      gap: 5px;
+    }
+  }
+}
+@media (max-width: 365px) {
+  .whole .quick .pickBronchus .launch svg {
+    display: none;
+  }
+}
