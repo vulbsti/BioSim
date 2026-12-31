@@ -260,11 +260,12 @@ export function LungsInPlace({
 // One slow camera journey. A rail position determines which part of the
 // illustrated inhalation to show, never the flight time of an air parcel.
 // Manual camera and breath controls are independent again on interruption.
-export type AirRide = "ready" | "running" | "paused" | "fork";
+export type AirRide = "ready" | "running" | "paused" | "fork" | "tip";
 
 export function useBreathRide(
   enabled: boolean,
   inside: boolean,
+  branch: boolean,
   ready: boolean,
   at: number,
   move: (t: number, begin: boolean) => void,
@@ -282,7 +283,9 @@ export function useBreathRide(
       : !inside || at <= 3
         ? "ready"
         : at >= 100
-          ? "fork"
+          ? branch
+            ? "tip"
+            : "fork"
           : "paused";
   useLayoutEffect(() => report(state), [state, report]);
   useLayoutEffect(() => {
@@ -298,7 +301,7 @@ export function useBreathRide(
     let last = performance.now();
     const pause = () => run(false);
     const advance = (now: number) => {
-      position = Math.min(100, position + 0.009 * Math.max(0, Math.min(100, now - last)));
+      position = Math.min(100, position + (branch ? 0.012 : 0.009) * Math.max(0, Math.min(100, now - last)));
       last = now;
       live.current.move(Math.round(position * 100) / 100, false);
       if (position >= 100) pause();
@@ -322,10 +325,13 @@ export function useBreathRide(
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", pause);
     };
-  }, [enabled, inside, ready, running]);
-  return () => {
+  }, [enabled, inside, branch, ready, running]);
+  return (enter?: () => void) => {
     if (!enabled) return;
-    if (!running) move(inside && at < 100 ? at : 3, true);
+    if (!running) {
+      if (enter) enter();
+      else move(inside && at < 100 ? at : branch ? 0 : 3, true);
+    }
     run(!running);
   };
 }

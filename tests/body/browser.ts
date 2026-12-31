@@ -47292,4 +47292,67 @@ async function inspectMovingTissue(
       "The enlarged profile must leave the controls free",
     );
   }
+  {
+    // Choosing the wall is separate from moving into that lung.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=air-entry~air-entry!activity~~inside&pose=0,0,1,0,0,0&angle=air-inside&cut=100&phase=.37&still=1",
+    );
+    await ready();
+    const phase = p.getByLabel("Upper airway breath phase");
+    const rail = p.getByLabel("Travel along the bronchus");
+    const side = p.getByLabel("Travel to a lung branch");
+    const where = () => Promise.all([rail.inputValue(), phase.inputValue(), side.inputValue()]);
+    const reached = async (n: number) =>
+      p.waitForFunction(
+        (t) =>
+          Number(
+            document.querySelector<HTMLInputElement>('input[aria-label="Travel along the bronchus"]')?.value,
+          ) >= t,
+        n,
+      );
+    const visible = async (name: string) => {
+      const button = p.getByRole("button", { name, exact: true });
+      await button.waitFor();
+      if (await p.evaluate(() => innerWidth <= 710 && innerHeight >= 640)) {
+        const box = await button.boundingBox();
+        assert.ok(
+          box && box.y + box.height <= (await p.evaluate(() => innerHeight)),
+          "Reach " + name + " without scrolling away from the image",
+        );
+      }
+    };
+    await visible("Ride right");
+    await click("Left bronchus");
+    await p.locator("canvas[data-target=left-main]").waitFor();
+    await visible("Ride left branch");
+    assert.equal(await phase.inputValue(), "37");
+    await click("Ride left branch");
+    await reached(13);
+    await visible("Pause ride");
+    await click("Pause ride");
+    const stopped = await where();
+    assert.equal(stopped[2], "FJ2443");
+    assert.ok(+stopped[1] >= 37 && +stopped[1] < 42);
+    await p.waitForTimeout(430);
+    assert.deepEqual(await where(), stopped);
+    await side.selectOption("FJ2446");
+    await p
+      .getByRole("heading", { name: "Left lower · posterior basal", exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    assert.deepEqual(await where(), [stopped[0], stopped[1], "FJ2446"]);
+    await click("Continue ride");
+    await reached(100);
+    await visible("Into small airway");
+    assert.deepEqual(await where(), ["100", "41", "FJ2446"]);
+    await click("Into small airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await p
+      .getByRole("navigation", { name: "Following a path" })
+      .getByText("Follow a breath", { exact: true })
+      .first()
+      .waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -27,8 +27,11 @@ export function breathAt(f: Pick<Frame, "tidal" | "breaths">, phase: number) {
 }
 // The camera makes one slow approach. Leave some inhalation to
 // inspect the flow into the two bronchi at the fork.
-export function inhalationAt(position: number) {
-  return inhaleShare * (0.035 + 0.85 * sat(position / 100));
+export function inhalationAt(position: number, branch = false) {
+  const u = sat(position / 100);
+  // The chosen branch picks up at the same fork and ends just before
+  // the turn of the breath. Camera time is an illustrative slowdown.
+  return inhaleShare * (branch ? 0.885 + 0.1 * u : 0.035 + 0.85 * u);
 }
 export type Breath = ReturnType<typeof breathAt>;
 
