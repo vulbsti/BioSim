@@ -32,6 +32,15 @@ export function ureterDestination(scene: Study) {
     /^kidney~surface!(?:kidney|renalA|renalV|ureter)-(?:left|right)(?:!activity)?(?:~|$)/.test(scene.parent);
   return located && scene.kidneySide ? scene.kidneySide + "-inlet" : "ureters";
 }
+// Keep the two return clocks separate. The local muscle wave does
+// not set the timing of either bladder jet or the volume stored.
+export function upstreamUrine(scene: Study | null) {
+  const ureter = scene?.kind === "reservoir" && scene.parent.startsWith("ureter~") ? scene.parent : undefined;
+  const section = ureter ? unpackStudy(ureter).parent : scene?.kind === "ureter" ? scene.parent : "";
+  const kidney =
+    section.startsWith("kidney~") && unpackStudy(section).sample === "drain" ? section : undefined;
+  return { ureter, kidney };
+}
 export function ureterStudy(parent: string, target: string, hold: boolean): Study {
   const inlet =
     parent.endsWith("-inlet") && ["reservoir", "surface", "activity"].includes(parent.split("~")[0]);

@@ -67,7 +67,13 @@ import {
   type Crossing,
   absorptionEye,
 } from "./absorptionStudy";
-import { BladderControls, InletReplay, showInletPhase, BladderBearings } from "./BladderControls";
+import {
+  bladderArrival,
+  BladderControls,
+  InletReplay,
+  showInletPhase,
+  BladderBearings,
+} from "./BladderControls";
 import { bladderSeat } from "./bladderRoom";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
@@ -734,7 +740,7 @@ type Props = {
   waterBalance: "kidneys" | "drink" | null;
   changeFilter: (lower: boolean) => void;
   related?: { count: number; label: string; open: () => void };
-  share: { mark?: ViewMark; query: string; pause: () => void };
+  share: { ureterAt?: number; cupsAt?: number; mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
   foodRide: [PortionStage | undefined, (value?: PortionStage) => void];
@@ -3348,6 +3354,16 @@ export function BodyView(props: Props) {
         } else if (viewpoint === "kidney-loop") {
           if (waterAt.current < 0.25 || waterAt.current > 0.5) waterAt.current = 0.296;
           setWaterView("loop-ride");
+        } else if (viewpoint === "urine-arrival") {
+          const inlet = bladderArrival(destination, props.frame.bladder, props.frame.urine);
+          props.freeze();
+          seeInlets(!!inlet);
+          lookAroundBladder(inlet?.seat);
+          if (inlet) {
+            bladderPhase.current = inlet.phase;
+            inflowSeek.current = inlet.phase;
+            setOpenings((prev) => ({ ...prev, reservoir: 100 }));
+          }
         } else if (viewpoint === "bladder-floor") {
           seeInlets(true);
           lookAroundBladder("bladder-floor");
@@ -22413,6 +22429,10 @@ export function BodyView(props: Props) {
                 live.current.moving = false;
                 props.freeze();
                 inflowSeek.current = Math.min(0.999999, at);
+                // Tapping tissue stays put. Requesting the other jet from
+                // a single opening is deliberate travel to that opening.
+                if (match && (inReservoir === "bladder-left" || inReservoir === "bladder-right"))
+                  lookAroundBladder(at === 0.25 ? "bladder-right" : "bladder-left");
                 if (match && depth.target.endsWith("-inlet")) {
                   const inlet = at === 0.25 ? "right-inlet" : "left-inlet";
                   if (depth.target !== inlet) study(targetAddress(depth, inlet));
@@ -28918,6 +28938,8 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
+                  ureterAt: props.share.ureterAt,
+                  cupsAt: props.share.cupsAt,
                   bloodAt:
                     trip.active || fromBloodMap(depth?.parent)
                       ? trip.clock.current / 1000

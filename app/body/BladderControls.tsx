@@ -2,6 +2,15 @@ import type { RefObject } from "react";
 import { Pause, Play } from "lucide-react";
 import { bladderSeats, type BladderSeat } from "./bladderRoom";
 import { address, type Study } from "./depth";
+// This is a fresh local example of the arrival, independent of the
+// selected ureter frame. Never infer a side from an unlocated kidney.
+export function bladderArrival(destination: string, volume: number, rate: number) {
+  if (volume <= 6 || rate <= 0) return;
+  const side = destination.split("~")[2];
+  const seat: BladderSeat =
+    side === "left-inlet" ? "bladder-left" : side === "right-inlet" ? "bladder-right" : "bladder-floor";
+  return { seat, phase: seat === "bladder-left" ? 0.75 : 0.25 };
+}
 export function BladderControls({
   depth,
   view,
