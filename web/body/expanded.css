@@ -770,7 +770,8 @@
     background: #89e2ca;
   }
 }
-.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed {
+.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed,
+.whole > main > .bodyScene.study.depthStudy.ductBranch:not(.maximized):has(> .boreTravel) {
   & > .opening:has(.travelButton) {
     gap: 8px;
     padding: 4px;
@@ -8183,9 +8184,7 @@ dialog.circuitList {
 }
 /* Keep the outlet choices by the anatomy and the six tissue controls
    together in the phone row, even with the branch picker open. */
-.lab.whole:has(.bodyScene.study.maximized.immersed)
-  > main
-  > .bodyScene.study.depthStudy.maximized.immersed.ductBranch:has(> .boreTravel) {
+.whole .bodyScene.study.depthStudy.ductBranch:has(> .boreTravel) {
   & > .forkChoice {
     position: absolute;
     z-index: 2;
@@ -8234,6 +8233,10 @@ dialog.circuitList {
       text-shadow: none;
     }
   }
+}
+.lab.whole:has(.bodyScene.study.maximized.immersed)
+  > main
+  > .bodyScene.study.depthStudy.maximized.immersed.ductBranch:has(> .boreTravel) {
   @media (max-width: 460px), (max-height: 559px) {
     & > .sites:has(> :nth-child(6)) {
       gap: 3px;
@@ -9206,6 +9209,111 @@ dialog.circuitList {
     & small {
       font-size: 10px;
       line-height: 1;
+    }
+  }
+}
+
+.whole > main > .bodyScene.study.depthStudy.ductBranch:not(.maximized):has(> .boreTravel) {
+  & > .opening.boreTravel:has(.travelButton) {
+    top: 50px;
+    bottom: auto;
+    transform: translateX(-50%);
+    left: 50%;
+    border: 1px solid #ffffff33;
+    background: #081a26de;
+    color: #dbf0f4;
+    gap: 6px;
+    width: min(406px, 88%);
+    & input {
+      min-width: 35px;
+    }
+    & span {
+      width: auto;
+      white-space: nowrap;
+    }
+    & button {
+      min-height: 30px;
+      padding: 4px 8px;
+    }
+    & .travelButton.forward:not(:disabled) {
+      background: #92ead6;
+      color: #09222a;
+    }
+    & .travelButton:disabled {
+      opacity: 0.5;
+    }
+    & .travelButton {
+      min-width: 30px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+    }
+    @media (max-width: 510px) {
+      top: 47px;
+      width: calc(100% - 14px);
+      padding: 3px;
+      gap: 5px;
+      font-size: 11px;
+    }
+  }
+  & > .forkChoice {
+    padding: 4px 8px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 710px) {
+  .whole > main > .bodyScene.study.depthStudy.ductBranch:not(.maximized):has(> .boreTravel) {
+    min-height: clamp(404px, 100svh - 285px, 556px);
+    & > canvas {
+      height: calc(100% - 184px);
+    }
+    & > .sites {
+      bottom: 99px;
+      width: 100%;
+      max-width: 445px;
+      gap: 3px;
+      flex-wrap: nowrap;
+      & > button,
+      & > select.airPocketPicker {
+        width: auto;
+        min-width: 0;
+        flex: 1 1 auto;
+        font-size: 11px;
+        white-space: nowrap;
+        padding: 7px 5px;
+        gap: 3px;
+      }
+      & > select.airPocketPicker {
+        flex: none;
+        width: 77px;
+        padding-inline: 4px 1px;
+        &[aria-label="Inspect airway branch"] {
+          width: 66px;
+        }
+      }
+      @media (max-width: 405px) {
+        & > button {
+          padding-inline: 4px;
+        }
+        & > button i {
+          display: none;
+        }
+      }
+      @media (max-width: 345px) {
+        & > button {
+          padding-inline: 2px;
+          font-size: 10.5px;
+        }
+        & > select.airPocketPicker[aria-label="Inspect airway branch"] {
+          width: 60px;
+          padding-left: 2px;
+        }
+      }
+    }
+    & .pinching small {
+      bottom: calc(100% + 58px);
     }
   }
 }

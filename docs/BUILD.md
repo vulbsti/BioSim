@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Follow cell 2 from pocket 17](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=alveoli~bronchiole!air-entry%2521air-entry%252521air-entry%25252521activity%252521left-main%252521inside%2521%2521to-FJ2446!lower~pocket-17-red-2&pose=0,0,1,0,0,0&angle=at-rim-end-17&cut=100&phase=.45&branchAt=100&airwayAt=95&arm=lower&armAt=61&ductAt=28&narrow=39&rimAt=17&still=1) · [PR 1131](https://github.com/vulbsti/BioSim/pull/1131). The small airway has 39% diameter loss. Note the moving sample’s oxygen reading and go forward twice. Reopen at hemoglobin and step back through the air sac and duct. Check which branch, which pocket and how much narrowing.
+**Current work.** [Ride to a smaller fork](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=bronchiole~air-entry!air-entry%2521air-entry%252521activity%2521left-main%2521inside!!to-FJ2446&pose=0,0,1,0,0,0&angle=bore&cut=49&phase=.38&branchAt=100&still=1) · [PR 1132](https://github.com/vulbsti/BioSim/pull/1132). Press the triangle in the picture. Select each opening at the fork. Enter one, change the diameter and follow it on to the duct. Choose a pocket and **At rim**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make small-airway and duct travel available without expanding the scene. Then surface the existing single gas crossing on the path, so visitors see oxygen enter the receiving red cell before loading hemoglobin.
+**Next visible work.** Make one oxygen crossing easy to start and follow into the receiving cell, then carry that sample through the heart and into the working muscle. Check the route at one held exercise time.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Eleven targeted checks passed. At 320, 390 and 1366 pixels followed cell 2 into the air sac and hemoglobin, reloaded the link and went back. Checked oxygen content at each scale, 39% narrowing, lower branch travel 61%, pocket 17, breath phase and exercise time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. At 320, 390 and 1366 pixels selected both openings without changing the camera, entered the lower one, interrupted motion with a slider and returned from the duct rim with narrowing and breath held. Repeated the expanded fork and pocket checks at desktop and phone size. The return-image comparison permits occasional one-level GPU rounding. Both outlets remain visibly distinct. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -38,6 +38,13 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing. [1116](https://github.com/vulbsti/BioSim/pull/1116) links this step to a visible wet villus on the carbohydrate path.
 3. **Working in [1118](https://github.com/vulbsti/BioSim/pull/1118)**. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
 4. [1119](https://github.com/vulbsti/BioSim/pull/1119) connects a selected portal branch to an example inlet and pore. [1120](https://github.com/vulbsti/BioSim/pull/1120) follows storage and the response at a muscle site. [1121](https://github.com/vulbsti/BioSim/pull/1121) plays the intervening trip, with a complete walkthrough from a fresh start. Still to observe with someone new to BioSim — can they distinguish a local sample from the whole meal and predict what changing sensitivity will do?
+
+### Follow oxygen through the body
+
+1. [1128](https://github.com/vulbsti/BioSim/pull/1128), [1129](https://github.com/vulbsti/BioSim/pull/1129) and [1130](https://github.com/vulbsti/BioSim/pull/1130) link the upper airway, orientation maps and chosen bronchus during a held exercise.
+2. [1131](https://github.com/vulbsti/BioSim/pull/1131) and [1132](https://github.com/vulbsti/BioSim/pull/1132) keep the chosen route and local comparison through small-airway travel, a duct opening, a red cell and hemoglobin. Named branches lead to representative tissue. Local diameter changes do not alter the whole-lung readings.
+3. **Next.** Show one oxygen crossing, the cell that receives it and the four binding sites. Use the existing motion, keep the chosen cell and preserve direct shortcuts. Continue to the heart and working muscle through the existing circulation example. Verify that returning to the lung brings back the same event.
+4. Revisit the body overview and compare a held exercise with a changed input. Check what is actually visible and which connections still look like disconnected samples. Use the same standard for the water and heat experiments.
 
 ## How a session resumes
 
@@ -130,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Travel through smaller airways without leaving the main view · [PR 1132](https://github.com/vulbsti/BioSim/pull/1132)
+
+The small airway and alveolar duct have a travel control in the ordinary view. Choose either of the labelled entrances and enter it deliberately. A larger picture on phones keeps tissue selection, travel, narrowing and breath phase accessible together. Moving any input interrupts a ride. On returning to a duct, compare the actual pixels with a small allowance for GPU rounding.
 
 ### 31 December · Keep a selected lung sample on the oxygen path · [PR 1131](https://github.com/vulbsti/BioSim/pull/1131)
 

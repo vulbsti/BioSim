@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 
 type Direction = -1 | 0 | 1;
 type Travel = {
@@ -7,12 +7,13 @@ type Travel = {
   move: (t: number) => void;
   view: string;
   advanceFrom?: string;
+  position?: number;
   launch?: { current: boolean };
 };
 
 // A deliberate ride along the current camera rail. No experiment seek,
 // replay or automatic jump to the next view at the end of the passage.
-export function PassageTravel({ read, move, view, advanceFrom, launch }: Travel) {
+export function PassageTravel({ read, move, view, advanceFrom, launch, position }: Travel) {
   const ref = useRef({ read, move }),
     animation = useRef(0),
     active = useRef<Direction>(0);
@@ -107,6 +108,9 @@ export function PassageTravel({ read, move, view, advanceFrom, launch }: Travel)
     window.addEventListener("keyup", up);
     window.addEventListener("blur", stop);
     window.addEventListener("pointerdown", interrupt, true);
+    // A range can also move by keyboard or an assistive controller.
+    // The next animation frame must not overwrite that change.
+    window.addEventListener("input", interrupt, true);
     window.addEventListener("wheel", stop, true);
     document.addEventListener("visibilitychange", stop);
     return () => {
@@ -115,6 +119,7 @@ export function PassageTravel({ read, move, view, advanceFrom, launch }: Travel)
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", stop);
       window.removeEventListener("pointerdown", interrupt, true);
+      window.removeEventListener("input", interrupt, true);
       window.removeEventListener("wheel", stop, true);
       document.removeEventListener("visibilitychange", stop);
     };
@@ -125,7 +130,7 @@ export function PassageTravel({ read, move, view, advanceFrom, launch }: Travel)
         const running = d === direction;
         const name = running ? "Stop travel" : d === 1 ? "Travel forward" : "Travel backward";
         const key = d === 1 ? "W" : "S";
-        const Icon = running ? Pause : d === 1 ? ChevronRight : ChevronLeft;
+        const Icon = running ? Pause : d === 1 ? (position === undefined ? ChevronRight : Play) : ChevronLeft;
         return (
           <button
             type="button"
@@ -133,6 +138,7 @@ export function PassageTravel({ read, move, view, advanceFrom, launch }: Travel)
             className={d === 1 ? "travelButton forward" : "travelButton backward"}
             aria-label={name}
             aria-keyshortcuts={key}
+            disabled={!running && position !== undefined && (d === 1 ? position >= 100 : position <= 0)}
             data-travelling={running}
             title={running ? name : name + " · hold " + key}
             onClick={() => (running ? stop() : go(d))}

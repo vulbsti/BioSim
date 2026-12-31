@@ -13859,7 +13859,7 @@ try {
     assert.match(rates, /3\.4\b/);
   }
   await inspectTransfersAndMovement(p, click, ready, heading);
-  await traceMaterialsAcrossScales(p, click, ready, heading);
+  await traceMaterialsAcrossScales(p, click, ready, heading, frameChanged);
   await followEventsFromBody(p, click, ready, heading);
   await inspectLocalReplays(p, click, ready, heading, frameChanged);
   // Simulate a proxy returning HTML instead of the compressed brain.
@@ -25685,6 +25685,7 @@ async function traceMaterialsAcrossScales(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
+  frameChanged: FrameChanged,
 ) {
   {
     await p.goto(url + "?case=run&dose=60&t=48&still=1");
@@ -28968,8 +28969,14 @@ async function traceMaterialsAcrossScales(
       assert.equal(await branch.inputValue(), arm);
       assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "35");
     }
-    assert.ok(!pictures[0].equals(pictures[1]), "the two outlets have distinct pockets");
-    assert.ok(pictures[0].equals(pictures[2]), "returning to the lower outlet restores its own view");
+    assert.ok(
+      await frameChanged(pictures[0], pictures[1], 1, 0.001),
+      "the two outlets have distinct pockets",
+    );
+    assert.ok(
+      !(await frameChanged(pictures[0], pictures[2], 1, 0.001)),
+      "returning to the lower outlet restores its own view",
+    );
   }
   {
     for (const [side, id, name] of [
@@ -47418,6 +47425,72 @@ async function inspectMovingTissue(
     await click("Expand anatomy");
     assert.equal(await p.getByLabel("Travel through the lower branch").inputValue(), "61");
     assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    // Reach both sides of a smaller fork without having to expand.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=bronchiole~air-entry!air-entry%2521air-entry%252521activity%2521left-main%2521inside!!to-FJ2446&pose=0,0,1,0,0,0&angle=bore&cut=0&phase=.41&branchAt=100&still=1",
+    );
+    await ready();
+    const scene = p.locator('canvas[data-tissue="bronchiole"][data-extent="bore"]');
+    await scene.waitFor();
+    const start = p.getByLabel("Travel through the small airway");
+    const phase = p.getByLabel("Airway breath phase");
+    const loss = p.getByLabel("Airway diameter loss");
+    await click("Travel forward");
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="Travel through the small airway"]')
+            ?.value,
+        ) > 4,
+    );
+    await click("Stop travel");
+    const pause = await start.inputValue();
+    await p.waitForTimeout(400);
+    assert.equal(await start.inputValue(), pause);
+    await start.fill("95");
+    await loss.fill("32");
+    await p.waitForTimeout(390);
+    const before = await scene.getAttribute("data-camera");
+    for (const arm of ["upper", "lower"]) {
+      const label = p.getByRole("button", { name: "Select " + arm + " branch" });
+      await label.click();
+      await p.locator("canvas[data-target=" + arm + "]").waitFor();
+      assert.equal(await label.getAttribute("aria-pressed"), "true");
+      assert.equal(await start.inputValue(), "95");
+      assert.equal(await scene.getAttribute("data-camera"), before);
+      const pick = p.getByLabel("Inspect airway branch");
+      assert.equal(await pick.inputValue(), arm);
+    }
+    await click("Enter lower ›");
+    const part = p.getByLabel("Travel through the lower branch");
+    await p.getByRole("button", { name: "Stop travel" }).waitFor();
+    await p.waitForTimeout(730);
+    await click("Stop travel");
+    assert.ok(+(await part.inputValue()) > 0);
+    await click("Travel forward");
+    await p.getByRole("button", { name: "Stop travel" }).waitFor();
+    await part.fill("100");
+    await p.waitForTimeout(380);
+    assert.equal(await part.inputValue(), "100");
+    await click("Enter duct");
+    const duct = p.getByLabel("Travel along the alveolar duct");
+    await duct.fill("63");
+    await p.getByLabel("Inspect air pocket").selectOption("pocket-17");
+    assert.equal(await duct.inputValue(), "63");
+    await click("At rim");
+    await p.locator("canvas[data-extent=at-rim-end-17]").waitFor();
+    await click("Back out");
+    assert.equal(await duct.inputValue(), "63");
+    await click("Back to airway");
+    assert.equal(await part.inputValue(), "100");
+    await click("Back to fork");
+    assert.equal(await start.inputValue(), "95");
+    assert.equal(await loss.inputValue(), "32");
+    assert.equal(await phase.inputValue(), "41");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

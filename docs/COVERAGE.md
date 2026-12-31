@@ -504,6 +504,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
+**Small airway to duct** · In the ordinary view and in expanded mode, move along the small airway, select either opening and travel through it. Can you change the diameter at a held position, enter the duct, inspect a pocket and still return to that position? The two entrances should lead to distinct views.
+
 **A sample across scales** · From a named airway with a local change, pick a red cell at a duct opening. Use the oxygen path through the air sac to hemoglobin. Check the cell number, content and source, then reopen the link and go back. A different patch of the same branch must keep its own setting.
 
 **Ride a branch** · Choose a lung at the main fork. Enter the bronchus on a held breath or ride it with the current. Pause, switch branches, follow the new route and check that **Into small airway** opens the example under the last chosen branch. The map should still help you find the lobe.
