@@ -33287,7 +33287,12 @@ async function inspectLocalReplays(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+  frameChanged: (
+    before: Buffer,
+    after: Buffer,
+    tolerance?: number,
+    roundedFraction?: number,
+  ) => Promise<boolean>,
 ) {
   {
     const side = p.viewportSize()!.width === 390 ? "left" : "right",
@@ -37189,7 +37194,12 @@ async function inspectTissueConnections(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+  frameChanged: (
+    before: Buffer,
+    after: Buffer,
+    tolerance?: number,
+    roundedFraction?: number,
+  ) => Promise<boolean>,
 ) {
   {
     // Enter each route directly from the meal. No saved path or organ.
@@ -39498,10 +39508,17 @@ async function inspectTissueConnections(
     const glucose = await view("mealCirculating", "glucose"),
       amino = await view("proteinCirculating", "aminoAcids");
     assert.ok(
-      await frameChanged(glucose.open, amino.open),
+      await frameChanged(glucose.open, amino.open, 2, 0.003),
       "Changing nutrient must change the current through the open inlet",
     );
-    assert.ok(!(await frameChanged(glucose.closed, amino.closed)), "No tracer should cross the shut inlet");
+    // Repeated captures of the same closed valve differed by up to
+    // two levels on the GPU in fewer than 0.2% of colour channels.
+    // Bound the count as well as the magnitude here. The open flow
+    // must remain distinguishable under the same comparison.
+    assert.ok(
+      !(await frameChanged(glucose.closed, amino.closed, 2, 0.003)),
+      "No tracer should cross the shut inlet",
+    );
     await time.fill("0");
     await ready();
     await beat.fill("763");
@@ -41137,7 +41154,12 @@ async function inspectMovingTissue(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+  frameChanged: (
+    before: Buffer,
+    after: Buffer,
+    tolerance?: number,
+    roundedFraction?: number,
+  ) => Promise<boolean>,
 ) {
   {
     // Start outside. The cut needs to stay selectable for a whole beat.

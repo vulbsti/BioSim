@@ -23952,6 +23952,23 @@ test("A cut exposes the tip before the base and still-covered cells block vessel
   }
 });
 
+test("Meal markers cross an open tricuspid inlet and stay out of a closed one", async () => {
+  const { markedValve } = await import("../../app/body/chamberSection");
+  const f = timeline("meal", 75, false, null, "mixed");
+  const cycle = heartCycle(f[48]);
+  for (const nutrient of ["aminoAcids", "glucose"] as const) {
+    const meal = f[48].mealBlood[nutrient];
+    assert.equal(markedValve(cycle, "rv", 0.763, meal), "tricuspid");
+    assert.notEqual(markedValve(cycle, "rv", 0.161, meal), "tricuspid");
+    assert.equal(markedValve(cycle, "rv", 0.763, f[0].mealBlood[nutrient]), undefined);
+    for (let i = 0; i < cycle.samples; i++) {
+      const phase = (i + 0.5) / cycle.samples;
+      const key = markedValve(cycle, "rv", phase, meal);
+      assert.equal(key === "tricuspid", !!cycle.open.tricuspid[i]);
+      assert.equal(key === "pulmonary", !!cycle.open.pulmonary[i]);
+    }
+  }
+});
 test("Meal markers identify the inlet to each turn and preserve structure-specific readings", async () => {
   const { carriesMeal, chamberStudy, mealPassage } = await import("../../app/body/chamberSection");
   const f = timeline("meal", 75, false, null, "mixed");

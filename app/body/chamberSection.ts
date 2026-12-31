@@ -302,6 +302,14 @@ export function carriesMeal(levels: MealBlood, place: Ventricle | Valve) {
   return levels[valvePool(inlet)] > 0;
 }
 
+// Only an open valve can carry the marker. Blood already turning
+// inside a ventricle has its own marker, even after the inlet shuts.
+export function markedValve(c: HeartCycle, side: Chamber, phase: number, levels?: MealBlood) {
+  const sample = Math.floor(phase * c.samples) % c.samples;
+  const valve = valveFor(side).find((k) => c.open[k][sample]);
+  return valve && (!levels || carriesMeal(levels, valve)) ? valve : undefined;
+}
+
 export function mealPassage(study: Study, nutrient: NonNullable<Study["bloodNutrient"]>): Study["reading"] {
   const key = study.target;
   const side =
@@ -373,20 +381,18 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       const marked = !!(info.insulinBlood || nutrient);
       const side = info.inRoom ?? chamberIn(marked ? info.target : target);
       const signal = marked && (!inside || !!nutrient);
-      const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
-      const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
-      // A marker identifies the moving current. Its colour carries identity,
-      // not concentration. No marker if the adjacent blood pool is empty.
-      const tinted = signal && (!nutrient || (!!valve && carriesMeal(f.mealBlood[nutrient], valve)));
+      const valve = signal
+        ? markedValve(info.pulse, side, phase, nutrient ? f.mealBlood[nutrient] : undefined)
+        : undefined;
       const turning =
         inside && nutrient && (side === "rv" || side === "lv")
           ? carriesMeal(f.mealBlood[nutrient], side)
-          : tinted;
+          : signal && (!nutrient || !!valve);
       const tint = model.bloodMotion.tracerTint.value;
       if (nutrient === "glucose") tint.set(1, 0.72, 0.15);
       else if (nutrient === "aminoAcids") tint.set(1, 0.35, 0.55);
       else tint.set(0.095, 0.92, 0.81);
-      model.bloodMotion.tracerKeys.value.set(tinted && valve ? partId(valve) : 0, turning ? partId(side) : 0);
+      model.bloodMotion.tracerKeys.value.set(valve ? partId(valve) : 0, turning ? partId(side) : 0);
       const trace = !inside && info.kind === "chambers" && !signal ? traceSide(target) : undefined;
       const journey = trace ? rideClock(info.pulse, trace).at(phase) : undefined;
       // Show the receiving space and its moving valve while the cell
