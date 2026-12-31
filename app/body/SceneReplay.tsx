@@ -13,6 +13,7 @@ import { crossingParts, crossingCaption, crossingSteps, type CrossingPart } from
 import { sampleSteps } from "./juiceStudy";
 import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
+import { sampleAtSite } from "./recruitment";
 import { stepsOf, stepAt } from "./replaySteps";
 
 type Schedule = NonNullable<Study["replay"]>;
@@ -223,7 +224,7 @@ export function ReplayPlayer({
   const beside = d.lobularCell?.held !== undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const siteCaptions = d.kind === "vessel-wall" || d.kind === "insulin-depot" || d.kind === "insulin-return";
-  const wall = siteCaptions && !!d.target;
+  const wall = (siteCaptions || d.kind === "insulin-effect") && !!d.target;
   // Keep the time control about the travelling sample. The selected
   // structure already has a title and can span several replay steps.
   const label = d.replay!.label(clock.current);
@@ -358,6 +359,12 @@ export function ReplayPlayer({
                 <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
               </div>
             ))}
+        {d.kind === "insulin-effect" && d.target && (
+          <div className="currentStep">
+            <strong>{d.title}</strong>
+            <p>{d.effectNote && sampleAtSite(d.target) ? d.effectNote : d.note}</p>
+          </div>
+        )}
         {siteCaptions &&
           d.sites.map((site) => (
             <div
@@ -407,7 +414,7 @@ export function ReplayPlayer({
                 </button>
               </div>
             ) : (
-              <p>{liverExchange && i === 1 ? liverExchange : moment.what}</p>
+              <p>{d.effectNote || (liverExchange && i === 1 ? liverExchange : moment.what)}</p>
             )}
           </div>
         ))}

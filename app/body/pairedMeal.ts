@@ -125,10 +125,20 @@ function locateSugar(
   const x = ((1 + p.x) * width) / 2,
     y = ((1 - p.y) * height) / 2;
   const picked = slot.dataset.focused === "true";
-  const beside = height < 182 || Math.min(x, width - x) < 39 || (picked && x < 126);
+  const beside = height < 182 || Math.min(x, width - x, y, height - y) < 39 || (picked && x < 126);
   const position = beside ? (p.x >= 0 ? "left" : "right") : step === "Inside cell" ? "below" : "above";
   if (tag.dataset.position !== position) tag.dataset.position = position;
-  if (beside) tag.style.setProperty("--lift", T.MathUtils.clamp(y, picked ? 43 : 14, height - 39) - y + "px");
+  if (beside)
+    tag.style.setProperty(
+      "--lift",
+      T.MathUtils.clamp(
+        y,
+        slot.classList.contains("effectImage") ? 14 : picked ? 43 : 14,
+        height - (slot.classList.contains("effectImage") ? 14 : 39),
+      ) -
+        y +
+        "px",
+    );
 }
 
 // Two runs of the same meal. Reuse the existing scenes, camera and GL
@@ -212,8 +222,7 @@ export function drawPairedMeal(
         transport ? crossing : islet ? source : stores,
       );
       renderer.render(detail.group, lens);
-      if (transport && !site)
-        locateSugar(slot, detail.group, lens, second ? half : usual, phase, width, height);
+      if (transport) locateSugar(slot, detail.group, lens, second ? half : usual, phase, width, height);
       detail.group.visible = visible;
     }
   } finally {

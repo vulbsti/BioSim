@@ -160,6 +160,8 @@ export type BodyState = {
    * reads a compartment's level: a gland's vein runs higher than the arteries.
    */
   hormoneAmount: Record<Hormone, number[]>;
+  /** Optional comparison only. Same units as hormoneAmount. */
+  peripheralInsulin?: { initial: number; delivered: number; pancreas: number; cleared: number };
   /** Cumulative insulin carried in and out of liver blood and cleared there, in level × mL. */
   hepaticInsulin: { portal: number; arterial: number; cleared: number; out: number };
   transport: TransportState;

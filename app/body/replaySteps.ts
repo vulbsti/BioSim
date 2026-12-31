@@ -1,3 +1,4 @@
+import { effectSteps } from "./signalEffect";
 import { exitMoments } from "./brushStudy";
 import { powerSteps } from "./energy";
 import { fibreSteps, mucinSteps } from "./colonStudy";
@@ -145,6 +146,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.lobularCell) return d.lobularCell.steps;
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-arrival") return arrivalSteps;
+  if (d.kind === "insulin-effect") return effectSteps;
   if (d.kind === "insulin-return") return pathMoments;
   if (d.kind === "insulin-depot") return depotMoments;
   if (d.kind === "insulin-capture") return captureMoments;

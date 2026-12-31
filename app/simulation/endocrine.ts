@@ -1,3 +1,4 @@
+import {inputDuring} from './peripheral';
 import {HORMONES, type BodyState, type Hormone} from './types';
 import {BLOOD_COMPARTMENTS, bloodEdges, concentration} from './transport';
 
@@ -148,6 +149,7 @@ function survival(dt: number) {
 }
 
 const ARTERIAL = INDEX.get('arterial')!;
+const VENOUS = INDEX.get('venous')!;
 const LIVER = INDEX.get('liver-blood')!;
 /**
  * Glands release into their own vein, blood carries each hormone around the circulation with the
@@ -193,9 +195,21 @@ export function updateHormones(s: BodyState, dt: number) {
         tally.arterial += moves[arteryIn];
         tally.out += moves[hepaticOut];
         tally.cleared += amount[LIVER] * (1 - survive[LIVER]);
+        if (s.peripheralInsulin) {
+          for (let i = 0; i < n; i++)
+            s.peripheralInsulin.cleared += amount[i] * (1 - survive[i]);
+        }
       }
       for (let i = 0; i < n; i++) amount[i] *= survive[i];
       amount[source] += release;
+      if (h === 'insulin' && s.peripheralInsulin) {
+        const extra = s.hormoneRate.insulin * inputDuring(s.time / 60 + step * subdt, subdt);
+        // Mixed systemic return, downstream of the peripheral bed.
+        // The pancreatic source remains in the gut drainage.
+        amount[VENOUS] += extra;
+        s.peripheralInsulin.delivered += extra;
+        s.peripheralInsulin.pancreas += release;
+      }
     }
     s.hormones[h] = amount[ARTERIAL] / volume[ARTERIAL];
     s.secretion[h] = drive[h];

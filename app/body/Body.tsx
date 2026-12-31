@@ -21,6 +21,7 @@ import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { tissueOrigin, pathsQuery } from "./insulinReturnStudy";
 import { unpackStudy } from "./studyAddress";
+import { matchingSignalNote, secondMuscle } from "./signalEffect";
 import { matchTissue, pairedRing } from "./pairedMeal";
 import {
   useSignalReplay,
@@ -1036,8 +1037,20 @@ export default function Body() {
             : calculated,
     [usual, shown.trial, calculated],
   );
+  // Only the explicit two-muscle study asks for a second signal.
+  // A standard meal can share a worker result with the sensitivity
+  // trial. Use the actual visible conditions for the comparison.
+  const peripheral =
+    !switchTo && config.id === "meal" && focus === "muscle" && view.split("~")[0] === "insulin-effect"
+      ? config.trial
+      : undefined;
   const matches = (s: Series | undefined) =>
-    !!s && s.id === nextId && s.dose === nextDose && s.trial === workerTrial && s.recipe === nextRecipe;
+    !!s &&
+    s.id === nextId &&
+    s.dose === nextDose &&
+    s.trial === workerTrial &&
+    s.recipe === nextRecipe &&
+    (peripheral === undefined || s.peripheral?.trial === peripheral);
   const receive = useEffectEvent((result: Series) => {
     if (!matches(result)) return;
     if (switchTo) {
@@ -1069,11 +1082,17 @@ export default function Body() {
     if (!pending) return;
     const timer = setTimeout(
       () =>
-        worker.current?.postMessage({ id: nextId, dose: nextDose, trial: workerTrial, recipe: nextRecipe }),
+        worker.current?.postMessage({
+          id: nextId,
+          dose: nextDose,
+          trial: workerTrial,
+          recipe: nextRecipe,
+          peripheral,
+        }),
       source && !switchTo ? 90 : 0,
     );
     return () => clearTimeout(timer);
-  }, [nextId, nextDose, workerTrial, nextRecipe, pending, switchTo]);
+  }, [nextId, nextDose, workerTrial, nextRecipe, pending, switchTo, peripheral]);
   useEffect(() => {
     if (
       breakup &&
@@ -1585,6 +1604,11 @@ export default function Body() {
   const ride =
     depth?.kind === "bend" && followingAllowed(entryAt(data.frames[i], 0)) ? foodRide[0] : undefined;
   if (ride && depth?.target === "flake") depth.note = flakeNote(ride, mixed);
+  if (depth?.kind === "insulin-effect") {
+    const f = data.frames[i],
+      other = secondMuscle(data, f);
+    if (other) depth.effectNote = matchingSignalNote(f, other);
+  }
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -2061,6 +2085,21 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (!focus && id === "meal" && signalReplay.active && next === "insulin-effect~insulin-route") {
+      pauseClocks();
+      signalReplay.seek(signalReplay.clock.current);
+      choose("muscle");
+      study(next);
+      pick("action");
+      clockFor(replays, studyFor("muscle", next, id), false)?.seek(0.789);
+      return;
+    }
+    if (depth?.kind === "insulin-effect" && next === depth.parent) {
+      pauseClocks();
+      if (next === "insulin-route") returnToBodyOnOverview();
+      else study("inside");
+      return;
+    }
     if (depth?.kind === "insulin-return" && next === "through-heart" && id === "meal") {
       const mark = {
         view,
@@ -6613,6 +6652,7 @@ export default function Body() {
           id={data.id}
           frame={swallowing && replay.filling ? data.frames[0] : frame}
           series={data}
+          comparisonTime={peripheral !== undefined ? seek : undefined}
           exerciseSample={data.id === "run" ? seek : undefined}
           bladderAction={{
             disabled: pending || (!emptyAt && !i),

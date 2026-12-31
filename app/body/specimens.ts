@@ -222,6 +222,7 @@ export const specimens: Record<
   island: islandScene,
   heme: hemeScene,
   uptake: uptakeScene,
+  "insulin-effect": uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),
   cochlea: () => earScene(true),

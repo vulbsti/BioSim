@@ -25023,3 +25023,36 @@ test("Insulin paths hand off at the right heart and round-trip an independent sa
     assert.equal(pathsBookmark(p), undefined);
   }
 });
+
+import { signalSite } from "../../app/body/SignalPair";
+import { matchingSignalNote } from "../../app/body/signalEffect";
+
+test("Added insulin pairs the same muscle address even when the earlier or later cell has more carriers", () => {
+  const at = (view: string) => studyFor("muscle", view, "meal", true)!;
+  const start = "insulin-effect~insulin-route";
+  const both = at(start);
+  assert.equal(both.kind, "insulin-effect");
+  assert.equal(studyFor("muscle", start, "run", true), null);
+  const a = timeline("meal", 75, false, null, "mixed"),
+    b = timeline("meal", 75, false, null, "mixed", "peripheral-example");
+  assert.ok(matchingSignalNote(a[0], b[0]));
+  assert.equal(signalSite(a[0], b[0], both), undefined);
+  assert.equal(matchingSignalNote(a[48], b[48]), "");
+  const ring = signalSite(a[48], b[48], both)!;
+  assert.equal(ring.id, "ring-7");
+  assert.equal(signalSite(b[48], a[48], both)?.id, ring.id);
+  assert.equal(sampleStage(a[48], 0.99, ring.id), "Stays outside");
+  assert.equal(sampleStage(b[48], 0.99, ring.id), "Inside cell");
+  const close = at(variant(both, ring.id, ""));
+  const point = at(targetAddress(close, "carrier"));
+  assert.equal(point.effectSite, ring.id);
+  assert.equal(point.parent, "insulin-route");
+  assert.equal(point.target, "carrier");
+  assert.deepEqual(at(targetAddress(point, "carrier")).effectSite, ring.id);
+  assert.equal(at(variant(both, "bad", "")).effectSite, undefined);
+  const c = timeline("meal", 75, false, "sensitivity", "mixed"),
+    d = timeline("meal", 75, false, "sensitivity", "mixed", "peripheral-example");
+  const later = signalSite(c[240], d[240], both)!;
+  assert.equal(sampleStage(c[240], 0.99, later.id), "Inside cell");
+  assert.equal(sampleStage(d[240], 0.99, later.id), "Stays outside");
+});

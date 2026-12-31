@@ -106,6 +106,7 @@ import { airwayStudy, ductStudy, ciliaSetting } from "./airwayStudy";
 import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { arrivalStudy } from "./insulinArrivalStudy";
+import { effectStudy } from "./signalEffect";
 import { returnStudy } from "./insulinReturnStudy";
 import { depotStudy } from "./insulinDepotStudy";
 import { captureStudy } from "./insulinCaptureStudy";
@@ -302,6 +303,7 @@ export type StudyKind =
   | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
+  | "insulin-effect"
   | "insulin-return"
   | "insulin-depot"
   | "insulin-capture"
@@ -452,6 +454,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   "sinusoid-wall": "Liver · sinusoid wall",
+  "insulin-effect": "Meal and added insulin · fictional input",
   "insulin-return": "Two starting places · illustrated timing",
   "insulin-depot": "Under skin · illustrated absorption",
   "insulin-capture": "Liver cell · illustrated uptake",
@@ -495,6 +498,8 @@ export type Study = {
   crossingPart?: CrossingPart;
   hepatocyte?: string;
   cellPair?: boolean;
+  effectSite?: string;
+  effectNote?: string;
   isletNetwork?: boolean;
   isletBurst?: boolean;
   insulinInflow?: boolean;
@@ -835,6 +840,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "insulin-effect") return variant(d, d.effectSite ?? "", d.target === target ? "" : target);
   if (d.renalTrip) return drainageAddress(d.parent, d.target === target ? "" : target);
   if (d.liverSugar)
     return variant(d, "entered" + Math.round(d.liverSugar * 100), d.target === target ? "" : target);
@@ -1242,6 +1248,8 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "muscle" && name === "insulin-effect" && id === "meal")
+    return effectStudy(parent, target, sample);
   if (focus === "vessels" && name === "insulin-return" && id === "meal") return returnStudy(parent, target);
   if (focus === "skin" && name === "insulin-depot" && id === "meal") return depotStudy(parent, target);
   if (focus === "skin" && name === "sweat-duct") return sweatDuctStudy(parent, target, sample);

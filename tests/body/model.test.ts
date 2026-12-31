@@ -959,3 +959,73 @@ test("A solid marker changes intestinal delivery and timing without changing mea
   assert.equal(inverse.recipe, "mixed");
   assert.equal(inverse.trial, "free-emptying");
 });
+
+import { withPeripheral } from "../../app/body/model";
+import { addPeripheralExample, exampleInputRate, inputDuring } from "../../app/simulation/peripheral";
+import { updateHormones as moveHormones } from "../../app/simulation/endocrine";
+import { BLOOD_COMPARTMENTS as hormonePools } from "../../app/simulation/transport";
+test("Peripheral insulin enters mixed venous blood after transport. The first new sample cannot be in the portal pool", () => {
+  const s = createBody(),
+    normal = createBody();
+  addPeripheralExample(s);
+  assert.throws(() => addPeripheralExample(s));
+  s.time = normal.time = 24 * 60;
+  moveHormones(normal, 1e-5);
+  moveHormones(s, 1e-5);
+  assert.deepEqual(s.secretion, normal.secretion);
+  assert.deepEqual(s.hormones, normal.hormones);
+  assert.ok(s.peripheralInsulin!.delivered > 0);
+  for (const [i, pool] of hormonePools.entries()) {
+    const extra = s.hormoneAmount.insulin[i] - normal.hormoneAmount.insulin[i];
+    if (pool === "venous") assert.ok(Math.abs(extra - s.peripheralInsulin!.delivered) < 1e-10);
+    else assert.equal(extra, 0, pool);
+  }
+});
+test("Peripheral insulin plus pancreatic secretion equals clearance and the remaining inventory across step boundaries", () => {
+  assert.deepEqual([0, 6, 24, 84, 120].map(exampleInputRate), [0, 0, 0.5, 0, 0]);
+  assert.equal(inputDuring(0, 120), 19.5);
+  assert.equal(inputDuring(84, 20), 0);
+  const body = createBody();
+  addPeripheralExample(body);
+  for (const t of [5 * 60 + 58, 6 * 60 + 3, 24 * 60 - 1, 24 * 60 + 1, 61 * 60, 84 * 60 + 3, 120 * 60]) {
+    advance(body, t - body.time);
+    const { initial, pancreas, delivered, cleared } = body.peripheralInsulin!;
+    assert.ok(Math.abs(delivered / body.hormoneRate.insulin - inputDuring(0, t / 60)) < 1e-8);
+    const held = body.hormoneAmount.insulin.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(initial + delivered + pancreas - cleared - held) < 1e-6);
+    assert.ok(body.hormoneAmount.insulin.every((m) => m >= 0));
+  }
+});
+test("Peripheral comparison preserves the meal and the reference. A held earlier minute shows no change", () => {
+  const run = simulate({ id: "meal", dose: 75, recipe: "mixed", trial: null });
+  const baseline = structuredClone(run);
+  assert.equal(withPeripheral(run, undefined), run);
+  assert.equal(withPeripheral(run, "sensitivity"), run);
+  const pair = withPeripheral(run, null);
+  assert.deepEqual(run, baseline);
+  assert.equal(pair.reference, run.reference);
+  assert.equal(pair.frames, run.frames);
+  assert.ok(pair.peripheral);
+  const b = pair.peripheral.frames,
+    a = run.frames;
+  assert.deepEqual(b.slice(0, 13), a.slice(0, 13));
+  assert.equal(b.length, a.length);
+  for (const [i, f] of a.entries()) {
+    assert.equal(b[i].time, f.time);
+    // Digestion is coupled to changing signals. The input and the
+    // total labelled carbohydrate must agree throughout the run.
+    for (const g of [f, b[i]]) {
+      assert.ok(
+        Math.abs(g.mealDigest + g.mealStored + g.mealUsed + g.mealCirculating + g.mealLost - 75) < 1e-4,
+      );
+      assert.equal(g.proteinIn, a[0].proteinIn);
+      assert.equal(g.fatIn, a[0].fatIn);
+    }
+    assert.ok(Number.isFinite(b[i].insulin));
+  }
+  assert.ok(b[48].venousInsulin > a[48].venousInsulin);
+  assert.ok(b[48].insulin > a[48].insulin);
+  assert.ok(b[48].release < a[48].release);
+  assert.ok(b[48].glucose < a[48].glucose);
+  assert.ok(b[48].mealMuscle > a[48].mealMuscle);
+});

@@ -86,7 +86,9 @@ import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
-import { drawPairedMeal, pairedRing, type TissuePicker } from "./pairedMeal";
+import { SignalPair } from "./SignalPair";
+import { secondMuscle } from "./signalEffect";
+import { drawPairedMeal, pairedRing, matchTissue, type TissuePicker } from "./pairedMeal";
 import { CompareParts, TissueComparison, PairCaption } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
@@ -754,6 +756,7 @@ type Props = {
   frame: Frame;
   rest: Frame;
   series: Series;
+  comparisonTime?: (i: number) => void;
   exerciseSample?: (index: number) => void;
   evaporation?: { limited: boolean; change: (limited: boolean) => void; pending: boolean };
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
@@ -3502,212 +3505,218 @@ export function BodyView(props: Props) {
                     ? rideGranule
                       ? "adh-release-ride"
                       : "open-ending"
-                    : depth?.kind === "insulin-return"
-                      ? "source-map"
-                      : depth?.kind === "insulin-depot"
-                        ? rideDepot
-                          ? "depot-ride"
-                          : "depot-tissue"
-                        : depth?.kind === "beta-release"
-                          ? rideGranule
-                            ? "insulin-release-ride"
-                            : "open-granule"
-                          : depth?.kind === "acinus"
-                            ? atGranule
-                              ? "one-granule"
-                              : "acinus-ring"
-                            : depth?.kind === "insulin-capture"
-                              ? captureAngle
-                              : depth?.kind === "sinusoids"
-                                ? depth.lumen
-                                  ? "inside-sinusoid"
-                                  : rideLobule && depth.lobularCell
-                                    ? "lobule-ride"
-                                    : atTract
-                                      ? sector
-                                        ? "portal-tract-" + sector
-                                        : "portal-tract"
-                                      : "lobule-map"
-                                : depth?.kind === "collector"
-                                  ? pumpView
-                                  : depth?.kind === "drainage"
-                                    ? routeView
-                                    : depth?.kind === "node"
-                                      ? nodeView
-                                      : depth?.kind === "thymus"
-                                        ? closeThymus
-                                          ? "t-lobule"
-                                          : "lobes"
-                                        : depth?.kind === "pineal"
-                                          ? closePineal
-                                            ? "pineal-bed"
-                                            : "pineal-section"
-                                          : depth?.kind === "night"
-                                            ? nightAngle
-                                            : depth?.kind === "thyroid-axis"
-                                              ? axisAngle
-                                              : depth?.kind === "thyrocyte"
-                                                ? releaseView
-                                                : depth?.kind === "follicle"
-                                                  ? nearThyrocyte
-                                                    ? "cell-edge"
-                                                    : "follicle"
-                                                  : depth?.kind === "thyroid"
-                                                    ? thyroidView
-                                                    : depth?.kind === "ampulla"
-                                                      ? sensorView
-                                                      : depth?.kind === "canals"
-                                                        ? canalZoom
-                                                        : depth?.kind === "balance"
-                                                          ? frontEyes
-                                                            ? "eye-motion"
-                                                            : "head-turn"
-                                                          : depth?.kind === "tunnel"
-                                                            ? atContact
-                                                              ? carry
-                                                                ? atLining
-                                                                  ? "gut-contact-track-wall"
-                                                                  : "gut-contact-track"
-                                                                : atLining
-                                                                  ? "gut-contact-wall"
-                                                                  : "gut-contact"
-                                                              : onTip
-                                                                ? atLining
-                                                                  ? "gut-tip-wall"
-                                                                  : "gut-tip-folds"
-                                                                : atLining
-                                                                  ? "gut-lining"
-                                                                  : "gut-passage"
-                                                            : conduction
-                                                              ? signalFocus
-                                                              : depth?.kind === "chromaffin"
-                                                                ? cellSpot
-                                                                : depth?.kind === "sweat"
-                                                                  ? nearLoop !== undefined
-                                                                    ? "skin-loop-" + (nearLoop + 1)
-                                                                    : atPore
-                                                                      ? "sweat-pore"
-                                                                      : "sweat-gland"
-                                                                  : depth?.kind === "adrenal"
-                                                                    ? adrView
-                                                                    : depth?.kind === "bend"
-                                                                      ? atContact
-                                                                        ? carry
-                                                                          ? "gut-contact-track-bend"
-                                                                          : "gut-contact-bend"
-                                                                        : bendSeat
-                                                                      : depth?.kind === "lymph-valve"
-                                                                        ? fromVein
-                                                                          ? "from-vein"
-                                                                          : mouthView
-                                                                            ? "lymph-mouth"
-                                                                            : "lymph-wall"
-                                                                        : depth?.kind === "bile-route"
-                                                                          ? withBile
-                                                                            ? "with-bile"
-                                                                            : "bile-route"
-                                                                          : depth?.kind === "juice-path"
-                                                                            ? withJuice
-                                                                              ? "with-juice"
-                                                                              : "pancreatic-duct"
-                                                                            : depth?.kind === "trypsin-start"
-                                                                              ? atActivation
-                                                                                ? "activation-link"
-                                                                                : "activation-site"
-                                                                              : depth?.kind === "lipase-cut"
-                                                                                ? pocket
-                                                                                  ? "lipase-pocket"
-                                                                                  : "lipase-fold"
-                                                                                : depth?.kind === "chief-cell"
-                                                                                  ? atChiefPore
-                                                                                    ? "chief-pore"
-                                                                                    : "chief-section"
-                                                                                  : depth?.kind === "pepsin"
-                                                                                    ? atBond
-                                                                                      ? "peptide-bond"
-                                                                                      : "pepsin-fold"
-                                                                                    : depth?.kind ===
-                                                                                        "acid-gate"
-                                                                                      ? atAcidGate
-                                                                                        ? "potassium-site"
-                                                                                        : "acid-pump"
+                    : depth?.kind === "insulin-effect"
+                      ? depth.effectSite
+                        ? "signal-close"
+                        : "signal-wide"
+                      : depth?.kind === "insulin-return"
+                        ? "source-map"
+                        : depth?.kind === "insulin-depot"
+                          ? rideDepot
+                            ? "depot-ride"
+                            : "depot-tissue"
+                          : depth?.kind === "beta-release"
+                            ? rideGranule
+                              ? "insulin-release-ride"
+                              : "open-granule"
+                            : depth?.kind === "acinus"
+                              ? atGranule
+                                ? "one-granule"
+                                : "acinus-ring"
+                              : depth?.kind === "insulin-capture"
+                                ? captureAngle
+                                : depth?.kind === "sinusoids"
+                                  ? depth.lumen
+                                    ? "inside-sinusoid"
+                                    : rideLobule && depth.lobularCell
+                                      ? "lobule-ride"
+                                      : atTract
+                                        ? sector
+                                          ? "portal-tract-" + sector
+                                          : "portal-tract"
+                                        : "lobule-map"
+                                  : depth?.kind === "collector"
+                                    ? pumpView
+                                    : depth?.kind === "drainage"
+                                      ? routeView
+                                      : depth?.kind === "node"
+                                        ? nodeView
+                                        : depth?.kind === "thymus"
+                                          ? closeThymus
+                                            ? "t-lobule"
+                                            : "lobes"
+                                          : depth?.kind === "pineal"
+                                            ? closePineal
+                                              ? "pineal-bed"
+                                              : "pineal-section"
+                                            : depth?.kind === "night"
+                                              ? nightAngle
+                                              : depth?.kind === "thyroid-axis"
+                                                ? axisAngle
+                                                : depth?.kind === "thyrocyte"
+                                                  ? releaseView
+                                                  : depth?.kind === "follicle"
+                                                    ? nearThyrocyte
+                                                      ? "cell-edge"
+                                                      : "follicle"
+                                                    : depth?.kind === "thyroid"
+                                                      ? thyroidView
+                                                      : depth?.kind === "ampulla"
+                                                        ? sensorView
+                                                        : depth?.kind === "canals"
+                                                          ? canalZoom
+                                                          : depth?.kind === "balance"
+                                                            ? frontEyes
+                                                              ? "eye-motion"
+                                                              : "head-turn"
+                                                            : depth?.kind === "tunnel"
+                                                              ? atContact
+                                                                ? carry
+                                                                  ? atLining
+                                                                    ? "gut-contact-track-wall"
+                                                                    : "gut-contact-track"
+                                                                  : atLining
+                                                                    ? "gut-contact-wall"
+                                                                    : "gut-contact"
+                                                                : onTip
+                                                                  ? atLining
+                                                                    ? "gut-tip-wall"
+                                                                    : "gut-tip-folds"
+                                                                  : atLining
+                                                                    ? "gut-lining"
+                                                                    : "gut-passage"
+                                                              : conduction
+                                                                ? signalFocus
+                                                                : depth?.kind === "chromaffin"
+                                                                  ? cellSpot
+                                                                  : depth?.kind === "sweat"
+                                                                    ? nearLoop !== undefined
+                                                                      ? "skin-loop-" + (nearLoop + 1)
+                                                                      : atPore
+                                                                        ? "sweat-pore"
+                                                                        : "sweat-gland"
+                                                                    : depth?.kind === "adrenal"
+                                                                      ? adrView
+                                                                      : depth?.kind === "bend"
+                                                                        ? atContact
+                                                                          ? carry
+                                                                            ? "gut-contact-track-bend"
+                                                                            : "gut-contact-bend"
+                                                                          : bendSeat
+                                                                        : depth?.kind === "lymph-valve"
+                                                                          ? fromVein
+                                                                            ? "from-vein"
+                                                                            : mouthView
+                                                                              ? "lymph-mouth"
+                                                                              : "lymph-wall"
+                                                                          : depth?.kind === "bile-route"
+                                                                            ? withBile
+                                                                              ? "with-bile"
+                                                                              : "bile-route"
+                                                                            : depth?.kind === "juice-path"
+                                                                              ? withJuice
+                                                                                ? "with-juice"
+                                                                                : "pancreatic-duct"
+                                                                              : depth?.kind ===
+                                                                                  "trypsin-start"
+                                                                                ? atActivation
+                                                                                  ? "activation-link"
+                                                                                  : "activation-site"
+                                                                                : depth?.kind === "lipase-cut"
+                                                                                  ? pocket
+                                                                                    ? "lipase-pocket"
+                                                                                    : "lipase-fold"
+                                                                                  : depth?.kind ===
+                                                                                      "chief-cell"
+                                                                                    ? atChiefPore
+                                                                                      ? "chief-pore"
+                                                                                      : "chief-section"
+                                                                                    : depth?.kind === "pepsin"
+                                                                                      ? atBond
+                                                                                        ? "peptide-bond"
+                                                                                        : "pepsin-fold"
                                                                                       : depth?.kind ===
-                                                                                          "principal"
-                                                                                        ? cellSide
+                                                                                          "acid-gate"
+                                                                                        ? atAcidGate
+                                                                                          ? "potassium-site"
+                                                                                          : "acid-pump"
                                                                                         : depth?.kind ===
-                                                                                            "pept1"
-                                                                                          ? peptideView
+                                                                                            "principal"
+                                                                                          ? cellSide
                                                                                           : depth?.kind ===
-                                                                                              "reflux"
-                                                                                            ? atFolds
-                                                                                              ? "reflux-wall"
-                                                                                              : insideJunction
-                                                                                                ? "down-inlet"
-                                                                                                : "inlet-cut"
+                                                                                              "pept1"
+                                                                                            ? peptideView
                                                                                             : depth?.kind ===
-                                                                                                "v2"
-                                                                                              ? vasZoom
+                                                                                                "reflux"
+                                                                                              ? atFolds
+                                                                                                ? "reflux-wall"
+                                                                                                : insideJunction
+                                                                                                  ? "down-inlet"
+                                                                                                  : "inlet-cut"
                                                                                               : depth?.kind ===
-                                                                                                  "pore"
-                                                                                                ? poreView
+                                                                                                  "v2"
+                                                                                                ? vasZoom
                                                                                                 : depth?.kind ===
-                                                                                                    "collecting"
-                                                                                                  ? acrossDuct ||
-                                                                                                    "duct"
+                                                                                                    "pore"
+                                                                                                  ? poreView
                                                                                                   : depth?.kind ===
-                                                                                                      "pituitary"
-                                                                                                    ? lobeClose
-                                                                                                      ? "lobe"
-                                                                                                      : "signal"
-                                                                                                    : carrying
-                                                                                                      ? "delivery"
-                                                                                                      : pumping
-                                                                                                        ? "pump"
-                                                                                                        : airway
-                                                                                                          ? tubeView
-                                                                                                          : breathing
-                                                                                                            ? "breath"
-                                                                                                            : depth?.kind ===
-                                                                                                                "brush"
-                                                                                                              ? brushZoom
+                                                                                                      "collecting"
+                                                                                                    ? acrossDuct ||
+                                                                                                      "duct"
+                                                                                                    : depth?.kind ===
+                                                                                                        "pituitary"
+                                                                                                      ? lobeClose
+                                                                                                        ? "lobe"
+                                                                                                        : "signal"
+                                                                                                      : carrying
+                                                                                                        ? "delivery"
+                                                                                                        : pumping
+                                                                                                          ? "pump"
+                                                                                                          : airway
+                                                                                                            ? tubeView
+                                                                                                            : breathing
+                                                                                                              ? "breath"
                                                                                                               : depth?.kind ===
-                                                                                                                  "uptake"
-                                                                                                                ? sampleZoom
-                                                                                                                : monitoring
-                                                                                                                  ? oxygenResponse
-                                                                                                                    ? "oxygen"
-                                                                                                                    : waterResponse
-                                                                                                                      ? "adh"
-                                                                                                                      : "insulin"
-                                                                                                                  : swallowing
-                                                                                                                    ? receivingView
-                                                                                                                      ? "inside-filling"
-                                                                                                                      : zoomAt
-                                                                                                                    : depth?.kind ===
-                                                                                                                        "cochlear-duct"
-                                                                                                                      ? atFloor
-                                                                                                                        ? "cochlear-floor"
-                                                                                                                        : "cochlear-section"
+                                                                                                                  "brush"
+                                                                                                                ? brushZoom
+                                                                                                                : depth?.kind ===
+                                                                                                                    "uptake"
+                                                                                                                  ? sampleZoom
+                                                                                                                  : monitoring
+                                                                                                                    ? oxygenResponse
+                                                                                                                      ? "oxygen"
+                                                                                                                      : waterResponse
+                                                                                                                        ? "adh"
+                                                                                                                        : "insulin"
+                                                                                                                    : swallowing
+                                                                                                                      ? receivingView
+                                                                                                                        ? "inside-filling"
+                                                                                                                        : zoomAt
                                                                                                                       : depth?.kind ===
-                                                                                                                          "hair"
-                                                                                                                        ? (props
-                                                                                                                            .sound
-                                                                                                                            ?.detail ??
-                                                                                                                          "patch")
+                                                                                                                          "cochlear-duct"
+                                                                                                                        ? atFloor
+                                                                                                                          ? "cochlear-floor"
+                                                                                                                          : "cochlear-section"
                                                                                                                         : depth?.kind ===
-                                                                                                                            "lymph"
-                                                                                                                          ? neck
-                                                                                                                            ? "junction"
-                                                                                                                            : "chest"
-                                                                                                                          : close
-                                                                                                                            ? "close"
-                                                                                                                            : nearRoute
-                                                                                                                              ? "route:" +
-                                                                                                                                bed
-                                                                                                                              : extent(
-                                                                                                                                  organ,
-                                                                                                                                  lens,
-                                                                                                                                );
+                                                                                                                            "hair"
+                                                                                                                          ? (props
+                                                                                                                              .sound
+                                                                                                                              ?.detail ??
+                                                                                                                            "patch")
+                                                                                                                          : depth?.kind ===
+                                                                                                                              "lymph"
+                                                                                                                            ? neck
+                                                                                                                              ? "junction"
+                                                                                                                              : "chest"
+                                                                                                                            : close
+                                                                                                                              ? "close"
+                                                                                                                              : nearRoute
+                                                                                                                                ? "route:" +
+                                                                                                                                  bed
+                                                                                                                                : extent(
+                                                                                                                                    organ,
+                                                                                                                                    lens,
+                                                                                                                                  );
   const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
   const [heldStride, holdStride] = useState(fromWalk);
   const strideAt = useRef(
@@ -6089,6 +6098,9 @@ export function BodyView(props: Props) {
         orbit.maxAzimuthAngle = 0.54;
         orbit.minPolarAngle = 1.23;
         orbit.maxPolarAngle = 1.91;
+      } else if (mode === "insulin-effect") {
+        size = 80;
+        center.set(0, -6, 0);
       } else if (mode === "insulin-return") {
         size = Math.max(1025, 540 / camera.aspect);
         center.set(0, 1050, 0);
@@ -10784,6 +10796,7 @@ export function BodyView(props: Props) {
         depth?.kind === "synthase" || depth?.kind === "pore" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = depth?.kind ?? "";
+      if (depth?.kind !== "insulin-effect") delete canvas.dataset.effects;
       canvas.dataset.esophagus = depth?.esophagus?.kind ?? "";
       canvas.dataset.target = target;
       oldLens = lens;
@@ -12693,7 +12706,43 @@ export function BodyView(props: Props) {
           );
           for (const q of fresh) q.getUniforms();
         }
-        renderer.render(scene, camera);
+        if (mode === "insulin-effect" && depth) {
+          const panel = board.querySelector<HTMLElement>(".signalPair");
+          if (panel) {
+            panel.style.inset = canvas.offsetTop + "px auto auto " + canvas.offsetLeft + "px";
+            panel.style.width = canvas.clientWidth + "px";
+            panel.style.height = canvas.clientHeight + "px";
+          }
+          const second = secondMuscle(live.current.series, f);
+          const detail = details.get("insulin-effect");
+          if (second && detail && board.querySelector(".signalPair [data-tissue-slot]")) {
+            sampleAt.current = drawPairedMeal(
+              renderer,
+              canvas,
+              board,
+              comparisonLens,
+              f,
+              second,
+              0,
+              "action",
+              () => detail,
+              oldDrop,
+              matchTissue("uptake." + depth.target, true),
+              oldDrop >= 0.76 ? depth.effectSite : undefined,
+            );
+            canvas.dataset.effects = [
+              f.time,
+              f.insulin.toFixed(3),
+              second.insulin.toFixed(3),
+              oldDrop.toFixed(3),
+              depth.effectSite ?? "",
+            ].join("/");
+          } else {
+            renderer.setClearColor(0, 0);
+            renderer.clear();
+            delete canvas.dataset.effects;
+          }
+        } else renderer.render(scene, camera);
       }
       if (
         depth?.targetGroup === "villi" &&
@@ -15795,6 +15844,7 @@ export function BodyView(props: Props) {
                                                                 : depth.kind === "water-crossing" ||
                                                                     depth.kind === "adh-release" ||
                                                                     depth.kind === "insulin-return" ||
+                                                                    depth.kind === "insulin-effect" ||
                                                                     depth.kind === "insulin-depot" ||
                                                                     depth.kind === "beta-release" ||
                                                                     depth.kind === "islet" ||
@@ -21544,6 +21594,7 @@ export function BodyView(props: Props) {
               depth.kind === "pancreas-cut" ||
               depth.kind === "sinusoids" ||
               depth.kind === "insulin-return" ||
+              depth.kind === "insulin-effect" ||
               depth.kind === "insulin-depot" ||
               depth.kind === "insulin-capture" ||
               depth.kind === "insulin-arrival" ||
@@ -24964,6 +25015,17 @@ export function BodyView(props: Props) {
           back={() => study(depth.parent)}
         />
       )}
+      {depth?.kind === "insulin-effect" && state === "ready" && props.clip && props.comparisonTime && (
+        <SignalPair
+          clock={props.clip}
+          view={depth}
+          a={props.frame}
+          b={secondMuscle(props.series, props.frame)}
+          pick={(slot, x, y) => sampleAt.current(slot, x, y)}
+          go={study}
+          time={props.comparisonTime}
+        />
+      )}
       {depth?.kind === "insulin-return" && state === "ready" && props.clip && (
         <ReturnWindows
           clock={props.clip}
@@ -27929,7 +27991,7 @@ export function BodyView(props: Props) {
                 {branch === "ldl" ? "Add example scan" : "Use LDL only"}
               </button>
             </>
-          ) : paired ? (
+          ) : depth?.kind === "insulin-effect" ? null : paired ? (
             <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
