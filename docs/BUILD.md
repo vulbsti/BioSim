@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Inspect a brush beside a grain of dust](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~cilia&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.72&branchAt=95&full=1&still=1) · [PR 1122](https://github.com/vulbsti/BioSim/pull/1122). Choose **Stop cilia**, reverse the breath, then **Restart cilia**. Choose **One cell** and drag from 45% to 54%. Look for the tips to slip below the moving green film on the way back.
+**Current work.** [Follow a swallow from the mouth](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.2&trace=absorption&organ=stomach&swallow=0&view=swallow~body&still=1) · [PR 1123](https://github.com/vulbsti/BioSim/pull/1123). Check the inlet reading beside **Tongue**. Go on through **Mix the meal** to the liver. Follow the branch into the lobule and play the blood flow. The control clears the storage and secretion actions even with two rows of buttons.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the approach from the outside of the body into the stomach. Watch a meal arrive, keep the food identifiable and make the wall’s effect on it at least as clear as the movement of the film in the airway. Keep travel optional and test the return.
+**Next visible work.** Start outside at the first bite. Compare the live and paused meal entries with the guided path. Show the link between the first swallow, the accumulating food and the later stomach action. Keep a route back to the chosen minute.
 
-**Verification so far.** The full 1121 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. A single uninterrupted pass remains unverified. Twelve focused checks passed including shaft continuity and held positions. At 320, 390 and 1366 pixels the browser followed a branch into a side view, stopped the stroke, reversed the air, reopened a saved dust ride and restarted. It selected cell bodies and shafts in place by pointer or touch and used the keyboard. A new visible-motion control checks for a strong change before the hold. The comparison after reopening allows a small mean difference across translucent edges. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1121 suites passed 746 Body and 20 Pulse checks. The segmented browser tour and 1122 airway follow-up passed separately. The 14-stop meal check now looks for blocked controls on laptops. It passed at 1024, 1141 and 1366 pixels. Across six widths from 961 to 1536 the layout check found clear rows and tissue windows. Selecting Bite 4 kept the same camera and left the inlet visible. The phone walkthrough passed at 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Leave both panels readable along the meal · [PR 1123](https://github.com/vulbsti/BioSim/pull/1123)
+
+On a laptop the canvas extends behind the readings to leave room for rotation. Keep the action rows in the clear space between them. Compute liver and bloodstream window positions and the three tract labels against the same side panels. Move both the hit area and the line to the anatomy. The liver replay also clears a second row of actions.
 
 ### 31 December · Trace the bend of a single brush through the airway film · [PR 1122](https://github.com/vulbsti/BioSim/pull/1122)
 

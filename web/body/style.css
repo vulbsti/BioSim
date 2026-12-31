@@ -20644,6 +20644,32 @@ body:has(.whereAtlas[open]) {
   .whole .bodyScene.study:not(.maximized) {
     --moment-inset: max(0px, var(--edge) - 2vw);
   }
+  /* The canvas can extend behind the readings. Keep the action and
+     structure rows inside the space between both panels. */
+  .whole
+    > main
+    > .bodyScene.study.depthStudy:not(.maximized):has(
+      > canvas:is(
+          [data-tissue="tunnel"],
+          [data-tissue="reserve"],
+          [data-tissue="chew"],
+          [data-tissue="swallow"],
+          [data-tissue="cutaway"],
+          [data-tissue="antrum"],
+          [data-tissue="bend"],
+          [data-tissue="villus"],
+          [data-tissue="liver-cut"],
+          [data-tissue="sinusoids"],
+          [data-tissue="lobule"]
+        )
+    )
+    > :is(.depthTop, .sites) {
+    max-width: calc(100% - 2 * (var(--moment-inset) + 9px));
+    gap: 5px;
+    & > button.depthBack {
+      padding-inline: clamp(7px, calc(2vw - 19px), 13px);
+    }
+  }
 }
 .whole .bodyScene button.playMoment {
   position: absolute;

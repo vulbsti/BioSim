@@ -8141,15 +8141,18 @@ export function BodyView(props: Props) {
       ) {
         const parent = board.getBoundingClientRect(),
           image = canvas.getBoundingClientRect();
-        const ceiling = board.matches(".immersed")
-          ? Math.max(
-              ...Array.from(
-                board.querySelectorAll(":scope > .spot, :scope > .depthTop"),
-                (e) => e.getBoundingClientRect().bottom,
-              ),
-              image.top,
-            )
-          : image.top;
+        // The liver replay sits at the upper right, where controls can
+        // wrap onto the image even while both side panels are open.
+        const ceiling =
+          board.matches(".immersed") || live.current.depth.kind === "sinusoids"
+            ? Math.max(
+                ...Array.from(
+                  board.querySelectorAll(":scope > .spot, :scope > .depthTop"),
+                  (e) => e.getBoundingClientRect().bottom,
+                ),
+                image.top,
+              )
+            : image.top;
         board.style.setProperty("--moment-left", image.left - parent.left + "px");
         board.style.setProperty("--moment-right", parent.right - image.right + "px");
         board.style.setProperty("--moment-top", ceiling - parent.top + "px");
