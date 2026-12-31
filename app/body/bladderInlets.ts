@@ -30,46 +30,58 @@ function mixingStream(scene: Section, id: string, side: number) {
   material.onBeforeCompile = function (shader, renderer) {
     base.call(this, shader, renderer);
     shader.uniforms.advect = clock;
+    shader.uniforms.direction = { value: -side };
     shader.vertexShader =
-      "attribute float dye;varying float density;\n" +
-      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n density=dye;");
+      "attribute float dye;varying float density; varying vec3 localRay;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n density=dye;localRay=inverse(modelViewMatrix)[3].xyz-position;",
+      );
     shader.fragmentShader =
-      "uniform float advect; varying float density;\n" +
+      "uniform float advect; uniform float direction; varying float density; varying vec3 localRay;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
- // Strands stretch into the fluid before the leading edge rolls up.
- float u=surfaceUV.x;
- float az=6.283185*surfaceUV.y;
- float downstream=(.085+.168*u)*u-advect;
- vec3 dir=vec3(cos(az),sin(az),downstream*13.);
- float eddy=tissueField(dir*1.18+.34*medium);
- float drift=advect*31.;
- float fringe=smoothstep(.03,.55,u);
- float span=sin(az*4.+u*4.+eddy*6.-drift);
- float braid=az*8.+span+eddy*5.+u*7.;
- float spin=downstream*88.+3.*sin(az*3.+drift)+eddy*9.;
- vec3 liquid=vec3(dir.xy*(1.4+u*2.1),downstream*23.);
- float knot=tissueField(liquid+eddy*1.9);
- float mottle=tissueField(liquid*1.6+vec3(eddy,knot,span)*1.6);
- float curl=.5+.5*cos(spin+7.*knot+4.*mottle);
- float strand=.5+.5*sin(braid+.36*drift+4.*knot+fringe*(span*3.+5.*curl));
- float breaks=smoothstep(.26,.84,.39*knot+.32*mottle+.13*curl+.16*strand);
- float facing=abs(dot(normal,normalize(vViewPosition)));
- float edge=smoothstep(.015,.92,facing);
- float gleam=pow(strand,5.)*(.19+.81*curl)+.26*pow(curl,5.);
- float fade=(1.-smoothstep(.31,.86,u))*mix(1.,.56+.47*breaks,fringe);
- float veil=mix(.61+.33*strand,.22+.82*breaks,fringe)*(.60+.37*gleam+.12*curl);
- diffuseColor.a*=sqrt(density)*fade*veil*(.13+.87*edge);
- outgoingLight=mix(vec3(1.11,.49,.038),vec3(1.17,.91,.485),.12*knot+.41*fringe+.12*curl)
-  +vec3(1.,1.18,1.39)*gleam+.055*outgoingLight;
- #include <opaque_fragment>`,
+// Sample a short chord through the moving envelope. The interior
+// remains amber while the entrained edge curls and becomes clear.
+float u=surfaceUV.x;
+float spread=smoothstep(.03,.45,u);
+float lag=(.085+.168*u)*u-advect;
+float face=abs(dot(normal,normalize(vViewPosition)));
+float depthWeight=smoothstep(.057,.89,face);
+vec3 ray=normalize(localRay);
+vec3 axis=normalize(vec3(direction*.62,.50,.82));
+float thickness=1.9*face*(1.+u*2.5)*sqrt(density);
+float body=0.;
+float curl=0.;
+for(int i=0;i<5;++i){
+  float f=(float(i)+.5)*.2;
+  vec3 point=posLocal-ray*thickness*f;
+  vec3 along=point-axis*dot(axis,point);
+  vec3 q=along*(1.4-.58*u)+axis*(lag*84.-dot(ray*thickness*f,axis)*.72);
+  float whirl=tissueField(.76*q+vec3(.7,2.,5.));
+  vec3 loop=q+1.45*vec3(whirl, .57*sin(q.z+whirl*4.), -whirl);
+  float swirls=tissueField(loop*1.72);
+  float streak=tissueField(3.15*loop+.8*swirls);
+  float tone=.46*whirl+.39*swirls+.15*streak;
+  float trace=smoothstep(.26,.71,tone);
+  body+=.2*trace;
+  curl+=.2*(1.-smoothstep(.01,.16,abs(tone-.53)))*mix(.45,1.,streak);
+}
+float plume=mix(.55+.48*body,.01+1.44*body*body,spread);
+float rim=1.-smoothstep(.18,.75,u);
+float fade=1.-smoothstep(.25,.82,u);
+float veil=1.-exp(-1.68*plume*pow(density,.79)*(.014+.986*depthWeight)*(1.-.32*spread+.23*curl));
+diffuseColor.a*=veil*fade;
+vec3 amber=mix(vec3(1.02,.485,.054),vec3(1.,.881,.56),.43*spread+.24*body+.09);
+outgoingLight=amber*(.51+.6*body)+vec3(1.,1.,1.07)*pow(curl,3.)*(1.+.93*rim)+.015*outgoingLight;
+#include <opaque_fragment>`,
       );
   };
   material.transparent = true;
   material.opacity = 0.93;
   material.depthWrite = false;
-  material.side = T.DoubleSide;
+  material.side = T.FrontSide;
   material.forceSinglePass = true;
   const rows = 56,
     sides = 24;
@@ -115,10 +127,10 @@ function mixingStream(scene: Section, id: string, side: number) {
         first = Math.min(first, i);
         last = i;
       }
-      const radius = (0.9 + 2.0 * u + 2.08 * u * u) * Math.sqrt(through) * smooth(0, 0.055, u);
+      const radius = (1.07 + 1.64 * u + 2.03 * u * u) * Math.pow(through, 0.37) * smooth(0, 0.055, u);
       const center = centers[i];
-      const shift = u * u * (2.6 * sin(10 * u - age * 28) - 0.71);
-      const turn = u * u * 2.23 * cos(9 * u - age * 23);
+      const shift = -side * u * (3.7 * u * sin(14 * u - age * 46) - 0.71 * u + 0.38 * sin(19 * u - age * 57));
+      const turn = u * (0.91 + 3.1 * u) * cos(17 * u - age * 57);
       for (let j = 0; j <= sides; j++) {
         const k = i * (sides + 1) + j;
         const v = offsets[k];
@@ -263,7 +275,7 @@ export function bladderInlet(scene: Section, side: number) {
   const lumen = scene.add(id, new T.Mesh(new T.CircleGeometry(1.79, 24), capPaint));
   lumen.position.copy(top).addScaledVector(axis, 0.43);
   lumen.quaternion.copy(rim.quaternion);
-  scene.add(id, new T.Mesh(duct, finish));
+  const tube = scene.add(id, new T.Mesh(duct, finish));
   const paints = [finish, mouthPaint, capPaint, material, entry.skirt];
   const centers = Array.from({ length: 85 }, (_, i) => duct.parameters.path.getPointAt(i / 84));
   const pos = duct.attributes.position;
@@ -334,6 +346,7 @@ export function bladderInlet(scene: Section, side: number) {
     join,
     update,
     paints,
+    outside: [tube, rim, lumen],
     mouth: entry.mouth.position,
     openingPaints: [mouthPaint, capPaint, material, entry.skirt],
   };

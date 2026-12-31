@@ -25956,3 +25956,35 @@ test("Bladder arrival respects an unlocated source, low volume and the clocks of
   assert.equal(sent.searchParams.get("cupsAt"), "1");
   assert.equal(readView(new URLSearchParams("still=1&ureterAt=-1&cupsAt=4"))!.cupsAt, undefined);
 });
+
+test("The bladder lining keeps upstream tubes out of the cavity and returns them in section", () => {
+  const f = timeline("drink", 600)[48],
+    scene = bladderScene();
+  const wall = studyFor("bladder", "reservoir", "drink")!;
+  try {
+    const tubes = scene.group.children.filter(
+      (m) =>
+        m.name.endsWith("-inlet") &&
+        m.renderOrder !== 3 &&
+        m instanceof T.Mesh &&
+        m.geometry instanceof T.TubeGeometry,
+    );
+    assert.equal(tubes.length, 2);
+    const jet = scene.group.children.find(
+      (m) => m.name === "right-inlet" && m.renderOrder === 3,
+    ) as T.Mesh<T.TubeGeometry>;
+    for (const seat of [undefined, "bladder-right", "bladder-floor", undefined] as const) {
+      const study = { ...wall, bladderSeat: seat };
+      scene.update(f, 0, 0, "right-inlet", 1, inletTime(0.25), false, study);
+      assert.ok(tubes.every((m) => m.visible === !seat));
+      assert.ok(jet.visible);
+      const at = jet.geometry.getAttribute("position").array.slice();
+      scene.update(f, 0, 0, "right-inlet", 1, inletTime(0.33), false, study);
+      assert.notDeepEqual(jet.geometry.getAttribute("position").array, at);
+      scene.update(f, 0, 0, "right-inlet", 1, inletTime(0.25), false, study);
+      assert.deepEqual(jet.geometry.getAttribute("position").array, at);
+    }
+  } finally {
+    scene.dispose();
+  }
+});

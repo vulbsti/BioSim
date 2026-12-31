@@ -692,6 +692,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
+**Mixing at the inlet** · From inside the lining, the exterior shaft disappears and the current widens, separates and fades in the stored liquid. Its tint, motion, scale and timing are illustrative. The rendering samples a short path through a moving envelope. It cannot estimate mixing or transit speed.
+
 **Arriving inside the bladder** · From the ureter wave, enter at a visible pulse on the matching side. The unlocated example opens on both inlets. Toggle the jets to visit each opening. The share link preserves upstream cup and tube phases as well as the inside view. At very low volume or no production this detail falls back to the full organ.
 
 **A drink through the outlet** · Slow the exit from a duct into its cup. Continue through the cups to the pelvis, then watch the ureter wall propel a pocket toward the bladder. The guide preserves a known side, the selected pyramid and separate replay positions. An example with no known side reaches the pair of inlets. These local replays illustrate direction and mechanism. They give no individual duct or left/right rates.

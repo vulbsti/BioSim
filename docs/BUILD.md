@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right) · [PR 1144](https://github.com/vulbsti/BioSim/pull/1144). Compare inlet pulses from just inside the wall. From a guided kidney, reopen the shared view and use Back to retrace all three upstream moments.
+**Current work.** [Watch a jet mix](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right) · [PR 1145](https://github.com/vulbsti/BioSim/pull/1145). Compare 25%, 32% and 37% in the right inlet. See the opening close behind the spreading front. Tap to select the moving liquid.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the visible jet and mixing inside the bladder. Inspect the start of Water, then compare heat responses.
+**Next visible work.** Connect Follow the water on the overview to the detailed Water guide at the held minute, then inspect First sip, the stomach outlet and crossing the lining before returning to heat.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 33 related tests passed. At 320, 390 and 1366 pixels a share link at 86% returned to the same left inlet, ureter at 56%, kidney cups at 64% and duct at 58% while the body remained at 24 minutes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 34 related tests passed. Compared six held phases, full organ, section, floor and single inlet. Selected the moving jet before and after separation and restored the held phase at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Let the inlet jet disperse through stored liquid · [PR 1145](https://github.com/vulbsti/BioSim/pull/1145)
+
+The inside view keeps the upstream shaft behind the lining. A changing volume of amber tint shows entrainment as the plume crosses the opening and separates. Once it has separated, selecting the plume identifies the stored liquid. Section views retain the outside ureters.
 
 ### 31 December · Arrive at an opening and preserve the upstream moments · [PR 1144](https://github.com/vulbsti/BioSim/pull/1144)
 

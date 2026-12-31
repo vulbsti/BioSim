@@ -364,6 +364,9 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
     update(f, dt, _, selection, opening, elapsed, _late, study) {
       const seat = study?.bladderSeat;
       if (seat) opening = 0;
+      // Inside, the inlet is the only visible end of the tube. The wall
+      // behind a selection can fade without exposing the upstream shaft.
+      for (const side of inlet) for (const part of side.outside) part.visible = !seat;
       stem.visible = !seat && !neck;
       const activity =
         !seat && (study?.bladderView === "activity" || (selection === "urine" && opening === 0));
@@ -395,7 +398,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         if (m.transparent !== transparent) m.needsUpdate = true;
         m.transparent = transparent;
         m.depthWrite = !transparent;
-        m.opacity = ghost ? (m === inner ? 0.065 : 0.27) : solid ? 1 : 0.117;
+        m.opacity = ghost ? (m === inner ? 0.065 : 0.27) : solid ? 1 : seat && m === inner ? 0.62 : 0.117;
       }
       liquid.opacity =
         selection && selection !== "urine" ? 0.078 : selection === "urine" || activity ? 0.96 : 0.86;
