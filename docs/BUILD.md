@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Watch release](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.7&compare=hemoglobin&trace=content&organ=muscle&view=fibres~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-553000~carrier-1&angle=along-wall&still=1&phase=.489225) · [PR 1139](https://github.com/vulbsti/BioSim/pull/1139). Continue from the held thigh sample until the first oxygen pair reaches the folded inner membrane. Tap the bright mitochondrion, then go inside.
+**Current work.** [From oxygen to ATP](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.8&compare=hemoglobin&trace=content&organ=muscle&view=mitochondrion~fibres!oxygen-loop%2521air-sac%252521FJ2441%252521red-2%252521ride-4252320-88-sac-inside-100-1%2521%2521held-553000!carrier-1!receiver~water&cut=100&fibreAt=.63925&still=1) · [PR 1140](https://github.com/vulbsti/BioSim/pull/1140). Play the local reaction. Pick any inner fold, stop at water formation, open that fold and follow the rotor. Stop its drive and restore it at the same angle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At the next scale many oxygen pairs appear at once on dim tissue. Preserve context around the receiving site, give one reaction a beginning and end and show its link to ATP production. Return to whole-body exercise inputs, water and heat.
+**Next visible work.** Compare the two exercise samples at the whole-body scale. Make the change in the oxygen left after muscle use easy to see, while retaining the same camera, time and route. Then use the same standard for water and heat.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 44 focused tests passed, including ray hits on all twelve carriers' receiving sites. At 320, 390 and 1366 pixels, tapped the glowing membrane, paused and resumed the release and returned from a saved mitochondrial view. The camera stayed fixed on selection and the reloaded trip returned to 64% passage. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. Full 1140 suites started. 64 focused checks passed. Tested in-place selection across 11 folds, step timing, motor stop and restart and reload back through the same carrier on 320, 390 and 1366 pixel layouts. The illustrated coupling gives no estimate of ATP yield. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · One oxygen replay at three scales · [PR 1140](https://github.com/vulbsti/BioSim/pull/1140)
+
+A single pair reaches the purple respiratory complex in a chosen fold. Keep both waters visible as protons return and ATP leaves. Zoom into one fold and the motor with a shared phase. Test the local gradient. A saved view restores the phase, motor and red cell that brought the oxygen.
 
 ### 31 December · Catch oxygen at its receiving mitochondrion · [PR 1139](https://github.com/vulbsti/BioSim/pull/1139)
 

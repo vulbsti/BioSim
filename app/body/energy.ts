@@ -1,4 +1,5 @@
 import { unpackStudy } from "./studyAddress";
+import { sourceCarrier } from "./fibreExchange";
 import { heldFold } from "./brushStudy";
 import { gutUptake, uptakeKinds } from "./absorptionStudy";
 import type { Moment } from "./replaySteps";
@@ -231,7 +232,53 @@ const stopped: Moment[] = [
     what: "The rotor is still. No new ATP leaves the head. Restore the gradient to continue from the same angle.",
   },
 ];
+// On a trip from muscle to a single fold and down to its motor, use
+// one clock. A visitor can also begin the observation by tapping a fold.
+const atOrganelle: Moment[] = [
+  { ...acrossFold[0], what: "One blue oxygen pair from blood meets the purple pump." },
+  { ...acrossFold[1], what: "Each blue atom leaves with two white hydrogens as water." },
+  { ...acrossFold[2], what: "Amber protons collect inside the fold as the chain pumps." },
+  { ...acrossFold[3], what: "Protons return through the green motors along the ridge." },
+  { ...acrossFold[4], what: "The motor releases gold ATP into the surrounding matrix." },
+];
+export function cristaNumber(target: string) {
+  return /^crista-([1-9]|1[01])$/.test(target) ? Number(target.slice(7)) : 0;
+}
+export function musclePower(d: Study, target: string): Study {
+  const organelle = d.kind === "mitochondrion";
+  const parent = unpackStudy(d.parent);
+  const origin = parent.name === "crista" ? unpackStudy(parent.parent) : parent;
+  const fold = cristaNumber(organelle ? target : origin.target);
+  if (!fold && !sourceCarrier(d.parent)) return d;
+  const picked = organelle && fold;
+  const n = fold || ((organelle ? target : origin.target) === "water" ? 6 : 0);
+  const steps = organelle ? atOrganelle : powerSteps(d);
+  return {
+    ...d,
+    ...(picked ? { target, targetGroup: "fold" } : {}),
+    musclePower: n,
+    title: organelle && n ? "Inner fold " + n : d.title,
+    note:
+      organelle && n
+        ? "Blue oxygen meets a purple pump here. Watch two water molecules form, then look for gold ATP leaving a green motor. Tap another fold to compare."
+        : d.note,
+    replay: {
+      name: "Oxygen and ATP",
+      start: 0.073,
+      span: 13,
+      label: (t) => steps.findLast((s) => s.start <= t)!.name,
+    },
+    reading: (f) =>
+      d.noGradient
+        ? d.reading(f, "muscleUse")
+        : "Muscle uses " +
+          display(f, "muscleUse") +
+          " mL of oxygen each minute. This slow example links two processes through a shared pool of protons. It does not predict ATP yield.",
+  };
+}
+
 export function powerSteps(d: Study) {
+  if (d.kind === "mitochondrion") return atOrganelle;
   return d.kind === "crista" ? acrossFold : d.noGradient ? stopped : oneTurn;
 }
 // The large-intestine example runs hours after the meal, while a

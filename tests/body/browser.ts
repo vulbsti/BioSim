@@ -47916,4 +47916,65 @@ async function inspectMovingTissue(
     await click("Back to oxygen trip");
     await p.getByLabel("One oxygen circuit").waitFor();
   }
+  {
+    // The oxygen guide keeps one local reaction going across scales.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.8&compare=hemoglobin&trace=content&organ=muscle&view=mitochondrion~fibres!oxygen-loop%2521air-sac%252521FJ2441%252521red-2%252521ride-4252320-88-sac-inside-100-1%2521%2521held-553000!carrier-1!receiver~water&cut=100&fibreAt=.63925&still=1",
+    );
+    await ready();
+    const rail = p.getByLabel("Oxygen and ATP", { exact: true });
+    const inner = p.locator("canvas[data-tissue=mitochondrion]");
+    const fold = p.locator("canvas[data-tissue=crista]");
+    const motor = p.locator("canvas[data-tissue=synthase]");
+    const stable = async (v: string) => {
+      await ready();
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), v);
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.8");
+      assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    };
+    await inner.waitFor();
+    await rail.waitFor();
+    await click("Play replay");
+    await p.waitForTimeout(540);
+    await click("Pause replay");
+    assert.ok(+(await rail.inputValue()) > 7);
+    await rail.fill("30");
+    await stable("30");
+    await p.locator("footer").filter({ hasText: "Water forms" }).waitFor();
+    await click("Open fold 6");
+    await fold.waitFor();
+    await stable("30");
+    await click("Follow rotor");
+    await motor.waitFor();
+    await stable("30");
+    await rail.fill("82");
+    await click("Stop motor");
+    await p.locator("canvas[data-gradient=off]").waitFor();
+    await stable("82");
+    assert.ok(await rail.isDisabled());
+    await click("Rotor");
+    await p.locator("canvas[data-target=rotor]").waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("fibreAt"), "0.63925");
+    await p.goto(saved);
+    await motor.waitFor();
+    await stable("82");
+    assert.ok(await rail.isDisabled());
+    await click("Restart motor");
+    await p.locator("canvas[data-gradient=on]").waitFor();
+    await stable("82");
+    assert.ok(await rail.isEnabled());
+    await click("Back to fold");
+    await fold.waitFor();
+    await stable("82");
+    await click("Back to mitochondrion");
+    await inner.waitFor();
+    await stable("82");
+    await click("Previous stop");
+    await p.locator("canvas[data-extent=along-wall][data-target=carrier-1]").waitFor();
+    assert.equal(await p.getByLabel("Slide red cell along the muscle").inputValue(), "64");
+  }
 }

@@ -83,32 +83,38 @@ export function clockFor(
 ) {
   if (!d?.replay) return;
   // One replay can be viewed at two scales or from adjacent sites.
-  const key = d.portalSignal
-    ? "portal-insulin"
-    : d.kind === "blood-ride"
-      ? "oxygen-loop"
-      : d.cellFuel
-        ? "crista"
-        : d.insulinInflow
-          ? "insulin-inflow"
-          : d.kind === "bsep"
-            ? "canaliculus"
-            : d.canal !== undefined
-              ? "bile-path"
-              : d.kind === "salivary"
-                ? "chew"
-                : d.evening
-                  ? "night"
-                  : d.turn
-                    ? "balance"
-                    : d.thyroid
-                      ? "thyroid"
-                      : d.calcium
-                        ? "parathyroid"
-                        : d.kind;
+  const key =
+    d.musclePower !== undefined
+      ? "mitochondrion"
+      : d.portalSignal
+        ? "portal-insulin"
+        : d.kind === "blood-ride"
+          ? "oxygen-loop"
+          : d.cellFuel
+            ? "crista"
+            : d.insulinInflow
+              ? "insulin-inflow"
+              : d.kind === "bsep"
+                ? "canaliculus"
+                : d.canal !== undefined
+                  ? "bile-path"
+                  : d.kind === "salivary"
+                    ? "chew"
+                    : d.evening
+                      ? "night"
+                      : d.turn
+                        ? "balance"
+                        : d.thyroid
+                          ? "thyroid"
+                          : d.calcium
+                            ? "parathyroid"
+                            : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
-  const clock = new SceneClock(d.replay, auto && !(d.cellFuel && d.noGradient));
+  const clock = new SceneClock(
+    d.replay,
+    auto && !((d.cellFuel || d.musclePower !== undefined) && d.noGradient),
+  );
   cache.set(key, clock);
   return clock;
 }
@@ -155,7 +161,7 @@ export function ReplaySteps({
         {events.map((s, j) => (
           <li key={j}>
             <button
-              disabled={!!d.cellFuel && d.noGradient}
+              disabled={(!!d.cellFuel || d.musclePower !== undefined) && d.noGradient}
               aria-current={n === j ? "step" : undefined}
               onClick={() => {
                 clock.seek(s.at);
@@ -263,7 +269,7 @@ export function ReplayPlayer({
   // structure already has a title and can span several replay steps.
   const label = d.replay!.label(clock.current);
   const position = clock.current * 100;
-  const stopped = !!d.cellFuel && d.noGradient;
+  const stopped = (!!d.cellFuel || d.musclePower !== undefined) && d.noGradient;
   return (
     <footer className="scenePlayer" aria-label="Local replay">
       <div className="localKeys">

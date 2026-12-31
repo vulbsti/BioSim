@@ -100,10 +100,16 @@ export function lamella(i: number) {
 }
 export type Fold = ReturnType<typeof lamella>;
 export function cristae(scene: Section, folds: Fold[]) {
-  const wall = tissue(0xca6655, "mucosa", 0.44, 6, 0.035);
-  const ridge = tissue(0xfca260, "edge", 0.4, 7, 0.032);
-  const inside = tissue(0x632a32, "vessel", 0.55, 8, 0.036);
+  const surfaces = folds.map(() => new Set<T.Material>());
   for (const [i, { at, side }] of folds.entries()) {
+    const wall = tissue(0xca6655, "mucosa", 0.44, 6, 0.035);
+    const ridge = tissue(0xfca260, "edge", 0.4, 7, 0.032);
+    const inside = tissue(0x632a32, "vessel", 0.55, 8, 0.036);
+    for (const m of [wall, inside, ridge]) surfaces[i].add(m);
+    const add = (mesh: T.Mesh) => {
+      mesh.userData.crista = i + 1;
+      scene.add("fold", mesh);
+    };
     for (const sign of [-1, 1]) {
       const g = sheet(38, 26);
       for (let j = 0; j <= g.rows; j++) {
@@ -118,9 +124,9 @@ export function cristae(scene: Section, folds: Fold[]) {
         }
       }
       g.finish();
-      scene.add("fold", new T.Mesh(g.g, wall));
+      add(new T.Mesh(g.g, wall));
       const cut = Array.from({ length: 34 }, (_, j) => at(j / 33, 1, sign));
-      scene.add("fold", new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cut), 52, 0.034, 8), inside));
+      add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cut), 52, 0.034, 8), inside));
     }
     const edge = sheet(30, 14);
     for (let k = 0; k <= edge.rows; k++)
@@ -130,6 +136,7 @@ export function cristae(scene: Section, folds: Fold[]) {
         edge.points.setXYZ(k * (edge.columns + 1) + j, p.x, p.y - side * 0.14 * sin(angle), p.z);
       }
     edge.finish();
-    scene.add("fold", new T.Mesh(edge.g, ridge));
+    add(new T.Mesh(edge.g, ridge));
   }
+  return surfaces;
 }

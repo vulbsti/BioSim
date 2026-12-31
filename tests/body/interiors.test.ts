@@ -25771,3 +25771,68 @@ test("A release stops at the glowing folds reached by that carrier and isolates 
     scene.dispose();
   }
 });
+
+test("One receiving fold shares the oxygen replay with the pump and the motor", async () => {
+  const { stepsOf } = await import("../../app/body/replaySteps");
+  const fibre = "fibres~leg~carrier-4~receiver";
+  const first = address("mitochondrion", fibre, "water");
+  const opened = studyFor("muscle", first, "run")!;
+  assert.equal(opened.musclePower, 6);
+  const { sourceCarrier } = await import("../../app/body/fibreExchange");
+  const f = timeline("run", 60)[48],
+    scene = mitochondrion();
+  try {
+    const bodies = scene.group.children.filter((m) => m.userData.crista) as T.Mesh<
+      T.BufferGeometry,
+      T.Material
+    >[];
+    const [oxygen, hydrogen] = scene.group.children.filter((m) => m.name === "water") as T.InstancedMesh[];
+    const step = (d: typeof opened, q: number) => {
+      scene.update(f, 1, 0, d.target, 1, q, false, d);
+      scene.group.updateMatrixWorld(true);
+    };
+    const draw = () => Array.from(oxygen.instanceMatrix.array.slice(0, 32));
+    step(opened, 0.073);
+    const firstPair = draw();
+    assert.equal(oxygen.count, 2);
+    assert.equal(hydrogen.count, 0);
+    step(opened, 0.307);
+    assert.equal(hydrogen.count, 4);
+    assert.notDeepEqual(draw(), firstPair);
+    step(opened, 0.073);
+    assert.deepEqual(draw(), firstPair);
+    for (let n = 1; n <= 11; n++) {
+      const id = "crista-" + n,
+        tissue = targetAddress(opened, id);
+      const part = studyFor("muscle", tissue, "run")!;
+      assert.equal(part.musclePower, n);
+      assert.equal(part.target, id);
+      step(part, 0.073);
+      const lit = bodies.filter((m) => m.material.opacity === 1);
+      assert.ok(lit.length >= 9 && lit.every((m) => m.userData.crista === n));
+      const face = lit.find((m) => m.name === "fold")!;
+      const p = face.localToWorld(
+        new T.Vector3().fromBufferAttribute(face.geometry.getAttribute("position"), 18 * 27 + 12),
+      );
+      const ray = new T.Raycaster(p.clone().add(new T.Vector3(0, 0, 8)), new T.Vector3(0, 0, -1));
+      assert.equal(scene.pick(ray), id);
+      const fold = address("crista", tissue),
+        motor = address("synthase", fold);
+      assert.equal(sourceCarrier(motor), 4);
+      const cache = new Map();
+      const clock = clockFor(cache, part, false)!;
+      clock.seek(0.307);
+      for (const view of [fold, motor]) {
+        const inner = studyFor("muscle", view, "run")!;
+        assert.equal(inner.musclePower, n);
+        assert.equal(stepsOf(inner).length, 5);
+        assert.equal(clockFor(cache, inner, false), clock);
+        assert.equal(clock.current, 0.307);
+      }
+    }
+    assert.ok(!studyFor("muscle", "mitochondrion~fibres~crista-12", "run")?.replay);
+    assert.ok(!studyFor("muscle", "synthase~mitochondrion!fibres!fold", "run")?.replay);
+  } finally {
+    scene.dispose();
+  }
+});
