@@ -46651,4 +46651,115 @@ async function inspectMovingTissue(
     assert.equal(await crossing.count(), 0);
     assert.equal(await p.locator(".playMoment").count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.9&trace=absorption&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521portal!portal&angle=with-solute&phase=.98",
+    );
+    await ready();
+    const at = async (name: string) =>
+      p
+        .getByRole("navigation", { name: "Following a path" })
+        .getByText(name, { exact: true })
+        .first()
+        .waitFor();
+    const time = p.getByLabel("Experiment time");
+    const liver = p.getByLabel("Store glucose in the liver");
+    const signal = p.getByLabel("Insulin arriving at muscle");
+    const gate = p.getByLabel("Scrub transporter delivery");
+    const sample = p.getByLabel("Inspect glucose at the fibre");
+    const ring = p.locator("canvas[data-tissue=uptake][data-target=ring-6]");
+    const store = p.getByRole("button", { name: "Store glucose", exact: true });
+    const runHere = async (bar: string, value: number) => {
+      await click("Play this scene");
+      await p.waitForFunction(
+        ([label, v]) =>
+          Number(document.querySelector<HTMLInputElement>('input[aria-label="' + label + '"]')?.value) >
+          Number(v),
+        [bar, value],
+      );
+      await click("Pause this scene");
+    };
+    await at("Enter a lobule");
+    await click("Store this sugar");
+    await at("See liver storage");
+    const key = p.locator(".bodyScene > .sites");
+    await key.waitFor();
+    const visible = p.locator(".playMoment");
+    await visible.waitFor();
+    const play = (await visible.boundingBox())!;
+    assert.ok(
+      play.y + play.height <= (await key.boundingBox())!.y,
+      "The play button leaves all parts selectable",
+    );
+    await runHere("Store glucose in the liver", 9);
+    await liver.fill("96");
+    await click("See stores");
+    await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
+    await at("See liver storage");
+    await click("One branch");
+    await at("See liver storage");
+    const link = p.getByLabel("One glycogen link");
+    await link.fill("24");
+    await runHere("One glycogen link", 30);
+    const held = await link.inputValue();
+    await click("Next stop");
+    await at("Beyond the liver");
+    await click("Previous stop");
+    await at("See liver storage");
+    await link.waitFor();
+    assert.equal(await link.inputValue(), held);
+    await click("Next stop");
+    await at("Beyond the liver");
+    await click("Next stop");
+    await at("Look in muscle");
+    await sample.waitFor();
+    assert.equal(await sample.inputValue(), "ring-6");
+    await sample.click({ trial: true });
+    await sample.selectOption("ring-5");
+    await p.locator("canvas[data-target=ring-5]").waitFor();
+    await sample.selectOption("ring-6");
+    await p.locator("canvas[data-target=ring-6]").waitFor();
+    await click("Play this scene");
+    await click("Pause this scene");
+    await click("Insulin arrival");
+    await signal.waitFor();
+    await at("Look in muscle");
+    await signal.fill("32");
+    await runHere("Insulin arriving at muscle", 38);
+    await click("Follow signal");
+    await at("Look in muscle");
+    await runHere("Scrub transporter delivery", 10);
+    await click("Back to capillary");
+    await signal.waitFor();
+    await click("Back to storage");
+    await sample.waitFor();
+    assert.equal(await sample.inputValue(), "ring-6");
+    await click("Follow glucose in");
+    await ring.waitFor();
+    await at("Look in muscle");
+    assert.ok(await store.isDisabled());
+    await click("Play this scene");
+    await p.locator('.deliveryBar input[aria-valuetext="Inside cell"]').waitFor();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".deliveryBar input")?.value === "100",
+    );
+    const pose = await ring.getAttribute("data-camera");
+    await click("Half sensitivity");
+    await p.locator('.deliveryBar input[aria-valuetext="Stays outside"]').waitFor();
+    assert.equal(await gate.inputValue(), "100");
+    assert.ok(await store.isDisabled());
+    await at("Look in muscle");
+    await click("Usual");
+    await p.locator('.deliveryBar input[aria-valuetext="Inside cell"]').waitFor();
+    await ring.waitFor();
+    assert.equal(await ring.getAttribute("data-camera"), pose);
+    await store.click();
+    await p.getByLabel("Prepare glucose for storage").waitFor();
+    await at("Look in muscle");
+    await click("Back to membrane");
+    await ring.waitFor();
+    assert.equal(await gate.inputValue(), "100");
+    assert.equal(await time.inputValue(), "48");
+  }
 }

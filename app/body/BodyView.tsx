@@ -4873,6 +4873,31 @@ export function BodyView(props: Props) {
   const exchangingLiver =
     depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
+  const activity =
+    props.guidedPassage &&
+    !maximized &&
+    depth &&
+    (depth.kind === "lobule" && !nearStores
+      ? "liver exchange"
+      : sugarRide
+        ? "glucose " + (sugarRide.index + 1)
+        : "");
+  // At the fibre the sample selector is anchored to the tissue. Keep
+  // the playback control alongside the sensitivity switch, clear of
+  // that selector and the receptor key at narrow widths.
+  const muscleMotion =
+    props.guidedPassage &&
+    !maximized &&
+    (enteringMuscle?.sugar ? "uptake" : delivery && !sugarLens ? "signal" : "");
+  const storing = depth?.glycogen
+    ? depth.glycogen.split
+      ? "Watch release"
+      : "Watch growth"
+    : depth?.storeRing || depth?.liverSugar
+      ? "Watch storage"
+      : depth?.kind === "insulin-arrival"
+        ? "Watch insulin"
+        : "";
   const heldStripe = depth?.kind === "reserve" ? stripeAt(depth.target) : undefined;
   const heldPower = depth?.kind === "reserve" ? powerSite(depth.target) : 0;
   const openFibreDetail = () => {
@@ -8097,6 +8122,11 @@ export function BodyView(props: Props) {
           "liver-cut",
           "sinusoids",
           "sinusoid-wall",
+          "lobule",
+          "insulin-arrival",
+          "branch-tip",
+          "uptake",
+          "store-glucose",
         ].includes(live.current.depth.kind)
       ) {
         const parent = board.getBoundingClientRect(),
@@ -8113,7 +8143,11 @@ export function BodyView(props: Props) {
         board.style.setProperty("--moment-left", image.left - parent.left + "px");
         board.style.setProperty("--moment-right", parent.right - image.right + "px");
         board.style.setProperty("--moment-top", ceiling - parent.top + "px");
-        board.style.setProperty("--moment-edge", parent.bottom - image.bottom + "px");
+        // The key can wrap over the bottom of the image, particularly
+        // when a molecular view has two rows of selectable parts.
+        const key = board.querySelector(":scope > .sites")?.getBoundingClientRect();
+        const floor = key?.height && key.top > image.top ? Math.min(key.top, image.bottom) : image.bottom;
+        board.style.setProperty("--moment-edge", parent.bottom - floor + "px");
       }
       if (live.current.zone === "through-neck") {
         const bottom = board.getBoundingClientRect().bottom - canvas.getBoundingClientRect().bottom;
@@ -21690,52 +21724,70 @@ export function BodyView(props: Props) {
                 )}
               </>
             ) : cellular && sensitivity ? (
-              <div
-                className="responseChoice"
-                role="group"
-                aria-label="Insulin sensitivity"
-                aria-busy={sensitivity.pending}
-              >
-                {[false, true].map((half) => (
+              <>
+                <div
+                  className="responseChoice"
+                  role="group"
+                  aria-label="Insulin sensitivity"
+                  aria-busy={sensitivity.pending}
+                >
+                  {[false, true].map((half) => (
+                    <button
+                      type="button"
+                      key={String(half)}
+                      aria-pressed={!cellPair && sensitivity.half === half}
+                      disabled={sensitivity.pending}
+                      onClick={() => {
+                        if (depth.cellPair) study(variant(depth, "", depth.target));
+                        if (sensitivity.half !== half) sensitivity.change(half);
+                      }}
+                    >
+                      {half ? "Half sensitivity" : "Usual"}
+                    </button>
+                  ))}
+                  {depth.hepatocyte && (
+                    <button
+                      type="button"
+                      aria-pressed={cellPair}
+                      disabled={sensitivity.pending}
+                      onClick={() => {
+                        if (cellPair) return;
+                        if (!sensitivity.half) sensitivity.change(true);
+                        study(variant(depth, "pair", depth.target));
+                      }}
+                    >
+                      Compare both
+                    </button>
+                  )}
+                  {sugarLens && sensitivity.compareRing && (
+                    <button
+                      type="button"
+                      disabled={sensitivity.pending}
+                      aria-label="Compare both"
+                      title="Compare this glucose in both cells"
+                      onClick={() => sensitivity.compareRing?.(selectedSugar?.id ?? sugarLens.id, !sugarRide)}
+                    >
+                      Compare
+                    </button>
+                  )}
+                </div>
+
+                {muscleMotion && (
                   <button
                     type="button"
-                    key={String(half)}
-                    aria-pressed={!cellPair && sensitivity.half === half}
-                    disabled={sensitivity.pending}
-                    onClick={() => {
-                      if (depth.cellPair) study(variant(depth, "", depth.target));
-                      if (sensitivity.half !== half) sensitivity.change(half);
-                    }}
+                    className="depthBack playTissue"
+                    aria-label={(props.moving ? "Pause" : "Play") + " this scene"}
+                    onClick={props.moving ? props.freeze : props.localMotion.start}
                   >
-                    {half ? "Half sensitivity" : "Usual"}
-                  </button>
-                ))}
-                {depth.hepatocyte && (
-                  <button
-                    type="button"
-                    aria-pressed={cellPair}
-                    disabled={sensitivity.pending}
-                    onClick={() => {
-                      if (cellPair) return;
-                      if (!sensitivity.half) sensitivity.change(true);
-                      study(variant(depth, "pair", depth.target));
-                    }}
-                  >
-                    Compare both
+                    {props.moving ? (
+                      <Pause size={12} fill="currentColor" />
+                    ) : (
+                      <Play size={12} fill="currentColor" />
+                    )}
+                    {(props.moving ? "Pause " : "Watch ") + muscleMotion}
                   </button>
                 )}
-                {sugarLens && sensitivity.compareRing && (
-                  <button
-                    type="button"
-                    disabled={sensitivity.pending}
-                    aria-label="Compare both"
-                    title="Compare this glucose in both cells"
-                    onClick={() => sensitivity.compareRing?.(selectedSugar?.id ?? sugarLens.id, !sugarRide)}
-                  >
-                    Compare
-                  </button>
-                )}
-              </div>
+              </>
             ) : depth.kind === "body-water" ? (
               <WaterBalance
                 frame={props.frame}
@@ -25841,7 +25893,10 @@ export function BodyView(props: Props) {
           label={depth.liverPass.direction > 0 ? "Watch entry" : "Watch release"}
         />
       )}
-      {state === "ready" && showHepaticFlow && (
+      {state === "ready" && props.guidedPassage && !maximized && depth && storing && props.clip && (
+        <ScenePlay d={depth} clock={props.clip} label={storing} />
+      )}
+      {state === "ready" && (showHepaticFlow || activity) && (
         <button
           className="playMoment"
           data-shot={depth?.kind === "sinusoids" ? "inlet" : "liver"}
@@ -25850,7 +25905,7 @@ export function BodyView(props: Props) {
           onClick={props.moving ? props.freeze : props.localMotion.start}
         >
           {props.moving ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-          {props.moving ? "Pause blood flow" : "Watch blood flow"}
+          {(props.moving ? "Pause " : "Watch ") + (activity || "blood flow")}
         </button>
       )}
       {state === "ready" && mealScene && (

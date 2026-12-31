@@ -56,6 +56,15 @@ function atRegion(s: Stop, focus: Region | null) {
     (s.view.startsWith("mixing~") && (focus === "gut" || focus === "gallbladder" || focus === "liver"))
   );
 }
+function mealInlet(source: ReturnType<typeof unpackStudy>) {
+  return source.name === "sinusoids" && unpackStudy(source.parent).parent === "sugar-body";
+}
+function fromFibre(source: ReturnType<typeof unpackStudy>) {
+  return (
+    source.name === "reserve" ||
+    (source.name === "insulin-arrival" && unpackStudy(source.parent).name === "reserve")
+  );
+}
 function sameScene(a: string, b: string, path: Path) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
@@ -65,10 +74,26 @@ function sameScene(a: string, b: string, path: Path) {
       const { parent } = unpackStudy(v);
       if (parent.split("~")[0] === "cutaway") return "cutaway";
     }
-    if (kind === "sinusoid-wall" && path.label === "Carbs") {
+    if (path.label === "Carbs") {
+      // A close-up belongs to the tissue that opened it. Entering the
+      // same membrane from the circulating blood map is a side trip.
       const source = unpackStudy(unpackStudy(v).parent);
-      if (source.name === "sinusoids" && unpackStudy(source.parent).parent === "sugar-body")
-        return "sinusoids";
+      if (kind === "branch-tip" && (source.name === "lobule" || source.name === "reserve"))
+        return source.name;
+      if (kind === "sinusoid-wall") {
+        if (source.name === "lobule") return "lobule";
+        if (mealInlet(source)) return "sinusoids";
+      }
+      if (kind === "store-glucose" && source.name === "sinusoid-wall") {
+        const inlet = unpackStudy(source.parent);
+        if (inlet.name === "lobule" || mealInlet(inlet)) return "lobule";
+      }
+      if (
+        (kind === "insulin-arrival" && source.name === "reserve") ||
+        (kind === "uptake" && fromFibre(source)) ||
+        (kind === "store-glucose" && source.name === "uptake" && fromFibre(unpackStudy(source.parent)))
+      )
+        return "reserve";
     }
     if (kind !== "tunnel" || !material) return kind;
     // A wet mark locates the fold in the passage. Only a transfer
