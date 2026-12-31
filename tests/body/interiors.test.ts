@@ -7763,7 +7763,7 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   }
   scene.dispose();
 });
-import { wetSample } from "../../app/body/juiceStudy";
+import { wetSample, overFillingPool } from "../../app/body/juiceStudy";
 import { currentWindow, juiceScene, nearAt, passingAt, pairWindow } from "../../app/body/juiceLife";
 import { gelLevel } from "../../app/body/juiceFlow";
 test("A moving gastric sample separates suspended material, surface motion and actual meal input", () => {
@@ -24473,6 +24473,22 @@ test("Juice crosses the rising pool before digestion and stays on the selected o
         draw(0.51, "juice", false);
         assert.equal(pick(6), "meal", "The incoming sip covers the seventh opening");
       }
+      const abovePool = (progress: number) => {
+        draw(progress, "meal");
+        const p = scene.group.worldToLocal(
+          new T.Vector3().fromArray(currentWindow(scene.group, "juice", 0.38).point),
+        );
+        probe.geometry.computeBoundingSphere();
+        const hit = new T.Raycaster(
+          p.clone().add(new T.Vector3(0, 20, 0)),
+          new T.Vector3(0, -1, 0),
+        ).intersectObject(probe)[0];
+        assert.ok(hit && Math.abs(hit.distance - 20) < 1, "Anchor touches the rising pool");
+        return p;
+      };
+      const low = abovePool(0.05);
+      assert.ok(abovePool(0.88).y > low.y + 2);
+      assert.deepEqual(abovePool(0.05), low);
       draw(0.76, "juice", false);
       for (let i = 0; i < pits.count; i++) assert.equal(pick(i), "pit-" + (i + 1));
       const wet = (period: number) => {
@@ -25356,5 +25372,27 @@ test("The moving swallow section offers a matching deeper view for each structur
         }
       }
     assert.equal(seen.size, 11);
+  }
+});
+
+test("An enlarged current belongs to the swallowed contents, separate from gland secretion", () => {
+  for (const id of ["meal", "drink"] as const) {
+    const pool = address("swallow", "surface~esophagus~body", "meal");
+    const d = studyFor("stomach", pool, id)!;
+    for (const part of ["meal", "juice", "pit-7", "entry", "lining"]) {
+      receivingStudy(d, id, id === "meal", 0.28, part);
+      d.lumen = false;
+      assert.equal(wetSample(d), "");
+      d.lumen = true;
+      assert.equal(wetSample(d), part === "meal" ? "juice" : "");
+    }
+    const scene = address("gastric-fluid", pool, "near");
+    assert.equal(studyFor("stomach", scene, id)!.parent, pool);
+    assert.equal(overFillingPool(scene), true);
+    assert.equal(overFillingPool(scene, true), true);
+    assert.equal(overFillingPool(address("gastric-fluid", "swallow~body~meal"), true), false);
+    assert.equal(overFillingPool(address("barrier", address("gastric-fluid", scene) + "~~gel")), true);
+    assert.equal(overFillingPool(address("gastric-fluid", "cutaway~cutaway~juice")), false);
+    assert.equal(overFillingPool(pool), false);
   }
 });

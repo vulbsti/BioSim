@@ -20,6 +20,8 @@ import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { tissueOrigin, pathsQuery } from "./insulinReturnStudy";
+import { atArrival } from "./receiving";
+import { overFillingPool } from "./juiceStudy";
 import { unpackStudy } from "./studyAddress";
 import { matchingSignalNote, secondResponse, comparisonOrgan, matchedRelease } from "./signalEffect";
 import { matchTissue, pairedRing } from "./pairedMeal";
@@ -749,7 +751,7 @@ export default function Body() {
     (start.id === "meal" || start.id === "drink") &&
     params.get("scope") !== "body" &&
     params.get("arrival") === "1" &&
-    /^swallow~surface!esophagus!body(?:~|$)/.test(params.get("view") ?? "");
+    (/^swallow~surface!esophagus!body(?:~|$)/.test(view) || overFillingPool(view, true));
   // A replay launched from the balance strip starts with no organ selected.
   // Preserve that return point through the outlet and deeper views.
   const [entered, rememberEntry] = useState<Region | "body" | null>(
@@ -1340,7 +1342,16 @@ export default function Body() {
     !watch &&
     !step &&
     (id === "meal" || id === "drink");
-  const replay = useSwallow(swallowing || swallowSample, params, moving, id === "drink", swallowSample);
+  const poolSample = focus === "stomach" && (id === "meal" || id === "drink") && overFillingPool(view);
+  const replay = useSwallow(
+    swallowing || swallowSample || poolSample,
+    params,
+    moving,
+    id === "drink",
+    swallowSample,
+    poolSample,
+  );
+  const holdingPool = poolSample && replay.filling;
   // Keep the experiment switcher across selections and responses.
   // Entering tissue gives that space to the scene, with a way back.
   const liveStage = showHome && layout !== "small" && !maximized && !step && !position;
@@ -1692,6 +1703,15 @@ export default function Body() {
     depth.reading = () =>
       "The blood cells are hidden to reveal the muscle. At Squeeze, the smaller ridges thicken as the chamber contracts. This illustrates the timing of the atrial muscle in one modeled beat.";
   }
+  if (holdingPool && depth && !depth.byGel && depth.kind === "gastric-fluid") {
+    if (!depth.target)
+      depth.note =
+        "Watch a microbe turn with the liquid. Open Whole sample and find the pair near the mucus. These enlarged examples do not tell us what was in the " +
+        (id === "meal" ? "meal." : "drink.");
+    depth.scope = "Illustration · before minute zero";
+    depth.reading = () =>
+      "Filling is paused. The microbes illustrate swallowed material. They do not come from the gland or show a measured count.";
+  }
   function showFilling() {
     if (depth?.kind !== "swallow") return;
     if (depth.target) study(address("swallow", depth.parent));
@@ -1709,7 +1729,13 @@ export default function Body() {
     if (replay.inside) {
       depth.lumen = true;
       depth.opening = "Look around the filling stomach";
-      if (depth.target === "juice" && !replay.follow)
+      if (depth.target === "meal")
+        depth.note =
+          (id === "meal"
+            ? "Watch the pieces gather in the pool. "
+            : "Watch each sip spread through the pool. ") +
+          "Choose In liquid to follow an example of a swallowed microbe. Gastric juice shows what comes from the wall.";
+      else if (depth.target === "juice" && !replay.follow)
         depth.note =
           "Tap Pit 7 to see its gland. Replay flow moves the filling slider to follow one release of clear juice. A pale tint reveals its path down the fold.";
       else if (depth.targetGroup === "juice" && !replay.follow)
@@ -2576,6 +2602,7 @@ export default function Body() {
       return;
     }
     if (
+      (depth?.kind === "swallow" && replay.filling && next.startsWith("gastric-fluid~swallow")) ||
       (depth?.kind === "cutaway" && next.startsWith("gastric-fluid~cutaway")) ||
       (depth?.kind === "antrum" && contactAt !== undefined && next.startsWith("gastric-fluid~antrum")) ||
       (depth?.kind === "gland" && contactAt !== undefined && next.startsWith("gastric-fluid~gland"))
@@ -6234,9 +6261,11 @@ export default function Body() {
             <div className="heldBody">
               <span>Local replay</span>
               <b>
-                {depth?.kind === "thyrocyte"
-                  ? "Thyroid paused on day " + Math.floor(56 * depth.releaseDay!)
-                  : p.name + " paused at " + timeLabel(frame.time)}
+                {holdingPool
+                  ? "Filling paused"
+                  : depth?.kind === "thyrocyte"
+                    ? "Thyroid paused on day " + Math.floor(56 * depth.releaseDay!)
+                    : p.name + " paused at " + timeLabel(frame.time)}
               </b>
             </div>
           ) : landmarkView ? (
@@ -6881,7 +6910,13 @@ export default function Body() {
             } else trace(m);
           }}
           id={data.id}
-          frame={swallowing && replay.filling ? data.frames[0] : frame}
+          frame={
+            holdingPool
+              ? atArrival(data.frames[0], replay.frame / lastSwallowFrame)
+              : swallowing && replay.filling
+                ? data.frames[0]
+                : frame
+          }
           series={data}
           comparisonTime={peripheral !== undefined ? seek : undefined}
           exerciseSample={data.id === "run" ? seek : undefined}

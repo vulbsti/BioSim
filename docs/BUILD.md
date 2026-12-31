@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Touch the tongue and the bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=0) · [PR 1125](https://github.com/vulbsti/BioSim/pull/1125). Select the bite in the circle, then the tongue underneath it. Hold [the vocal folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41&swallowPart=cords) as the mouthful goes past. Open **Follow swallow**. Return to the same moment and slide on toward the stomach.
+**Current work.** [Ride the liquid as the stomach fills](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1) · [PR 1126](https://github.com/vulbsti/BioSim/pull/1126). Open **In liquid** and scrub the current. Tap the drifter. Choose **Whole sample**, then **Near the mucus → Follow pair**. Slide toward **Wall**. Use **Back to filling** to return to the same mouthful. Compare [a drink](http://localhost:3016/body/?case=drink&dose=500&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a bite from its landing onto the wet stomach lining. Make it easy to discover what moves through the liquid and where gland output meets the meal. Check the route from the ordinary Meal screen at phone width.
+**Next visible work.** Check the moving sample at food level. Can a visitor find the seam, see the surface change as liquid passes over it and watch the smaller piece separate? Preserve context when changing from a microbe to a fragment. Keep chemical cuts distinct from physical breakup.
 
-**Verification so far.** The 1121 suites passed 746 Body and 20 Pulse checks. A fresh run on the 1124 source is in progress. The long browser tour was exercised in sections. Twenty targeted tests and an assembled head check passed. Verified fading and camera position with food and water. In browsers at 320, 390 and 1366 pixels picked the bite, tongue, palate, vocal folds and tube wall, opened the explanation, reloaded a link, entered the throat section, returned and continued to filling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1124 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. Twenty focused tests passed including the position of the window on both rising surfaces. Checked the two complete trips at 320, 390 and 1366 pixels. Selected a moving microbe, reopened the saved current at 65%, followed the pair, returned to the pool and rejoined the body at the original arrival. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Inspect swallowed material while the stomach fills · [PR 1126](https://github.com/vulbsti/BioSim/pull/1126)
+
+Inside the filling stomach, Contents offers an enlargement on the rising surface. A drifting example passes fragments in a meal or clear liquid in a drink. A second pair moves beside the film. The current has its own replay and keeps the partial meal fixed, even after reloading a link. Gastric juice remains a separate view of gland output. The examples do not infer microbial identity, counts or survival.
 
 ### 31 December · Inspect the swallow on the body · [PR 1125](https://github.com/vulbsti/BioSim/pull/1125)
 
