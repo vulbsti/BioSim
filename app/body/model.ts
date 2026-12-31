@@ -1,3 +1,4 @@
+import { addPeripheralExample } from "../simulation/peripheral";
 import { amount, mealFuel } from "./mealUse";
 import { bloodSamples, mealShare, perBloodDL } from "./mealBlood";
 import { fuelBoundary, fuelInterval, type FuelInterval } from "./hepaticFuel";
@@ -414,6 +415,7 @@ export function timeline(
   rest = false,
   trial: Trial = null,
   recipe: Recipe = "carbs",
+  input?: "peripheral-example",
 ) {
   const meal = !rest && id === "meal";
   const key = sampleId(trial);
@@ -441,6 +443,7 @@ export function timeline(
             : { temperature: dose, evaporation: trial === "runoff" ? reducedEvaporation : usualEvaporation },
       });
   }
+  if (meal && input === "peripheral-example") addPeripheralExample(s);
   if (meal && trial === "retention") s.gastric.marker = slowMeal;
   const localLoss = id === "run" ? (coronaryFinding(key)?.loss ?? 0) : 0;
   const frames = [snapshot(s, undefined, 0, localLoss)];
@@ -682,7 +685,27 @@ export const defaults: Record<Case, Metric[]> = {
   heat: ["sweat", "cooling", "skinFlow", "temp"],
 };
 export type TrialInput = { id: Case; dose: number; trial: Trial; recipe?: Recipe };
-export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };
+export type Series = TrialInput & {
+  emptyAt?: number;
+  frames: Frame[];
+  reference: Frame[];
+  resting: Frame[];
+  peripheral?: { trial: Trial; frames: Frame[] };
+};
+// A separate series with the same meal and selected background.
+// The comparison never replaces either the visible run or its reference.
+export function withPeripheral(run: Series, trial: Trial | undefined): Series {
+  if (
+    run.id !== "meal" ||
+    trial === undefined ||
+    !(trial === run.trial || (trial === null && run.trial === "sensitivity"))
+  )
+    return run;
+  return {
+    ...run,
+    peripheral: { trial, frames: timeline("meal", run.dose, false, trial, run.recipe, "peripheral-example") },
+  };
+}
 export function emptyingPair(trial: Trial) {
   return trial === "retention" || trial === "free-emptying";
 }

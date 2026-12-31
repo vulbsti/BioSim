@@ -917,6 +917,10 @@ Choose **Heart to muscle** from the map or [start where the paths meet](http://l
 
 The local replay illustrates one way regular human insulin can enter blood. Its speed is for inspection. The meal readings still describe the original body, with no added insulin.
 
+**What if more insulin is already entering blood?** At either muscle stop choose **Compare added insulin** or [compare both cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=muscle&view=insulin-effect~insulin-route&phase=.789&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42). Look for the gold circle. Is there a purple protein just below it in each cell? In the mixed meal at minute 24, choose **Inspect glucose 7** and advance two steps. One marked ring stays outside. The other crosses. Tap a protein to pick it in both views. The lower slider replays this one response. Rewind to see the sac that carried the transporters to the surface.
+
+Keep the replay at its last step and move **Meal** back to zero. The extra signal and the meal rings disappear. **At peak input** returns to minute 24. Compare the pancreatic readings. They show what each pancreas releases in the model, separate from the added input. The marked sites can agree at other times. **‹ route** returns you to the original path. The second run is fictional and cannot guide treatment.
+
 
 [Inspect blood without leaving the body](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&signalWall=FJ1853&live=1&still=1). The left window opens a stretch of the selected portal vein while the right shows a liver inlet. Tap the large teal fold, the red cells or the lining. Use the play button on the window to move just that sample. **Go inside** keeps the replay and selection. Return to the insulin route and clear the vessel to see the pancreas again. The values beneath the two windows describe incoming portal blood and blood after mixing in the model. Both use resting arterial insulin as a reference.
 

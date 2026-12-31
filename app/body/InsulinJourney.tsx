@@ -508,6 +508,11 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
+      {(stage.metric === "action" || stage.metric === "mealMuscle") && !replay.site && (
+        <button type="button" className="depotStart" onClick={() => study("insulin-effect~insulin-route")}>
+          Compare added insulin <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
       {index === 0 && (
         <button className="depotStart" onClick={() => study("insulin-depot~insulin-route")}>
           Injected insulin <ChevronRight size={15} aria-hidden="true" />

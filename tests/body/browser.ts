@@ -46043,4 +46043,84 @@ async function inspectMovingTissue(
     await p.getByRole("button", { name: "Enter hepatic veins" }).waitFor();
     assert.equal(await p.getByRole("button", { name: "Enter vena cava" }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&signalAt=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42",
+    );
+    await ready();
+    const body = p.locator('canvas[data-signal-at="0.855"]');
+    await body.waitFor();
+    await click("Compare added insulin");
+    const pair = p.locator("canvas[data-effects][data-camera]");
+    const status = (state: string) => p.locator('canvas[data-effects="' + state + '"]').waitFor();
+    const meal = p.getByLabel("Compare meal time");
+    const local = p.getByLabel("Scrub muscle response");
+    const pins = p.locator(".signalPair .effectRing:visible");
+    const initial = "1440/2.567/3.245/0.789/";
+    await status(initial);
+    assert.equal(await meal.inputValue(), "48");
+    assert.deepEqual(await p.locator(".effectHead em").allTextContents(), ["6 carriers", "9 carriers"]);
+    const site = () =>
+      pins.evaluateAll((list) =>
+        list.map((tag) => {
+          const b = tag.getBoundingClientRect();
+          return [b.x, b.y].map((n) => Math.round(n));
+        }),
+      );
+    const before = await site();
+    assert.equal(before.length, 2);
+    const ring = "Select glucose 7 · Meal + signal";
+    await click(ring);
+    await pair.and(p.locator("[data-target=ring-7]")).waitFor();
+    assert.deepEqual(await site(), before);
+    assert.equal(await p.locator(".effectRing[aria-pressed=true]").count(), 2);
+    await click(ring);
+    await status(initial);
+    // A direct tap on the dimmer background carrier to the left of
+    // the recruited ones. Its position in the membrane is (-18,0).
+    const patch = p.locator(".effectImage").first();
+    const rect = (await patch.boundingBox())!;
+    const scale = Math.min(rect.height / 37, rect.width / 80);
+    await p.mouse.click(rect.x + rect.width / 2 - 19.5 * scale, rect.y + rect.height / 2 - 3 * scale);
+    await pair.and(p.locator('[data-target]:not([data-target=""])')).waitFor();
+    assert.equal(await pair.getAttribute("data-target"), "carrier");
+    await status(initial);
+    await click("Inspect glucose 7");
+    await status(initial + "ring-7");
+    await local.fill("99");
+    const end = "1440/2.567/3.245/0.990/ring-7";
+    await status(end);
+    assert.deepEqual(await p.locator(".effectHead em").allTextContents(), ["Stays outside", "Inside cell"]);
+    assert.deepEqual(await pins.locator("span").allTextContents(), ["Outside", "Inside"]);
+    await click("Select glucose 7 · Meal alone");
+    await pair.and(p.locator("[data-target=ring-7]")).waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(href).searchParams;
+    assert.equal(query.get("view"), "insulin-effect~insulin-route~ring-7~ring-7");
+    assert.equal(query.get("signalFrom"), "855");
+    assert.equal(query.get("t"), "48");
+    await p.goto(href);
+    await ready();
+    await status(end);
+    await meal.fill("0");
+    await status("0/1.000/1.000/0.990/ring-7");
+    assert.equal(await pins.count(), 0);
+    assert.ok((await p.locator(".scenePlayer .currentStep").innerText()).includes("No meal glucose"));
+    assert.equal(await local.inputValue(), "99");
+    await click("At peak input");
+    await status(end);
+    assert.deepEqual(await pins.locator("span").allTextContents(), ["Outside", "Inside"]);
+    await local.fill("38");
+    await status("1440/2.567/3.245/0.380/ring-7");
+    assert.deepEqual(await p.locator(".effectHead em").allTextContents(), ["6 on sac", "9 on sac"]);
+    await click("Both cells");
+    await status("1440/2.567/3.245/0.380/");
+    await click("Back to route");
+    await body.waitFor();
+    await click("Back to insulin paths");
+    await p.locator("canvas[data-tissue=insulin-return][data-target=thigh]").waitFor();
+    assert.equal(await p.getByLabel("Scrub insulin routes").inputValue(), "35");
+  }
 }

@@ -20385,3 +20385,202 @@ body:has(.whereAtlas[open]) {
     box-shadow: 0 0 7px currentColor;
   }
 }
+
+.whole .signalPair,
+.whole .awaitSignal {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  color: #eaf2f4;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  font-size: clamp(11px, 1.2vw, 14px);
+  gap: 8px;
+  & button,
+  & input {
+    pointer-events: auto;
+  }
+  & button {
+    cursor: pointer;
+  }
+  & .pairMinutes,
+  & .signalFoot {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    & button {
+      font: inherit;
+      border-radius: 18px;
+      background: #153139;
+      color: #a2ecdf;
+      border: 1px solid #75d8d957;
+      padding: 5px 12px;
+      white-space: nowrap;
+      min-height: 32px;
+    }
+  }
+  & .pairMinutes {
+    & input {
+      width: min(36%, 480px);
+      height: 25px;
+      accent-color: #f79c7c;
+      background: none;
+      border: none;
+      padding: 0;
+      appearance: auto;
+      margin: 0;
+      cursor: ew-resize;
+    }
+    & label {
+      min-width: 94px;
+    }
+    & b {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & .signalFoot {
+    color: #b0c3c9;
+    line-height: 1.3;
+  }
+  & .effectCells {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    min-height: 0;
+  }
+  & .effectCell {
+    --tone: #c0d8ef;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+    border-radius: 14px;
+    &:last-child {
+      --tone: #74e5cf;
+    }
+    & .effectHead,
+    & .effectFoot {
+      color: #d7e3e7;
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      margin: 0;
+      background: #0a1821cb;
+    }
+    & .effectHead b,
+    & .effectFoot b {
+      color: var(--tone);
+    }
+    & .effectHead em {
+      font-style: normal;
+    }
+    & .effectFoot {
+      font-size: 0.94em;
+    }
+  }
+  & .effectImage {
+    position: relative;
+    min-height: 0;
+    isolation: isolate;
+  }
+  & .inspectCell {
+    position: absolute;
+    inset: 0;
+    border: none;
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    cursor: crosshair;
+  }
+  & .effectRing {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    height: 24px;
+    width: 24px;
+    border: 1.6px solid #ffe68a;
+    background: transparent;
+    box-shadow: 0 0 5px #4f2307;
+    border-radius: 50%;
+  }
+  & .effectRing[aria-pressed="true"] {
+    outline: 2px solid #ffce70;
+    outline-offset: 2px;
+  }
+  & .effectRing span {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    white-space: nowrap;
+    border-radius: 5px;
+    color: #fff6ce;
+    background: #1b1b1cd9;
+    padding: 2px 4px;
+  }
+  & .effectRing[data-position="below"] span {
+    bottom: auto;
+    top: calc(100% + 3px);
+  }
+  & .effectRing[data-position="left"] span {
+    right: calc(100% + 3px);
+    left: auto;
+    bottom: 50%;
+    transform: translateY(calc(50% + var(--lift, 0px)));
+  }
+  & .effectRing[data-position="right"] span {
+    left: calc(100% + 3px);
+    bottom: 50%;
+    transform: translateY(calc(50% + var(--lift, 0px)));
+  }
+}
+.whole .awaitSignal {
+  display: grid;
+  grid-template-rows: 1fr;
+  place-items: center;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .whole .signalPair {
+    gap: 4px;
+    font-size: 11px;
+    & .pairMinutes,
+    & .signalFoot {
+      gap: 6px;
+      min-height: 29px;
+      justify-content: space-between;
+      & label {
+        min-width: 75px;
+      }
+      & button {
+        padding: 4px 8px;
+        min-height: 28px;
+      }
+      & input {
+        width: 100%;
+        min-width: 44px;
+        flex: 1;
+      }
+    }
+    & .effectCells {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    & .effectCell {
+      & .effectHead,
+      & .effectFoot {
+        gap: 5px;
+        padding: 4px 8px;
+      }
+      & .effectFoot {
+        font-size: 10px;
+      }
+    }
+  }
+}
