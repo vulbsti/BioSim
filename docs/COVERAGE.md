@@ -163,6 +163,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Follow this meal](TOURS.md#how-to-explore)** · The guided carbohydrate and protein paths have short replays on the stomach, at the outlet and around the bend. The ring opens on the same crest that reaches the bend. A representative portion illustrates the flow when the stomach is emptying. No individual fragment is tracked in these three views.
+
 **[A flake tears free](TOURS.md#mouth-and-stomach)** · At the wet edge of one coarse piece a crack opens from one side. The two faces can be picked, rewound or followed through the sorting wave. Ride flake keeps the same torn section of the edge and both pieces are still selectable on the approach. Only the small piece continues into the intestine. The location and controls follow it from the stomach to the open ring, the ducts and a villus in contact with the liquid. Rejoin flow returns to that piece.
 
 **[Stomach inlet](TOURS.md#mouth-and-stomach)** · Touch the pale wall to see where the lining changes. Look back from below as a bite or sip enters. Usual and delayed opening can be compared at one instant, then return to the same contraction.

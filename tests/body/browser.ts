@@ -46217,4 +46217,86 @@ async function inspectMovingTissue(
     await click("Back to route");
     await p.locator('canvas[data-signal-at="0.855"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&still=1");
+    await ready();
+    const wave = p.locator(".gastricCycle input");
+    const frame = p.locator(".bodyScene canvas");
+    const now = p.getByLabel("Experiment time");
+    const at = async (name: string) => {
+      const button = p.getByRole("button", { name: "Play this scene", exact: true });
+      await p.locator("canvas[data-tissue=" + name + "]").waitFor();
+      await button.waitFor();
+      await ready();
+      await p.waitForFunction(() => {
+        const rect = document.querySelector(".bodyScene canvas")!.getBoundingClientRect();
+        const button = document.querySelector(".playMoment")!.getBoundingClientRect();
+        return (
+          button.x >= rect.x &&
+          button.right <= rect.right &&
+          button.y >= rect.y &&
+          button.bottom <= rect.bottom
+        );
+      });
+      assert.equal(await now.inputValue(), "48");
+    };
+    await click("Follow this meal");
+    await at("cutaway");
+    await click("Play this scene");
+    await click("Pause this scene");
+    const held = await wave.inputValue();
+    await p.waitForTimeout(300);
+    assert.equal(await wave.inputValue(), held);
+    await click("Resume this scene");
+    await at("cutaway");
+    assert.equal(await wave.inputValue(), "96");
+    await click("Next stop");
+    await at("antrum");
+    assert.equal(await wave.inputValue(), "68");
+    await click("Expand anatomy");
+    await p.locator(".bodyScene.maximized.immersed").waitFor();
+    await at("antrum");
+    await p.waitForFunction(() => {
+      const r = document.querySelector(".playMoment")!.getBoundingClientRect();
+      return [
+        ...document.querySelectorAll(".bodyScene > :is(.camera,.opening,.spot,.depthTop,.gastricCycle)"),
+      ].every((e) => {
+        const b = e.getBoundingClientRect();
+        return b.left >= r.right || b.right <= r.left || b.bottom <= r.top || b.top >= r.bottom;
+      });
+    });
+    await click("Restore panels");
+    await p.locator(".bodyScene:not(.maximized)").waitFor();
+    await at("antrum");
+    const open = await frame.screenshot();
+    await click("Play this scene");
+    await click("Pause this scene");
+    assert.ok(+(await wave.inputValue()) < 60);
+    assert.ok(!open.equals(await frame.screenshot()));
+    await click("The wall squeezes toward the outlet");
+    await at("antrum");
+    assert.equal(await wave.inputValue(), "39");
+    await click("Play this scene");
+    await at("antrum");
+    assert.equal(await wave.inputValue(), "68");
+    await click("Next stop");
+    await at("bend");
+    assert.equal(await wave.getAttribute("aria-label"), "Follow one portion");
+    assert.equal(await frame.getAttribute("data-tissue"), "bend");
+    assert.equal(
+      await p.getByRole("button", { name: "Cross the pylorus" }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Play this scene");
+    await at("bend");
+    assert.equal(await wave.inputValue(), "1000");
+    await click("Previous stop");
+    await at("antrum");
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=0&still=1&organ=stomach&view=antrum~cutaway&path=Carbs.4&live=1",
+    );
+    await ready();
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    assert.equal(await p.locator(".playMoment").count(), 0);
+  }
 }

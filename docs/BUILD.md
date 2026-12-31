@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Compare release in the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=pancreas&view=insulin-feedback~insulin-effect!insulin-route!ring-7!ring-7~~at-990000-detail&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42&phase=.56) or [inspect the growing granule](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&organ=muscle&view=insulin-stores~insulin-effect!insulin-route!ring-7!ring-7~~at-990000-detail&signalFrom=855&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42) · [PR 1113](https://github.com/vulbsti/BioSim/pull/1113). Turn and enlarge both samples together. Return to the same ring, then to the route.
+**Current work.** [Watch the ring open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=stomach&view=antrum~cutaway&phase=.68&path=Carbs.4&live=1) · [PR 1114](https://github.com/vulbsti/BioSim/pull/1114). From Meal choose **Follow this meal**. Play the squeeze in place, then move to the outlet and ride to the folds. The same local wave crosses the boundary while the body clock stays put.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the direct path through a meal from the first screen. Make the important transitions obvious inside the body, from a bite to juice and breakdown, through the outlet, and across a living intestinal fold. Preserve free exploration, the visible clocks, and a straightforward return from each close-up.
+**Next visible work.** Continue the walk from the first bend to an absorbing fold. On arrival at Sugar uptake the brush and carrier should be large enough to touch. Make Next, the action on the scene and the way back agree on which step the visitor is taking.
 
-**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Eight focused checks covered the input and matched tissue, camera-independent branch positions and rewind. Production checks at 320, 390 and 1366 pixels covered direct transporter picks, paired release, empty input, meal time, rotation, camera restoration and return to the same marked glucose and route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Seven focused checks covered the squeeze, gastric window, crossing and timing. Production checks at 320, 390 and 1366 pixels followed a meal from the overview, paused and resumed the wave, compared the closed and open frames, used the expanded scene, rode to the folds and checked the empty start. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -31,6 +31,13 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 2. **Working in [1109](https://github.com/vulbsti/BioSim/pull/1109)**. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
 3. **Working in [1112](https://github.com/vulbsti/BioSim/pull/1112)**. Let the visitor follow the signal to a muscle and compare the response there. Keep route anatomy separate from the existing pancreatic readings. A quantitative response to an added source needs a separately declared, fictional exposure and a checked handoff to the circulating pool. Missing source data must leave the ordinary meal unchanged.
 4. **Working in [1113](https://github.com/vulbsti/BioSim/pull/1113)**. Inspect pancreatic release and muscle stores at that same minute. Magnify one granule, compare the two trajectories and go back to the marked ring.
+
+### Follow a meal without a saved link
+
+1. **Working in [1114](https://github.com/vulbsti/BioSim/pull/1114)**. Make motion easy to find at the stomach, outlet and first bend. Keep separate controls for watching an event and going to the next location.
+2. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing.
+3. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
+4. Walk on through the vessels, liver and muscle. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
 
 ## How a session resumes
 
@@ -123,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Replay the squeeze, outlet and first bend · [PR 1114](https://github.com/vulbsti/BioSim/pull/1114)
+
+Give a visitor arriving from the meal an open view through the ring and a short replay on each of three scenes. The captions follow the contraction and the advancing portion. Hold where fine material passes, keep the guided minute and let the visitor pause, scrub, select tissue or leave the path. Suppress these examples without a crossing. The wave is shared across the boundary, with illustrative pieces in each view.
 
 ### 31 December · Follow added insulin into pancreatic feedback and accumulated muscle storage · [PR 1113](https://github.com/vulbsti/BioSim/pull/1113)
 

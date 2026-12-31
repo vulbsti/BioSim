@@ -5,7 +5,45 @@ import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
 import { contractionAt, releaseAt } from "./gastricPits";
-import { stops, portionStage, describePortion, elapsedPart, endPhase, type WallWave } from "./outletPortion";
+import {
+  releasePhase,
+  portionSeconds,
+  stops,
+  portionStage,
+  describePortion,
+  elapsedPart,
+  endPhase,
+  type WallWave,
+} from "./outletPortion";
+
+// Held replays run on the same contraction and portion clocks as the
+// scrubbers. Only presentation speed changes. The held outlet is the
+// crest that the visitor meets again in the first bend.
+export const mealScenes = {
+  cutaway: { label: "Watch mixing", start: 0.08 * squeezeSeconds, end: 0.96 * squeezeSeconds, speed: 0.83 },
+  antrum: {
+    label: "Watch the ring open",
+    start: 0.33 * squeezeSeconds,
+    end: releasePhase * squeezeSeconds,
+    speed: 0.41,
+  },
+  bend: { label: "Ride to the folds", start: releasePhase * squeezeSeconds, end: portionSeconds, speed: 1 },
+};
+export type MealScene = keyof typeof mealScenes;
+export function mealCue(scene: MealScene, t: number) {
+  if (scene === "bend")
+    return {
+      stomach: "Toward the ring",
+      outlet: "Through the ring",
+      bend: "Into the intestine",
+      ducts: "Past the duct opening",
+      folds: "Toward the folds",
+    }[portionStage(t)];
+  const u = t / squeezeSeconds;
+  if (scene === "antrum")
+    return u < 0.46 ? "The ring is closed" : u < 0.62 ? "The ring opens" : "Fine food slips through";
+  return u < 0.46 ? "The wall squeezes" : u < 0.77 ? "Toward the outlet" : "The ring closes";
+}
 
 const sortingSteps = [
   ["Approach", 39, "Both pieces approach the outlet"],

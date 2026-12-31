@@ -4583,6 +4583,8 @@ test("Chewed mouthfuls split over the meal and turn back at the outlet. Water ca
   }
 });
 import {
+  mealScenes,
+  mealCue,
   transferReading,
   emptyingTarget,
   startSplit,
@@ -8816,6 +8818,22 @@ import {
   stops,
   extendedBend,
 } from "../../app/body/outletPortion";
+test("The guided meal holds the outlet on the same wave that travels to the folds", () => {
+  const { cutaway, antrum, bend } = mealScenes;
+  assert.equal(gatePulse(cutaway.start / squeezeSeconds), 0);
+  assert.equal(gatePulse(cutaway.end / squeezeSeconds), 0);
+  assert.equal(gatePulse(antrum.start / squeezeSeconds), 0);
+  assert.equal(gatePulse(antrum.end / squeezeSeconds), 1);
+  assert.equal(portionStage(bend.start), "outlet");
+  assert.equal(antrum.end, bend.start);
+  assert.equal(bend.end, portionSeconds);
+  assert.equal(portionStage(bend.end), "folds");
+  assert.match(mealCue("bend", stops[1].at * squeezeSeconds), /duct/);
+  for (const { start, end, speed } of Object.values(mealScenes)) {
+    const playTime = (end - start) / speed;
+    assert.ok(playTime >= 3 && playTime <= 12);
+  }
+});
 test("A portion follows the advancing pulse across the open outlet, the papilla and the next folds", () => {
   const mixed = timeline("meal", 75, false, null, "mixed"),
     water = timeline("drink", 600)[24];
