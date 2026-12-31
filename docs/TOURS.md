@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[A closing inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.32&angle=bladder-right)** · Drag the pulse to 25%, 32%, then 37%. The opening narrows and the detached front keeps going. Touch it while attached to identify the right inlet. After separation the moving material belongs to the stored liquid.
+
 **[Just inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right)** · Watch the right opening close and the jet separate from the wall. Tap **Left jet** to visit the other side, or **Both** to stay between them while they alternate. The local replay leaves body time and stored volume alone. From **Follow into bladder** in Water you can share the moment and retrace the upstream wave.
 
 **[From one duct to the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=kidneys&path=Water.5&view=nephron~kidney!surface%2521kidney-right!pyramid-9)** · On right pyramid 9, **Watch duct empty**. Scrub to the cup, then **Trace through cups**. Select the renal pelvis and **Follow the wave**. Try **Hold muscle** at the same instant to see what gives the pocket its push. Restore the wave, then **Follow into bladder**. The right inlet stays selected. Use the guide’s back arrow three times to return to the duct.
