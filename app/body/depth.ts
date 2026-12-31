@@ -157,7 +157,7 @@ import { sweatDuctStudy } from "./sweatDuctStudy";
 import { coilStudy } from "./sweatCoilStudy";
 import { sweatStudy } from "./sweat";
 import { bandStudy, fromKnee } from "./contraction";
-import { foldStudy, energyStudy, cellPower } from "./energy";
+import { foldStudy, energyStudy, cellPower, musclePower } from "./energy";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
@@ -555,6 +555,7 @@ export type Study = {
   back: string;
   opening?: string;
   noGradient?: boolean;
+  musclePower?: number;
   richerSide?: "cell" | "fluid";
   turn?: Turn;
   motion?: MotionCue;
@@ -979,6 +980,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "slit" || d.kind === "rhythm")
     return cellAddress(d, !!d.held, d.target === target ? "" : target);
+  if (d.kind === "mitochondrion" && d.targetGroup === "fold" && target === "fold") target = d.target;
   if (d.kind === "synthase" || d.kind === "pore")
     return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   if (d.lungCell && !d.sample) return variant(d, "here", d.target === target ? "" : target);
@@ -1258,9 +1260,12 @@ export function studyFor(
     // Reuse the crossing's own meal and drink checks, including mixed meals.
     return studyFor("gut", cell.view, id, mixed)?.transfer === cell.transfer ? power : null;
   }
-  if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
+  if (focus === "muscle" && name === "crista") return musclePower(foldStudy(parent, target), target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
-    return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+    return musclePower(
+      energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat"),
+      target,
+    );
   if (
     id === "meal" &&
     ((focus === "pancreas" && name === "insulin-feedback") ||

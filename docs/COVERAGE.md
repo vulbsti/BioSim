@@ -508,6 +508,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **At the receiving fold** · Watch release from a held red cell at the thigh. Pause, continue and tap the lit mitochondrion. Only this one and the arriving oxygen should stay bright. Inspect receiver gives the same result without aiming. The camera, slider and experimental time must hold. Go inside the mitochondrion, save, reload and return through the selected cell to the circuit.
 
+**Inside the receiver** · Check that the guide stays at Use oxygen. Tap a different inner fold. Seek to Water forms and open the fold at the same phase. Follow rotor. Stop and restore its drive, reloading in between. Return at the same phase through the fold and back to the cell.
+
 **Take the selected blood to the heart** · From Carry oxygen choose Ride to heart. The replay should start on this sample and pause at the left atrium. Reduced motion goes directly there. Try selecting a branch or scrubbing first. Enter the left heart, save and reload. Confirm the guide shows Pump the blood, then return to the route and the lung. Check oxygen per litre, the cell and its two cuts.
 
 **Compare equal volumes here** · Open the moving red cell in Exercise and choose Compare on its oxygen reading. With no change to the inputs the first row is at rest. Choose Lower Hb. At this same exercise effort and position, the top row should now match the preceding bottom row. Open one protein, save, reload and return to the same passage. To muscle and back should also restore the cut and selection.

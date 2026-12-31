@@ -87,7 +87,7 @@ export type Moment = { start: number; at: number; name: string; what: string };
 import { portalSteps } from "./wallStudy";
 export function stepsOf(d: Study): Moment[] {
   if (d.portalSignal) return portalSteps;
-  if (d.cellFuel) return powerSteps(d);
+  if (d.cellFuel || d.musclePower !== undefined) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
   if (d.mucusStep) return mucinSteps;
   if (d.kind === "vessel-wall" && d.lumen)

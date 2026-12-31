@@ -8561,6 +8561,7 @@ export function BodyView(props: Props) {
       const place = (key: Piece) => (key in interior ? interior[key as Interior][2] : organs[region(key)][0]);
       const tissueName = (d: Study | null, hit: string | undefined) => {
         if (!hit || !d) return "";
+        if (d.kind === "mitochondrion" && hit.startsWith("crista-")) return "Inner fold " + hit.slice(7);
         if (d.kind === "colon-path" && hit.startsWith("strand-")) return "Fibre strand";
         const label = d.sites.find((s) => s.id === hit)?.name;
         if (label) return label;
@@ -8948,6 +8949,13 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
             study(d.skinLoop === n ? targetAddress(d, "vessel") : variant(d, target, "vessel"));
+          });
+        }
+        if (d.kind === "mitochondrion" && target?.startsWith("crista-")) {
+          return choice(tissueName(d, target), () => {
+            live.current.freeze();
+            live.current.clip?.pause();
+            study(targetAddress(d, target));
           });
         }
         if (d.kind === "fibres" && target === "receiver" && carrierId(d.target)) {

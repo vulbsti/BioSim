@@ -62,21 +62,21 @@ function transport(scene: Section) {
     v3(-7, -4.6, 3.1),
     v3(-8, -7.4, 1.02),
   ]);
-  return (turns: number) => {
-    for (let j = 0; j < 2; j++) {
-      const u = (turns * 2 + j / 2) % 1;
+  return (turns: number, single = false) => {
+    for (let j = 0; j < (single ? 1 : 2); j++) {
+      const u = single ? Math.min(1, turns * 2) : (turns * 2 + j / 2) % 1;
       const a = smooth(0, 0.47, u),
         b = smooth(0.52, 1, u);
       const x = -9.23 - 4 * (1 - a) - 4.6 * b,
         y = 0.34 + 8.3 * (1 - a) - 2.2 * b,
         z = 4.51 + 2 * (1 - a) + 2.1 * b;
-      const f = smooth(0, 0.08, u) * (1 - smooth(0.9, 1, u));
+      const f = single ? 1 : smooth(0, 0.08, u) * (1 - smooth(0.9, 1, u));
       for (const k of [-1, 1]) {
         const d = (0.43 + 1.1 * b) * k;
         const xx = x + d * cos(5 * u),
           yy = y + d * sin(5 * u);
         water.put(xx, yy, z, 0.574 * f);
-        const r = 0.314 * f * smooth(0.435, 0.555, u);
+        const r = 0.314 * f * (single ? smooth(0.4, 0.5, u) : smooth(0.435, 0.555, u));
         for (const s of [-1, 1]) white.put(xx + 0.55 * s, yy + 0.39 * k, z + 0.13, r);
       }
     }
@@ -114,9 +114,10 @@ export function cristaScene(): InteriorScene {
     pick,
     dispose,
     update(f, dt, _breath, target, _open, phase = 0, _late, study) {
-      clock = study?.cellFuel ? phase : (clock + dt * tempo(f.muscleUse) * 0.32) % 1;
+      const single = study?.musclePower !== undefined;
+      clock = single || study?.cellFuel ? phase : (clock + dt * tempo(f.muscleUse) * 0.32) % 1;
       scene.focus(target);
-      couple(clock);
+      couple(clock, single);
       turn(clock);
     },
   };

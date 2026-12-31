@@ -1,6 +1,7 @@
 import { address, unpackStudy } from "./studyAddress";
 import { circuitAt, circuitSource } from "./circuitStudy";
 import { heldCircuit } from "./circuitStops";
+import { sourceCarrier } from "./fibreExchange";
 import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
@@ -893,6 +894,8 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   const { path, index } = mark;
   const [kind, , , material] = view.split("~");
   if (path.label === "Oxygen") {
+    if (focus === "muscle" && (kind === "crista" || kind === "synthase") && sourceCarrier(view))
+      return { path, index: path.stops.findIndex((s) => s.view.startsWith("mitochondrion~")), detour: false };
     // Follow the lung sample without leaving the guide. A free trip
     // from an air sac still returns to the stop the visitor chose.
     if (focus === "vessels" && kind === "oxygen-loop" && circuitSource(view)) {
