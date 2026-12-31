@@ -87,6 +87,7 @@ export function alignFork(
 ) {
   const tags = board.querySelectorAll<HTMLButtonElement>("[data-duct-choice]");
   if (!tags.length) return;
+  const inside = board.classList.contains("immersed");
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   const p = new Vector3();
@@ -100,14 +101,25 @@ export function alignFork(
     const x = 0.5 * (p.x + 1) * w + canvas.offsetLeft;
     const y = 0.5 * (1 - p.y) * h + canvas.offsetTop;
     const short = w >= 568 && window.innerHeight < 560;
-    const side = x > w - 124 ? -1 : 1;
-    const space = side === 1 ? w - x : x;
-    const reach = Math.min(0.22 * w, 0.26 * h, space - 83);
-    tag.hidden = p.z > 1 || p.z < -1 || reach < 38 || y < 44 || y > h - 65;
+    // The ordinary picture is inset below the rail. Let the two labels
+    // use opposite sides when possible and point back to their own rims.
+    const dx = x - canvas.offsetLeft,
+      dy = y - canvas.offsetTop;
+    const side = dx > w - 124 || (!inside && tag.dataset.ductChoice === "upper" && dx >= 124) ? -1 : 1;
+    const space = side === 1 ? w - dx : dx;
+    const reach = Math.min(0.22 * w, 0.26 * h, space - (inside ? 83 : 64));
+    tag.hidden =
+      p.z > 1 ||
+      p.z < -1 ||
+      reach < (inside ? 38 : 29) ||
+      dy < (inside ? 44 : 18) ||
+      dy > h - (inside ? 65 : 24);
     if (tag.hidden) continue;
     tag.dataset.side = side > 0 ? "right" : "left";
     tag.style.left = x + side * reach + "px";
-    const top = Math.max(short ? 63 : 104, Math.min(y, h - (short ? 145 : 99)));
+    const top = inside
+      ? Math.max(short ? 63 : 104, Math.min(y, h - (short ? 145 : 99)))
+      : canvas.offsetTop + Math.max(66, Math.min(dy, h - 42));
     tag.style.top = top + "px";
     // Keep the stem pointing to the rim even on short landscape screens.
     const rise = y - top,
@@ -125,6 +137,7 @@ export function BoreTravel({
   through,
   selected,
   follow,
+  toDuct,
 }: {
   at: number;
   move: (n: number) => void;
@@ -132,6 +145,7 @@ export function BoreTravel({
   through?: Crossing;
   selected?: string;
   follow?: (step: Crossing) => void;
+  toDuct?: () => void;
 }) {
   const arm = selected === "upper" || selected === "lower" ? selected : undefined;
   const value = through ? through.at : at;
@@ -178,7 +192,11 @@ export function BoreTravel({
         }
         onChange={(e) => travel(Number(e.currentTarget.value))}
       />
-      {through ? (
+      {through && toDuct && value >= 100 ? (
+        <button className="enterArm" aria-label="Enter duct" onClick={toDuct}>
+          Duct ›
+        </button>
+      ) : through ? (
         <span>{through.arm === "upper" ? "Upper" : "Lower"} duct</span>
       ) : arm && follow ? (
         <button className="enterArm" onClick={() => follow({ arm, at: 0 })}>
@@ -188,6 +206,7 @@ export function BoreTravel({
         <span>Fork</span>
       )}
       <PassageTravel
+        position={value}
         read={() => value}
         move={travel}
         view={duct ? "down-duct" : through ? through.arm : "bore"}

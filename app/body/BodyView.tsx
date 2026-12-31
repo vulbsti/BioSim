@@ -3535,6 +3535,14 @@ export function BodyView(props: Props) {
       (airDuct && pocketCell(depth.target) ? pocketId(depth.target) : (mark?.rimAt ?? 0)),
   );
   const inDuct = airDuct && lookDuct && !mouth;
+  const enterDuct = () => {
+    if (!airway) return;
+    seeMouth(0);
+    seeDuct(downTube);
+    const origin =
+      downTube && through ? variant(depth, ciliaSetting(depth.ciliaAt), through.arm) : props.view;
+    study(address("alveoli", origin));
+  };
   const airPocket = airDuct ? pocketId(depth.target) : 0;
   const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
   const wallCell = inPocket ? pocketCell(depth.target) : 0;
@@ -19527,15 +19535,7 @@ export function BodyView(props: Props) {
                       ? "Follow the " + depth.target + " branch"
                       : "Inspect an alveolar duct"
                   }
-                  onClick={() => {
-                    seeMouth(0);
-                    seeDuct(downTube);
-                    const origin =
-                      downTube && through
-                        ? variant(depth, ciliaSetting(depth.ciliaAt), through.arm)
-                        : props.view;
-                    study(address("alveoli", origin));
-                  }}
+                  onClick={enterDuct}
                 >
                   Duct
                 </button>
@@ -22359,9 +22359,8 @@ export function BodyView(props: Props) {
           )}
           {(nasal || (airway && depth.branch) || atSac || airDuct) && (
             <>
-              {inDuct && immersed && <BoreTravel duct at={ductTravel} move={moveDuct} />}
+              {inDuct && <BoreTravel duct at={ductTravel} move={moveDuct} />}
               {downTube &&
-                immersed &&
                 !through &&
                 opening >= 60 &&
                 (["upper", "lower"] as const).map((arm) => (
@@ -22377,12 +22376,13 @@ export function BodyView(props: Props) {
                     {arm === "upper" ? "Upper" : "Lower"}
                   </button>
                 ))}
-              {downTube && immersed && (
+              {downTube && (
                 <BoreTravel
                   at={opening}
                   move={cut}
                   through={through}
                   follow={followArm}
+                  toDuct={enterDuct}
                   selected={depth.target}
                 />
               )}

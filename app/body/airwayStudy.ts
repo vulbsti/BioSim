@@ -90,9 +90,9 @@ export function airwayStudy(parent: string, target: string, sample?: string): St
         : grain
           ? "This fleck is caught in mucus. Ride with it or choose Side view to watch cilia push the film left toward the throat, even while you breathe in. Stop the cilia to compare the same breath."
           : arm
-            ? "Look down and expand the view. Choose Enter to travel through the opening, or Duct to inspect the pockets. Both branches share one breath. Several smaller forks are omitted."
+            ? "In Look down, choose Enter to travel through this opening. Duct shows the pockets farther on. Both branches share one breath. Several smaller forks are omitted."
             : (s?.note ??
-              "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
+              "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down. Ride to the fork, then tap the upper or lower opening. This example skips several generations of branches."),
     back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     scope: "Both lungs",
