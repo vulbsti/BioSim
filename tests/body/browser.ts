@@ -46762,4 +46762,106 @@ async function inspectMovingTissue(
     assert.equal(await gate.inputValue(), "100");
     assert.equal(await time.inputValue(), "48");
   }
+  {
+    // A complete visit without a saved organ, selection or replay.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&still=1");
+    await ready();
+    await click("Follow this meal");
+    const bar = p.getByRole("navigation", { name: "Following a path" });
+    const station = async (n: number) => {
+      await bar
+        .locator(".pathPlace small")
+        .filter({ hasText: n + " of 14" })
+        .waitFor();
+      await p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]").waitFor();
+      await ready();
+    };
+    await station(3);
+    for (let n = 2; n >= 1; n--) {
+      await click("Previous stop");
+      await station(n);
+    }
+    for (let n = 2; n <= 9; n++) {
+      await click("Next stop");
+      await station(n);
+    }
+    const clock = p.getByLabel("Experiment time");
+    const cv = p.locator(".bodyScene canvas");
+    const rail = p.getByLabel("Scrub nutrient route");
+    const portal = p.getByRole("button", { name: "Play portal flow" });
+    await portal.waitFor();
+    const veins = await cv.getAttribute("data-camera");
+    const still = await cv.screenshot();
+    await portal.click();
+    await p.waitForTimeout(850);
+    await click("Pause portal flow");
+    await station(9);
+    assert.equal(await rail.count(), 0);
+    assert.equal(await cv.getAttribute("data-camera"), veins);
+    assert.ok(await frameChanged(still, await cv.screenshot()));
+    assert.equal(await clock.inputValue(), "48");
+    for (let n = 10; n <= 13; n++) {
+      await click("Next stop");
+      await station(n);
+    }
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "285");
+    const pose = await cv.getAttribute("data-camera");
+    const play = p.getByRole("button", { name: "Ride to muscle", exact: true });
+    await play.click();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".foodJourney input")?.value) >= 390,
+    );
+    await click("Pause ride");
+    const paused = await rail.inputValue();
+    await p.waitForTimeout(360);
+    assert.equal(await rail.inputValue(), paused);
+    assert.equal(await clock.inputValue(), "48");
+    await rail.fill("430");
+    await p.locator("canvas[data-food-valve=tricuspid]").waitFor();
+    const heart = p.getByRole("button", { name: "Enter the tricuspid valve" });
+    await heart.waitFor();
+    const rect = await cv.boundingBox();
+    const size = (await heart.boundingBox())!;
+    assert.ok(size.width >= 60, "Keep the working valve large enough to see and touch");
+    await click("Select heart");
+    await heading("Heart");
+    await ready();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    await bar.getByText("Resume here").waitFor();
+    await click("Resume here");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "430");
+    await heart.click();
+    await p.locator("canvas[data-tissue=chambers][data-target=tricuspid]").waitFor();
+    await click("Resume here");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "430");
+    await rail.fill("559");
+    await click("Enter lung blood");
+    await p.locator("canvas[data-tissue=meal-lung]").waitFor();
+    await click("Resume here");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "559");
+    await play.click();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".foodJourney input")?.value === "1000",
+    );
+    await click("Look in muscle");
+    await station(14);
+    await p.getByLabel("Inspect glucose at the fibre").waitFor();
+    await click("Back to blood map");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "1000");
+    await station(13);
+    await clock.fill("0");
+    await ready();
+    await p.getByText("No meal tracer in blood", { exact: true }).first().waitFor();
+    assert.equal(await play.count(), 0);
+    await click("See blood at 24:00");
+    await ready();
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await rail.inputValue(), "1000");
+  }
 }

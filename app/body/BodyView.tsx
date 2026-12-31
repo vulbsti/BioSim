@@ -522,6 +522,7 @@ import {
   type BloodVisit,
   FoodStop,
   useFoodJourney,
+  type RideState,
 } from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
@@ -658,6 +659,7 @@ export type InsideView = {
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
+  toggleBlood: () => void;
   showBody: (experiment: Case) => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
@@ -685,6 +687,7 @@ type Props = {
   enterInside: Ref<InsideView>;
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
+  reportRide: (value: RideState) => void;
   guidedCrossing: boolean;
   guidedFold: boolean;
   locate: (region: Region, partId?: string) => void;
@@ -3082,6 +3085,9 @@ export function BodyView(props: Props) {
       trip.pause();
       return trip.active ? trip.clock.current / 1000 : undefined;
     },
+    toggleBlood: () => {
+      if (trip.active && trip.available) trip.toggle();
+    },
     openBlood(ride) {
       setFrame(undefined);
       showAll("meal-route");
@@ -4100,12 +4106,16 @@ export function BodyView(props: Props) {
     trip.start();
     props.followBlood();
   };
+  const portalFlow = props.guidedPassage && props.routeActive && props.id === "meal" && portion !== "Fat";
+  const portalInput = portion === "Protein" ? props.frame.proteinUptake : props.frame.absorption;
   const routeChoice =
     props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
   const backToMeal =
     props.watchingHome && props.id === "meal" && (props.routeActive || selectedPlace === "portal");
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze, mark?.bloodFrom);
+  const { reportRide } = props;
+  useEffect(() => reportRide(trip.ride), [reportRide, trip.ride]);
   const fromLobule = useMemo(() => {
     if (!trip.origin || props.id !== "meal" || portion === "Fat") return;
     const d = studyFor("liver", trip.origin, "meal", props.series.recipe === "mixed");
@@ -28109,6 +28119,28 @@ export function BodyView(props: Props) {
                     </button>
                   ))}
                 </div>
+              ) : state === "ready" && portalFlow ? (
+                <button
+                  type="button"
+                  className="toBlood"
+                  disabled={portalInput <= 0}
+                  onClick={props.moving ? props.freeze : props.localMotion.start}
+                  aria-label={
+                    portalInput <= 0 ? "No uptake" : props.moving ? "Pause portal flow" : "Play portal flow"
+                  }
+                >
+                  {portalInput <= 0 ? (
+                    "No uptake"
+                  ) : props.moving ? (
+                    <>
+                      Pause flow <Pause size={13} fill="currentColor" />
+                    </>
+                  ) : (
+                    <>
+                      Watch flow <Play size={13} fill="currentColor" />
+                    </>
+                  )}
+                </button>
               ) : state === "ready" && routeChoice ? (
                 <button className="toBlood" type="button" onClick={startBloodRoute}>
                   {portion === "Protein" ? "Track amino acids" : "Track glucose"} <ChevronRight size={14} />

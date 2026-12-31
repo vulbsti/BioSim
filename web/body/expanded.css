@@ -5479,6 +5479,9 @@ dialog.circuitList {
 }
 
 .whole .liveTissue.mealPump[data-tight] .insideGlass {
+  & b::after {
+    content: " ↗";
+  }
   padding: 1px 3px;
   font-size: 9px;
   & span {

@@ -109,6 +109,8 @@ export function foodPassage(value: number) {
     filling: valve === "tricuspid" || valve === "mitral",
   };
 }
+export type RideState = "closed" | "waiting" | "ready" | "riding" | "arrived";
+
 export function useFoodJourney(
   visible: boolean,
   blood: MealBlood,
@@ -158,8 +160,20 @@ export function useFoodJourney(
     locate(fromLobule ? stops[2][0] : 0);
     play(!fromLobule && available && !matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
+  // The main action in the meal guide reflects this same local replay.
+  // Visitors can pause, scrub or enter a tissue without moving meal time.
+  const ride: RideState = !active
+    ? "closed"
+    : !available
+      ? "waiting"
+      : playing
+        ? "riding"
+        : stops[index][3] === "muscle"
+          ? "arrived"
+          : "ready";
   return {
     active,
+    ride,
     origin,
     playing,
     available,
