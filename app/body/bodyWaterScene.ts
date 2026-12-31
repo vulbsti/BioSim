@@ -12,6 +12,7 @@ function waterInk() {
   const uniforms = {
     waterTime: { value: 0 },
     toTissue: { value: 0 },
+    selectedShift: { value: 0 },
     toCells: { value: 0 },
   };
   function paint(m: T.MeshStandardMaterial, face: "plasma" | "tissue" | "cell" | "wall") {
@@ -21,7 +22,7 @@ function waterInk() {
       base(s, r);
       Object.assign(s.uniforms, uniforms);
       s.fragmentShader =
-        `uniform float waterTime, toTissue, toCells;
+        `uniform float waterTime, toTissue, toCells, selectedShift;
       float fluxBand(float amount, float d, float n, float v){
         float rate = min(1., sqrt(abs(amount)));
         float phase=fract(d*.086*sign(amount)-6.*waterTime+n);
@@ -42,7 +43,10 @@ function waterInk() {
       float b=fluxBand(toCells,c, scallop+.39,medium)*(1.-smoothstep(3.5,9.,abs(c-1.)));
       b*=1.-smoothstep(9.,16.,abs(p.y));
       ${face === "plasma" || face === "wall" ? "b=0.;" : face === "cell" ? "a=0.;" : ""}
-      float intensity=min(1.,max(a,b)*1.21);
+      if(selectedShift>0.5){
+      if(selectedShift<1.5)b=0.;else a=0.;
+    }
+    float intensity=min(1.,max(a,b)*(selectedShift>.5?1.69:1.21));
       vec3 tint=vec3(.024,.57,.84);
       diffuseColor.rgb=mix(diffuseColor.rgb,tint,intensity*.86);
       totalEmissiveRadiance+=intensity*vec3(.022,.27,.43)+pow(intensity,5.)*vec3(.16,.35,.36);
@@ -413,10 +417,23 @@ export function bodyWaterScene(): InteriorScene {
     livingCell(scene, ink, 34.61, -16.57, 0.96, 4),
   ];
   contents(scene);
+  // Keep both sides of an inspected boundary in place. The other
+  // exchange can have the opposite sign and must not bleed into it.
+  function boundary(id: string) {
+    const pair = new Set<T.Material>();
+    scene.group.traverse((m) => {
+      if (m instanceof T.Mesh && (m.name === "tissue" || m.name === id)) pair.add(m.material);
+    });
+    return pair;
+  }
+  const blood = boundary("vessel"),
+    cell = boundary("interior");
   return {
     ...scene,
     update(f, _dt, _breath, target, opening, phase = 0) {
-      scene.focus(target);
+      const shift = target === "plasma-shift" ? 1 : target === "cell-shift" ? 2 : 0;
+      scene.focus(target, shift === 1 ? blood : shift === 2 ? cell : undefined);
+      ink.uniforms.selectedShift.value = shift;
       ink.uniforms.waterTime.value = phase;
       ink.uniforms.toTissue.value = f.tissueShift / 9.5;
       ink.uniforms.toCells.value = f.cellShift / 3.2;

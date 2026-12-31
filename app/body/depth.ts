@@ -1597,7 +1597,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);
   if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target, sample);
-  if (focus === "vessels" && id === "drink" && name === "body-water") return bodyWaterStudy(target);
+  if (focus === "vessels" && id === "drink" && name === "body-water") return bodyWaterStudy(target, parent);
   if (focus === "kidneys" && name === "loop-return") return loopReturnStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);

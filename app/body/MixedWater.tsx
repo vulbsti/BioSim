@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Info, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Info, X, Play, Pause } from "lucide-react";
+import { waterDirection } from "./water";
 import type { Frame, Metric, Series } from "./model";
 import type { Study } from "./depth";
 
@@ -8,29 +9,49 @@ function change(n: number) {
   return (m ? (n > 0 ? "+" : "−") : "") + m + " mL";
 }
 
-function Shift({ rate, from, to }: { rate: number; from: string; to: string }) {
+function Shift({
+  rate,
+  blood = false,
+  d,
+  pick,
+}: {
+  rate: number;
+  blood?: boolean;
+  d: Study;
+  pick: (part: string) => void;
+}) {
   const Into = rate > 0 ? ArrowRight : ArrowLeft;
   const value = Math.abs(rate) < 0.05 && rate !== 0 ? "<0.1" : Math.abs(rate).toFixed(1);
-  const description = rate
-    ? (rate > 0 ? from + " to " + to : to + " to " + from) + " · " + value + " mL/min"
-    : "No net shift recorded";
+  const description = waterDirection(rate, blood);
+  const key = blood ? "plasma-shift" : "cell-shift";
   return (
-    <div
+    <button
+      type="button"
       className="waterShift"
-      role="img"
-      aria-label={description}
+      aria-label={(blood ? "Blood exchange" : "Cell exchange") + " · " + description}
+      aria-pressed={d.target === key}
       title={description}
       data-flow={Math.sign(rate)}
+      onClick={() => pick(key)}
     >
       {rate ? <Into size={20} aria-hidden /> : <b>·</b>}
       {value}
-    </div>
+    </button>
   );
 }
-
-// Left-to-right order follows the initial camera. Both directions name
-// compartments so they remain meaningful after rotating the tissue.
-export function WaterSpaces({ frame: f, d, pick }: { frame: Frame; d: Study; pick: (part: string) => void }) {
+export function WaterSpaces({
+  frame: f,
+  d,
+  pick,
+  moving,
+  toggle,
+}: {
+  frame: Frame;
+  d: Study;
+  pick: (part: string) => void;
+  moving: boolean;
+  toggle: () => void;
+}) {
   function space(id: string, value: number) {
     const s = d.sites.find((x) => x.id === id)!;
     return (
@@ -43,12 +64,28 @@ export function WaterSpaces({ frame: f, d, pick }: { frame: Frame; d: Study; pic
   return (
     <div className="waterSpaces" role="group" aria-label="Whole body water changes since the start">
       {space("vessel", f.plasmaGain)}
-      <Shift rate={f.tissueShift} from="Plasma" to="Between cells" />
+      <Shift rate={f.tissueShift} blood d={d} pick={pick} />
       {space("tissue", f.betweenGain)}
-      <Shift rate={f.cellShift} from="Between cells" to="Inside cells" />
+      <Shift rate={f.cellShift} d={d} pick={pick} />
       {space("interior", f.cellGain)}
       <small>
-        Since start <span>Blue shows net flow · mL/min</span>
+        <button
+          type="button"
+          className="waterPlay"
+          aria-label={moving ? "Pause water exchange" : "Play water exchange"}
+          onClick={toggle}
+        >
+          {moving ? <Pause size={12} /> : <Play size={12} />}
+          {moving ? "Pause flow" : "Play flow"}
+        </button>
+        <span>
+          {d.target === "plasma-shift" || d.target === "cell-shift"
+            ? waterDirection(
+                d.target === "plasma-shift" ? f.tissueShift : f.cellShift,
+                d.target === "plasma-shift",
+              )
+            : "mL since start · net flow in mL/min"}
+        </span>
       </small>
     </div>
   );

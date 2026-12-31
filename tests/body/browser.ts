@@ -48030,4 +48030,63 @@ async function inspectMovingTissue(
     await click("See blood route");
     await p.locator("canvas[data-extent=delivery]").waitFor();
   }
+  {
+    // The gut veins return to their selected territory. Water shared
+    // between tissue and plasma precedes the existing nephron stop.
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&still=1&organ=vessels&scope=body&trace=waterUptake&view=absorption-route~jejunum&path=Water.drainage",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-tissue=body-water]");
+    const minute = p.getByLabel("Compare water at another minute");
+    const shifts = p.locator(".waterSpaces [data-flow]");
+    const arrows = () => shifts.evaluateAll((es) => es.map((e) => e.getAttribute("data-flow")));
+    const tag = () => new URL(p.url()).searchParams.get("path");
+    await click("Mix with body water");
+    await scene.waitFor();
+    await ready();
+    await p.waitForTimeout(510);
+    assert.equal(tag(), "Water.pool");
+    assert.deepEqual(await arrows(), ["1", "1"]);
+    const pose = await scene.getAttribute("data-camera");
+    const left = shifts.first(),
+      right = shifts.last();
+    assert.ok((await left.boundingBox())!.width >= 30);
+    await left.click();
+    await p.locator("canvas[data-target=plasma-shift]").waitFor();
+    await click("Play water exchange");
+    await p.waitForTimeout(470);
+    await click("Pause water exchange");
+    assert.equal(await minute.inputValue(), "24");
+    await minute.selectOption("50");
+    assert.deepEqual(await arrows(), ["-1", "1"]);
+    assert.match((await left.getAttribute("aria-label"))!, /Tissue fluid to plasma/);
+    await right.click();
+    await p.locator("canvas[data-target=cell-shift]").waitFor();
+    assert.match((await right.getAttribute("aria-label"))!, /Tissue fluid to cells/);
+    await minute.selectOption("100");
+    assert.deepEqual(await arrows(), ["-1", "-1"]);
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await scene.waitFor();
+    await ready();
+    assert.equal(await minute.inputValue(), "100");
+    assert.equal(await right.getAttribute("aria-pressed"), "true");
+    await click("Back to gut veins");
+    await p.getByRole("button", { name: "Mix with body water", exact: true }).first().waitFor();
+    assert.equal(tag(), "Water.drainage");
+    assert.equal(new URL(p.url()).searchParams.get("view"), "absorption-route~jejunum");
+    await click("Next stop");
+    await scene.waitFor();
+    await click("Filter and recover");
+    await p.locator("canvas[data-tissue=nephron]").waitFor();
+    assert.equal(tag(), "Water.5");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "200");
+    await click("Previous stop");
+    await scene.waitFor();
+    assert.equal(tag(), "Water.pool");
+  }
 }

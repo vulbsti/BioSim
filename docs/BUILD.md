@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Compare O₂](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&watch=oxygen&compare=hemoglobin&trace=content&pair=oxygen) · [PR 1141](https://github.com/vulbsti/BioSim/pull/1141). Slide both cells through a muscle capillary from In to Out, tap a sample, then enter from its hemoglobin label.
+**Current work.** [Mix with body water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=vessels&scope=body&trace=waterUptake&view=absorption-route&path=Water.drainage) · [PR 1142](https://github.com/vulbsti/BioSim/pull/1142). From the gut veins see water mix with plasma, tissue fluid and the cells before visiting a nephron. Compare 24, 50 and 100 minutes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a drink end to end. Keep the stomach and absorbed amount in context. Show the transition from gut uptake to the shared water pool before kidney filtration and track what reaches the bladder. Then return to heat.
+**Next visible work.** Continue the drink from a working nephron to the receiving cup and a ureter. Watch a wave carry the fluid to the bladder, preserve the selected side and let people pause and go back. Then return to heat.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. Full 1140 suites started. 70 focused tests passed. Inspected matched cells on desktop and two mobile sizes, switched to the live view, selected without camera motion and reopened either fibre from the held comparison. The 60% example showed 193 to 78 and 134 to 20 mL/L. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 35 focused tests passed. Checked both net flow directions, a held camera, the restored branch and the next filtration step at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow water from the gut veins into a shared supply · [PR 1142](https://github.com/vulbsti/BioSim/pull/1142)
+
+The drink guide visits the shared water pool before filtration. Tap either exchange to see just those two spaces, play the local wash and switch minutes. Return to the same gut vein or continue to a nephron. Original numbered links still resolve.
 
 ### 31 December · Compare the oxygen left in two muscle samples · [PR 1141](https://github.com/vulbsti/BioSim/pull/1141)
 

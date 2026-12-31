@@ -23898,7 +23898,13 @@ export function BodyView(props: Props) {
                     ))}
               </>
             ) : depth.kind === "body-water" ? (
-              <WaterSpaces frame={props.frame} d={depth} pick={(part) => study(targetAddress(depth, part))} />
+              <WaterSpaces
+                frame={props.frame}
+                d={depth}
+                pick={(part) => study(targetAddress(depth, part))}
+                moving={props.moving}
+                toggle={props.moving ? props.freeze : props.toggleMotion}
+              />
             ) : (fromKnee && sectionLayout !== "wide") ||
               depth.elbow ||
               (props.knee && !band) ||

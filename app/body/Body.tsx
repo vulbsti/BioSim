@@ -1174,6 +1174,9 @@ export default function Body() {
   }
   function trace(m: Metric) {
     if (depth?.kind === "body-water" && (m === "gfr" || m === "absorbed" || m === "adh")) {
+      if (position?.path.label === "Water" && !position.detour && m !== "adh") {
+        return takeStop({ path: position.path, index: position.index + (m === "gfr" ? 1 : -1) }, false, true);
+      }
       choose(null);
       setShowHome(true);
       maximize(false);
@@ -3123,6 +3126,11 @@ export default function Body() {
       inspectRoute(entered === "vessels" ? territoryIn(enteredPatch.current) : undefined);
       return;
     }
+    if (id === "drink" && depth?.kind === "body-water" && isDrainage(next)) {
+      pauseClocks();
+      inspectRoute(territoryIn(next));
+      return;
+    }
     if (id === "drink" && !focus && next === "body-water~body") {
       choose("vessels");
       if (watchHome) rememberEntry("body");
@@ -4625,7 +4633,12 @@ export default function Body() {
     }
     if (destination === "absorption-route" && metric) {
       if (label === "Fat" && !saved) enterInside.current?.prepare("duct-route");
-      const site = saved ? territoryIn(saved.view) : undefined;
+      const site =
+        label === "Water" && depth?.kind === "body-water"
+          ? territoryIn(depth.parent)
+          : saved
+            ? territoryIn(saved.view)
+            : undefined;
       previewAt(true);
       saveMetric(metric);
       pick(metric);
@@ -4654,6 +4667,10 @@ export default function Body() {
       let prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      if (label === "Water" && path.stops[index].key === "pool" && isDrainage(view)) {
+        destination = address("body-water", view);
+        if (prior && unpackStudy(prior).parent !== view) prior = undefined;
+      }
       if (label === "Oxygen" && region === "lungs" && focus === "lungs") {
         const from =
           destination.startsWith("hemoglobin~") &&
