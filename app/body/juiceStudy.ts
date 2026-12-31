@@ -58,13 +58,13 @@ const foodSteps: Moment[] = [
     start: 0,
     at: 0.06,
     name: "One piece",
-    what: "Look along the wet edge. This piece has already been chewed. Small chips still sit on its surface.",
+    what: "Juice collects along a seam in this chewed piece. Watch the surface darken as it gets wet.",
   },
   {
     start: 0.24,
     at: 0.39,
     name: "The edge loosens",
-    what: "The current pulls on a weak spot. Watch for a pale seam and small flakes peeling away.",
+    what: "The liquid tugs at the wet edge. Look for small flakes and the pale centre of the piece.",
   },
   {
     start: 0.51,
@@ -211,7 +211,7 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
         color: "#f8e0a7",
         note: byGel
           ? "The softer edge tears as the current pulls on it. Return to Whole sample to follow it."
-          : "Rewind and watch the pale torn face fit back into the larger piece. Choose Follow edge to travel with it. This replay moves one example inside the stomach.",
+          : "The current pulls a wet edge away. Watch the pale faces separate, then rewind to fit them together. This is one example of food breaking up in the stomach.",
       },
     );
   sites.push(

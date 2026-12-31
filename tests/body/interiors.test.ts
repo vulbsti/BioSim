@@ -25202,3 +25202,32 @@ test("Magnified glycogen keeps the same centre granule, old scaffold and marked 
     scene.dispose();
   }
 });
+
+test("Following juice from the cutaway keeps the meal stop and the separate protein gland", () => {
+  const guide = readPath("meal", true, "Carbs.3")!;
+  const protein = readPath("meal", true, "Protein.1")!;
+  for (const pit of [1, 4, 9]) {
+    for (const parent of ["cutaway", "cutaway~~juice"]) {
+      const stream = address("cutaway", parent, "pit-" + pit) + "~along-" + pit;
+      const edge = address("cutaway", parent, "wet-piece") + "~along-" + pit;
+      const gland = address("gland", stream);
+      for (const view of [
+        stream,
+        gland,
+        edge,
+        address("gastric-fluid", edge, "flake"),
+        address("gastric-fluid", stream, "crumb"),
+      ]) {
+        const visit = onPath(guide, "stomach", view, false)!;
+        assert.equal(visit.detour, false);
+        assert.equal(pathAt(visit), "Carbs.3");
+      }
+      assert.equal(pathAt(onPath(protein, "stomach", gland, false)!), "Protein.2");
+      const close = address("gastric-fluid", edge, "flake");
+      assert.equal(pathAt(onPath(protein, "stomach", close, false)!), "Protein.1");
+      assert.equal(pathAt(pathSelection("meal", true, "stomach", close, "Carbs", false)), "Carbs.3");
+    }
+  }
+  for (const parent of ["barrier", "antrum~cutaway", "gland~cutaway"])
+    assert.equal(onPath(guide, "stomach", address("gastric-fluid", parent, "flake"), false)?.detour, true);
+});

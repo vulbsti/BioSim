@@ -255,7 +255,7 @@ import { glandState } from "./sweat";
 import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
-import { CrossingReplay, StorageEnzyme, type SceneClock } from "./SceneReplay";
+import { ScenePlay, StorageEnzyme, type SceneClock } from "./SceneReplay";
 import {
   passageSeconds,
   passageLabel,
@@ -2333,6 +2333,14 @@ export function BodyView(props: Props) {
   // A selected fold or pool has a useful view of its own. The wall
   // position, the wave and the camera inside are independent.
   const atSurface = depth?.kind === "cutaway" && !inStomach && depth.arrival === undefined;
+  const followJuice =
+    props.guidedPassage &&
+    props.id === "meal" &&
+    atSurface &&
+    !depth.target &&
+    opening >= 65 &&
+    !maximized &&
+    gastricState(props.frame).amountVisible;
   const mealScene: MealScene | undefined =
     props.guidedPassage && props.id === "meal" && !depth?.target && followingAllowed(entryAt(props.frame, 0))
       ? atSurface && opening >= 65
@@ -8058,7 +8066,7 @@ export function BodyView(props: Props) {
       if (
         (live.current.id === "meal" || live.current.id === "drink") &&
         live.current.depth &&
-        ["cutaway", "antrum", "bend", "villus", "tunnel"].includes(live.current.depth.kind)
+        ["cutaway", "antrum", "bend", "villus", "tunnel", "gastric-fluid"].includes(live.current.depth.kind)
       ) {
         const parent = board.getBoundingClientRect(),
           image = canvas.getBoundingClientRect();
@@ -15030,13 +15038,14 @@ export function BodyView(props: Props) {
         (showContact ||
           atCutEdge ||
           (depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
-          (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (
+          (!!landingPit && props.id === "meal")) && (
           <button
             ref={landingPin}
             className="wetVillus"
             type="button"
             hidden
             data-food={landingPit ? "" : undefined}
+            aria-pressed={landingPit ? depth.target === "wet-piece" : undefined}
             data-passage={atCutEdge || showContact ? "" : undefined}
             aria-label={landingPit ? "Food edge" : "Select the villus touching this wave"}
             onClick={(e) => {
@@ -15045,7 +15054,9 @@ export function BodyView(props: Props) {
               live.current.moving = false;
               props.freeze();
               const spot = markedContact.current;
-              if (showContact && spot?.key === site) study(variant(depth, spot.stamp, spot.key));
+              if (site === "wet-piece" && depth.target === site)
+                study(targetAddress(depth, "pit-" + travelPit));
+              else if (showContact && spot?.key === site) study(variant(depth, spot.stamp, spot.key));
               else study(targetAddress(depth, site));
             }}
           >
@@ -20698,7 +20709,7 @@ export function BodyView(props: Props) {
                   </button>
                 )}
                 {depth.kind === "cutaway" &&
-                  (depth.target === "juice" || canWatchFold) &&
+                  (depth.target === "juice" || canWatchFold || followJuice) &&
                   !travelPit &&
                   depth.arrival === undefined && (
                     <button
@@ -20710,7 +20721,7 @@ export function BodyView(props: Props) {
                         props.localMotion.start();
                       }}
                     >
-                      Watch release <ChevronRight size={13} aria-hidden />
+                      {followJuice ? "Follow juice" : "Watch release"} <ChevronRight size={13} aria-hidden />
                     </button>
                   )}
                 {suggestedBite && (
@@ -20779,6 +20790,7 @@ export function BodyView(props: Props) {
                 ) : (
                   !inStomach &&
                   !canSeeSorting &&
+                  !followJuice &&
                   depth.target !== "entry" && (
                     <button
                       className={
@@ -23558,9 +23570,8 @@ export function BodyView(props: Props) {
                   (s) =>
                     !inStomach ||
                     ((s.id === depth.target ||
-                      ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id) ||
-                      s.id === "wet-piece") &&
-                      (s.id !== "wet-piece" || (!!underPit?.amountVisible && s.id === depth.target)) &&
+                      ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id)) &&
+                      s.id !== "wet-piece" &&
                       !(
                         props.id === "meal" &&
                         s.id === "meal" &&
@@ -23678,13 +23689,15 @@ export function BodyView(props: Props) {
                       ))}
                     </select>
                   ) : (depth.kind === "cutaway" || depth.arrival !== undefined) &&
-                    (depth.target === "juice" || pit > 0) &&
+                    (depth.target === "juice" ||
+                      pit > 0 ||
+                      (travelPit > 0 && depth.target === "wet-piece")) &&
                     s.id === "juice" ? (
                     <select
                       key={s.id}
                       className="airPocketPicker"
                       aria-label="Trace a gastric pit"
-                      value={depth.target}
+                      value={depth.target === "wet-piece" ? "pit-" + travelPit : depth.target}
                       onChange={(e) => {
                         const target = e.target.value;
                         if (depth.arrival !== undefined && props.swallow) {
@@ -25785,7 +25798,10 @@ export function BodyView(props: Props) {
         props.guidedCrossing &&
         depth?.transfer &&
         !depth.crossingPart &&
-        props.clip && <CrossingReplay d={depth} clock={props.clip} />}
+        props.clip && <ScenePlay d={depth} clock={props.clip} label="Watch crossing" />}
+      {state === "ready" && !maximized && props.guidedPassage && atCrumb && !depth.byGel && props.clip && (
+        <ScenePlay d={depth} clock={props.clip} label="Watch it tear" />
+      )}
       {state === "ready" && mealScene && (
         <button
           className="playMoment"
