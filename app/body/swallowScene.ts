@@ -154,7 +154,7 @@ function axes(s: number, whole = false) {
     dir = point(s + 0.45)
       .sub(point(s - 0.45))
       .normalize();
-  const angle = whole ? 0 : 1.07 + swallowTurn(s);
+  const angle = whole ? 1.07 * smooth(-12, -55, s) : 1.07 + swallowTurn(s);
   const across = v3(sin(angle), 0, cos(angle)).cross(dir).normalize(),
     out = dir.clone().cross(across).normalize();
   return { center, dir, across, out };
@@ -210,7 +210,7 @@ function flatten(v: T.Vector3, p: T.Vector3, u: number) {
   v.z += (p.z - v.z) * 0.28 * f;
   v.x *= 1 + 0.19 * f;
 }
-function passageLayers(add: ReturnType<typeof diorama>["add"], root: T.Group, whole = false) {
+function passageLayers(add: ReturnType<typeof diorama>["add"], root: T.Group, whole = false, throat = false) {
   // Tissue from the throat through the lower sphincter. The cut edge,
   // mucosa and outer coat use the same cross sections at every time.
   const spans = [
@@ -222,7 +222,7 @@ function passageLayers(add: ReturnType<typeof diorama>["add"], root: T.Group, wh
   const marker = { value: -1 };
 
   const layers = spans
-    .filter(([a]) => !whole || a >= -12)
+    .filter(([a]) => (throat ? a < -12 : !whole || a >= -12))
     .map(([start, b, name]) => {
       const a = start;
       const n = Math.ceil((b - a) / (whole ? 2.3 : 1.05));
@@ -365,42 +365,14 @@ function landing(
   return restAtBottom;
 }
 
-export function swallowScene(meshes?: BodyMeshes): InteriorScene {
-  const scene = diorama();
-  const { add, focus, dispose, group, firstHit } = scene;
-  const root = new T.Group();
-  root.rotation.y = sideViewAngle;
-  group.add(root);
-  const chest = swallowingChest(root, meshes);
-  const shared: T.Material[] = [];
-  for (const [name, alpha] of [
-    ["skin", 0.24],
-    ["bones", 0.043],
-  ] as const) {
-    const geometry = meshes?.get(name)?.geometry;
-    if (!geometry) continue;
-    const mat = new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-      vertexShader: `varying vec3 N,V;varying float y;
-    void main(){vec4 p=modelViewMatrix*vec4(position,1.);N=normalMatrix*normal;V=-p.xyz;y=position.y;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `varying vec3 N,V; varying float y;
-    void main(){ float rim=pow(1.-abs(dot(normalize(N),normalize(V))),2.);
-    gl_FragColor=vec4(vec3(.35,.71,.91),${alpha.toFixed(3)}*(.16+rim*1.6)*smoothstep(1075.,1140.,y));}`,
-    });
-    shared.push(mat);
-    root.add(new T.Mesh(geometry, mat));
-  }
-  function solid(color: number, kind: "muscle" | "mucosa" | "morsel" | "fluid" = "mucosa", scale = 1) {
-    const m = tissue(color, kind, 0.36, scale);
-    m.vertexColors = false;
-    return m;
-  }
-  let level = 0;
-  const stomach = meshes?.get("stomach")?.geometry;
-  const basin = stomach && swallowBasin({ add }, root, stomach, axes(268));
-  const g = basin?.bowl;
+function solid(color: number, kind: "muscle" | "mucosa" | "morsel" | "fluid" = "mucosa", scale = 1) {
+  const m = tissue(color, kind, 0.36, scale);
+  m.vertexColors = false;
+  return m;
+}
+// Both the full figure and side section use the same moving atlas surfaces.
+function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?: BodyMeshes) {
+  const { add } = scene;
   // These bones, teeth, cartilage and muscles are actual atlas surfaces.
   // Use the far side to retain the opening through the cheek.
   function atlas(id: number, label: string, c: number, alpha = 1, parent = root) {
@@ -417,7 +389,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const relaxed = tongue?.clone();
   // Open the near lip at the same sagittal plane as the jaw. Leaving
   // the near half in place obscures the contact of the tongue and palate.
-  const lipCut = new T.Plane(inBody(v3(-1, 0, 0)), 0.25);
+  const lipCut = new T.Plane(v3(-1, 0, 0).applyAxisAngle(v3(0, 1, 0), root.rotation.y), 0.25);
   function sagittal(id: number, color: number, edgeColor: number, alpha = 1) {
     const g = meshes?.structures.get("FJ" + id);
     if (!g) return;
@@ -482,126 +454,20 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     nearCheek.push(add("", new T.Mesh(g.g, tissue(0xdb7969, "mucosa", 0.35, 2.7, 0.12)), root));
   }
   const protect = voiceBox(add, atlas, root);
-  const { marker, move } = passageLayers(add, root);
-  let atWall = false;
-  const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
-  const normal = lights.map((m) => m.intensity);
-  const beam = new T.PointLight(0xffdcc6, 19, 57, 1.57);
-  beam.position.set(-0.23, 0.32, 0.22);
-  const bounce = new T.PointLight(0xffcfaa, 330, 88, 1.57);
-  bounce.position.set(45, 1154, 57);
-  root.add(bounce);
-  bounce.visible = false;
-  group.add(beam);
-  beam.visible = false;
-  const body = sheet(42, 32);
-  const binding = tissue(0xebbf79, "chyme", 0.34, 1.6, 0.081);
-  const filler = binding.onBeforeCompile;
-  binding.customProgramCacheKey = () => "gathered-core";
-  binding.onBeforeCompile = function (sh, r) {
-    filler.call(this, sh, r);
-    sh.vertexShader = sh.vertexShader.replace(
-      "posLocal=position;",
-      `
-      float azimuth=uv.y*6.2831853;
-      float axis=uv.x*3.1415926;
-      posLocal=vec3(cos(azimuth)*sin(axis),sin(azimuth)*sin(axis),1.75*cos(axis))*6.;
-    `,
-    );
-  };
-  const food = add("bolus", new T.Mesh(body.g, binding), root);
-  const water = liquidSip();
-  const film = waterSurface(),
-    basinSurface = waterSurface(true);
-  const sip = add("bolus", new T.Mesh(water.geometry, film.material), root);
-  const flecks = add(
-    "bolus",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff9ec, "morsel"), 1260),
-    root,
-  );
-  const crust = new T.Color(0xffe6ab),
-    brown = new T.Color(0xe0a56b),
-    mix = new T.Color();
-  for (let i = 0; i < flecks.count; i++)
-    flecks.setColorAt(
-      i,
-      mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 0.58),
-    );
-  const horizontal = g?.clone().rotateX(Math.PI / 2);
-  const glaze = basinSurface.material;
-  glaze.polygonOffset = true;
-  glaze.polygonOffsetFactor = -1;
-  glaze.polygonOffsetUnits = -1;
-  const pool = add("bolus", new T.Mesh(new T.BufferGeometry(), glaze), root);
-  pool.userData.pool = true;
-  const crumbs = actual && carryBite(scene, root, actual.geometry, body);
-  const collected = tongue?.clone();
-  const dot = new T.Object3D();
-  const loc = v3();
-  let last = -1,
-    prevWater = false,
-    prevLate = false,
-    prevCut = -1,
-    under = false;
-  function update(
-    f: Parameters<InteriorScene["update"]>[0],
-    _dt: number,
-    _breath: number,
-    target: string,
-    opening: number,
-    elapsed = 0,
-    late = false,
-    study?: import("./depth").Study,
+  let wasInside: boolean | undefined;
+  function pose(
+    elapsed: number,
+    q: ReturnType<typeof swallowAt>,
+    drink: boolean,
+    travelling: boolean,
+    collected?: typeof relaxed,
   ) {
-    focus(target);
-    const drink = f.water + f.intestinalWater + f.absorbed > 0;
-    const inside = !!study?.lumen;
-    const view = study?.swallowView ?? (inside ? "under-folds" : "route");
-    atWall = view === "at-wall";
-    marker.value = study?.wallLevel === undefined ? -1 : (study.wallLevel - 14) / 232;
-    const travelling = view === "with-bite";
-    if (travelling) opening = 0;
-    const q = swallowAt(elapsed, late);
-    chest.update(q.breathing, view, target, opening);
-    protect(
-      q.airway,
-      q.cords,
-      inside ? 0 : opening,
-      inside,
-      view === "route" || view === "chest" ? q.breathing : undefined,
-      atWall,
-    );
-    const changed = travelling !== beam.visible;
-    beam.visible = bounce.visible = travelling;
-    if (last === -1 || changed) for (const section of cheekEdges) section?.(travelling);
-    for (const m of nearCheek) if (m) m.visible = travelling;
-    for (const m of pharynx) if (m) m.visible = !travelling;
-    if (changed) lights.forEach((m, i) => (m.intensity = normal[i] * (travelling ? 0.19 : 1)));
-    if (travelling) {
-      const { frame, u } = bolusEye(q.place, drink, q.open);
-      root.matrixAutoUpdate = false;
-      root.matrix.copy(frame);
-      root.matrixWorldNeedsUpdate = true;
-      beam.intensity = 14 + 60 * smooth(255, 291, u);
-    } else if (changed) {
-      root.matrixAutoUpdate = true;
-      root.updateMatrix();
+    if (wasInside !== travelling) {
+      wasInside = travelling;
+      for (const section of cheekEdges) section?.(travelling);
+      for (const m of nearCheek) if (m) m.visible = travelling;
+      for (const m of pharynx) if (m) m.visible = !travelling;
     }
-    if (
-      !changed &&
-      last === elapsed &&
-      prevWater === drink &&
-      prevLate === late &&
-      opening === prevCut &&
-      under === inside
-    )
-      return;
-    under = inside;
-    for (const m of shared) m.visible = !inside && !travelling;
-    last = elapsed;
-    prevWater = drink;
-    prevLate = late;
-    prevCut = opening;
     const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
     const raised = smooth(0.51, 1.08, elapsed) * (1 - smooth(1.57, 2.14, elapsed));
     roof(raised, travelling);
@@ -658,6 +524,160 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       actual.geometry.computeVertexNormals();
       actual.geometry.boundingSphere = null;
     }
+  }
+  return { pose, actual, protect };
+}
+export function swallowScene(meshes?: BodyMeshes): InteriorScene {
+  const scene = diorama();
+  const { add, focus, dispose, group, firstHit } = scene;
+  const root = new T.Group();
+  root.rotation.y = sideViewAngle;
+  group.add(root);
+  const chest = swallowingChest(root, meshes);
+  const shared: T.Material[] = [];
+  for (const [name, alpha] of [
+    ["skin", 0.24],
+    ["bones", 0.043],
+  ] as const) {
+    const geometry = meshes?.get(name)?.geometry;
+    if (!geometry) continue;
+    const mat = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying vec3 N,V;varying float y;
+    void main(){vec4 p=modelViewMatrix*vec4(position,1.);N=normalMatrix*normal;V=-p.xyz;y=position.y;gl_Position=projectionMatrix*p;}`,
+      fragmentShader: `varying vec3 N,V; varying float y;
+    void main(){ float rim=pow(1.-abs(dot(normalize(N),normalize(V))),2.);
+    gl_FragColor=vec4(vec3(.35,.71,.91),${alpha.toFixed(3)}*(.16+rim*1.6)*smoothstep(1075.,1140.,y));}`,
+    });
+    shared.push(mat);
+    root.add(new T.Mesh(geometry, mat));
+  }
+  let level = 0;
+  const stomach = meshes?.get("stomach")?.geometry;
+  const basin = stomach && swallowBasin({ add }, root, stomach, axes(268));
+  const g = basin?.bowl;
+  const { actual, protect, pose } = upperPassage(scene, root, meshes);
+  const { marker, move } = passageLayers(add, root);
+  let atWall = false;
+  const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
+  const normal = lights.map((m) => m.intensity);
+  const beam = new T.PointLight(0xffdcc6, 19, 57, 1.57);
+  beam.position.set(-0.23, 0.32, 0.22);
+  const bounce = new T.PointLight(0xffcfaa, 330, 88, 1.57);
+  bounce.position.set(45, 1154, 57);
+  root.add(bounce);
+  bounce.visible = false;
+  group.add(beam);
+  beam.visible = false;
+  const body = sheet(42, 32);
+  const binding = tissue(0xebbf79, "chyme", 0.34, 1.6, 0.081);
+  const filler = binding.onBeforeCompile;
+  binding.customProgramCacheKey = () => "gathered-core";
+  binding.onBeforeCompile = function (sh, r) {
+    filler.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader.replace(
+      "posLocal=position;",
+      `
+      float azimuth=uv.y*6.2831853;
+      float axis=uv.x*3.1415926;
+      posLocal=vec3(cos(azimuth)*sin(axis),sin(azimuth)*sin(axis),1.75*cos(axis))*6.;
+    `,
+    );
+  };
+  const food = add("bolus", new T.Mesh(body.g, binding), root);
+  const water = liquidSip();
+  const film = waterSurface(),
+    basinSurface = waterSurface(true);
+  const sip = add("bolus", new T.Mesh(water.geometry, film.material), root);
+  const flecks = add(
+    "bolus",
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff9ec, "morsel"), 1260),
+    root,
+  );
+  const crust = new T.Color(0xffe6ab),
+    brown = new T.Color(0xe0a56b),
+    mix = new T.Color();
+  for (let i = 0; i < flecks.count; i++)
+    flecks.setColorAt(
+      i,
+      mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 0.58),
+    );
+  const horizontal = g?.clone().rotateX(Math.PI / 2);
+  const glaze = basinSurface.material;
+  glaze.polygonOffset = true;
+  glaze.polygonOffsetFactor = -1;
+  glaze.polygonOffsetUnits = -1;
+  const pool = add("bolus", new T.Mesh(new T.BufferGeometry(), glaze), root);
+  pool.userData.pool = true;
+  const crumbs = actual && carryBite(scene, root, actual.geometry, body);
+  const collected = actual?.geometry.getAttribute("position").clone();
+  const dot = new T.Object3D();
+  const loc = v3();
+  let last = -1,
+    prevWater = false,
+    prevLate = false,
+    prevCut = -1,
+    under = false;
+  function update(
+    f: Parameters<InteriorScene["update"]>[0],
+    _dt: number,
+    _breath: number,
+    target: string,
+    opening: number,
+    elapsed = 0,
+    late = false,
+    study?: import("./depth").Study,
+  ) {
+    focus(target);
+    const drink = f.water + f.intestinalWater + f.absorbed > 0;
+    const inside = !!study?.lumen;
+    const view = study?.swallowView ?? (inside ? "under-folds" : "route");
+    atWall = view === "at-wall";
+    marker.value = study?.wallLevel === undefined ? -1 : (study.wallLevel - 14) / 232;
+    const travelling = view === "with-bite";
+    if (travelling) opening = 0;
+    const q = swallowAt(elapsed, late);
+    chest.update(q.breathing, view, target, opening);
+    protect(
+      q.airway,
+      q.cords,
+      inside ? 0 : opening,
+      inside,
+      view === "route" || view === "chest" ? q.breathing : undefined,
+      atWall,
+    );
+    const changed = travelling !== beam.visible;
+    beam.visible = bounce.visible = travelling;
+    if (changed) lights.forEach((m, i) => (m.intensity = normal[i] * (travelling ? 0.19 : 1)));
+    if (travelling) {
+      const { frame, u } = bolusEye(q.place, drink, q.open);
+      root.matrixAutoUpdate = false;
+      root.matrix.copy(frame);
+      root.matrixWorldNeedsUpdate = true;
+      beam.intensity = 14 + 60 * smooth(255, 291, u);
+    } else if (changed) {
+      root.matrixAutoUpdate = true;
+      root.updateMatrix();
+    }
+    if (
+      !changed &&
+      last === elapsed &&
+      prevWater === drink &&
+      prevLate === late &&
+      opening === prevCut &&
+      under === inside
+    )
+      return;
+    under = inside;
+    for (const m of shared) m.visible = !inside && !travelling;
+    last = elapsed;
+    prevWater = drink;
+    prevLate = late;
+    prevCut = opening;
+    const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
+    pose(elapsed, q, drink, travelling, collected);
     basin?.move(opening);
     move(opening, q, drink, { center: s, length, radius: extent });
     crumbs?.show(!drink);
@@ -765,7 +785,14 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
 // Follow the first swallow down the open wall. At the inlet look
 // slightly down onto the landing area. Follow that surface through
 // the quicker series of subsequent swallows, including a backward seek.
-function arrivalWindow(s: number, drink: boolean, filling: boolean, level: number, held?: T.Vector4) {
+function arrivalWindow(
+  s: number,
+  drink: boolean,
+  filling: boolean,
+  level: number,
+  held?: T.Vector4,
+  fromMouth = false,
+) {
   const bend = filling ? 1 : smooth(221, 304, s);
   const settle = filling ? 1 : smooth(287, 319, s);
   const rise = smooth(1131, 1191, level);
@@ -774,6 +801,14 @@ function arrivalWindow(s: number, drink: boolean, filling: boolean, level: numbe
     : v3(30 + 25 * rise, level + 6.8 - 11 * rise, 70 - 24 * rise);
   const anchor = filling ? landing.clone() : landmark(s, drink);
   const center = anchor.clone();
+  if (fromMouth && !filling && s < 31) {
+    const turn = smooth(31, -24, s);
+    const angle = 1.07 * turn;
+    const axis = v3(sin(angle), 0.024 * turn, cos(angle));
+    const scale = (drink ? 86 : 65) + turn * (drink ? 12 : 28) + 17 * smooth(-47, -95, s);
+    center.y -= 3 * turn;
+    return { key: "mouthful", kind: "swallow", scale, point: anchor.toArray(), axis, center } as const;
+  }
   center.y = Math.min(1447, center.y);
   center.lerp(landing, settle);
   const scale = held
@@ -786,11 +821,16 @@ function arrivalWindow(s: number, drink: boolean, filling: boolean, level: numbe
 // The same wall in the body's coordinates. Turn the cut to the front,
 // along with the stomach cut. A single example runs only while selected.
 // Keep the meal totals independent of this local replay.
-export function bodyEsophagus(stomach: T.BufferGeometry) {
+export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
   const scene = diorama();
   const { add, group, hits, dispose } = scene;
   let intake: ReturnType<typeof bodyIntake> | undefined;
   const wall = passageLayers(add, group, true);
+  const head = new T.Group();
+  group.add(head);
+  let mouth: ReturnType<typeof upperPassage> | undefined;
+  let throat: ReturnType<typeof passageLayers> | undefined;
+  let lastMouth = "";
   let receiver: ReturnType<typeof swallowBasin> | undefined, horizontal: T.BufferGeometry | undefined;
   const pocket = new T.Group();
   group.add(pocket);
@@ -816,6 +856,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     initial?: Frame,
     filling = !!initial,
     target = "",
+    fromMouth = false,
   ) {
     group.visible = true;
     const key = [
@@ -829,6 +870,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       initial?.stomach,
       initial?.stomachProtein,
       initial?.stomachFat,
+      fromMouth,
     ].join("/");
     if (last === key) return;
     last = key;
@@ -837,6 +879,30 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       phase = path?.phase ?? swallowAt(seconds, late);
     const shape = mouthful(phase.place, drink, phase.open);
     wall.move(opening, phase, drink, shape);
+    // The first swallow begins on the tongue. Later arrivals repeat
+    // only the last part of the trip through the stomach entrance.
+    head.visible = !!(fromMouth && meshes && frame !== null);
+    if (head.visible) {
+      const at = path ? 3 : Math.min(3, seconds);
+      const key = [at, drink, opening].join("/");
+      if (key !== lastMouth) {
+        lastMouth = key;
+        mouth ??= upperPassage(scene, head, meshes);
+        throat ??= passageLayers(add, head, true, true);
+        const q = swallowAt(at);
+        mouth.pose(at, q, drink, false);
+        mouth.protect(
+          q.airway,
+          q.cords,
+          opening,
+          false,
+          q.breathing,
+          false,
+          0.91 * (1 - smooth(-13, 5, q.place)),
+        );
+        throat.move(opening, q, drink, mouthful(q.place, drink, q.open));
+      }
+    }
     const { center: s, length, radius } = shape;
     pocket.visible = frame !== null;
     if (pocket.visible && !receiver) {
@@ -859,15 +925,16 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     windowAt =
       frame === null || opening === 0
         ? undefined
-        : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131, held);
-    const inView = frame !== null && s + length > 0 && (drink || !initial || s < releaseAtInlet);
+        : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131, held, fromMouth);
+    const inView =
+      frame !== null && (fromMouth || s + length > 0) && (drink || !initial || s < releaseAtInlet);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
     if (!inView) {
       pool.visible = false;
       return;
     }
-    const width = (t: number) => radius(t) * smooth(-3, 3, s + length * t);
+    const width = (t: number) => radius(t) * (fromMouth ? 1 : smooth(-3, 3, s + length * t));
     const end = smooth(285, 319, s),
       pooled = drink ? smooth(298, 320, s) : 0;
     const fillHeight = liquidLevel ?? 1121.7 + 9.3 * Math.sqrt(pooled);

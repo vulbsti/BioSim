@@ -2688,7 +2688,7 @@ test("the assembled body retains every selectable range, group and connection", 
   }
 
   {
-    const passage = bodyEsophagus(body.get("stomach")!.geometry);
+    const passage = bodyEsophagus(body.get("stomach")!.geometry, body);
     const active = () =>
       passage.group.children.find((m) => m.name === "bolus" && m.visible) as T.Mesh | undefined;
     const bounds = () => {
@@ -2752,6 +2752,38 @@ test("the assembled body retains every selectable range, group and connection", 
       stomachFat: 18,
       mixing: 0,
     };
+    // Rewind through the mouth, the bend behind the airway and the neck.
+    // The figure and window are two views of one moving surface.
+    const beforeThroat = (frame: number, drink: boolean) => {
+      passage.update(1, frame, drink, false, first, false, "", true);
+      passage.group.updateMatrixWorld(true);
+      const p = bounds().getCenter(new T.Vector3());
+      const screen = p.clone().project(fromLens());
+      assert.ok(Math.hypot(screen.x, screen.y) < 0.5, "Mouthful stays in the section at " + frame);
+      const tongue = passage.group.getObjectByName("tongue") as T.Mesh;
+      const flap = passage.group.getObjectByName("flap") as T.Mesh;
+      assert.ok(tongue && flap);
+      const vertices = tongue.geometry.getAttribute("position");
+      tongue.geometry.computeBoundingBox();
+      const lift = flap.getWorldPosition(new T.Vector3()).y;
+      return {
+        p,
+        lift,
+        y: tongue.geometry.boundingBox!.max.y,
+        point: vertices.getY(Math.floor(vertices.count / 2)),
+      };
+    };
+    for (const drink of [false, true]) {
+      const ready = beforeThroat(0, drink),
+        push = beforeThroat(21, drink);
+      const past = beforeThroat(42, drink),
+        neck = beforeThroat(56, drink);
+      assert.ok(ready.p.z > push.p.z + 20);
+      assert.ok(push.p.y > past.p.y && past.p.y > neck.p.y);
+      assert.ok(past.lift > ready.lift + 7);
+      assert.ok(Math.abs(push.y - ready.y) > 0.35);
+      assert.deepEqual(beforeThroat(0, drink), ready);
+    }
     const arrived = (frame: number, filling = true) => {
       passage.update(1, frame, false, false, first, filling);
       const pieces: T.InstancedMesh[] = [];

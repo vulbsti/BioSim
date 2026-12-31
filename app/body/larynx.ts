@@ -169,6 +169,7 @@ export function voiceBox(
     inside = false,
     breathing?: { fill: number; flow: number; gentleClosure?: number; tunnel?: boolean },
     hideTrachea = false,
+    tracheaOpacity?: number,
   ) {
     air.set(breathing?.fill ?? 0, breathing?.flow ?? 0, breathing?.tunnel ? 1 : 0);
     const rise = 8.42 * f,
@@ -202,7 +203,16 @@ export function voiceBox(
       lastClose = foldAt;
     }
     const tunnel = !!breathing?.tunnel;
-    for (const [i, part] of cuts.entries()) part.visible = !hideTrachea && (i < 2 || opening > 0);
+    for (const [i, part] of cuts.entries()) {
+      part.visible = !hideTrachea && (i < 2 || opening > 0);
+      // At body scale the viewing direction turns from profile to front.
+      // Release the foreground wall before it obscures the food passage.
+      if (tracheaOpacity !== undefined) {
+        part.material.transparent = true;
+        part.material.opacity = tracheaOpacity;
+        part.visible &&= tracheaOpacity > 0;
+      }
+    }
     if (lastOpen === opening && lastLift === f && lastSeal === closed && tunnel === wasTunnel) return;
     wasTunnel = tunnel;
     lastSeal = closed;

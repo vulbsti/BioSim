@@ -35550,6 +35550,50 @@ async function inspectLocalReplays(
     await click("First bite");
     await seq.waitFor();
     assert.equal(await time.count(), 0);
+    const lens = p.locator('[data-loupe="mouthful"][data-rect]');
+    const at = async (n: number) => {
+      await seq.fill(String(n - 56));
+      await p.locator('canvas[data-gullet="' + n + '"][data-camera]').waitFor();
+      await lens.waitFor();
+    };
+    await at(0);
+    await p.getByLabel("About Mouth", { exact: true }).waitFor();
+    const wide = await pose();
+    const food = await lens.screenshot();
+    await click("Play arrivals");
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="First swallow through filling"]')
+            ?.value,
+        ) > -45,
+    );
+    await click("Pause arrivals");
+    await at(41);
+    await p.getByLabel("About Throat", { exact: true }).waitFor();
+    assert.equal(wide, await pose());
+    assert.ok(await frameChanged(food, await lens.screenshot()));
+    await click("Link to this view");
+    const earlyLink = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(earlyLink).searchParams.get("swallow"), "41");
+    await p.goto(earlyLink);
+    await ready();
+    await p.locator('canvas[data-gullet="41"]').waitFor();
+    await p.getByLabel("About Throat", { exact: true }).waitFor();
+    assert.equal(await seq.inputValue(), "-15");
+    await click("Follow swallow");
+    await p.getByLabel("Swallow time").waitFor();
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "41");
+    await click("Back to body");
+    await p.locator('canvas[data-gullet="41"]').waitFor();
+    assert.equal(await seq.inputValue(), "-15");
+    await at(74);
+    await p.getByLabel("About Esophagus", { exact: true }).waitFor();
+    // Leave and return using the original route for the camera checks.
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1&food=mixed");
+    await ready();
+    await click("First bite");
+    await seq.waitFor();
     await seq.fill("74");
     await p.locator('canvas[data-gullet="130"]').waitFor();
     await seq.fill("209");
@@ -35589,6 +35633,11 @@ async function inspectLocalReplays(
     await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
     await ready();
     await click("First sip");
+    await at(0);
+    await p.getByLabel("About Mouth", { exact: true }).waitFor();
+    assert.ok(await frameChanged(food, await lens.screenshot()));
+    await at(39);
+    await p.getByLabel("About Throat", { exact: true }).waitFor();
     await seq.fill("539");
     await p.locator("canvas[data-gullet=fill-330]").waitFor();
     await click("Replay arrivals");
