@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. This page keeps the current work, next steps and acceptance checks together. Find an organ in [system coverage](COVERAGE.md) or open a working example in [things to try](TOURS.md).
 
-## Resume here · 30 December 2026
+## Resume here · 31 December 2026
 
-**Current work.** [Compare nutrients in the same cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.33&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1) · [PR 1106](https://github.com/vulbsti/BioSim/pull/1106). Switch from glucose to fat to amino acid at 33%. The camera and controls stay still while the sample changes. Switch again at 73% to see the different vessels.
+**Current work.** [Follow regular insulin under the skin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=skin&view=insulin-depot~insulin-route&phase=0.06&still=1&live=1) · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107). Open Injected insulin on the first stop of the insulin route. Stay with the tissue or choose Follow insulin to see the same fold move from a group of six into local blood. The local example leaves the meal and its readings alone.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Begin the insulin source comparison below with tissue under the skin. The visual question is how insulin gets into a small vessel from outside it and how that differs from pancreatic release. Keep both paths easy to find. Check the continuing browser walk alongside the new work.
+**Next visible work.** Finish the two stomach rewind checks, then locate the sample on the body and follow its peripheral return toward the heart. Compare with the pancreas and liver at the same meal instant. Continue the plan below.
 
-**Verification so far.** The full run at 1104 passed 728 Body and 20 Pulse checks. The long browser walk on 1102 reached the nutrient comparison. Its later chapters resumed from the liver. The previously failing villus journey now passes separately. Verified the switch, camera and viewport stability, cell and cargo picks, saved link, rewind and exit at 1366, 390 and 320 pixels. Eight targeted checks passed including the distinct sample positions and the subsequent switch to different vessels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full run at 1106 passed 730 Body and 20 Pulse checks. The browser walk has reached the later organ checks. Its two stomach rewinds differ by a single shade in a small fraction of pixels. The contraction geometry returns exactly. Update the comparison and repeat both interactions. Ten targeted checks passed for the new scene and catalog. On the production build at 320, 390 and 1366 pixels, direct picks on five structures held the camera, the separate tracking view followed the fold, and a shared link returned to the original insulin stop and reading. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -27,7 +27,7 @@ The [coverage inventory](COVERAGE.md) tracks all 16 groups and [questions shared
 
 The current meal model starts at the pancreas. The next visitor question is what changes when a sample starts in tissue under the skin. Keep the pancreatic route intact as the control.
 
-1. Open a section from the insulin route. Follow one representative sample of regular human insulin between fat cells. Show a cluster breaking up, passage through tissue fluid and entry into local blood. Tap the sample, surrounding tissue and vessel without moving the camera. Rewind or return to the same meal instant. No dosing, injection instructions or predicted arrival times.
+1. **Working in [1107](https://github.com/vulbsti/BioSim/pull/1107)**. Open a section from the insulin route. Follow one representative sample of regular human insulin between fat cells. Show a cluster breaking up, passage through tissue fluid and entry into local blood. Tap the sample, surrounding tissue and vessel without moving the camera. Rewind or return to the same meal instant. No dosing, injection instructions or predicted arrival times.
 2. Locate the example on the whole body. Show the contrasting paths to the right heart. Follow connected vessel surfaces where they exist. End the local inset and label any change of scale or gap in the atlas. Never route a peripheral sample through a pancreatic vein.
 3. Let the visitor follow the signal to a muscle and compare the response there. Keep route anatomy separate from the existing pancreatic readings. A quantitative response to an added source needs a separately declared, fictional exposure and a checked handoff to the circulating pool. Missing source data must leave the ordinary meal unchanged.
 
@@ -122,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · One insulin molecule between fat cells · [PR 1107](https://github.com/vulbsti/BioSim/pull/1107)
+
+Open a cut through white fat from the meal route, Skin or Explore. The six folds begin in the measured arrangement of T6 human insulin. Follow a pair and then one molecule in tissue fluid. Pass the capillary lining and travel in plasma beside moving red cells. Selecting a structure keeps its position and shows what it does. Save the crossing or return to the original pancreatic stop. This separate example has no dose or pharmacokinetic prediction.
 
 ### 30 December · Keep the cell steady while comparing nutrients · [PR 1106](https://github.com/vulbsti/BioSim/pull/1106)
 

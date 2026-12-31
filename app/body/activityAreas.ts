@@ -84,7 +84,7 @@ export const areas = [
   area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
-  area("Skin", ["skin"], "heat-path sweat sweat-coil sweat-duct", "sweating"),
+  area("Skin", ["skin"], "heat-path sweat sweat-coil sweat-duct insulin-depot", "sweating"),
   area(
     "Kidneys",
     ["kidneys"],

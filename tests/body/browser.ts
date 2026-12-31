@@ -45789,4 +45789,92 @@ async function inspectMovingTissue(
     assert.equal(await inspect.locator("option[value=packing]").count(), 0);
     assert.equal(await phase.inputValue(), "45");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=42&live=1&still=1");
+    await ready();
+    const source = p.locator('canvas[data-signal-at="0.042"]');
+    await source.waitFor();
+    const shown = p.locator(".signalHeadline b");
+    const release = await shown.innerText();
+    const enter = p.getByRole("button", { name: "Injected insulin", exact: true });
+    const box = (await enter.boundingBox())!,
+      camera = (await p.locator(".bodyScene .camera").boundingBox())!;
+    assert.ok(
+      box.y >= camera.y + camera.height || box.x + box.width <= camera.x || camera.x + camera.width <= box.x,
+    );
+    await enter.click();
+    const cv = p.locator('canvas[data-tissue="insulin-depot"][data-camera]');
+    await cv.waitFor();
+    const phase = p.getByLabel("Scrub injected insulin"),
+      note = p.locator(".stepCaption .currentStep");
+    const angle = () => cv.getAttribute("data-camera");
+    const tap = async (x: number, y: number) => {
+      const r = (await cv.boundingBox())!;
+      const k = Math.min(r.height / 33, r.width / 39);
+      const u = r.x + r.width / 2 + x * k,
+        v = r.y + r.height / 2 - y * k;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+    };
+    await note.filter({ hasText: "Six together" }).waitFor();
+    await p.waitForTimeout(590);
+    assert.equal(await phase.inputValue(), "6");
+    const base = await angle();
+    for (const [x, y, part, meaning] of [
+      [-15, 8, "cell", "droplet"],
+      [1.46, -4.68, "wall", "separates"],
+      [0, 1, "matrix", "diffusion"],
+    ] as const) {
+      await tap(x, y);
+      await cv.and(p.locator('[data-target="' + part + '"]')).waitFor();
+      await note.filter({ hasText: meaning }).waitFor();
+      assert.equal(await angle(), base);
+      assert.equal(await phase.inputValue(), "6");
+    }
+    await click("Tissue fluid");
+    await note.filter({ hasText: "Six together" }).waitFor();
+    await click("Next replay step");
+    await note.filter({ hasText: "Three pairs" }).waitFor();
+    await phase.fill("70");
+    await note.filter({ hasText: "Across the wall" }).waitFor();
+    await p.waitForTimeout(340);
+    await tap(0, -4.52);
+    await cv.and(p.locator('[data-target="insulin"]')).waitFor();
+    assert.equal(await angle(), base);
+    await click("Follow insulin");
+    await cv.and(p.locator('[data-extent="depot-ride"]')).waitFor();
+    await p.waitForTimeout(460);
+    const crossing = await angle();
+    assert.notEqual(crossing, base);
+    await phase.fill("95");
+    await note.filter({ hasText: "plasma" }).waitFor();
+    await p.waitForTimeout(380);
+    const inBlood = await angle();
+    assert.notEqual(inBlood, crossing);
+    await phase.fill("70");
+    await p.waitForTimeout(380);
+    assert.equal(await angle(), crossing);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(href).searchParams;
+    assert.equal(query.get("signalFrom"), "42");
+    assert.equal(query.get("organ"), "skin");
+    assert.equal(query.get("t"), "48");
+    assert.equal(query.get("angle"), "depot-ride");
+    await p.goto(href);
+    await ready();
+    await cv.and(p.locator('[data-target="insulin"][data-extent="depot-ride"]')).waitFor();
+    assert.equal(await phase.inputValue(), "70");
+    await click("Full section");
+    await cv.and(p.locator('[data-extent="depot-tissue"]')).waitFor();
+    await phase.fill("96");
+    await p.waitForTimeout(610);
+    await tap(5.6, -9.13);
+    await note.filter({ hasText: "carry oxygen" }).waitFor();
+    assert.equal(await angle(), base);
+    await click("Back to insulin route");
+    await source.waitFor();
+    assert.equal(await shown.innerText(), release);
+    assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "42");
+  }
 }

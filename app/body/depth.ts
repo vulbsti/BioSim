@@ -106,6 +106,7 @@ import { airwayStudy, ductStudy, ciliaSetting } from "./airwayStudy";
 import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { arrivalStudy } from "./insulinArrivalStudy";
+import { depotStudy } from "./insulinDepotStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy, cochlearStudy } from "./earStudy";
@@ -300,6 +301,7 @@ export type StudyKind =
   | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
+  | "insulin-depot"
   | "insulin-capture"
   | "insulin-arrival"
   | "sinusoids"
@@ -448,6 +450,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   "sinusoid-wall": "Liver · sinusoid wall",
+  "insulin-depot": "Under skin · illustrated absorption",
   "insulin-capture": "Liver cell · illustrated uptake",
   "insulin-arrival": "Muscle · insulin arrival",
   sinusoids: "Liver · representative lobule",
@@ -1236,6 +1239,7 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "skin" && name === "insulin-depot" && id === "meal") return depotStudy(parent, target);
   if (focus === "skin" && name === "sweat-duct") return sweatDuctStudy(parent, target, sample);
   if (focus === "skin" && name === "sweat-coil") return coilStudy(parent, target, sample === "held");
   if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);

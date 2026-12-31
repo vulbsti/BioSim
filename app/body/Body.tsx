@@ -2537,6 +2537,14 @@ export default function Body() {
       veinClock?.pause();
       return;
     }
+    if (!focus && id === "meal" && signalReplay.active && next === "insulin-depot~insulin-route") {
+      pauseClocks();
+      choose("skin");
+      study(next);
+      pick("release");
+      clockFor(replays, studyFor("skin", next, id), false)?.seek(0.06);
+      return;
+    }
     if (!focus && id === "meal" && signalReplay.active && next === insulinSplit(signalReplay.wall?.id)) {
       pauseClocks();
       choose("vessels");

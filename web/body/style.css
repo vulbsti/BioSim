@@ -20319,3 +20319,27 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .signalReplay .depotStart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 -2px 4px;
+  border: 1px solid #79d6c53d;
+  background: #1a3b40;
+  border-radius: 12px;
+  color: #99f1df;
+  font-size: 12px;
+  min-height: 30px;
+  width: calc(100% + 4px);
+  gap: 4px;
+}
+.whole .signalReplay .depotStart:hover {
+  background: #285055;
+}
+
+@media (min-height: 560px), (max-width: 567px) {
+  .whole .compareInsulin:has(.depotStart) > .camera {
+    bottom: 120px;
+  }
+}

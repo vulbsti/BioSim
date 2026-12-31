@@ -21,6 +21,7 @@ import { flavorSteps } from "./flavorStudy";
 import { passageSteps } from "./sinusoidCargo";
 import { sinusoidSteps } from "./sinusoidStudy";
 import { arrivalSteps } from "./insulinArrivalStudy";
+import { depotMoments } from "./insulinDepotStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { proximalStages } from "./proximalStudy";
 import { filterSteps } from "./filterStudy";
@@ -143,6 +144,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.lobularCell) return d.lobularCell.steps;
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-arrival") return arrivalSteps;
+  if (d.kind === "insulin-depot") return depotMoments;
   if (d.kind === "insulin-capture") return captureMoments;
   if (d.kind === "proximal") return proximalStages;
   if (d.kind === "filter-wall") return filterSteps(d.filterTrack ?? d.target);
