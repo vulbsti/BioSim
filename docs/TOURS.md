@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[Follow the water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&live=1)** · Pick **Follow the water** on the body, **Watch the outlet**, then **Ride water** while the ring opens. Choose **Water uptake** in the bend to see the lining. Follow **Cross the wall** and **See gut veins**. At [minute zero](http://localhost:3016/body/?case=drink&dose=600&t=0&still=1), the held stomach is full and there is no outflow yet. **See flow at 12:00** takes the same experiment forward.
+
 **[A closing inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.32&angle=bladder-right)** · Drag the pulse to 25%, 32%, then 37%. The opening narrows and the detached front keeps going. Touch it while attached to identify the right inlet. After separation the moving material belongs to the stored liquid.
 
 **[Just inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right)** · Watch the right opening close and the jet separate from the wall. Tap **Left jet** to visit the other side, or **Both** to stay between them while they alternate. The local replay leaves body time and stored volume alone. From **Follow into bladder** in Water you can share the moment and retrace the upstream wave.

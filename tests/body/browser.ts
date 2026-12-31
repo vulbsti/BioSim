@@ -18421,8 +18421,12 @@ async function followThroughTissues(
     await ready();
     await at("Water", "Gut veins", "waterUptake");
     await click("Next stop");
+    await p.locator("canvas[data-tissue=body-water]").waitFor();
+    await click("Next stop");
     await p.locator("canvas[data-tissue=nephron]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=body-water]").waitFor();
     await click("Previous stop");
     await at("Water", "Gut veins", "waterUptake");
     await click("Previous stop");
@@ -18470,6 +18474,9 @@ async function followThroughTissues(
     await p.goto(url + "?case=drink&dose=600&t=24&organ=stomach&view=cutaway&path=Water.2&still=1");
     await ready();
     await wave.waitFor();
+    await click("Next stop");
+    await approach.waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Water.outlet");
     await click("Next stop");
     await bend();
     await ride.waitFor();
@@ -48202,5 +48209,53 @@ async function inspectMovingTissue(
     await tip.waitFor();
     assert.equal(await tip.inputValue(), "58");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    // Enter straight from the overview. A held drink does not need
+    // a path link, and 0:00 is a real moment with no exit yet.
+    const time = p.getByLabel("Experiment time");
+    const at = async (kind: string, stop: string, minute = "48") => {
+      await p.locator("canvas[data-tissue=" + kind + "]").waitFor();
+      await ready();
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Water." + stop);
+      assert.equal(new URL(p.url()).searchParams.get("t"), minute);
+    };
+    await p.goto(url + "?case=drink&dose=600&t=48&still=1");
+    await ready();
+    await click("Follow the water");
+    await at("cutaway", "2");
+    await click("Watch the outlet");
+    await at("antrum", "outlet");
+    await click("Play this scene");
+    await p.waitForTimeout(410);
+    await click("Pause this scene");
+    await click("Ride water");
+    await at("bend", "3");
+    const bar = p.getByLabel("Follow one portion");
+    await bar.waitFor();
+    await p.waitForFunction(
+      (start) =>
+        document.querySelector<HTMLInputElement>('input[aria-label="Follow one portion"]')!.value !== start,
+      await bar.inputValue(),
+    );
+    await click("Water uptake");
+    await at("tunnel", "contact");
+    await click("Cross the wall");
+    await at("villus", "4");
+    await click("See gut veins");
+    await p.getByRole("button", { name: "Mix with body water", exact: true }).first().waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Water.drainage");
+    await p.goto(url + "?case=drink&dose=600&t=0&still=1");
+    await ready();
+    await click("Follow the water");
+    await at("cutaway", "2", "0");
+    assert.equal(await p.getByRole("button", { name: "Play this scene", exact: true }).count(), 0);
+    await click("See flow at 12:00");
+    await p.getByRole("button", { name: "Watch the outlet", exact: true }).first().waitFor();
+    assert.equal(await time.inputValue(), "24");
+    await click("Previous stop");
+    await at("swallow", "1", "24");
+    await click("Next stop");
+    await at("cutaway", "2", "24");
   }
 }

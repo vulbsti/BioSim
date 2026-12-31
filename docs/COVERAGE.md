@@ -163,6 +163,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**Follow the water** · Both overviews lead to the current stomach, the ring and a moving portion in the first bend. Play a local squeeze or ride the flow. The large action in the bend leads to water uptake. At a minute with no flow, the labeled time shortcut uses this same drink. The independent First sip replay still precedes minute zero.
+
 **[From the wall to a wet edge](TOURS.md#how-to-explore)** · Follow a stream from one pit to a wet fragment. The held stream and magnified sample share the same tear. The dark seam illustrates wetting. The meal model supplies mixing and remaining food. It does not predict a measured pH, a particle size distribution or the trajectory of a particular mouthful.
 
 **[Follow this meal](TOURS.md#how-to-explore)** · The guided carbohydrate and protein paths have short replays on the stomach, at the outlet and around the bend. The ring opens on the same crest that reaches the bend. A representative portion illustrates the flow when the stomach is emptying. No individual fragment is tracked in these three views. On a laptop, the structure buttons, the windows over the liver and its three inlet and outlet labels fit between the reading panels. The replay sits below the last row of liver actions.

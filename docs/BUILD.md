@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Watch a jet mix](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.25&angle=bladder-right) · [PR 1145](https://github.com/vulbsti/BioSim/pull/1145). Compare 25%, 32% and 37% in the right inlet. See the opening close behind the spreading front. Tap to select the moving liquid.
+**Current work.** [Follow the water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&live=1) · [PR 1146](https://github.com/vulbsti/BioSim/pull/1146). Start at the current stomach, watch the ring open and ride a portion into the first bend. Follow uptake to a villus, the gut veins, shared water and both kidney and bladder function.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect Follow the water on the overview to the detailed Water guide at the held minute, then inspect First sip, the stomach outlet and crossing the lining before returning to heat.
+**Next visible work.** Bring the Cooling guide close to the skin. Show the thermal signal, vessel supply, sweat coil and duct, and give evaporation and runoff visibly different outcomes. Then follow the water loss to conservation by the kidney.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 34 related tests passed. Compared six held phases, full organ, section, floor and single inlet. Selected the moving jet before and after separation and restored the held phase at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 77 focused tests passed. Walked from the overview through the stomach to the gut veins at 320, 390 and 1366 pixels. Tested zero-time entry and the chosen jump. Replayed older gastric and drainage sequences at 320 and 1366. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow the water from the overview through the stomach outlet · [PR 1146](https://github.com/vulbsti/BioSim/pull/1146)
+
+The same action on the full and compact overviews starts the Water guide at the held stomach. A local squeeze, an open outlet and a ride through the first bend lead to uptake. When nothing crosses, the visible time jump uses the same drink. Existing bend and downstream bookmarks retain their numbers.
 
 ### 31 December · Let the inlet jet disperse through stored liquid · [PR 1145](https://github.com/vulbsti/BioSim/pull/1145)
 

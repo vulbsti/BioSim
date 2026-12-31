@@ -30,7 +30,7 @@ export const mealScenes = {
   bend: { label: "Ride to the folds", start: releasePhase * squeezeSeconds, end: portionSeconds, speed: 1 },
 };
 export type MealScene = keyof typeof mealScenes;
-export function mealCue(scene: MealScene, t: number) {
+export function mealCue(scene: MealScene, t: number, water = false) {
   if (scene === "bend")
     return {
       stomach: "Toward the ring",
@@ -41,7 +41,13 @@ export function mealCue(scene: MealScene, t: number) {
     }[portionStage(t)];
   const u = t / squeezeSeconds;
   if (scene === "antrum")
-    return u < 0.46 ? "The ring is closed" : u < 0.62 ? "The ring opens" : "Fine food slips through";
+    return u < 0.46
+      ? "The ring is closed"
+      : u < 0.62
+        ? "The ring opens"
+        : water
+          ? "Water slips through"
+          : "Fine food slips through";
   return u < 0.46 ? "The wall squeezes" : u < 0.77 ? "Toward the outlet" : "The ring closes";
 }
 
