@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Inspect uptake at the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~tunnel!passage~uptake~glucose&angle=gut-contact-track&path=Carbs.contact&live=1&phase=.33) · [PR 1115](https://github.com/vulbsti/BioSim/pull/1115). Follow a meal until **Sugar uptake**, pause the crossing and choose **At cell scale**. Follow the ring on into blood, then go back to the same surface. The two illustrations share the material and phase.
+**Current work.** [Meet the lining under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=gut&view=tunnel~passage&path=Carbs.6&live=1) · [PR 1116](https://github.com/vulbsti/BioSim/pull/1116). Move along the passage, select the marked villus and follow uptake. The scale changes, and going back returns to the selected patch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the handoff from a moving intestinal fold more visible. Show which patch of the passage is wet, let the visitor inspect it and keep that choice when following the path. Then revisit secretion and food breakdown from the first screen.
+**Next visible work.** Reconnect gastric juice, secretion and food breakdown from the ordinary meal entry. Keep the outlet, folds and tracked crossings available afterward. Verify the heart inlet comparison using the valve state and measured image differences.
 
-**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Eight focused tests covered guided paths, four materials, fold anchors and replay timing. Production checks at 320, 390 and 1366 pixels exercised local playback, selecting the brush, scale change, return after a detour, moving on to portal blood, all four transfers, an explicit wide view and a minute with no uptake. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1112 passed 739 Body and 20 Pulse checks. The extended browser walk is running in sections with separate GPU diagnostics. Seven focused checks covered camera, site and path identity. In the preview, three positions at four sizes selected three different wet sites with zero change to the viewport. Production checks at 320, 390 and 1366 pixels covered ordinary entry, the selected position, return from the cell, all four materials and an empty start. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -35,7 +35,7 @@ The ordinary meal model starts at the pancreas. Compare a sample starting in tis
 ### Follow a meal without a saved link
 
 1. **Working in [1114](https://github.com/vulbsti/BioSim/pull/1114)**. Make motion easy to find at the stomach, outlet and first bend. Keep separate controls for watching an event and going to the next location.
-2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing.
+2. **Working in [1115](https://github.com/vulbsti/BioSim/pull/1115)**. Move from the folds to a working surface. Show the brush, one carrier and a crossing in context. Keep the chosen material and time when going back or continuing. [1116](https://github.com/vulbsti/BioSim/pull/1116) links this step to a visible wet villus on the carbohydrate path.
 3. Make breakdown and secretion easy to reach from ordinary entry. Show where juice lands, what changes in a bite and where the fine portion goes. Keep early and late meals honest.
 4. Walk on through the vessels, liver and muscle. Verify the path on a narrow screen and a desktop from a fresh start. Distinguish a sample from the whole meal and ask whether a visitor can predict what changing the input will do.
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Carry a wet site through the guided meal · [PR 1116](https://github.com/vulbsti/BioSim/pull/1116)
+
+Project a visible contact between the meal and a villus onto the passage and let the visitor select it without moving the camera. Follow uptake at that site. Next can enter the marked example directly. Bring the local phase, selection and starting view back through the guide. Keep the ordinary example when there is no visible wet contact, and suppress the marker when uptake is absent.
 
 ### 31 December · Follow a sample from a fold into a lining cell · [PR 1115](https://github.com/vulbsti/BioSim/pull/1115)
 

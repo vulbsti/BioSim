@@ -662,6 +662,7 @@ export type InsideView = {
   fromPreview: () => string;
   viewpoint: () => string | undefined;
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
+  foodSite: () => { fold: string; crossing: string } | undefined;
 };
 type Props = {
   switchingTo?: Case;
@@ -685,6 +686,7 @@ type Props = {
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
   guidedCrossing: boolean;
+  guidedFold: boolean;
   locate: (region: Region, partId?: string) => void;
   openMap: () => void;
   otherRun: string;
@@ -2729,7 +2731,9 @@ export function BodyView(props: Props) {
   const nearestStrand = useRef<() => string | undefined>(() => undefined);
   const nearestLiverCell = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
-  const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
+  type VisibleSite = { key: string; stamp: string };
+  const findContact = useRef<(tip?: T.Vector2) => VisibleSite | undefined>(() => undefined);
+  const markedContact = useRef<VisibleSite | undefined>(undefined);
   // Step inside can expose the button while the previous cut is still
   // on screen. Pick against the requested view, or drop the request if
   // the visitor has already left it.
@@ -2823,6 +2827,13 @@ export function BodyView(props: Props) {
     depth?.kind === "tunnel" && !atLining && !onTip && !atContact && intestinalState(props.frame).visible;
   const lowered = abovePool && waterline;
   const tipNutrients = depth && nutrients.length ? tipCrossings(props.frame, depth) : [];
+  const inFood =
+    props.guidedFold && depth?.kind === "tunnel" && !depth.transfer && tipNutrients.includes("glucose");
+  const showContact =
+    inFood &&
+    !atLining &&
+    !onTip &&
+    (!depth.target || depth.target === "uptake" || depth.target === "contents");
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -2975,6 +2986,17 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    foodSite() {
+      if (!inFood) return;
+      // Keep an intentional selection, even when the wave has passed.
+      // Otherwise use the touch point visible in this exact frame.
+      const chosen = depth.targetGroup === "villi" ? villusPart(depth.target).key : undefined;
+      const spot = showContact ? markedContact.current : undefined;
+      const key = chosen ?? spot?.key;
+      if (!key) return;
+      const fold = spot ? variant(depth, spot.stamp, spot.key) : props.view;
+      return { fold, crossing: address("tunnel", fold, key) + "~glucose" };
+    },
     returnToSac({ cell, phase, cut, wall, pair, gas }) {
       airPhase.current = phase;
       setOpenings((prev) => ({ ...prev, "air-sac": cut }));
@@ -8172,13 +8194,13 @@ export function BodyView(props: Props) {
       ray.setFromCamera(new T.Vector2(x, y), portalLens);
       return details.get("vessel-wall")?.pick(ray);
     };
-    findContact.current = () => {
+    findContact.current = (tip) => {
       if (live.current.depth?.kind === "passage") {
         const key = details.get("passage")?.atLiquid?.(camera);
         if (key) return { key, stamp: "" };
         return;
       }
-      const site = details.get("tunnel")?.wetSite?.(camera);
+      const site = details.get("tunnel")?.wetSite?.(camera, tip);
       if (!site) return;
       const from = pose()
         .position.toArray()
@@ -13210,8 +13232,11 @@ export function BodyView(props: Props) {
       // At the end of either ride, offer a real contact only when it is
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
+      markedContact.current =
+        mode === "tunnel" && !moving && landingPin.current ? findContact.current(landingTip) : undefined;
       const landing =
-        mode === "passage" && !moving && (target === "uptake" || target === "contents") && landingPin.current
+        markedContact.current?.key ??
+        (mode === "passage" && !moving && (target === "uptake" || target === "contents") && landingPin.current
           ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
           : (mode === "bend" &&
                 zone === "in-bend" &&
@@ -13219,7 +13244,7 @@ export function BodyView(props: Props) {
                 (!target || target === "flake" || target === "portion")) ||
               (mode === "cutaway" && !!depth?.followPit)
             ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
-            : "";
+            : "");
       const activeEdge =
         (mode === "passage" || (mode === "tunnel" && depth?.washAt !== undefined)) &&
         depth?.targetGroup === "villi" &&
@@ -15002,7 +15027,8 @@ export function BodyView(props: Props) {
           </button>
         )}
       {depth &&
-        (atCutEdge ||
+        (showContact ||
+          atCutEdge ||
           (depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
           (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (
           <button
@@ -15011,17 +15037,21 @@ export function BodyView(props: Props) {
             type="button"
             hidden
             data-food={landingPit ? "" : undefined}
-            data-passage={atCutEdge ? "" : undefined}
+            data-passage={atCutEdge || showContact ? "" : undefined}
             aria-label={landingPit ? "Food edge" : "Select the villus touching this wave"}
             onClick={(e) => {
               const site = e.currentTarget.dataset.leaf;
               if (!site) return;
               live.current.moving = false;
               props.freeze();
-              study(targetAddress(depth, site));
+              const spot = markedContact.current;
+              if (showContact && spot?.key === site) study(variant(depth, spot.stamp, spot.key));
+              else study(targetAddress(depth, site));
             }}
           >
-            <span>{landingPit ? "Food edge" : atCutEdge ? "Wet villus" : "Villus"}</span>
+            <span>
+              {landingPit ? "Food edge" : showContact ? "Uptake site" : atCutEdge ? "Wet villus" : "Villus"}
+            </span>
           </button>
         )}
       {selectedInSection && (
@@ -20945,7 +20975,7 @@ export function BodyView(props: Props) {
                     else followNutrient(depth.transfer!);
                   }}
                 >
-                  {depth.atTip ? "Example section" : "At cell scale"}
+                  {depth.atTip && !props.guidedCrossing ? "Example section" : "At cell scale"}
                 </button>
               </>
             ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
@@ -20985,26 +21015,31 @@ export function BodyView(props: Props) {
                     {depth.kind === "passage" ? "Step inside" : "Cutaway"}
                   </button>
                 )}
-                {depth.kind === "tunnel" && !onTip && tipNutrients.length > 0 && (
-                  <button
-                    className="depthBack membraneEntry"
-                    onClick={() => {
-                      if (sourceAtWall && !missedEdge) {
-                        selectWetVillus();
-                        return;
-                      }
-                      study(address("tunnel", props.view, "uptake") + "~" + tipNutrients[0]);
-                    }}
-                  >
-                    {missedEdge && sourceAtWall
-                      ? "No edge in sight · See example"
-                      : sourceAtWall
-                        ? "Find a wet villus"
-                        : props.id === "drink"
-                          ? "Where water crosses"
-                          : "Where food crosses"}
-                  </button>
-                )}
+                {depth.kind === "tunnel" &&
+                  !(inFood && depth.targetGroup === "villi") &&
+                  !onTip &&
+                  tipNutrients.length > 0 && (
+                    <button
+                      className="depthBack membraneEntry"
+                      onClick={() => {
+                        if (sourceAtWall && !missedEdge) {
+                          selectWetVillus();
+                          return;
+                        }
+                        study(address("tunnel", props.view, "uptake") + "~" + tipNutrients[0]);
+                      }}
+                    >
+                      {missedEdge && sourceAtWall
+                        ? "No edge in sight · See example"
+                        : sourceAtWall
+                          ? "Find a wet villus"
+                          : props.id === "drink"
+                            ? "Where water crosses"
+                            : inFood
+                              ? "Follow sugar"
+                              : "Where food crosses"}
+                    </button>
+                  )}
                 {depth.kind === "tunnel" &&
                   depth.targetGroup === "villi" &&
                   !(onTip && fromSection && !depth.tipCell && !depth.tipFlow) && (

@@ -58,7 +58,14 @@ function atRegion(s: Stop, focus: Region | null) {
 function sameScene(a: string, b: string) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
-    if (kind !== "tunnel" || part !== "uptake" || !material) return kind;
+    if (kind !== "tunnel" || !material) return kind;
+    // A wet mark locates the fold in the passage. Only a transfer
+    // on that villus is the next stop.
+    if (
+      part !== "uptake" &&
+      !(/^villus-\d+$/.test(part) && Object.hasOwn(uptakeKinds, material.split("-")[0]))
+    )
+      return kind;
     // Inspecting the brush, pump or blood beside the marked nutrient
     // stays at this stop. Switching material is still a detour.
     const [nutrient, piece, extra] = material.split("-");

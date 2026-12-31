@@ -288,6 +288,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[A crossing on a visible wet villus](TOURS.md#intestines-and-digestion)** · While following carbohydrate through the passage, the ring and the local crossing use the same villus. The marker depends on the liquid surface, the wall and the view. The whole-intestine rate cannot tell us how much one villus absorbed. An ordinary example remains available when no wet contact is visible.
+
 **[From the brush to the far side of a cell](TOURS.md#intestines-and-digestion)** · The four guided transfers follow the selected material into a larger cell view at the same replay time. Select the brush for entry or the opposite face for exit. Going back recovers the earlier local view. The quantities describe transport across the whole small intestine.
 
 **[Pick the first wet villus as you enter](TOURS.md#intestines-and-digestion)** · Choose **Step inside** on the ileum and immediately tap **Find a wet villus**. The passage picks against the lining once it appears. Check for a ring at the liquid edge, then follow fat into lymph and return to the same crossing. If there is no visible contact, the example remains a separate choice.

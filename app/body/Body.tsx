@@ -4396,7 +4396,8 @@ export default function Body() {
   function takeStop(place: PathPosition, alreadyHere = false, resume = false, ride = false) {
     const { path, index } = place,
       label = path.label;
-    const { region, view: destination, metric } = path.stops[index];
+    const { region, metric } = path.stops[index];
+    let destination = path.stops[index].view;
     pauseClocks();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (alreadyHere) {
@@ -4459,15 +4460,28 @@ export default function Body() {
         position?.path === path &&
         path.stops[position.index].key === "delivery" &&
         index === position.index + 1;
-      const prior =
+      let prior =
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
+      // A guided entry can use a particular wet villus in the passage.
+      // The view contains its identity, local time and incoming camera.
+      // If there is no visible contact, keep the ordinary example.
+      if (position?.path === path && index === position.index + 1 && path.stops[index].key === "contact") {
+        const site = enterInside.current?.foodSite();
+        if (site) {
+          lastStop.current.set(pathAt(position), { region: "gut", view: site.fold });
+          destination = site.crossing;
+          if (prior && unpackStudy(prior).parent !== site.fold) prior = undefined;
+        }
+      }
       if (!prior && path.stops[index].key === "contact") {
         const crossing = studyFor("gut", destination, id, mixed);
         if (data && crossing?.transfer && crossing.replay && inTransit(data.frames[i], crossing.transfer)) {
           animate(false);
           enterInside.current?.prepare(destination, false, "track-absorption");
-          clockFor(replays, crossing, false)?.seek(crossing.replay.start);
+          clockFor(replays, crossing, false)?.seek(
+            crossing.atTip && crossing.transfer === "glucose" ? 0.25 : crossing.replay.start,
+          );
         }
       }
       if (!prior && destination === "antrum~cutaway")
@@ -6648,6 +6662,12 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          guidedFold={
+            !!position &&
+            !position.detour &&
+            position.path.label === "Carbs" &&
+            position.path.stops[position.index + 1]?.key === "contact"
+          }
           guidedCrossing={
             !!cellStop ||
             (!!position &&
