@@ -188,8 +188,9 @@ import {
   stomachSample,
   wetSample,
   overFillingPool,
-  outletFromPiece,
-  pieceAtOutlet,
+  heldFragment,
+  fragmentOrigin,
+  currentDestination,
 } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
 import { foldNumber } from "./gastricFolds";
@@ -2609,6 +2610,19 @@ export function BodyView(props: Props) {
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
   const canSortCrumb = atCrumb && followingAllowed(entryAt(props.frame, 0));
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
+  const nextRide =
+    depth?.kind === "gastric-fluid" ? currentDestination(depth.target, mealCurrent, inCurrent) : undefined;
+  const earlyCut = depth?.kind === "pepsin" && overFillingPool(depth.parent);
+  function holdPiece(d: Study) {
+    props.clip?.pause();
+    return heldFragment(
+      d,
+      props.clip?.current ?? 0.39,
+      onWave(gastricTime.current) / squeezeSeconds,
+      opening,
+      inCurrent,
+    );
+  }
   const heldCell: ReturnType<typeof heldBrush> =
     depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : depth?.cellFuel?.cell;
   const [ride, trackNutrient] = useState<boolean | "cell">(
@@ -16022,13 +16036,13 @@ export function BodyView(props: Props) {
                         return;
                       }
                     }
-                    if (depth.kind === "bend") {
-                      const piece = pieceAtOutlet(depth.parent);
+                    if (depth.kind === "bend" || depth.kind === "pepsin") {
+                      const piece = fragmentOrigin(depth.parent);
                       if (piece) {
                         props.freeze();
                         live.current.moving = false;
                         gastricTime.current = piece.wave * squeezeSeconds;
-                        withCurrent(piece.follow ? "with-flake" : "");
+                        withCurrent(piece.ride);
                         setOpenings((prev) => ({ ...prev, "gastric-fluid": piece.cut }));
                         study(piece.view, piece.at);
                         return;
@@ -17665,14 +17679,7 @@ export function BodyView(props: Props) {
                 className="depthBack primaryVisit"
                 title="Compare two example sizes at the stomach outlet at this meal minute"
                 onClick={() => {
-                  props.clip!.pause();
-                  const path = outletFromPiece(
-                    depth,
-                    props.clip!.current,
-                    onWave(gastricTime.current) / squeezeSeconds,
-                    opening,
-                    inCurrent === "with-flake",
-                  );
+                  const path = address("bend", holdPiece(depth), "sorting");
                   watchSorting.current = canSortCrumb;
                   if (canSortCrumb) props.localMotion.start();
                   else {
@@ -17743,32 +17750,25 @@ export function BodyView(props: Props) {
                       Probe mucus
                     </button>
                   )}
-                  <button
-                    className={
-                      "depthBack followPassenger" +
-                      (depth.target === "near" && !inCurrent ? " primaryVisit" : "")
-                    }
-                    onClick={() => {
-                      if (inCurrent) withCurrent("");
-                      else if (depth.target === "near") withCurrent("with-pair");
-                      else if (atCrumb) {
-                        withCurrent("with-flake");
-                        if (depth.target !== "flake") study(targetAddress(depth, "flake"));
-                      } else {
-                        if (depth.target && depth.target !== "passing")
-                          study(targetAddress(depth, "passing"));
-                        withCurrent("with-current");
+                  {inCurrent && (
+                    <button className="depthBack followPassenger" onClick={() => withCurrent("")}>
+                      Whole sample
+                    </button>
+                  )}
+                  {nextRide && (
+                    <button
+                      className={
+                        "depthBack followPassenger" +
+                        (inCurrent || depth.target === "near" ? " primaryVisit" : "")
                       }
-                    }}
-                  >
-                    {inCurrent
-                      ? "Whole sample"
-                      : atCrumb
-                        ? "Follow edge"
-                        : depth.target === "near"
-                          ? "Follow pair"
-                          : "Follow drifter"}
-                  </button>
+                      onClick={() => {
+                        withCurrent(nextRide.zone);
+                        if (depth.target !== nextRide.target) study(targetAddress(depth, nextRide.target));
+                      }}
+                    >
+                      {nextRide.label}
+                    </button>
+                  )}
                 </>
               ))}
             {depth.kind === "barrier" && passed && (
@@ -17798,7 +17798,10 @@ export function BodyView(props: Props) {
                 depth.kind === "chief-cell" ||
                 depth.kind === "gland" ||
                 (depth.kind === "antrum" && depth.targetGroup === "meal")) && (
-                <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
+                <button
+                  className="depthBack"
+                  onClick={() => study(address("pepsin", atCrumb ? holdPiece(depth) : props.view))}
+                >
                   One protein cut
                 </button>
               )}
@@ -21048,7 +21051,7 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </>
-            ) : (depth.kind === "gland" || depth.kind === "pepsin" || mealLens) && props.acid ? (
+            ) : (depth.kind === "gland" || depth.kind === "pepsin" || mealLens) && props.acid && !earlyCut ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Assumed stomach pH">
                 {mealLens ? (
                   <select
@@ -24267,7 +24270,7 @@ export function BodyView(props: Props) {
           </div>
         </>
       )}
-      {depth?.kind === "pepsin" && state === "ready" && (
+      {depth?.kind === "pepsin" && !earlyCut && state === "ready" && (
         <StomachProtein
           frame={props.frame}
           reference={props.series.trial === "acidity" ? props.reference : undefined}

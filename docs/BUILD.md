@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Ride the liquid as the stomach fills](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1) · [PR 1126](https://github.com/vulbsti/BioSim/pull/1126). Open **In liquid** and scrub the current. Tap the drifter. Choose **Whole sample**, then **Near the mucus → Follow pair**. Slide toward **Wall**. Use **Back to filling** to return to the same mouthful. Compare [a drink](http://localhost:3016/body/?case=drink&dose=500&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=swallow~surface!esophagus!body~meal&pose=0,0,1,0,0,0&angle=inside-filling&cut=86&full=1&still=1).
+**Current work.** [Switch from a drifter to a piece of food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=201&fillFrom=route&view=gastric-fluid~swallow!surface%2521esophagus%2521body!meal~crumb&pose=0,.1675955,.9858558,0,0,0&angle=with-current&cut=0&phase=.71&full=1&still=1) · [PR 1127](https://github.com/vulbsti/BioSim/pull/1127). **Follow edge** frames the selected fragment. Slide across the tear. Choose **One protein cut → See the link**. Go back to the same fragment, then to the same pool.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the moving sample at food level. Can a visitor find the seam, see the surface change as liquid passes over it and watch the smaller piece separate? Preserve context when changing from a microbe to a fragment. Keep chemical cuts distinct from physical breakup.
+**Next visible work.** Start at Exercise on a phone and on a wide screen. Check whether someone can follow an inhalation through a chosen airway, enter an air sac and follow oxygen all the way to a working muscle. Give priority to missing links and motion the visitor can see.
 
-**Verification so far.** The 1124 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. Twenty focused tests passed including the position of the window on both rising surfaces. Checked the two complete trips at 320, 390 and 1366 pixels. Selected a moving microbe, reopened the saved current at 65%, followed the pair, returned to the pool and rejoined the body at the original arrival. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1124 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. Twenty-one targeted tests passed. At 320, 390 and 1366 pixels, selected a fragment in place, switched rides, reopened a saved link at the bond and got back to the tear and held pool. Checked the regular meal branch still shows protein, time and pH controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Distinguish a wet tear from one protein cut · [PR 1127](https://github.com/vulbsti/BioSim/pull/1127)
+
+Selecting a fragment during a ride keeps the camera steady. Follow the new selection directly. The molecular replay now remembers which part was selected, how open the wall was and where the wet edge separated. During filling it shows one example without borrowing the pH controls or digestion totals of a later minute. A link inside pepsin preserves the return to the pool.
 
 ### 31 December · Inspect swallowed material while the stomach fills · [PR 1126](https://github.com/vulbsti/BioSim/pull/1126)
 

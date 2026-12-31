@@ -7763,7 +7763,13 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   }
   scene.dispose();
 });
-import { wetSample, overFillingPool } from "../../app/body/juiceStudy";
+import {
+  wetSample,
+  overFillingPool,
+  currentDestination,
+  heldFragment,
+  fragmentOrigin,
+} from "../../app/body/juiceStudy";
 import { currentWindow, juiceScene, nearAt, passingAt, pairWindow } from "../../app/body/juiceLife";
 import { gelLevel } from "../../app/body/juiceFlow";
 test("A moving gastric sample separates suspended material, surface motion and actual meal input", () => {
@@ -25395,4 +25401,26 @@ test("An enlarged current belongs to the swallowed contents, separate from gland
     assert.equal(overFillingPool(address("gastric-fluid", "cutaway~cutaway~juice")), false);
     assert.equal(overFillingPool(pool), false);
   }
+});
+
+test("Following a different passenger or a protein cut keeps the parent current and the held filling distinct", () => {
+  const pool = address("swallow", "surface~esophagus~body", "meal");
+  for (const from of [pool, "antrum~cutaway~juice"]) {
+    const view = address("gastric-fluid", from, "flake");
+    const d = studyFor("stomach", view, "meal", true)!;
+    for (const ride of ["", "with-flake", "with-current"]) {
+      const saved = heldFragment(d, 0.6831, 0.004, 63, ride);
+      const enzyme = address("pepsin", saved, "chain");
+      const study = studyFor("stomach", enzyme, "meal", true)!;
+      assert.equal(overFillingPool(enzyme, true), from === pool);
+      assert.deepEqual(fragmentOrigin(study.parent), { view, at: 0.6831, wave: 0.004, cut: 63, ride });
+      assert.equal(fragmentOrigin(saved + "999"), undefined);
+      assert.equal(study.scope?.includes("filling paused"), from === pool);
+    }
+  }
+  assert.equal(currentDestination("near", true, "with-flake")?.zone, "with-pair");
+  assert.equal(currentDestination("passing", true, "with-flake")?.zone, "with-current");
+  assert.equal(currentDestination("crumb", true, "with-current")?.zone, "with-flake");
+  assert.equal(currentDestination("flake", true, "with-flake"), undefined);
+  assert.equal(currentDestination("crumb", false, "with-current"), undefined);
 });
