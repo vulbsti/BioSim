@@ -8694,6 +8694,32 @@ test("A lung protein loads from the moving sample without replacing the selected
   }
 });
 
+test("Riding a red cell extends the lining beyond the sample and stepping off restores the same cut", () => {
+  const f = timeline("run", 60)[48],
+    s = exchangeScene();
+  const vessel = s.group.getObjectByName("vessel") as T.Mesh;
+  const p = vessel.geometry.getAttribute("position");
+  function reach(follow: boolean, t: number) {
+    const b = sacBreath(f, passagePhase(2, t)),
+      d = studyFor("lungs", "air-sac~FJ2441~red-2", "run")!;
+    s.update(f, 0, b.full, d.target, 1, 0, false, follow ? { ...d, carrier: 2 } : d, b);
+    const left = p.getX(0),
+      right = p.getX(p.count - 1);
+    assert.ok(Math.abs(left + right) < 1e-5);
+    return right;
+  }
+  try {
+    const normal = reach(false, 0);
+    assert.ok(Math.abs(normal - sacSpan) < 1e-5);
+    for (const t of [0, 0.5, 1]) {
+      assert.ok(reach(true, t) > sacSpan + 2);
+      assert.ok(Math.abs(s.follow!.x) < sacSpan);
+    }
+    assert.equal(reach(false, 1), normal);
+  } finally {
+    s.dispose();
+  }
+});
 test("Selecting a passing red cell keeps the wall active and a ride follows that cell’s oxygen load", () => {
   const f = timeline("run", 60)[48],
     s = exchangeScene();

@@ -1053,6 +1053,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+**[Travel with a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=surface&cut=100&phase=.425232&still=1)** · Choose **Follow** and scrub **Red cell passage**. Look into the dimple as the disc cups through the narrow stretch. Compare oxygen here before and after the crossing. The blue pairs summarize the load. **Hemoglobin** shows the sites that hold it.
+
 **[Watch oxygen enter blood](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441&phase=.41&still=1)** Choose **Watch O₂ cross** and follow the enlarged blue pair. Pause or drag the crossing control. The labels below the picture tell you when it reaches the wall. Wait for the pair to reach blood and use **Inspect cell**. Note its oxygen content. Choose **Carry oxygen** and move **Passage**. Which of the four sites fill as the sample travels? These are illustrative molecules. The reading is for a moving blood sample.
 
 **[Travel to the smaller fork](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.2&trace=content&organ=lungs&view=bronchiole~air-entry!air-entry%2521air-entry%252521activity%2521left-main%2521inside!!to-FJ2446&pose=0,0,1,0,0,0&angle=bore&cut=49&phase=.38&branchAt=100&still=1)** Use the play triangle above the small airway or drag towards **Fork**. Select the upper and lower openings. Pick **Enter lower ›**, pause and change **Diameter loss**. Follow the branch to **Duct** and travel again. Choose a pocket and use **At rim**. The path's **Next** is a shortcut to the air sac at any point.

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Watch O₂ cross](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441&phase=.41&still=1) · [PR 1133](https://github.com/vulbsti/BioSim/pull/1133). Follow a blue pair from air through the wall. Pause, resume and inspect the cell it reaches. Carry the sample into hemoglobin and return to the same crossing.
+**Current work.** [Ride a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=surface&cut=100&phase=.425232&still=1) · [PR 1134](https://github.com/vulbsti/BioSim/pull/1134). Choose Follow. Watch the cup turn in the narrowing vessel and see the oxygen load rise through the passage.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the close view of the moving red cell. The cup often reads as a block with symbols on the surface. Make deformation, volume and the relation to the capillary legible before travelling through the heart to muscle.
+**Next visible work.** Open the travelling cell and see magnified hemoglobin collect oxygen in it. Keep the actual passage, preserve the vessel on stepping back and test a saved crossing before following the sample to heart and muscle.
 
-**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. Thirty-one focused tests passed. In 320, 390 and 1366 pixel layouts paused, scrubbed to the wall, reopened a link, continued to the receiving cell and inspected it without moving the camera. Carried the same sample to hemoglobin and reloaded back to the same crossing. Tested the path shortcut too. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1127 suites passed 749 Body and 20 Pulse checks. The long browser tour was exercised in sections. 44 focused checks passed. Inspected seven held positions on the GPU. In 320, 390 and 1366 pixel layouts followed a cell, scrubbed in both directions, compared oxygen, reopened at the held position and stepped back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow the cupped cell through the bend · [PR 1134](https://github.com/vulbsti/BioSim/pull/1134)
+
+The travelling camera looks into the dimple as a red cell bends. The lining continues before the inlet and after the outlet in close-up. Oxygen symbols move with separated points of the turning cell. Saved camera angles and the measured interval stay unchanged.
 
 ### 31 December · Guide oxygen from an air space into a specific red cell · [PR 1133](https://github.com/vulbsti/BioSim/pull/1133)
 

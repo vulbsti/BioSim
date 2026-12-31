@@ -47561,4 +47561,48 @@ async function inspectMovingTissue(
     await click("Next stop");
     await cell();
   }
+  {
+    // Ride a turning cell without losing its lab context or its position.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.3&trace=content&organ=lungs&view=air-sac~FJ2441~red-2&angle=surface&cut=100&phase=.425232&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=air-sac][data-target=red-2]");
+    await click("Follow");
+    const bar = p.getByLabel("Red cell passage", { exact: true }),
+      amount = p.getByLabel("Oxygen in this moving sample", { exact: true });
+    await p.locator("canvas[data-extent=aboard-sac-2]").waitFor();
+    const frame = async (value: number) => {
+      await bar.fill(String(value));
+      await p.waitForFunction((value) => {
+        const parts = document
+          .querySelector("canvas[data-extent=aboard-sac-2]")
+          ?.getAttribute("data-camera")
+          ?.split(",")
+          .map(Number);
+        return !!parts && Math.abs(parts[3] - 8.38 * (value / 100 - 0.5)) < 0.125;
+      }, value);
+      const eye = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+      assert.ok(Math.abs((eye[0] - eye[3]) / (eye[2] - eye[5]) - 0.61) < 0.01);
+      return parseFloat(await amount.innerText());
+    };
+    const first = await frame(0),
+      middle = await frame(51),
+      last = await frame(100);
+    assert.ok(first > 0 && first < middle && middle < last);
+    assert.equal(await frame(51), middle);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.locator("canvas[data-extent=aboard-sac-2]").waitFor();
+    assert.equal(await bar.inputValue(), "51");
+    assert.equal(parseFloat(await amount.innerText()), middle);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Step back");
+    await cv.waitFor();
+    assert.equal(await bar.isVisible(), false);
+  }
 }

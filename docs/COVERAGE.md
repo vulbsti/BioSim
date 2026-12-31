@@ -504,6 +504,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
+**Follow the moving cell** · In the air sac select a red cell, then Follow. The first tap leaves the section in place. Scrub from end to end. The near rim and dimple should turn into view, the lining should continue past the frame, and the oxygen number should rise through the bend in the exercise example. A shared link should reopen on the same cell and position. Step back should restore the full section.
+
 **Follow oxygen into a cell** · On the oxygen path, watch a pair cross. The cell offered when the pair reaches the blood should match the marker on the image. Stop at the wall and reopen the link. Before arrival, the path must not identify a receiving cell. Carry the selected sample into hemoglobin and return.
 
 **Small airway to duct** · In the ordinary view and in expanded mode, move along the small airway, select either opening and travel through it. Can you change the diameter at a held position, enter the duct, inspect a pocket and still return to that position? The two entrances should lead to distinct views.

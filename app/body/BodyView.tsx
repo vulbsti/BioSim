@@ -7536,7 +7536,7 @@ export function BodyView(props: Props) {
           camera.near = 0.04;
         }
         if (sac && rideId(live.current.zone)) {
-          size = Math.max(1.71, 2.38 / camera.aspect);
+          size = Math.max(1.49, 1.94 / camera.aspect);
           center.set(0, 0, 0);
           camera.near = 0.035;
         }
@@ -7959,6 +7959,10 @@ export function BodyView(props: Props) {
           .set(0, live.current.zone === "with-pair" ? 0.32 : 0.17, 1)
           .setLength(distance)
           .add(center);
+      // Follow the downstream face rather than seeing a squeezed
+      // cell edge-on. Orbit and explicit shared poses remain free.
+      else if (mode === "air-sac" && rideId(live.current.zone))
+        camera.position.set(0.61, 0.124, 1).setLength(distance).add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "insulin-capture" && live.current.zone === "outer-coat")
         camera.position.set(-0.19, -0.41, -1).setLength(distance).add(center);
