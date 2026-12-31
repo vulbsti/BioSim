@@ -83,15 +83,16 @@ export function airwayLining() {
 
 // Render the moving layer itself. Ring coordinates allow the fine
 // streaks to share a material speed with particles, even across replay.
-export function airwayFilm() {
+export function airwayFilm(section = false) {
   const mat = tissue(0x88ccc6, "fluid", 0.31, 0.82, 0.044);
   const start = mat.onBeforeCompile,
     advance = { value: 0 };
-  mat.customProgramCacheKey = () => "bronchiole-transport";
+  mat.customProgramCacheKey = () => (section ? "bronchiole-cut-gel" : "bronchiole-transport");
   mat.onBeforeCompile = function (shader, renderer) {
     start.call(this, shader, renderer);
     shader.uniforms.advance = advance;
     shader.fragmentShader =
+      (section ? "#define CUT_GEL\n" : "") +
       "uniform float advance;\n" +
       shader.fragmentShader
         .replace(
@@ -106,7 +107,25 @@ export function airwayFilm() {
       float weight=clamp(1.-fwidth(surfaceUV.x)*95.,0.,1.);
       bumpHeight+=weight*(1.35*ripple+thread);
       diffuseColor.rgb+=vec3(.2,.38,.356)*gloss*weight;
-      diffuseColor.a*=.4+weight*(.19+.44*gloss+.33*highlight);
+      #ifdef CUT_GEL
+        // Flatten only the material coordinates at the cut. Thin folds
+        // of gel and larger streaks travel with the very same dust lane.
+        float depth=(surfaceUV.y-.5)*32.;
+        float drift=tissueField(vec3(stream.xy*3.36,depth*2.9));
+        float warp=depth+.17*(drift-.5)+.08*(ripple-.5);
+        float fibre=tissueField(vec3(stream.xy*6.12,warp*15.));
+        float detail=tissueField(vec3(stream.xy*16.8,warp*25.)+.86*fibre);
+        float net=smoothstep(.57,.81,fibre*.66+detail*.34);
+        float edge=1.-smoothstep(.004,.07,abs(depth));
+        float boundary=1.-smoothstep(.02,.14,depth+1.);
+        bumpHeight+=.74*fibre+.29*detail+.63*edge;
+        diffuseColor.rgb*=.45+.48*drift+.33*detail;
+        diffuseColor.rgb+=vec3(.27,.58,.46)*(net+.45*edge);
+        diffuseColor.a*=.64+.24*gloss+.40*net+.12*highlight+.21*edge+.18*boundary;
+        totalEmissiveRadiance+=vec3(.033,.15,.135)*(.24+.64*net+.18*detail+.48*edge+.32*boundary);
+      #else
+        diffuseColor.a*=.4+weight*(.19+.44*gloss+.33*highlight);
+      #endif
       #include <roughnessmap_fragment>
     `,
         )
