@@ -82,31 +82,40 @@ export function insulinPaths(graph: VesselGraph) {
 
 // These are representative venous sections. Keep the atlas coordinates
 // on the body and the separately enlarged cells in the windows.
+function bloodSample(
+  source: "skin" | "pancreas" | "shared",
+  section: NonNullable<ReturnType<typeof fitWall>>,
+) {
+  const model = wallModel(section, source);
+  const follow = new T.Vector3();
+  return {
+    group: model.group,
+    follow,
+    update: () => {},
+    pick: model.pick,
+    dispose: model.dispose,
+    pose(t: number) {
+      model.pose("", 1, 0.21 + 0.58 * t, false, 1);
+      model.group.rotation.z = source === "pancreas" ? 1.31 : 1.84;
+      model.cell.getWorldPosition(follow);
+      if (source === "shared") follow.add(new T.Vector3(0.17, 0.1, 0));
+      follow.multiplyScalar(0.91);
+      follow.z = 0;
+    },
+  };
+}
+export function sharedBlood(body: BodyMeshes, graph: VesselGraph) {
+  const profile =
+    fitWall(body, graph, "FJ3441") ?? fitWall(body, graph, "FJ2103") ?? fitWall(body, graph, "FJ3484");
+  if (profile) return bloodSample("shared", profile);
+}
 function bloodWindows(body: BodyMeshes, graph: VesselGraph) {
   const local = fitWall(body, graph, "FJ2103") ?? fitWall(body, graph, "FJ3484");
   const trunk = fitWall(body, graph, "FJ1853", true);
   if (!local || !trunk) return;
-  const make = (source: "skin" | "pancreas" | "shared", section: NonNullable<typeof local>) => {
-    const model = wallModel(section, source);
-    const follow = new T.Vector3();
-    return {
-      group: model.group,
-      follow,
-      update: () => {},
-      dispose: model.dispose,
-      pose(t: number) {
-        model.pose("", 1, 0.21 + 0.58 * t, false, 1);
-        model.group.rotation.z = source === "pancreas" ? 1.31 : 1.84;
-        model.cell.getWorldPosition(follow);
-        if (source === "shared") follow.add(new T.Vector3(0.17, 0.1, 0));
-        follow.multiplyScalar(0.91);
-        follow.z = 0;
-      },
-    };
-  };
-  const skin = make("skin", local),
-    pancreas = make("pancreas", trunk);
-  const shared = make("shared", fitWall(body, graph, "FJ3441") ?? local);
+  const skin = bloodSample("skin", local),
+    pancreas = bloodSample("pancreas", trunk);
+  const shared = bloodSample("shared", fitWall(body, graph, "FJ3441") ?? local);
   return {
     sample(left: boolean, t: number) {
       const view = t >= 0.884 ? shared : left ? pancreas : skin;

@@ -45983,4 +45983,64 @@ async function inspectMovingTissue(
     await click("Back to insulin route");
     await p.locator('canvas[data-signal-at="0.042"]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1",
+    );
+    await ready();
+    const map = p.locator("canvas[data-tissue=insulin-return][data-camera]");
+    const route = p.getByLabel("Follow insulin through blood");
+    const stop = async (n: number) => {
+      await p.locator('canvas[data-signal-at="' + (n / 1000).toFixed(3) + '"]').waitFor();
+      assert.equal(await route.inputValue(), String(n));
+    };
+    await map.waitFor();
+    await click("Inspect thigh vein");
+    await click("Heart to muscle");
+    await stop(301);
+    assert.equal(await route.getAttribute("min"), "301");
+    assert.ok(await p.getByRole("button", { name: "Previous signal stop" }).isDisabled());
+    assert.equal(await p.getByRole("button", { name: "Select hepatic veins" }).count(), 0);
+    const initial = p.locator("canvas[data-signal-at='0.301']");
+    const camera = await initial.getAttribute("data-camera");
+    await click("Select vena cava");
+    await initial.and(p.locator("[data-signal-wall=FJ3441]")).waitFor();
+    assert.equal(await initial.getAttribute("data-camera"), camera);
+    await click("Select vena cava");
+    for (const n of [393, 492, 592, 816, 911]) {
+      await click("Next signal stop");
+      await stop(n);
+    }
+    await route.fill("855");
+    await stop(855);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(href).searchParams;
+    assert.equal(q.get("signalAt"), "855");
+    assert.equal(q.get("beforePaths"), "42");
+    assert.equal(q.get("pathsAt"), "350000");
+    assert.equal(q.get("t"), "48");
+    assert.match(q.get("fromPaths")!, /ride-700000~thigh$/);
+    await p.goto(href);
+    await ready();
+    await stop(855);
+    await click("Back to insulin paths");
+    await map.and(p.locator("[data-target=thigh]")).waitFor();
+    assert.equal(await p.getByLabel("Scrub insulin routes").inputValue(), "35");
+    await click("Heart to muscle");
+    await stop(301);
+    await click("Enter vena cava");
+    await map.and(p.locator("[data-target=cava]")).waitFor();
+    assert.equal(await p.getByLabel("Scrub insulin routes").inputValue(), "93");
+    await click("Back to tissue");
+    await p.locator("canvas[data-extent=depot-ride]").waitFor();
+    assert.equal(await p.getByLabel("Scrub injected insulin").inputValue(), "70");
+    await click("Back to insulin route");
+    await stop(42);
+    assert.equal(await route.getAttribute("min"), "0");
+    await route.fill("301");
+    await p.getByRole("button", { name: "Enter hepatic veins" }).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Enter vena cava" }).count(), 0);
+  }
 }

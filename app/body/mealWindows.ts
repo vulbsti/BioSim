@@ -349,7 +349,21 @@ export function insulinWindows(
   ring?: GlucoseSample,
   phase = 0,
   vein?: { point: readonly number[]; lens?: T.PerspectiveCamera },
+  joined = false,
 ) {
+  if (valve === "tricuspid" && joined)
+    return [
+      {
+        ...veins,
+        name: "Vena cava",
+        point: [-17, 1256, 12],
+        offset: undefined,
+        direction: undefined,
+        scale: 2.56,
+        follow: true,
+      },
+      rightHeart,
+    ] as const;
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
   if (stop === "action") return muscleWindows;

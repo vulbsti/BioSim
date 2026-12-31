@@ -24981,3 +24981,45 @@ test("Insulin routes share only the terminal cava and do not bridge hepatic capi
   copy.segments[skin.chain.at(-1)!].junction = "detached";
   assert.throws(() => insulinPaths(copy), /Unconfirmed vessel junction/);
 });
+
+import { pathsBookmark, pathsQuery } from "../../app/body/insulinReturnStudy";
+test("Insulin paths hand off at the right heart and round-trip an independent sample through every shared stop", async () => {
+  const { firstShared, sharedAt, signalIndex, signalStops, signalBookmark } =
+    await import("../../app/body/InsulinJourney");
+  assert.equal(signalIndex(sharedAt), firstShared);
+  assert.equal(signalStops[firstShared].title, "Veins to the right heart");
+  assert.equal(signalStops.length - firstShared, 6);
+  for (const parent of ["insulin-route", ""])
+    for (const site of ["", "cell", "insulin", "matrix", "wall", "blood"]) {
+      const view = compareOrigins(address("insulin-depot", parent, site), 0.697213, true);
+      const d = studyFor("vessels", view, "meal")!;
+      for (const selected of [view, ...d.sites.map((s) => targetAddress(d, s.id))]) {
+        const mark = { view: selected, phase: 0.92347, before: parent ? 42 : undefined };
+        for (const { at } of signalStops.slice(firstShared)) {
+          const p = new URLSearchParams("case=meal&watch=insulin&signalAt=" + at + pathsQuery(mark));
+          assert.deepEqual(pathsBookmark(p), mark);
+          assert.equal(signalBookmark(p), at);
+          const held = studyFor("vessels", pathsBookmark(p)!.view, "meal")!;
+          assert.deepEqual(tissueOrigin(held.parent), {
+            view: address("insulin-depot", parent, site),
+            phase: 0.697213,
+            ride: true,
+          });
+        }
+      }
+    }
+  for (const invalid of [
+    "fromPaths=iliac",
+    "fromPaths=insulin-return~other",
+    "fromPaths=insulin-return~insulin-depot~kidney",
+    "pathsAt=-5",
+    "pathsAt=1.6",
+    "pathsAt=1000001",
+    "beforePaths=1001",
+  ]) {
+    const p = new URLSearchParams("fromPaths=insulin-return&pathsAt=500000&beforePaths=42");
+    const [key, bad] = invalid.split("=");
+    p.set(key, bad);
+    assert.equal(pathsBookmark(p), undefined);
+  }
+});

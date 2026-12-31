@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Compare insulin from two starting places](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1) · [PR 1109](https://github.com/vulbsti/BioSim/pull/1109). The tissue route and the pancreatic route now meet in venous blood just before the heart. Rechecked held frames and visible motion in airway, digestive and kidney scenes · [PR 1110](https://github.com/vulbsti/BioSim/pull/1110).
+**Current work.** [Through the right heart to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&signalAt=301&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42) · [PR 1111](https://github.com/vulbsti/BioSim/pull/1111). Both colours start in one venous window. Go forward through the heart and lungs or return to the two paths and the original tissue.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue the two paths through the right heart, lungs and arterial return to muscle. Keep both the origin and the anatomical route when sharing a link. Compare the muscle surface at the same meal instant with and without a separate fictional input.
+**Next visible work.** Hold the same meal and minute on both sides. Show what changes in a muscle cell with a separate fictional peripheral signal. Check its delivery to venous blood, clearance, feedback to the pancreas, glucose uptake, and absence of a lasting change to the original run.
 
-**Verification so far.** The full suite on 1108 passed 732 Body and 20 Pulse checks. Tested the two insulin routes on 1109 at 320, 390 and 1366 pixels. The long browser walk is still running in sections with image diagnostics. Seven targeted checks passed. Repeated eight journeys on the production build at 1366 pixels including the held air pocket, cilia, food, gastric juice, fat storage, nutrient windows, kidney tubule and intestine. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite at 1108 passed 732 Body and 20 Pulse checks. The longer browser walk continues in sections with GPU diagnostics. Eight held tissue journeys passed separately on 1110. Nine targeted checks passed. Tested all six shared stops, selecting the cava, restoring a saved link from muscle and returning to the starting meal tour on the production build at 320, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -122,6 +122,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Follow both insulin sources after their blood mixes · [PR 1111](https://github.com/vulbsti/BioSim/pull/1111)
+
+Choose Heart to muscle from the two routes. Both colours appear inside the vena cava. The first stop excludes upstream portal and hepatic tributaries from the active vessels. The same circulation, valve openings and carrier response as the meal replay take over from the right atrium. A link at any of the six shared stops keeps the chosen vein, both replay positions and the way back through the skin. The meal readings remain pancreatic.
 
 ### 31 December · Check actual movement across translucent tissue · [PR 1110](https://github.com/vulbsti/BioSim/pull/1110)
 

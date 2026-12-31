@@ -913,6 +913,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 **Which sample meets the liver before the heart?** Select **Compare paths** or [start with the two veins](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&signalFrom=42&organ=vessels&view=insulin-return~insulin-depot!insulin-route!!ride-700000&phase=.35&live=1&still=1). Tap either circle or the ring at the end of its line. Tap it again to return to the step caption. Step forward to watch the liver take up some pancreatic insulin while the teal sample follows deeper veins. At **Shared return**, look for the two folds among the same red cells. Choose **‹ tissue** to go back to the exact instant you left.
 
+Choose **Heart to muscle** from the map or [start where the paths meet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&still=1&live=1&signalAt=301&fromPaths=insulin-return~insulin-depot!insulin-route!!ride-700000~thigh&pathsAt=350000&beforePaths=42). Both colours appear in the vena cava. From this point teal traces the common course. Step forward through filling and ejection on each side of the heart, watch a glucose carrier reach the muscle surface, and follow storage. The **‹ Paths** button takes you back to the point you left. The separate pancreatic tour starts upstream and still shows its own hepatic veins.
+
 The local replay illustrates one way regular human insulin can enter blood. Its speed is for inspection. The meal readings still describe the original body, with no added insulin.
 
 

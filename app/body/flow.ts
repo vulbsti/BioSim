@@ -100,7 +100,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   const hormoneLevels = new T.Vector4(),
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
-    signalTime = { value: -1 };
+    signalTime = { value: -1 },
+    sharedPath = { value: 0 };
   const entryMm = { value: 0 };
   const pancreaticHead = insulinSections(graph, valid);
   let sections = pancreaticHead,
@@ -159,6 +160,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
     wall.material.uniforms.signalTime = signalTime;
+    wall.material.uniforms.sharedPath = sharedPath;
     wall.material.uniforms.entryMm = entryMm;
     wall.material.uniforms.cavaEntry = { value: cavaEntry };
     wall.material.needsUpdate = true;
@@ -210,6 +212,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         if (options?.id && id !== options.id) continue;
         for (const { segment, base, sign, from, span, dir } of paths.get(id) ?? []) {
           if (!sections[segment] || !levels[segment]) continue;
+          if (sharedPath.value && (sections[segment] === 6 || sections[segment] === 1)) continue;
           if (overview && signalChannel(sections[segment]) !== cue) continue;
           const link = graph.segments[segment];
           const start = sign * base;
@@ -369,9 +372,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       timing?: ReturnType<typeof routeBeat>,
       returning?: ReturnType<typeof routeBeat>,
       outlet?: IsletOutlet,
+      joined = false,
     ) {
       // In food mode the cursor covers gut to muscle only. The same
       // registered walls continue through to 0.85 in signalStation.
+      sharedPath.value = +(mode === 3 && joined);
       signalTime.value = mode === 4 && cursor >= 0 ? 0.85 * cursor : mode === 3 ? cursor : -1;
       clock.x = mode;
       ejection.value = timing?.valve ?? -1;

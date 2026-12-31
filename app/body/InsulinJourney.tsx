@@ -7,6 +7,7 @@ import { display, addingMealSugar, mealStoreLabel, type Frame, type Metric } fro
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
 import { isletAt } from "./pancreasSites";
+import { pathsBookmark, type PathStop } from "./insulinReturnStudy";
 import { unpackStudy } from "./studyAddress";
 import { betaSteps } from "./betaReleaseStudy";
 import { throughValve } from "../pulse/valveTiming";
@@ -110,6 +111,13 @@ export const signalStops = [
   note: string;
 }>;
 
+// The two origins share only the stages downstream of venous mixing.
+export const firstShared = signalStops.findIndex((s) => "valve" in s && s.valve === "tricuspid");
+export const sharedAt = signalStops[firstShared].at;
+const positionInRoute = (at: number, shared: boolean) => {
+  const start = shared ? sharedAt : 0;
+  return (100 * (at - start)) / (1000 - start) + "%";
+};
 export function signalIndex(at: number) {
   let i = 0;
   while (i + 1 < signalStops.length && at >= signalStops[i + 1].at) i++;
@@ -211,6 +219,9 @@ export function useSignalReplay(
     return signalOrigin("pancreas-cut~~cluster-" + params.get("islet"));
   });
   const source = origin?.source;
+  const [paths, join] = useState(() =>
+    initial !== undefined && initial >= sharedAt ? pathsBookmark(params) : undefined,
+  );
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
   const [site, selectSite] = useState<SignalSite | undefined>(
@@ -243,22 +254,31 @@ export function useSignalReplay(
     dial = useRef<HTMLInputElement>(null);
   const current = signalStops[index];
   const stage =
-    source && current?.metric === "portalInsulin"
+    paths && index === firstShared
       ? {
           ...current,
-          title: source.x > 0 ? "Splenic vein to liver" : "Pancreas to liver",
-          note:
-            source.label +
-            ". Follow teal insulin into " +
-            (source.x > 0 ? "the splenic vein behind the pancreas" : "a vein near the head of the pancreas") +
-            ", then through the portal vein to the liver. The reading covers portal blood before it divides.",
+          title: "Into the right ventricle",
+          note: "Both paths reach the right atrium. Teal now shows their common route through the tricuspid valve. The readings still describe the original meal.",
         }
-      : current;
+      : source && current?.metric === "portalInsulin"
+        ? {
+            ...current,
+            title: source.x > 0 ? "Splenic vein to liver" : "Pancreas to liver",
+            note:
+              source.label +
+              ". Follow teal insulin into " +
+              (source.x > 0
+                ? "the splenic vein behind the pancreas"
+                : "a vein near the head of the pancreas") +
+              ", then through the portal vein to the liver. The reading covers portal blood before it divides.",
+          }
+        : current;
   const active = enabled && !!stage && !comparing;
   const playing = active && visible && moving && running;
   useEffect(() => {
     if (!enabled || (visible && stage && metric !== stage.metric)) {
       show(-1);
+      join(undefined);
       from(undefined);
       play(false);
     }
@@ -278,10 +298,11 @@ export function useSignalReplay(
     const bar = dial.current;
     if (bar) {
       bar.value = String(Math.floor(clock.current));
-      bar.style.setProperty("--position", clock.current / 10 + "%");
+      bar.style.setProperty("--position", positionInRoute(clock.current, !!paths));
     }
   };
   const seek = (at: number) => {
+    if (at < sharedAt) join(undefined);
     restore.current = "";
     setWall(undefined);
     motion(false);
@@ -290,6 +311,22 @@ export function useSignalReplay(
   };
   return {
     active,
+    paths,
+    throughHeart(mark: PathStop) {
+      join(mark);
+      selectSite(undefined);
+      seek(sharedAt);
+      select(signalStops[firstShared].metric);
+    },
+    leaveHeart() {
+      join(undefined);
+      if (paths?.before !== undefined) seek(paths.before);
+      else {
+        show(-1);
+        play(false);
+        setWall(undefined);
+      }
+    },
     site: active && stage?.metric === "action" ? site : undefined,
     chooseSite(next?: SignalSite) {
       motion(false);
@@ -347,13 +384,14 @@ export function useSignalReplay(
       return true;
     },
     end: () => {
+      join(undefined);
       from(undefined);
       show(-1);
       play(false);
     },
     toggle: () => {
       setWall(undefined);
-      if (!active || clock.current >= 1000) place(0);
+      if (!active || clock.current >= 1000) place(paths ? sharedAt : 0);
       motion(!playing);
       play(!playing);
     },
@@ -384,7 +422,26 @@ export function useSignalReplay(
 }
 export type SignalReplay = ReturnType<typeof useSignalReplay>;
 
-export function RouteToggle({ replay, metric }: { replay: SignalReplay; metric: Metric }) {
+export function RouteToggle({
+  replay,
+  metric,
+  study,
+}: {
+  replay: SignalReplay;
+  metric: Metric;
+  study: (view: string) => void;
+}) {
+  if (replay.active && replay.paths)
+    return (
+      <button
+        className="openSignal"
+        aria-label="Back to insulin paths"
+        onClick={() => study("back-to-paths")}
+      >
+        <ChevronLeft size={15} />
+        Paths
+      </button>
+    );
   if (!replay.active && replay.wall) return null;
   const pool = metric === "insulin" || metric === "portalInsulin" || metric === "liverInsulin";
   return (
@@ -428,6 +485,7 @@ export function RoutePlayer({
   inspect: (r: Region) => void;
 }) {
   const { stage, index, playing, dial, clock, seek, toggle } = replay;
+  const first = replay.paths ? firstShared : 0;
   const fork = stage.metric === "insulin" && insulinSplit(replay.wall?.id);
   const inside =
     fork || (stage.metric === "portalInsulin" && replay.wall?.id === portalVeinId && portalSection);
@@ -534,7 +592,8 @@ export function RoutePlayer({
             title="Select in place"
           >
             <small>
-              {index + 1} of {signalStops.length} · Illustrated sequence
+              {index + 1 - first} of {signalStops.length - first} ·{" "}
+              {replay.paths ? "Shared path · meal only" : "Illustrated sequence"}
             </small>
             <strong>{title}</strong>
           </button>
@@ -557,7 +616,7 @@ export function RoutePlayer({
       </div>
       <div className="signalDial">
         <button
-          disabled={index === 0}
+          disabled={index === first}
           aria-label="Previous signal stop"
           onClick={() => seek(signalStops[index - 1].at)}
         >
@@ -565,13 +624,13 @@ export function RoutePlayer({
         </button>
         <input
           type="range"
-          min={0}
+          min={replay.paths ? sharedAt : 0}
           max={1000}
           step={1}
           aria-label="Follow insulin through blood"
           aria-valuetext={title}
           ref={dial}
-          style={{ "--position": clock.current / 10 + "%" } as React.CSSProperties}
+          style={{ "--position": positionInRoute(clock.current, !!replay.paths) } as React.CSSProperties}
           defaultValue={Math.floor(clock.current)}
           onInput={(e) => seek(Number(e.currentTarget.value))}
         />

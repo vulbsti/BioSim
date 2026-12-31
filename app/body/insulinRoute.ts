@@ -128,7 +128,7 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
-uniform float liverOut,lungLevel,signalTime,entryMm,cavaEntry;
+uniform float liverOut,lungLevel,signalTime,entryMm,cavaEntry,sharedPath;
 varying float signalPosition;
 // On the venous side only the inferior cava carries the heart mask.
 // Cut at the actual hepatic join, never interpolate section labels
@@ -156,6 +156,7 @@ vec4 inspectWall(vec3 lit,vec3 wall,vec3 signal,float edge,float major,float sho
 }
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=bloodRoute(6.);
+  if(sharedPath>0. && (segment==1.||segment==6.)) segment=0.;
  float cue=hormoneLevels.w;
  if(segment<.5 || circulation.w<=0.) return vec4(baseColor*.59,.025+.027*edge);
  bool portal=segment==1.;

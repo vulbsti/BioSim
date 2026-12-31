@@ -151,3 +151,35 @@ export function returnWindow(t: number, pancreas: boolean) {
   if (t < 0.646) return { id: "pelvis", label: "Deep veins" };
   return { id: "cava", label: "Vena cava" };
 }
+
+// A visitor can leave the paired veins to explore the common route,
+// then come back through two different replays. Neither clock is time.
+export type PathStop = { view: string; phase: number; before?: number };
+export function pathsQuery(mark: PathStop | undefined) {
+  if (!mark) return "";
+  return (
+    "&fromPaths=" +
+    encodeURIComponent(mark.view) +
+    "&pathsAt=" +
+    Math.round(mark.phase * 1e6) +
+    (mark.before === undefined ? "" : "&beforePaths=" + Math.floor(mark.before))
+  );
+}
+export function pathsBookmark(p: URLSearchParams): PathStop | undefined {
+  const view = p.get("fromPaths") ?? "",
+    phase = p.get("pathsAt") ?? "",
+    before = p.get("beforePaths");
+  if (
+    !/^insulin-return(?:~insulin-depot(?:!(?:insulin-route)?!(?:insulin|cell|matrix|wall|blood)?!(?:ride|wide)-\d{1,7})?)?(?:~(?:thigh|pelvis|pancreas|portal|liver|cava|heart))?$/.test(
+      view,
+    )
+  )
+    return;
+  if (
+    !/^\d{1,7}$/.test(phase) ||
+    +phase > 1e6 ||
+    (before !== null && (!/^\d{1,4}$/.test(before) || +before > 1000))
+  )
+    return;
+  return { view, phase: +phase / 1e6, before: before === null ? undefined : +before };
+}
