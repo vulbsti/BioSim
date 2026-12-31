@@ -4155,10 +4155,9 @@ export default function Body() {
       returnToBodyOnOverview();
       return;
     }
-    // "Follow" from the meal overview keeps the nutrient's route
-    // available through the outlet, the intestine and its destinations.
-    // Direct inspection and the stomach shortcut stay free of a guide.
-    if (id === "meal" && !focus && !position && !watch && next[0] === "stomach") {
+    // Follow starts at this minute. First sip and direct organ
+    // inspection remain independent of the guide.
+    if ((id === "meal" || id === "drink") && !focus && !position && !watch && next[0] === "stomach") {
       const start = pathSelection(id, mixed, "stomach", "cutaway", following, false);
       if (start.index >= 0) {
         takeStop(start);
@@ -4615,7 +4614,7 @@ export default function Body() {
     }
     // Enter a guided meal scene on a held frame. The short replay and
     // the experiment clock can then be played separately.
-    if (label === "Carbs" || label === "Protein") animate(false);
+    if (label === "Carbs" || label === "Protein" || label === "Water") animate(false);
     const saved = resume ? lastStop.current.get(pathAt(place)) : undefined;
     choose(saved?.region ?? region);
     setPathTag(pathAt(place));
@@ -5730,6 +5729,7 @@ export default function Body() {
     position &&
     !position.detour &&
     (cellStop ||
+      (position.path.label === "Water" && depth?.kind === "bend" && !depth.target) ||
       // The molecular replay still belongs to the liver storage stop.
       // Its main exit should follow the blood rather than jump upstream.
       (position.path.label === "Carbs" && position.path.stops[position.index].metric === "mealLiver") ||
@@ -5760,10 +5760,28 @@ export default function Body() {
     carrierId(depth.target) > 0 &&
     frame.content > frame.muscleOutlet;
   const guidedWater = position?.path.label === "Water" && !position.detour && !preview;
+  const atDrinkOutlet =
+    guidedWater && (depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend");
+  const waterExample =
+    atDrinkOutlet && !followingAllowed(entryAt(frame, 0))
+      ? data.frames.findIndex((f) => f.time >= 12 * 60 && followingAllowed(entryAt(f, 0)))
+      : -1;
   const throughCups = guidedWater && depth?.kind === "nephron" && !renalIllustration();
   const followWave = guidedWater && depth?.kind === "kidney";
   const pathAction =
-    position && (throughCups || followWave) ? (
+    waterExample >= 0 ? (
+      <button
+        className="launch"
+        disabled={pending}
+        onClick={() => {
+          pauseClocks();
+          animate(false);
+          seek(waterExample);
+        }}
+      >
+        See flow at {timeLabel(data.frames[waterExample].time)}
+      </button>
+    ) : position && (throughCups || followWave) ? (
       throughCups && !atCup && frame.urine > 0 ? (
         <button className="launch" disabled={pending} onClick={() => enterInside.current?.watchOutlet()}>
           <Play size={14} fill="currentColor" />

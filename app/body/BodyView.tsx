@@ -2393,7 +2393,10 @@ export function BodyView(props: Props) {
     !maximized &&
     gastricState(props.frame).amountVisible;
   const mealScene: MealScene | undefined =
-    props.guidedPassage && props.id === "meal" && !depth?.target && followingAllowed(entryAt(props.frame, 0))
+    props.guidedPassage &&
+    (props.id === "meal" || props.id === "drink") &&
+    !depth?.target &&
+    followingAllowed(entryAt(props.frame, 0))
       ? atSurface && opening >= 65
         ? "cutaway"
         : depth?.kind === "antrum" && props.view === "antrum~cutaway"
@@ -3079,7 +3082,8 @@ export function BodyView(props: Props) {
     gastricTime.current = onWave(gastricTime.current);
     moveInBend("in-bend");
     study(address("bend", props.view, props.id === "drink" ? "" : "flake"));
-    if (depth?.followCrust && !depth.target) props.localMotion.start();
+    if ((depth?.followCrust && !depth.target) || (props.guidedPassage && props.id === "drink"))
+      props.localMotion.start();
   }
   function moveInBend(next: string) {
     if (
@@ -5454,6 +5458,12 @@ export function BodyView(props: Props) {
           onClick={() => study("body-water~body")}
         >
           Body water <ChevronRight size={14} />
+        </button>
+      )}
+      {props.id === "drink" && !props.focus && (
+        <button className="routeReplay" type="button" onClick={props.follow}>
+          Follow the water
+          <ChevronRight size={14} />
         </button>
       )}
       {props.id === "meal" && (
@@ -11427,7 +11437,7 @@ export function BodyView(props: Props) {
           const next = Math.min(end, gastricTime.current + dt * speed);
           gastricTime.current = next;
           if (cue.current) {
-            const message = mealCue(guided, next);
+            const message = mealCue(guided, next, id === "drink");
             if (cue.current.textContent !== message) cue.current.textContent = message;
           }
           if (next >= end) {
@@ -26275,13 +26285,16 @@ export function BodyView(props: Props) {
           data-shot={mealScene}
           type="button"
           aria-label={(wavePlaying ? "Pause" : replayHere ? "Resume" : "Play") + " this scene"}
-          title={mealScenes[mealScene].label + " at the current meal time"}
+          title={
+            mealScenes[mealScene].label +
+            (props.id === "drink" ? " at the current drink time" : " at the current meal time")
+          }
           onClick={() => playMealScene(mealScene)}
         >
           {wavePlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
           <span ref={cue}>
             {wavePlaying
-              ? mealCue(mealScene, gastricTime.current)
+              ? mealCue(mealScene, gastricTime.current, props.id === "drink")
               : replayHere
                 ? "Resume scene"
                 : mealScenes[mealScene].label}

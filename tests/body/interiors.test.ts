@@ -25988,3 +25988,20 @@ test("The bladder lining keeps upstream tubes out of the cavity and returns them
     scene.dispose();
   }
 });
+
+test("Water follows a stomach wave through the outlet without renumbering the old bend", () => {
+  const step = pathSelection("drink", false, "stomach", "cutaway", "Carbs", false);
+  assert.equal(pathAt(step), "Water.2");
+  const outlet = readPath("drink", false, "Water.outlet")!;
+  assert.equal(outlet.index, step.index + 1);
+  assert.equal(outlet.path.stops[outlet.index].metric, "drinkOutflow");
+  assert.equal(pathAt({ ...outlet, index: outlet.index + 1 }), "Water.3");
+  assert.equal(onPath(step, "stomach", "antrum~cutaway", false)?.index, outlet.index);
+  for (const v of ["bend~cutaway", "bend~antrum!cutaway"]) {
+    const here = onPath(outlet, "gut", v, false)!;
+    assert.equal(here.detour, false);
+    assert.equal(pathAt(here), "Water.3");
+  }
+  assert.equal(mealCue("antrum", mealScenes.antrum.end, true), "Water slips through");
+  assert.equal(mealCue("antrum", mealScenes.antrum.end), "Fine food slips through");
+});

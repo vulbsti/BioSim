@@ -643,8 +643,16 @@ const drink: Path = {
       metric: "water",
     },
     {
+      key: "outlet",
+      region: "stomach",
+      view: "antrum~cutaway",
+      name: "Watch the outlet",
+      measure: "Water leaving",
+      metric: "drinkOutflow",
+    },
+    {
       region: "gut",
-      view: "bend~cutaway",
+      view: "bend~antrum!cutaway",
       name: "Move into the gut",
       measure: "Drink in intestine",
       metric: "intestinalWater",
