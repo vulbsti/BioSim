@@ -134,13 +134,13 @@ export function capillary(
   }
   const p = v3();
   let fallback = 0.46;
-  function update(f: Frame, dt: number, target: string, phase?: number, seat = 0) {
+  function update(f: Frame, dt: number, target: string, phase?: number, seat = 0, following = false) {
     selected = carrierId(target);
     scene.focus(target, chosen[selected - 1]);
     owners.length = 0;
     fallback = phase ?? (fallback + dt / passageSeconds(f.muscleFlow)) % 1;
     inBlood = !!seat;
-    cover(inBlood, target);
+    cover(inBlood, target, following);
     ride(seat ? transitFraction(fallback, seat - 1) : undefined);
     const shares = oxygenShares(f);
     const { bound, offload } = shares;

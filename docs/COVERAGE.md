@@ -504,6 +504,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
+**From the valve to the fibre** · From Pump the blood on this sample, ride to the thigh. Inspect the bifurcation or let it stop at working muscle. Compare the reading in the magnifier with the amount still in blood at Enter muscle fibre. Scrub forward and back on a phone. The vessel and strands should continue across the picture. Reload inside muscle and go back to the same point on the trip. Test Next and Previous as well.
+
 **Take the selected blood to the heart** · From Carry oxygen choose Ride to heart. The replay should start on this sample and pause at the left atrium. Reduced motion goes directly there. Try selecting a branch or scrubbing first. Enter the left heart, save and reload. Confirm the guide shows Pump the blood, then return to the route and the lung. Check oxygen per litre, the cell and its two cuts.
 
 **Compare equal volumes here** · Open the moving red cell in Exercise and choose Compare on its oxygen reading. With no change to the inputs the first row is at rest. Choose Lower Hb. At this same exercise effort and position, the top row should now match the preceding bottom row. Open one protein, save, reload and return to the same passage. To muscle and back should also restore the cut and selection.

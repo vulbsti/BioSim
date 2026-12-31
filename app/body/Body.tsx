@@ -99,7 +99,7 @@ import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
-import { circuitAt, circuitSource, heldSac, tripAtCell } from "./circuitStudy";
+import { circuitAt, course as oxygenCourse, circuitSource, heldSac, tripAtCell } from "./circuitStudy";
 import { CircuitPanel } from "./CircuitPanel";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
@@ -771,17 +771,16 @@ export default function Body() {
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
-  const toHeart =
+  const guidedBlood =
     position?.path.label === "Oxygen" &&
     !position.detour &&
     focus === "vessels" &&
     view.startsWith("oxygen-loop~") &&
     !!circuitSource(view);
-  // The action changes at the edges of the left heart, not on every
-  // animation frame. A direct link may create the clock later in render.
-  const atLeftHeart = useSyncExternalStore(
-    (listen) => (toHeart ? replays.get("oxygen-loop")?.watch(listen) : undefined) ?? (() => {}),
-    () => toHeart && circuitAt(replays.get("oxygen-loop")?.current ?? 0).id === "left",
+  // Only refresh the guide when the replay reaches another organ.
+  const bloodLocation = useSyncExternalStore(
+    (listen) => (guidedBlood ? replays.get("oxygen-loop")?.watch(listen) : undefined) ?? (() => {}),
+    () => (guidedBlood ? circuitAt(replays.get("oxygen-loop")?.current ?? 0).id : undefined),
   );
   const bloodStop = position?.path.stops[position.index].key === "delivery";
   const guidedPassage =
@@ -2156,20 +2155,34 @@ export default function Body() {
     }
     study(facial.view);
   }
-  const atriumAt = 0.19;
+  const atriumAt = 0.19,
+    thighAt = oxygenCourse[3].at;
+  const throughHeart =
+    position?.path.label === "Oxygen" && !position.detour && depth?.kind === "chambers" && circuitSource(view)
+      ? heldCircuit(depth.parent)
+      : undefined;
+  function rideFromHeart(play: boolean) {
+    if (!throughHeart || !position) return;
+    const route = address("oxygen-loop", unpackStudy(throughHeart.view).parent);
+    setPathTag(pathAt({ path: position.path, index: position.index + 1 }));
+    carrySample(route, throughHeart.at, thighAt, play);
+  }
   function rideToHeart() {
     const next = enterInside.current?.carryFromProtein();
     const origin = next && circuitSource(next);
     if (!next || !origin) return;
+    carrySample(next, tripAtCell(origin.cell, origin.phase), atriumAt, true);
+  }
+  function carrySample(next: string, at: number, destination: number, play: boolean) {
     pauseClocks();
     animate(false);
     select("vessels");
     study(next);
     pick("content");
     const journey = clockFor(replays, studyFor("vessels", next, id), false)!;
-    journey.seek(tripAtCell(origin.cell, origin.phase));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) journey.seek(atriumAt);
-    else journey.playTo(atriumAt);
+    journey.seek(at);
+    if (!play || matchMedia("(prefers-reduced-motion: reduce)").matches) journey.seek(destination);
+    else journey.playTo(destination);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
   function inspectCircuit(selected: boolean) {
@@ -4505,10 +4518,25 @@ export default function Body() {
     let destination = path.stops[index].view;
     pauseClocks();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-    if (!alreadyHere && toHeart && clip && label === "Oxygen" && region === "heart") {
-      if (!atLeftHeart) clip.seek(atriumAt);
-      inspectCircuit(false);
-      return;
+    if (!alreadyHere && label === "Oxygen") {
+      if (throughHeart && destination === "delivery") return rideFromHeart(false);
+      if (
+        destination === "delivery" &&
+        depth?.kind === "fibres" &&
+        heldCircuit(depth.parent) &&
+        circuitSource(view)
+      )
+        return navigateStudy(depth.parent);
+      if (guidedBlood && clip) {
+        if (region === "heart") {
+          if (bloodLocation !== "left") clip.seek(atriumAt);
+          return inspectCircuit(false);
+        }
+        if (destination.startsWith("fibres~")) {
+          if (bloodLocation !== "muscle") clip.seek(thighAt);
+          return inspectCircuit(false);
+        }
+      }
     }
     if (alreadyHere) {
       setPathTag(pathAt(place));
@@ -5181,13 +5209,15 @@ export default function Body() {
     depth?.kind === "blood-ride"
       ? "Inspect this step"
       : depth?.kind === "oxygen-loop"
-        ? atLeftHeart && !depth.target
+        ? bloodLocation === "left" && !depth.target
           ? "Enter left heart"
-          : branchKey(depth.target)
-            ? "Clear branch"
-            : depth.target
-              ? "Enter " + stopName(depth.target)
-              : "Inspect this step"
+          : bloodLocation === "muscle" && !depth.target
+            ? "Enter muscle fibre"
+            : branchKey(depth.target)
+              ? "Clear branch"
+              : depth.target
+                ? "Enter " + stopName(depth.target)
+                : "Inspect this step"
         : depth?.iliac && (depth.iliac.insulin || depth.parent === "leg")
           ? depth.back
           : depth && heldCircuit(depth.parent)
@@ -5574,125 +5604,128 @@ export default function Body() {
             f.mealBlood[position.path.label === "Protein" ? "aminoAcids" : "glucose"].muscle > 0,
         )
       : -1;
-  const pathAction =
-    nextInPath?.region === "heart" &&
+  const pathAction = throughHeart ? (
+    <button className="launch" disabled={pending} onClick={() => rideFromHeart(true)}>
+      <Play size={14} fill="currentColor" /> Ride to thigh
+    </button>
+  ) : nextInPath?.region === "heart" &&
     position?.path.label === "Oxygen" &&
     depth?.kind === "hemoglobin" &&
     depth.parent.startsWith("air-sac~") ? (
-      <button className="launch" disabled={pending} onClick={rideToHeart}>
-        <Play size={14} fill="currentColor" /> Ride to heart
-      </button>
-    ) : nextInPath &&
-      position?.path.label === "Oxygen" &&
-      depth?.kind === "air-sac" &&
-      (!depth.target || depth.target === "oxygen") &&
-      frame.uptake > 0 ? (
-      <button
-        className="launch"
-        data-air-ride=""
-        disabled={pending}
-        onClick={() => {
-          pauseClocks();
-          enterInside.current?.crossOxygen();
-        }}
-      >
-        {receivingCell === null ? (
-          <>
-            <Play size={14} fill="currentColor" /> Watch O₂ cross
-          </>
-        ) : receivingCell > 0 ? (
-          <>
-            Inspect cell {receivingCell}
-            <ChevronRight size={14} />
-          </>
-        ) : moving ? (
-          <>
-            <Pause size={14} fill="currentColor" /> Pause crossing
-          </>
-        ) : (
-          <>
-            <Play size={14} fill="currentColor" /> Continue crossing
-          </>
-        )}
-      </button>
-    ) : breathStop && airRide === "fork" ? (
-      <div className="pickBronchus" role="group" aria-label="Ride into a lung">
-        {(["right-main", "left-main"] as const).map((side) => {
-          const chosen = depth?.target === "right-main" || depth?.target === "left-main";
-          if (chosen && side !== depth.target) return null;
-          return (
-            <button
-              key={side}
-              className="launch"
-              data-air-ride=""
-              disabled={pending}
-              onClick={() => enterInside.current?.rideAir(side)}
-            >
-              <Play size={13} fill="currentColor" />
-              Ride {side === "right-main" ? "right" : "left"}
-              {chosen ? " branch" : ""}
-            </button>
-          );
-        })}
-      </div>
-    ) : breathStop && airRide === "tip" ? (
-      <button
-        className="launch"
-        data-air-ride=""
-        disabled={pending}
-        onClick={() => enterInside.current?.rideAir("tube")}
-      >
-        Into small airway <ChevronRight size={14} />
-      </button>
-    ) : breathStop ? (
-      <button
-        className="launch"
-        data-air-ride=""
-        disabled={pending}
-        onClick={() => enterInside.current?.rideAir()}
-      >
-        {airRide === "running" ? (
-          <>
-            <Pause size={14} fill="currentColor" />
-            Pause ride
-          </>
-        ) : (
-          <>
-            <Play size={14} fill="currentColor" />
-            {airRide === "paused" ? "Continue ride" : depth?.bronchus ? "Ride branch" : "Ride a breath"}
-          </>
-        )}
-      </button>
-    ) : deliveryStop && nutrientRide === "closed" ? (
-      <button className="launch" disabled={pending} onClick={() => takeStop(position, false, true)}>
-        Show blood route
-      </button>
-    ) : deliveryStop && bloodExample >= 0 ? (
-      <button className="launch" disabled={pending} onClick={() => seek(bloodExample)}>
-        See blood at {timeLabel(data.frames[bloodExample].time)}
-      </button>
-    ) : deliveryStop && (nutrientRide === "ready" || nutrientRide === "riding") ? (
-      <button className="launch" disabled={pending} onClick={() => enterInside.current?.toggleBlood()}>
-        {nutrientRide === "riding" ? (
-          <>
-            <Pause size={14} fill="currentColor" /> Pause ride
-          </>
-        ) : (
-          <>
-            <Play size={14} fill="currentColor" /> Ride to muscle
-          </>
-        )}
-      </button>
-    ) : nextInPath && position ? (
-      <button
-        className="launch"
-        data-air-ride={position.path.label === "Oxygen" && depth?.kind === "air-sac" ? "" : undefined}
-        disabled={pending}
-        onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true)}
-      >
-        {nextInPath.name} <ChevronRight size={15} />
-      </button>
-    ) : null;
+    <button className="launch" disabled={pending} onClick={rideToHeart}>
+      <Play size={14} fill="currentColor" /> Ride to heart
+    </button>
+  ) : nextInPath &&
+    position?.path.label === "Oxygen" &&
+    depth?.kind === "air-sac" &&
+    (!depth.target || depth.target === "oxygen") &&
+    frame.uptake > 0 ? (
+    <button
+      className="launch"
+      data-air-ride=""
+      disabled={pending}
+      onClick={() => {
+        pauseClocks();
+        enterInside.current?.crossOxygen();
+      }}
+    >
+      {receivingCell === null ? (
+        <>
+          <Play size={14} fill="currentColor" /> Watch O₂ cross
+        </>
+      ) : receivingCell > 0 ? (
+        <>
+          Inspect cell {receivingCell}
+          <ChevronRight size={14} />
+        </>
+      ) : moving ? (
+        <>
+          <Pause size={14} fill="currentColor" /> Pause crossing
+        </>
+      ) : (
+        <>
+          <Play size={14} fill="currentColor" /> Continue crossing
+        </>
+      )}
+    </button>
+  ) : breathStop && airRide === "fork" ? (
+    <div className="pickBronchus" role="group" aria-label="Ride into a lung">
+      {(["right-main", "left-main"] as const).map((side) => {
+        const chosen = depth?.target === "right-main" || depth?.target === "left-main";
+        if (chosen && side !== depth.target) return null;
+        return (
+          <button
+            key={side}
+            className="launch"
+            data-air-ride=""
+            disabled={pending}
+            onClick={() => enterInside.current?.rideAir(side)}
+          >
+            <Play size={13} fill="currentColor" />
+            Ride {side === "right-main" ? "right" : "left"}
+            {chosen ? " branch" : ""}
+          </button>
+        );
+      })}
+    </div>
+  ) : breathStop && airRide === "tip" ? (
+    <button
+      className="launch"
+      data-air-ride=""
+      disabled={pending}
+      onClick={() => enterInside.current?.rideAir("tube")}
+    >
+      Into small airway <ChevronRight size={14} />
+    </button>
+  ) : breathStop ? (
+    <button
+      className="launch"
+      data-air-ride=""
+      disabled={pending}
+      onClick={() => enterInside.current?.rideAir()}
+    >
+      {airRide === "running" ? (
+        <>
+          <Pause size={14} fill="currentColor" />
+          Pause ride
+        </>
+      ) : (
+        <>
+          <Play size={14} fill="currentColor" />
+          {airRide === "paused" ? "Continue ride" : depth?.bronchus ? "Ride branch" : "Ride a breath"}
+        </>
+      )}
+    </button>
+  ) : deliveryStop && nutrientRide === "closed" ? (
+    <button className="launch" disabled={pending} onClick={() => takeStop(position, false, true)}>
+      Show blood route
+    </button>
+  ) : deliveryStop && bloodExample >= 0 ? (
+    <button className="launch" disabled={pending} onClick={() => seek(bloodExample)}>
+      See blood at {timeLabel(data.frames[bloodExample].time)}
+    </button>
+  ) : deliveryStop && (nutrientRide === "ready" || nutrientRide === "riding") ? (
+    <button className="launch" disabled={pending} onClick={() => enterInside.current?.toggleBlood()}>
+      {nutrientRide === "riding" ? (
+        <>
+          <Pause size={14} fill="currentColor" /> Pause ride
+        </>
+      ) : (
+        <>
+          <Play size={14} fill="currentColor" /> Ride to muscle
+        </>
+      )}
+    </button>
+  ) : nextInPath && position ? (
+    <button
+      className="launch"
+      data-air-ride={position.path.label === "Oxygen" && depth?.kind === "air-sac" ? "" : undefined}
+      disabled={pending}
+      onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true)}
+    >
+      {nextInPath.name} <ChevronRight size={15} />
+    </button>
+  ) : null;
   const description = (
     <>
       <h1 aria-live="polite">{title}</h1>

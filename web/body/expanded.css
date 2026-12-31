@@ -1814,7 +1814,8 @@
 }
 @media (max-width: 710px) {
   .whole .fibreRoom .cellCargo {
-    top: 72px;
+    top: 47px;
+    padding-block: 2px;
     font-size: clamp(10px, 3.12vw, 12px);
     gap: 8px;
   }
@@ -1831,7 +1832,7 @@
     padding-left: 9px;
   }
   .whole .fibreRoom .cellCargo button {
-    padding-inline: 9px;
+    padding: 6px 9px;
   }
 }
 .whole .maximized .fieldCaption .fieldScrub > .filterPlace {

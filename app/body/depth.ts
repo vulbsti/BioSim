@@ -646,6 +646,7 @@ export type Study = {
   carrier?: number;
   cellWindow?: { cut: number; protein: number };
   muscleSeat?: number;
+  followingMuscleCell?: boolean;
   gasPassage?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
   ear?: import("../simulation/hearing").Hearing;

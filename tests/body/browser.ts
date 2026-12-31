@@ -47803,4 +47803,59 @@ async function inspectMovingTissue(
     await arrived();
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // The thigh inherits the sample that left the atrium. A saved fibre
+    // can return to the same point on the systemic circuit.
+    const link =
+      url +
+      "?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.5&compare=hemoglobin&trace=content&organ=heart&view=chambers~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-190000&beat=0.7458129797627353&pose=-0.5049859%2C0.7473288%2C-0.4318436%2C0%2C0%2C0&angle=in-la-mitral&cut=93&still=1";
+    await p.goto(link);
+    await ready();
+    const rail = p.getByLabel("One oxygen circuit"),
+      cargo = p.locator(".cellCargo"),
+      cv = p.locator("canvas[data-extent=along-wall][data-target=carrier-1]");
+    const there = p.getByRole("button", { name: "Enter muscle fibre", exact: true }).first();
+    const atrium = p.locator("canvas[data-extent=in-la-mitral]");
+    const reach = async () => {
+      await there.waitFor();
+      await p.getByRole("button", { name: "Play replay", exact: true }).waitFor();
+      assert.equal(await rail.inputValue(), "55");
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.6");
+      await p
+        .getByRole("button", { name: "Enter at red cell", exact: true })
+        .filter({ hasText: "59 mL/L" })
+        .waitFor();
+    };
+    const inside = async () => {
+      await cv.waitFor();
+      await ready();
+      await cargo.getByLabel("Oxygen still in blood").filter({ hasText: "59" }).waitFor();
+      assert.deepEqual(await cargo.locator("output").allTextContents(), ["59", "75"]);
+      assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.7");
+      const frame = (await cv.boundingBox())!,
+        bar = (await cargo.boundingBox())!;
+      assert.ok((bar.y + bar.height - frame.y) / frame.height < 0.22, "Do not cover the moving red cell");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await atrium.waitFor();
+    await click("Ride to thigh");
+    await rail.waitFor();
+    await reach();
+    await there.click();
+    await inside();
+    await click("Link to this view");
+    await p.goto(await p.getByLabel("View link", { exact: true }).inputValue());
+    await inside();
+    await click("Previous stop");
+    await reach();
+    await click("Previous stop");
+    await atrium.waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Oxygen.5");
+    await click("Next stop");
+    await reach();
+    await click("Next stop");
+    await inside();
+    await click("Back to oxygen trip");
+    await reach();
+  }
 }

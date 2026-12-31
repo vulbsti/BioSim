@@ -38,14 +38,18 @@ export function muscleVessel(scene: Section) {
   cut.vertexColors = true;
   const lip = -0.145,
     far = pi - lip;
+  // Preserve all 216 intervals of the original sample. The outer rows
+  // continue the capillary while the observer rides near an end.
+  const central = 216,
+    extra = 88;
   function patch(side: "inside" | "outside" | "upper" | "lower" | "whole") {
     const edge = side === "upper" || side === "lower",
       outer = side === "outside";
     const closed = side === "whole";
-    const surface = closed ? sheet(368, 110) : sheet(216, edge ? 7 : outer ? 17 : 38);
+    const surface = closed ? sheet(368, 110) : sheet(central + 2 * extra, edge ? 7 : outer ? 17 : 38);
     const { points, color, rows, columns } = surface;
     for (let i = 0, k = 0; i <= rows; i++) {
-      const x = (closed ? 14.4 : 10.96) * (i / rows - 0.5);
+      const x = closed ? 14.4 * (i / rows - 0.5) : 10.96 * ((i - extra) / central - 0.5);
       const mid = muscleStream(x);
       for (let j = 0; j <= columns; j++, k++) {
         const u = j / columns;
@@ -95,11 +99,17 @@ export function muscleVessel(scene: Section) {
   }
   const opened = [patch("inside"), patch("outside"), patch("upper"), patch("lower")];
   let sleeve: ReturnType<typeof patch> | undefined;
-  return (on: boolean, target: string) => {
+  return (on: boolean, target: string, following = false) => {
+    for (const face of opened) {
+      const g = face.geometry,
+        count = g.index!.count;
+      const trim = following ? 0 : extra * (count / (central + 2 * extra));
+      g.setDrawRange(trim, count - 2 * trim);
+      face.visible = !on;
+    }
     if (!on && !sleeve) return;
     sleeve ??= patch("whole");
     sleeve.visible = on;
-    for (const face of opened) face.visible = !on;
     if (on) {
       // The wall surrounds the observer even in isolation. Shade it
       // without exposing the outside of the neighbouring fibre.
