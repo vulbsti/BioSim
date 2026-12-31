@@ -66,14 +66,17 @@ export function septum(d: Scene, parent: T.Group) {
   // Keep the reference wall visible as a translucent section while a
   // single cell is in focus. The surrounding air spaces still recede.
   const wall = new Set([inner, blood, lining, ...lips.map(({ obj }) => obj.material)]);
-  function section(cut: number) {
+  function section(cut: number, following = false) {
+    // The camera rides close to both edges of the sample. Continue the
+    // same wall outside it without extending the exchange interval.
+    const reach = following ? 1.85 * span : span;
     const cross = (smooth(0.28, 1, cut) * pi) / 2;
     const shoulder = Math.acos(sat((1.97 * (1 - cut)) / wallDepth));
     // The outer faces broaden behind the cut into a sheet of tissue.
     // Cells stay in the enlarged channel, never in the air spaces.
     const face = (a: number) => sin(a) * (1 + 0.46 * cos(a) ** 2);
     for (let i = 0; i <= 192; i++) {
-      const x = (i / 96 - 1) * span,
+      const x = (i / 96 - 1) * reach,
         y = axis(x),
         r = bore(x);
       for (let j = 0; j <= 60; j++) {

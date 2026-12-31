@@ -75,7 +75,7 @@ export function exchangeScene(): InteriorScene {
     { section, wall } = septum(d, parent);
   const profile = membrane();
   const cells = Array.from({ length: count }, () => {
-    const membrane = tissue(0xffffff, "vessel", 0.385, 24, 0.00155);
+    const membrane = tissue(0xffffff, "vessel", 0.443, 31, 0.00123);
     membrane.vertexColors = true;
     membrane.side = T.FrontSide;
     return d.add("cells", new T.Mesh(profile, membrane), parent);
@@ -83,11 +83,11 @@ export function exchangeScene(): InteriorScene {
   // Spread the keys across the near shoulder and face. They travel
   // with their vertices even at the narrowest, nearly edge-on pose.
   const onFace = oxygenSites(profile, [
-      [0.92, 0.545],
-      [0.126, 0.748],
-      [0.065, 0.526],
-      [0.87, 0.762],
-      [0, 0.732],
+      [0.292, 0.775],
+      [0.729, 0.75],
+      [1, 0.675],
+      [0.854, 0.625],
+      [0.167, 0.675],
     ]),
     site = new T.Vector3();
   const o2 = molecules(d, parent, true),
@@ -107,6 +107,7 @@ export function exchangeScene(): InteriorScene {
   const follow = new T.Vector3(),
     along = new T.Quaternion(),
     axisZ = new T.Vector3(0, 0, 1);
+  let following = false;
   let before = -1,
     position = 0.16;
   return {
@@ -124,13 +125,14 @@ export function exchangeScene(): InteriorScene {
     update(f, dt, breath, target, opening, _t, _delayed, study, cycle) {
       const compare = study?.pairedFilling;
       const amount = compare ? 1 : (opening ?? 1);
-      if (amount !== before) {
-        open.cut(amount);
-        section(amount);
+      const riding = study?.carrier ?? 0;
+      if (amount !== before) open.cut(amount);
+      if (amount !== before || following !== !!riding) {
+        following = !!riding;
+        section(amount, following);
         before = amount;
       }
       position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
-      const riding = study?.carrier ?? 0;
       const chosen = cellId(target);
       const trace = study?.gasPassage && (target === "oxygen" || target === "carbon");
       d.group.userData.receiving = undefined;
