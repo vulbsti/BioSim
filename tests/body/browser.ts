@@ -1,6 +1,13 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { regions, organs } from "../../app/body/organs";
+type FrameChanged = (
+  before: Buffer,
+  after: Buffer,
+  tolerance?: number,
+  roundedFraction?: number,
+  meanRGB?: number,
+) => Promise<boolean>;
 const url = process.env.BIOSIM_URL || "http://localhost:4173/body/";
 const args = ["--use-angle=" + (process.env.BIOSIM_GL || "gl-egl"), "--enable-unsafe-swiftshader"];
 const browser = await chromium.launch({ args });
@@ -17,12 +24,18 @@ try {
   const click = (name: string) => p.getByRole("button", { name, exact: true }).first().click();
   const ready = () => p.waitForSelector(".whole[data-updating=false]");
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
-  const frameChanged = async (before: Buffer, after: Buffer, tolerance = 1, roundedFraction = 0) => {
+  const frameChanged: FrameChanged = async (
+    before: Buffer,
+    after: Buffer,
+    tolerance = 1,
+    roundedFraction = 0,
+    meanRGB = 0,
+  ) => {
     if (before.equals(after)) return false;
     // Chromium can round a few color channels up or down by one
     // when compositing identical frames on a GPU.
     return p.evaluate(
-      async ({ a, b, tolerance, roundedFraction }) => {
+      async ({ a, b, tolerance, roundedFraction, meanRGB }) => {
         const [x, y] = await Promise.all(
           [a, b].map(async (src: string) => {
             const bitmap = new Image();
@@ -37,6 +50,11 @@ try {
           }),
         );
         if (x.width !== y.width || x.height !== y.height) return true;
+        if (meanRGB > 0) {
+          let total = 0;
+          for (let i = 0; i < x.data.length; i++) if (i % 4 !== 3) total += Math.abs(x.data[i] - y.data[i]);
+          return total > meanRGB * x.width * x.height * 3;
+        }
         const limit = Math.max(16, x.data.length * roundedFraction);
         let rounded = 0;
         for (let i = 0; i < x.data.length; i++) {
@@ -45,7 +63,7 @@ try {
         }
         return false;
       },
-      { a: before.toString("base64"), b: after.toString("base64"), tolerance, roundedFraction },
+      { a: before.toString("base64"), b: after.toString("base64"), tolerance, roundedFraction, meanRGB },
     );
   };
   // A wet, translucent cutaway can round more channels than an opaque scene.
@@ -33292,12 +33310,7 @@ async function inspectLocalReplays(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (
-    before: Buffer,
-    after: Buffer,
-    tolerance?: number,
-    roundedFraction?: number,
-  ) => Promise<boolean>,
+  frameChanged: FrameChanged,
 ) {
   {
     const side = p.viewportSize()!.width === 390 ? "left" : "right",
@@ -37199,12 +37212,7 @@ async function inspectTissueConnections(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (
-    before: Buffer,
-    after: Buffer,
-    tolerance?: number,
-    roundedFraction?: number,
-  ) => Promise<boolean>,
+  frameChanged: FrameChanged,
 ) {
   {
     // Enter each route directly from the meal. No saved path or organ.
@@ -41159,12 +41167,7 @@ async function inspectMovingTissue(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
-  frameChanged: (
-    before: Buffer,
-    after: Buffer,
-    tolerance?: number,
-    roundedFraction?: number,
-  ) => Promise<boolean>,
+  frameChanged: FrameChanged,
 ) {
   {
     // Start outside. The cut needs to stay selectable for a whole beat.
@@ -44270,7 +44273,8 @@ async function inspectMovingTissue(
     const cut = p.locator("canvas[data-extent=film-33][data-target=cilia]");
     await cut.waitFor();
     const phase = p.getByLabel("Airway breath phase");
-    await phase.fill("72");
+    await phase.fill("34");
+    await p.locator(".airwayFlow[data-flow=in]").waitFor();
     await exposed();
     const image = async () => {
       await p.mouse.move(1, 1);
@@ -44285,13 +44289,26 @@ async function inspectMovingTissue(
         },
       });
     };
+    // Use both directions in this side view before holding the brush.
+    // This catches a frozen or absent stroke, even if pause itself works.
+    // The translucent gel overlaps hundreds of fine moving edges.
+    // Compare the area as a whole across a reload. Require live motion
+    // to clear a much higher bar than any drift in a held frame.
+    const changed = (a: Buffer, b: Buffer, moving = false) => frameChanged(a, b, 1, 0, moving ? 3 : 0.55);
+    const inward = await image();
+    await phase.fill("72");
+    await p.locator(".airwayFlow[data-flow=out]").waitFor();
     const instant = await image();
+    assert.ok(await changed(inward, instant, true), "the live stroke moves dust before the pause");
     await click("Stop cilia");
     await p.getByRole("button", { name: "Restart cilia" }).waitFor();
-    assert.ok(instant.equals(await image()), "no rewind when stopping the wave");
+    assert.ok(!(await changed(instant, await image())), "no rewind when stopping the wave");
     await phase.fill("34");
     await p.locator(".airwayFlow[data-flow=in]").waitFor();
-    assert.ok(instant.equals(await image()), "air changes direction without carrying the fleck back");
+    assert.ok(
+      !(await changed(instant, await image())),
+      "air changes direction without carrying the fleck back",
+    );
     await click("Ride dust");
     const ride = p.locator("canvas[data-extent=dust-33][data-target=dust-33]");
     await ride.waitFor();
@@ -44309,12 +44326,10 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-extent=film-33]").waitFor();
     await click("Cilia");
     await cut.waitFor();
-    assert.ok(
-      !(await frameChanged(instant, await image())),
-      "same cilia and grain when returning from the ride",
-    );
+    assert.ok(!(await changed(instant, await image())), "same cilia and grain when returning from the ride");
     await click("Restart cilia");
-    assert.ok(!instant.equals(await image()), "brush moves to the current breath");
+    assert.ok(await changed(instant, await image(), true), "brush moves to the current breath");
+    assert.ok(!(await changed(inward, await image())), "restart restores the live inward stroke");
     await p.getByLabel("Airway viewpoint").selectOption("bore");
     assert.equal(await smallTravel.inputValue(), "53");
     await click("Back to branch");

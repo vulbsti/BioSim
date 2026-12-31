@@ -2149,7 +2149,24 @@ test("Each airway section exposes existing ciliated cells with the same root and
           T.BufferGeometry,
           T.MeshStandardMaterial
         >[];
+        assert.ok(tuftHairs >= 48);
         assert.equal(bright.count, tuftHairs * hairLinks);
+        const joints = bright.geometry.getAttribute("joint");
+        assert.ok(joints instanceof T.InstancedBufferAttribute);
+        // The next span starts with the very same ring as this one ends
+        // with, even at the tightest bend of the return stroke.
+        const axis = new T.Vector3(),
+          span = new T.Matrix4();
+        const width = (i: number) => {
+          bright.getMatrixAt(i, span);
+          return axis.setFromMatrixColumn(span, 0).length();
+        };
+        for (let i = 0; i < bright.count; i++) {
+          if ((i + 1) % hairLinks === 0) continue;
+          assert.ok(Math.abs(joints.getY(i) + joints.getX(i + 1)) < 1e-6);
+          assert.equal(joints.getZ(i), joints.getZ(i + 1));
+          assert.ok(Math.abs(width(i) * joints.getW(i) - width(i + 1)) < 1e-6);
+        }
         assert.ok(dim.material.opacity < bright.material.opacity);
         const m = new T.Matrix4();
         bright.getMatrixAt(0, m);

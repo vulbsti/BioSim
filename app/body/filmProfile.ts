@@ -4,7 +4,7 @@ import { airwayRow, cellOnFilm } from "./airwayRow";
 import { ciliatedWall } from "./ciliatedWall";
 import { fleck, filmHeight, filmTravel, lining, type Inside, type Surface } from "./clearance";
 import { airwayLining, airwayFilm } from "./airwayLining";
-import { brush, columns, perCell, segments } from "./ciliaryStroke";
+import { brush, columns, perCell, segments, sectionInset } from "./ciliaryStroke";
 
 // Hold the wall at the midpoint of this fleck's journey. The section is
 // cut out of the same folded tube and rotated so that mucus moves left.
@@ -25,7 +25,7 @@ export function filmProfile(point: Surface) {
   // Resolve a hit on any segment of a shaft to its attached cell.
   const order: number[] = [];
   let row: ReturnType<typeof airwayRow>;
-  const plane = () => front + 0.024;
+  const plane = () => front + sectionInset;
   const background = brush(
     s,
     point,
@@ -51,7 +51,7 @@ export function filmProfile(point: Surface) {
   solo.mat.emissive.setHex(0xffbf36);
   solo.mat.emissiveIntensity = 0.33;
   const { mat } = airwayLining(),
-    { film, slide } = airwayFilm();
+    { film, slide } = airwayFilm(true);
   const roof = sheet(158, 15),
     gel = sheet(160, 18),
     rim = sheet(160, 9);
@@ -60,9 +60,11 @@ export function filmProfile(point: Surface) {
   film.transparent = true;
   film.depthWrite = false;
   film.opacity = 0.61;
-  film.color.setHex(0x75d6cd);
+  film.color.setHex(0x54c6b4);
   const water = sheet(160, 8);
-  const liquid = tissue(0x519abb, "fluid", 0.5, 0.6, 0.038);
+  const liquid = tissue(0x459eb8, "fluid", 0.42, 2.74, 0.016);
+  liquid.emissive.setHex(0x195272);
+  liquid.emissiveIntensity = 0.39;
   liquid.transparent = true;
   liquid.opacity = 0.26;
   liquid.depthWrite = false;
@@ -80,7 +82,10 @@ export function filmProfile(point: Surface) {
       for (let j = 0; j <= grid.columns; j++, k++) {
         const a = pos(u, j / grid.columns, k);
         grid.points.setXYZ(k, p.x, p.y, p.z);
-        uv.setXY(k, u, 0.5 + a / (2 * pi));
+        // Share one material seam at the leading edge of the gel.
+        const v =
+          grid === rim ? (j / grid.columns - 1) / 32 : grid === gel ? j / grid.columns / 16 : a / (2 * pi);
+        uv.setXY(k, u, 0.5 + v);
       }
     }
     uv.needsUpdate = true;
@@ -142,8 +147,8 @@ export function filmProfile(point: Surface) {
     }
     const travel = filmTravel(beat);
     slide(travel);
-    liquid.opacity = patch === "lining" ? 0.12 : 0.32;
-    film.opacity = patch === "cilia" || patch === "lining" ? 0.41 : chosen ? 0.56 : 0.71;
+    liquid.opacity = patch === "lining" ? 0.14 : 0.29;
+    film.opacity = patch === "cilia" || patch === "lining" ? 0.51 : chosen ? 0.59 : 0.76;
     sample(water, (u, t) => {
       point(u, front, r(u, front) - t * (filmHeight(u, front, travel) - 0.33), p);
       return front + 0.074 * t;

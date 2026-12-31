@@ -2,9 +2,28 @@ import * as T from "three";
 import { type Section, scatter, spot } from "./cells";
 import { sheet, tissue, v3, pi, noise, cos, sin, smooth } from "./tissue";
 import type { Inside, Surface } from "./clearance";
-import { columns } from "./ciliaryStroke";
+import { columns, edgeRoots, sectionInset } from "./ciliaryStroke";
 import { airwayRow } from "./airwayRow";
 
+// Bend each shared surface in its own coordinates before instancing.
+function organelle(folded: boolean) {
+  const g = new T.SphereGeometry(1, folded ? 14 : 32, folded ? 14 : 23);
+  const v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) {
+    const x = v.getX(i),
+      y = v.getY(i),
+      z = v.getZ(i);
+    if (folded) {
+      const r = 0.88 + 0.15 * cos(7 * y + 0.64 * x) + 0.054 * sin(y * 20);
+      v.setXYZ(i, x * r + 1.18 * (y * y - 0.41) + 0.25 * sin(3 * y), y, z * r);
+    } else {
+      const lobe = 1 + 0.044 * sin(y * 5 + x * 3) + 0.032 * cos(11 * x + y * 4);
+      v.setXYZ(i, x * lobe + 0.091 * (y * y - 0.37), y * (1 + 0.05 * sin(6 * x)), z * lobe);
+    }
+  }
+  g.computeVertexNormals();
+  return g;
+}
 // A section through a staggered row of cell bodies. The top of a
 // ciliated cell follows its own root site. Its neighbours share the
 // boundary and widen or narrow as the section passes the nucleus.
@@ -12,19 +31,41 @@ export function ciliatedWall(s: Section, point: Surface) {
   const p = v3();
   function layer(capacity: number, lit: boolean) {
     const skin = tissue(lit ? 0xffbf81 : 0xf69885, "edge", 0.44, 1.85, 0.067);
+    const start = skin.onBeforeCompile;
+    skin.customProgramCacheKey = () => "ciliated-column";
+    skin.onBeforeCompile = function (shader, renderer) {
+      start.call(this, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+        // Trace the lateral membranes and the grain inside the cell,
+        // keeping the pigment registered to its changing cross-section.
+        vec2 local=vec2(surfaceUV.x,surfaceUV.y*2.67);
+        float fleck=tissueField(vec3(local*14.,speck+.32*medium));
+        float threads=tissueField(vec3(local*vec2(7.,2.),medium));
+        float wall=1.-smoothstep(.004,.04,abs(fract(local.x+.5)-.5));
+        float granule=smoothstep(.62,.85,fleck);
+        diffuseColor.rgb*=.69+.39*threads+.29*fleck;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.018,.021),.39*granule);
+        diffuseColor.rgb+=vec3(.53,.24,.125)*(.52*wall+.34*(1.-smoothstep(.16,.34,fleck)));
+        bumpHeight+=.17*threads+.088*granule+.07*wall;
+        #include <roughnessmap_fragment>
+      `,
+      );
+    };
     const panels = Array.from({ length: capacity }, () => {
       const grid = sheet(26, 46);
       const mesh = s.add("lining", new T.Mesh(grid.g, skin));
       return { grid, mesh };
     });
     const body = tissue(lit ? 0x974059 : 0x7e3451, "vessel", 0.48, 3.1, 0.075);
-    const nuclei = scatter(s, "lining", new T.SphereGeometry(1, 24, 14), body, capacity);
+    const nuclei = scatter(s, "lining", organelle(false), body, capacity);
     const dense = spot(0x421937, 0.025);
     const dots = scatter(s, "lining", new T.SphereGeometry(1, 9, 7), dense, capacity * 6);
-    const energy = spot(lit ? 0xe87b26 : 0xb85b35, 0.096);
-    const cluster = scatter(s, "lining", new T.SphereGeometry(1, 10, 7), energy, capacity * 12);
+    const energy = tissue(lit ? 0xe6913d : 0xc36a38, "vessel", 0.39, 2.21, 0.035);
+    const cluster = scatter(s, "lining", organelle(true), energy, capacity * 17);
     const cap = spot(lit ? 0xffd181 : 0xc77953, 0.045);
-    const roots = scatter(s, "lining", new T.SphereGeometry(1, 8, 5), cap, capacity * 10);
+    const roots = scatter(s, "lining", new T.SphereGeometry(1, 9, 7), cap, capacity * edgeRoots.length);
     const paints = [skin, body, dense, energy, cap];
     let next = 0;
     function build(
@@ -47,7 +88,7 @@ export function ciliatedWall(s: Section, point: Surface) {
       const uv = grid.g.getAttribute("uv");
       // Both cells evaluate their shared seam at the same phase.
       function seam(j: number, t: number) {
-        return 0.0011 * sin(j * 31 + t * 8) * sin(pi * t);
+        return (0.00146 * sin(j * 9 + t * 8) + 0.00055 * sin(j * 2.1 + t * 20)) * sin(pi * t);
       }
       for (let x = 0, k = 0; x <= grid.rows; x++) {
         const f = x / grid.rows,
@@ -64,8 +105,8 @@ export function ciliatedWall(s: Section, point: Surface) {
             0.06 * bulge * sin(38 * f + i) * sin(pi * t);
           point(u, front - lump / radius + cap * 0.065, radius + h - 0.065 * sin(pi * cap * 0.81) * bulge, p);
           grid.points.setXYZ(k, p.x, p.y, p.z);
-          uv.setXY(k, u * columns, t);
-          const rim = 0.35 + 0.66 * border;
+          uv.setXY(k, i + f, t);
+          const rim = 0.54 + 0.5 * border;
           const tone =
             rim *
             (0.85 + 0.19 * noise(i + 31) + 0.05 * cos(22 * t + 2 * f)) *
@@ -86,11 +127,12 @@ export function ciliatedWall(s: Section, point: Surface) {
         const rad = r(u, front);
         point(u, front - z / rad, rad + h, p);
       };
-      const u = lo + 0.5 * span + seam(i, depth / reach);
-      const long = 0.63 + 0.22 * noise(i + 13);
+      const u =
+        lo + (0.48 + 0.07 * noise(i)) * span + 0.5 * (seam(i, depth / reach) + seam(i + 1, depth / reach));
+      const long = 0.55 + 0.34 * noise(i + 13);
       const wide = Math.min(0.56, span * 32);
       set(u, depth, 0.42);
-      nuclei.put(p.x, p.y, p.z, wide, long, 0.216, 0, basis, 0.13 * sin(i * 8));
+      nuclei.put(p.x, p.y, p.z, wide, long, 0.216, 0, basis, 0.22 * sin(i * 8));
       for (let n = 0; n < 6; n++) {
         const angle = n * 2.4 + i * 1.1;
         const scale = n === 0 ? 0.09 + 0.04 * noise(3 * i) : 0.023 + 0.038 * noise(n + i * 31);
@@ -103,28 +145,48 @@ export function ciliatedWall(s: Section, point: Surface) {
         dots.put(p.x, p.y, p.z, scale, scale * 1.17, scale * 0.78, 0, basis);
       }
       if (!tuft) return;
-      const count = 8 + Math.floor(5 * noise(i + 901));
+      const count = 11 + Math.floor(7 * noise(i + 901));
       for (let j = 0; j < count; j++) {
         const key = i * 511 + j;
         const x = 0.13 + 0.74 * ((0.618 * j + noise(i * 91)) % 1);
-        const h = 0.44 + 0.87 * noise(key + 101) + 0.34 * noise(i + 621) * x;
-        set(lo + span * x, h, (0.43 + 0.09 * noise(key + 19)) * sin(pi * x));
+        const h = 0.36 + (0.94 + 0.38 * sin(5 * i)) * noise(key + 101) + 0.46 * noise(i + 621) * x;
+        set(lo + span * x, h, (0.345 + 0.15 * noise(key + 19)) * sin(pi * x));
         cluster.put(
           p.x,
           p.y,
           p.z,
-          0.041 + 0.041 * noise(key + 7),
-          0.113 + 0.16 * noise(key + 5),
+          0.043 + 0.04 * noise(key + 7),
+          0.132 + 0.17 * noise(key + 5),
           0.067,
           0,
-          basis,
-          2.65 * (noise(key) - 0.5),
+          basis + 0.48 * (noise(key + 11) - 0.5),
+          3.66 * (noise(key) - 0.5),
         );
       }
-      for (let j = 0; j < 10; j++) {
-        const x = (j - 4.5) / 9;
-        set(centre + x * 0.008, 0.115, 0.3 + 0.08 * cos(pi * x));
-        roots.put(p.x, p.y, p.z, 0.034, 0.11, 0.043, 0, basis, 0.13 * cos(i + 3 * j));
+      for (const hair of edgeRoots) {
+        const origin = centre + hair.du;
+        const length = 0.14 * hair.span;
+        const rad = r(origin, front);
+        // Span the near part of the cap from the shaft to the cut face.
+        const a0 = front + sectionInset + hair.da;
+        point(origin, a0, rad + 0.067, p);
+        const dx = p.x,
+          dy = p.y,
+          dz = p.z;
+        const f = (origin - lo) / span;
+        set(origin, 0.067 + length, 0.32 * sin(pi * f));
+        const depth = Math.hypot(p.y - dy, p.z - dz);
+        const w = 0.027 * hair.span;
+        roots.put(
+          dx,
+          (p.y + dy) * 0.5,
+          (p.z + dz) * 0.5,
+          w,
+          depth * 0.59,
+          w,
+          0,
+          Math.atan2(p.z - dz, p.y - dy),
+        );
       }
     }
     function finish() {

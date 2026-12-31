@@ -53,10 +53,11 @@ export function strokeAt(site: Tuft, phase: number) {
   const local = phase * 5 - site.u * 10 + site.theta * 0.52 + 0.073 * site.bias;
   return local - Math.floor(local);
 }
-export const perCell = 16;
+const distant = 16;
+export const perCell = 64;
 const roots = Array.from({ length: perCell }, (_, i) => {
   const a = i * 2.4 + 0.35 * noise(11 * i),
-    d = Math.sqrt((i + 0.4) / perCell);
+    d = Math.sqrt(i < distant ? (i + 0.4) / distant : (i - distant + 0.5) / (perCell - distant));
   return {
     du: 0.0046 * d * cos(a),
     da: 0.028 * d * sin(a),
@@ -67,6 +68,56 @@ const roots = Array.from({ length: perCell }, (_, i) => {
   };
 });
 
+const atDistance = roots.slice(0, distant);
+// The cut exposes the roots nearest the viewer. Reuse each visible
+// hair's attachment instead of drawing a separate row of evenly spaced pegs.
+export const edgeRoots = roots.filter((h) => h.da < -0.012);
+export const sectionInset = 0.024;
+
+// The tube view can use short straight spans. At cell scale give the
+// ends of adjoining spans the same tangent, cross-section and radius.
+// The CPU centreline continues to drive cell picking and replay.
+function roundShaft(g: T.CylinderGeometry, mat: T.MeshStandardMaterial, count: number) {
+  const joints = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
+  joints.setUsage(T.DynamicDrawUsage);
+  g.setAttribute("joint", joints);
+  mat.customProgramCacheKey = () => "cilium-section";
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      `
+      // Start and end turns in the beating plane, lateral splay
+      // and the ratio of tip radius to root radius for this span.
+      attribute vec4 joint;
+      vec3 tangentAt(float a, float s, float z){
+        return vec3(-s*sin(a),z*z+s*s*cos(a),s*z*(1.-cos(a)));
+      }
+      ` +
+      shader.vertexShader
+        .replace(
+          "#include <beginnormal_vertex>",
+          `
+        #include <beginnormal_vertex>
+        float u=position.y+.5, z=joint.z, s=sqrt(1.-z*z);
+        float r=length(instanceMatrix[0].xyz);
+        float h=length(instanceMatrix[1].xyz);
+        // Undo the small overlap reserved for the straight pick spans.
+        float actual=h-.85*r;
+        vec3 from=tangentAt(joint.x,s,z), to=tangentAt(joint.y,s,z);
+        vec3 axis=vec3(0.,1.,0.);
+        vec3 offset=actual*((u-.5)*axis+u*(1.-u)*((1.-u)*(from-axis)-u*(to-axis)));
+        // Rotate the local ring around the same hinge as the bend.
+        float a=mix(joint.x,joint.y,u), c=cos(a), v=sin(a);
+        vec3 ring=normal.x*vec3(c,s*v,-z*v)+normal.z*vec3(z*v,s*z*(1.-c),s*s+z*z*c);
+        vec3 spanScale=vec3(r,h,r);
+        vec3 bent=(offset+r*mix(1.,joint.w,u)*ring)/spanScale;
+        objectNormal=ring*spanScale;
+      `,
+        )
+        .replace("#include <begin_vertex>", "vec3 transformed=bent;");
+  };
+  return joints;
+}
+
 export function brush(
   scene: Section,
   point: Surface,
@@ -74,13 +125,15 @@ export function brush(
   section?: () => number,
   single = false,
 ) {
-  const mat = spot(0xf5c9ac, 0.021);
-  mat.roughness = 0.45;
-  const g = new T.CylinderGeometry(0.94, 1, 1, 5, 1, true);
-  const mesh = scene.add(
-    "cilia",
-    new T.InstancedMesh(g, mat, (single ? 1 : include ? 256 : tufts.length) * perCell * segments),
-  );
+  const strands = section ? roots : atDistance;
+  const limit = (single ? 1 : section ? 26 : include ? 256 : tufts.length) * strands.length * segments;
+  const mat = spot(section ? 0xffe2bd : 0xf5c9ac, 0.021);
+  mat.roughness = section ? 0.33 : 0.45;
+  const g = section
+    ? new T.CylinderGeometry(1, 1, 1, 7, 3, true)
+    : new T.CylinderGeometry(0.94, 1, 1, 5, 1, true);
+  const joints = section ? roundShaft(g, mat, limit) : undefined;
+  const mesh = scene.add("cilia", new T.InstancedMesh(g, mat, limit));
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.renderOrder = 1;
   mesh.frustumCulled = false;
@@ -104,7 +157,7 @@ export function brush(
       // In the cut, lay the exposed sites on a single cell-thick strip.
       // Lengthwise positions and each site's local phase are unchanged.
       const base = section ? section() : a;
-      for (const hair of roots) {
+      for (const hair of strands) {
         const along = u + hair.du,
           theta = base + hair.da;
         const c = cos(theta),
@@ -120,7 +173,18 @@ export function brush(
           const dx = h * plane,
             dy = -s * v * plane + c * z,
             dz = c * v * plane + s * z;
-          const thick = hair.span * (0.036 - (0.017 * j) / (segments - 1));
+          const thick =
+            hair.span * (joints ? 0.0195 - (0.0065 * j) / segments : 0.036 - (0.017 * j) / (segments - 1));
+          if (joints) {
+            const turn = hair.tilt / segments;
+            joints.setXYZW(
+              next,
+              j ? 0.5 * (angles[j - 1] - angles[j] - turn) : 0,
+              j < segments - 1 ? 0.5 * (angles[j + 1] - angles[j] + turn) : 0,
+              z,
+              j === segments - 1 ? 0.35 : 1 - (0.0065 * hair.span) / (segments * thick),
+            );
+          }
           const span = size + thick * 0.85;
           // Project the circumferential axis onto the plane normal to
           // the next section. A slight overlap covers the elbow.
@@ -149,6 +213,7 @@ export function brush(
         }
       }
     }
+    if (joints) joints.needsUpdate = true;
     mesh.count = next;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.boundingSphere = null;

@@ -502,7 +502,7 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **[Reopen mid-breath](TOURS.md#lungs-and-oxygen)** · The first visible slider reading comes from the saved clock, including when the airway geometry is still loading. Compare the upper airway, a small branch, a duct and a sac.
 
-**[One ciliated cell](TOURS.md#lungs-and-oxygen)** in a small airway. Touch a shaft or its cell body in Side view. The selected tuft and cell stand out together. The label follows that cell's stroke even as neighbouring tufts enter another part of the cycle. The position of each root comes from the lining. The cut brings one exposed tier of cells into a common plane.
+**[One ciliated cell](TOURS.md#lungs-and-oxygen)** in a small airway. Touch a shaft or its cell body in Side view. The selected tuft and cell stand out together. The label follows that cell's stroke even as neighbouring tufts enter another part of the cycle. The cut brings one exposed tier of cells into a common plane. It keeps the original anchors, fills out each brush and carries streaks through the upper film with the trapped grain. The short return bends below that film.
 
 **[Pause the cilia mid-stroke](TOURS.md#lungs-and-oxygen)** and reverse the air. The trapped dust stays with the film. A saved view carries the phase of the stopped stroke separately from the breathing phase and the two positions along the airway.
 

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Start at a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1) · [PR 1121](https://github.com/vulbsti/BioSim/pull/1121). Choose **Follow this meal**. Use **Previous** for the first bite. After liver storage, [ride to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.delivery&trace=mealCirculating). Pause to select the heart in place, then try the window at a valve or air sac. **Resume here** keeps the same sample.
+**Current work.** [Inspect a brush beside a grain of dust](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2455!!to-FJ2455~cilia&pose=0,0,1,0,0,0&angle=film-33&airwayAt=53&phase=.72&branchAt=95&full=1&still=1) · [PR 1122](https://github.com/vulbsti/BioSim/pull/1122). Choose **Stop cilia**, reverse the breath, then **Restart cilia**. Choose **One cell** and drag from 45% to 54%. Look for the tips to slip below the moving green film on the way back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the airway brush at cell scale. Make it possible to see a tuft bend against the film, carry a fleck and stop while air keeps moving. Check first-frame lighting and the held stroke after returning from a dust ride. Reassess the remaining tissue and whole-body gaps against the visual standard.
+**Next visible work.** Review the approach from the outside of the body into the stomach. Watch a meal arrive, keep the food identifiable and make the wall’s effect on it at least as clear as the movement of the film in the airway. Keep travel optional and test the return.
 
-**Verification so far.** The 1117 suites passed 743 Body and 20 Pulse checks. A full rerun on the 1121 source is in progress. Separate browser sections covered asset fallback, Pulse and oxygen. The return to the airway brush still needs review. Twelve focused tests passed. The browser went through all 14 carbohydrate stops at 320, 390 and 1366 pixels, including a camera check, two tissue detours, muscle entry and an empty tracer. Window placement was checked at eight widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 1121 suites passed 746 Body and 20 Pulse checks. The long browser tour was exercised in sections. A single uninterrupted pass remains unverified. Twelve focused checks passed including shaft continuity and held positions. At 320, 390 and 1366 pixels the browser followed a branch into a side view, stopped the stroke, reversed the air, reopened a saved dust ride and restarted. It selected cell bodies and shafts in place by pointer or touch and used the keyboard. A new visible-motion control checks for a strong change before the hold. The comparison after reopening allows a small mean difference across translucent edges. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Trace the bend of a single brush through the airway film · [PR 1122](https://github.com/vulbsti/BioSim/pull/1122)
+
+The section keeps the same roots as the wider airway and resolves more of the brush where a visitor can select it. Shafts share tangents and taper. The cut now shows the exposed ends of those same roots, curved amber clusters and a grain travelling with streaks in the gel. A tall stroke reaches into the film and the return runs low. The illustration drives both from a shared clock. It does not solve fluid transport.
 
 ### 31 December · Ride from the liver through the heart and lungs to muscle · [PR 1121](https://github.com/vulbsti/BioSim/pull/1121)
 
