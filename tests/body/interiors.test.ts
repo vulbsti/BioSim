@@ -20188,6 +20188,55 @@ test("One oxygen circuit reversibly tracks regional and mixed samples and respon
 import { heldCircuit, visitStop } from "../../app/body/circuitStops";
 import { lungProgress, tripAtCell, circuitSource, holdSac, heldSac } from "../../app/body/circuitStudy";
 import { passagePhase as phaseInLung } from "../../app/body/oxygenCarrier";
+test("The travelling muscle view continues the capillary and striated tissue across both edges", () => {
+  const d = studyFor("muscle", "fibres~FJ1433~carrier-1", "run")!,
+    s = fibreScene(),
+    f = timeline("run", 60)[48];
+  try {
+    const draw = (follow: boolean) => {
+      s.update(f, 0, 0, "carrier-1", 1, 0.48, false, { ...d, followingMuscleCell: follow });
+      return s.follow!.clone();
+    };
+    const here = draw(false);
+    const parts = (name: string) => s.group.getObjectsByProperty("name", name) as T.Mesh[];
+    const walls = parts("vessel").filter((m) => m.geometry.drawRange.start > 0);
+    assert.equal(walls.length, 4);
+    const end = parts("contractile").find((m) => !m.visible)!;
+    assert.ok(end);
+    assert.deepEqual(draw(true), here);
+    for (const { geometry: g } of walls) {
+      assert.equal(g.drawRange.start, 0);
+      assert.equal(g.drawRange.count, g.index!.count);
+      const p = g.getAttribute("position");
+      assert.ok(p.getX(0) < -9 && p.getX(p.count - 1) > 9);
+    }
+    assert.ok(end.visible);
+    assert.deepEqual(draw(false), here);
+    assert.ok(walls.every((m) => m.geometry.drawRange.start > 0));
+    assert.ok(!end.visible);
+  } finally {
+    s.dispose();
+  }
+});
+test("The same lung sample keeps its place in the oxygen guide from the heart to working muscle", () => {
+  const at = oxygenCourse.find((s) => s.id === "muscle")!.at;
+  const from = holdSac("air-sac~FJ2441~red-2", phaseInLung(2, 0.51), 88, false, false, false);
+  const view = address("oxygen-loop", from);
+  const trip = studyFor("vessels", view, "run")!;
+  const route = readPath("run", false, "Oxygen.6")!;
+  const forward = onPath(route, "vessels", view, true)!;
+  assert.ok(!forward.detour);
+  assert.equal(pathAt(forward), "Oxygen.6");
+  const stop = visitStop(trip, at, false);
+  assert.equal(stop.key, "muscle");
+  const muscle = onPath(forward, stop.organ, stop.view, true)!;
+  assert.equal(pathAt(muscle), "Oxygen.7");
+  assert.equal(pathAt(onPath(muscle, "vessels", view, true)!), "Oxygen.6");
+  const heart = visitStop(trip, 0.19, false);
+  assert.equal(pathAt(onPath(forward, "heart", heart.view, true)!), "Oxygen.5");
+  assert.equal(heldCircuit(studyFor("muscle", stop.view, "run")!.parent)?.at, at);
+  assert.equal(circuitSource(stop.view)?.cell, 2);
+});
 test("A guided trip from the moving sample pauses at the atrium without stranding the replay", () => {
   const from = holdSac("air-sac~FJ2441~red-2", phaseInLung(2, 0.51), 88, false, false, false);
   const view = address("oxygen-loop", from);

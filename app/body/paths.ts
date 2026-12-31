@@ -895,13 +895,13 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   if (path.label === "Oxygen") {
     // Follow the lung sample without leaving the guide. A free trip
     // from an air sac still returns to the stop the visitor chose.
-    if (
-      focus === "vessels" &&
-      kind === "oxygen-loop" &&
-      circuitSource(view) &&
-      (path.stops[index].view.startsWith("hemoglobin~") || path.stops[index].region === "heart")
-    )
-      return { path, index: path.stops.findIndex((s) => s.view.startsWith("hemoglobin~")), detour: false };
+    if (focus === "vessels" && kind === "oxygen-loop" && circuitSource(view)) {
+      const at = path.stops[index];
+      if (at.view.startsWith("hemoglobin~") || at.region === "heart")
+        return { path, index: path.stops.findIndex((s) => s.view.startsWith("hemoglobin~")), detour: false };
+      if (at.view === "delivery" || at.view.startsWith("fibres~"))
+        return { path, index: path.stops.findIndex((s) => s.view === "delivery"), detour: false };
+    }
     if (focus === "heart" && kind === "chambers" && circuitSource(view)) {
       const held = heldCircuit(unpackStudy(view).parent);
       if (held && circuitAt(held.at).id === "left")

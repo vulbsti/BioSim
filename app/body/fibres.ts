@@ -29,7 +29,7 @@ function contents(scene: Section) {
 export function fibreScene(): InteriorScene {
   const scene = diorama();
   nearby(scene);
-  contractile(scene);
+  const extend = contractile(scene);
   const open = sheath(scene),
     { sites, receivers, work } = contents(scene);
   const blood = capillary(scene, sites, receivers, work);
@@ -45,8 +45,10 @@ export function fibreScene(): InteriorScene {
       clock = passage === undefined ? (clock + dt / 3.1) % 1 : (passage * 2) % 1;
       const { long, width } = shortening(f.time > 0 ? f.exercise : 0, clock);
       group.scale.set(long, width, width);
-      open(sat(opening));
-      blood.update(f, dt, target, passage, study?.muscleSeat);
+      const following = !!study?.followingMuscleCell;
+      extend(following);
+      open(sat(opening), following);
+      blood.update(f, dt, target, passage, study?.muscleSeat, following);
       follow.copy(blood.follow).multiply(group.scale);
     },
   };

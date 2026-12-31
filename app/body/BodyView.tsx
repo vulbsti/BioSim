@@ -7571,7 +7571,9 @@ export function BodyView(props: Props) {
           mode === "fibres" &&
           (live.current.zone === "along-wall" || live.current.zone === "along-fibre")
         ) {
-          size = Math.max(2.88, 3.65 / camera.aspect);
+          // Keep the cell, its oxygen and the receiving mitochondrion
+          // between the reading and the part picker on a short phone.
+          size = Math.max(canvas.clientHeight < 235 ? 3.54 : 2.93, 3.65 / camera.aspect);
           center.set(0, 1.34, 0.94);
           camera.near = 0.04;
         } else if (mode === "fibres" && live.current.zone === "fibre-wall") {
@@ -11944,8 +11946,8 @@ export function BodyView(props: Props) {
                 ? { ...depth, ridingGlucose: ridingGlucose.id }
                 : zone === "lobule-ride" && depth
                   ? { ...depth, ridingLobule: true }
-                  : seatInBlood && depth
-                    ? { ...depth, muscleSeat: seatInBlood }
+                  : (seatInBlood || withCell) && depth
+                    ? { ...depth, muscleSeat: seatInBlood, followingMuscleCell: withCell }
                     : zone === "paired-filling" && depth
                       ? { ...depth, pairedFilling: true }
                       : gas && depth
@@ -12124,6 +12126,10 @@ export function BodyView(props: Props) {
                   .getWorldPosition(arrivalAim)
                   .lerp(follow, 0.492 + 0.508 * T.MathUtils.smoothstep(replay.current, 0.128, 0.256))
               : follow;
+          if (withCell) {
+            aim = arrivalAim.copy(follow);
+            aim.y += Math.min(0.19, 38 / Math.max(canvas.clientHeight, 1));
+          }
           if (zone === "with-nutrient") aim = details.get("villus")?.group.userData.rideAim ?? aim;
           // At the start leave the moving fluid and the brush together
           // in frame. Settle on the nutrient before it meets the carrier.

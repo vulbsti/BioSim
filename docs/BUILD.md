@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Ride to heart](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.4&trace=content&organ=lungs&view=hemoglobin~air-sac!FJ2441!red-2~~here&angle=surface&sacCut=88&sacView=aboard-sac-2&cut=100&phase=.425232&still=1&cellCut=100&globin=1&compare=hemoglobin) · [PR 1137](https://github.com/vulbsti/BioSim/pull/1137). Take the moving sample out of the lung and into the left atrium. Choose Enter left heart to look down through the mitral valve.
+**Current work.** [Ride to thigh](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.5&compare=hemoglobin&trace=content&organ=heart&view=chambers~oxygen-loop!air-sac%2521FJ2441%2521red-2%2521ride-4252320-88-sac-inside-100-1!!held-190000&beat=0.7458129797627353&pose=-0.5049859%2C0.7473288%2C-0.4318436%2C0%2C0%2C0&angle=in-la-mitral&cut=93&still=1) · [PR 1138](https://github.com/vulbsti/BioSim/pull/1138). Start beside the mitral valve. Follow the blood through the aorta and pelvic split, then enter the working muscle with the same oxygen reading.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue from the left heart to the working thigh. Show the arc through the aorta and its split before entry into muscle. Keep the oxygen phase and let someone return from a saved fibre view. Then revisit what the whole-body exercise comparison shows.
+**Next visible work.** Keep the carrier and its phase while selecting the receiving mitochondrion. Watch oxygen reach the folds, investigate the structures using it and support a saved way back. Then return to the whole-body input comparison, water and heat.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 48 focused checks passed. Tested automatic arrival, early scrubbing, the direct shortcut, reduced motion and a reloaded chamber in 320, 390 and 1366 pixel layouts. Checked the oxygen reading and original lung cuts on return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. 57 focused tests passed. Inspected five cell positions at three sizes. Continued to muscle, reopened the fibre and used Previous and Next both ways in 320, 390 and 1366 pixel layouts. The held example matched 59 mL/L here and 75 released. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Resume at the left heart and enter working muscle · [PR 1138](https://github.com/vulbsti/BioSim/pull/1138)
+
+Ride to thigh continues the same selected blood sample from the left heart. Pause at the artery split or let it stop in the thigh. Enter the fibre at the matching oxygen load. Extended the travelling capillary and striated fibre together beyond the selected interval. The short phone layout now leaves the transfer visible beneath its reading.
 
 ### 31 December · Travel from the selected lung sample to the left atrium · [PR 1137](https://github.com/vulbsti/BioSim/pull/1137)
 

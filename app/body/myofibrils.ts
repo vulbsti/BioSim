@@ -65,12 +65,14 @@ export function sheath(scene: Section) {
   for (const plan of rim) scene.add("tissue", new T.Mesh(plan.g, edge));
   const boundary = R + 0.14;
   let old = -1;
-  return (amount: number) => {
-    if (old === amount) return;
+  let extended = false;
+  return (amount: number, following = false) => {
+    if (old === amount && following === extended) return;
     old = amount;
+    extended = following;
     const angle = 1.34 * amount;
     const around = (point: typeof sleeve, u: number, a: number, d: number, i: number, j: number) => {
-      const x = (u - 0.5) * long * 2;
+      const x = (u - 0.5) * (long + (extended ? 4.2 : 0)) * 2;
       const r = d * (0.55 + 0.45 * ring(x, a, 0));
       point.points.setXYZ(i * (point.columns + 1) + j, x, axis(x) + r * sin(a), r * cos(a));
     };
@@ -161,6 +163,7 @@ export function nearby(scene: Section) {
 }
 
 export function contractile(scene: Section) {
+  const beyond: T.BufferGeometry[] = [];
   const list: T.BufferGeometry[] = [],
     ends: T.BufferGeometry[] = [];
   const net = reticulum(scene);
@@ -172,10 +175,17 @@ export function contractile(scene: Section) {
       if (Math.hypot(y, z) > 1.344) continue;
       const r = 0.146 + 0.011 * sin(5 * row + 7 * col);
       const tail = long - 0.15 + 0.15 * cos(row + col);
-      const trace = Array.from({ length: 21 }, (_, j) => {
+      const strand = (j: number) => {
         const x = -long + ((long + tail) * j) / 20;
         return v3(x, axis(x) + y + 0.016 * cos(x + y * 3 + z * 4), z + 0.014 * sin(x * 0.87 + z));
-      });
+      };
+      const trace = Array.from({ length: 21 }, (_, i) => strand(i));
+      // Continue the same filaments beyond the cut when riding near
+      // either end. No new sites of oxygen use are added there.
+      for (const begin of [-9, 20]) {
+        const extension = Array.from({ length: 10 }, (_, j) => strand(begin + j));
+        beyond.push(new T.TubeGeometry(new T.CatmullRomCurve3(extension), 18, r, 12));
+      }
       const curve = new T.CatmullRomCurve3(trace);
       list.push(new T.TubeGeometry(curve, 69, r, 18));
       if (Math.hypot(y, z + 0.322) > 1.344 && z > 0.42) net.wrap(curve, r, row);
@@ -190,5 +200,11 @@ export function contractile(scene: Section) {
   const striated = banded(0x9d3736);
   striated.side = T.FrontSide;
   filled(list, "contractile", striated, scene);
-  filled(ends, "contractile", tissue(0xf5836d, "vessel", 0.53, 7, 0.034), scene);
+  const caps = filled(ends, "contractile", tissue(0xf5836d, "vessel", 0.53, 7, 0.034), scene);
+  const spans = filled(beyond, "contractile", striated, scene);
+  spans.visible = false;
+  return (follow: boolean) => {
+    caps.visible = !follow;
+    spans.visible = follow;
+  };
 }
