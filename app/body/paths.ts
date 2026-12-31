@@ -2,7 +2,7 @@ import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
 import type { Portion } from "./balance";
-import { uptakeKinds, type Crossing } from "./absorptionStudy";
+import { crossingPart, uptakeKinds, type Crossing } from "./absorptionStudy";
 export const intervalMetric = (k: Metric) =>
   k === "removedInsulin" ||
   k === "splitting" ||
@@ -58,7 +58,11 @@ function atRegion(s: Stop, focus: Region | null) {
 function sameScene(a: string, b: string) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
-    return kind === "tunnel" && part === "uptake" && material ? "uptake/" + material : kind;
+    if (kind !== "tunnel" || part !== "uptake" || !material) return kind;
+    // Inspecting the brush, pump or blood beside the marked nutrient
+    // stays at this stop. Switching material is still a detour.
+    const [nutrient, piece, extra] = material.split("-");
+    return "uptake/" + (extra === undefined && crossingPart(piece) ? nutrient : material);
   };
   return scene(a) === scene(b);
 }
@@ -833,6 +837,11 @@ export function pathAt({ path, index }: PathPosition) {
 export function onPath(mark: PathPosition | undefined, focus: Region | null, view: string, watch: boolean) {
   if (!mark) return;
   const { path, index } = mark;
+  const [kind, , , material] = view.split("~");
+  if (kind === "villus" && material && Object.hasOwn(uptakeKinds, material)) {
+    const contact = path.stops.find((s) => s.key === "contact");
+    if (contact && !contact.view.endsWith("~" + material)) return { ...mark, detour: true };
+  }
   const sameView = (stop: Stop) =>
     atRegion(stop, focus) && (focus ? sameScene(stop.view, view) : !!stop.view === watch);
   if (sameView(path.stops[index])) return { ...mark, detour: false };

@@ -11062,6 +11062,19 @@ test("Meal entry, lining activity and named path all agree on the selected mater
     const mark = readPath(id, true, label + ".contact")!,
       stop = mark.path.stops[mark.index];
     assert.equal(studyFor("gut", stop.view, id, true)?.transfer, material);
+    const inspected = onPath(mark, "gut", stop.view + "-brush", false)!;
+    assert.equal(inspected.detour, false);
+    assert.equal(inspected.index, mark.index);
+    const enlarged = address("villus", stop.view) + "~~" + material;
+    const cell = onPath(mark, "gut", enlarged, false)!;
+    assert.equal(cell.detour, false);
+    assert.equal(cell.index, mark.index + 1);
+    assert.equal(studyFor("gut", enlarged, id, true)?.transfer, material);
+    assert.equal(
+      onPath(cell, "gut", "villus~passage~~" + (material === "fat" ? "glucose" : "fat"), false)?.detour,
+      true,
+    );
+    assert.equal(onPath(cell, "gut", stop.view + "-cell", false)?.index, mark.index);
     const key = stopPicture(id, stop);
     keys.add(key);
     if (label !== "Water") {
