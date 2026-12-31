@@ -510,6 +510,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 **Inside the receiver** · Check that the guide stays at Use oxygen. Tap a different inner fold. Seek to Water forms and open the fold at the same phase. Follow rotor. Stop and restore its drive, reloading in between. Return at the same phase through the fold and back to the cell.
 
+**Compare O₂ at the same muscle** · From Oxygen transfer open Compare O₂. Show the reference and lower hemoglobin samples at the same cell position. Start with arterial blood and drag to the outlet. The amount in blood plus the amount released must match each inlet. Pause on either sample and enter through its label. Return to the matched view at the same time and position. Check the two values again during recovery.
+
 **Take the selected blood to the heart** · From Carry oxygen choose Ride to heart. The replay should start on this sample and pause at the left atrium. Reduced motion goes directly there. Try selecting a branch or scrubbing first. Enter the left heart, save and reload. Confirm the guide shows Pump the blood, then return to the route and the lung. Check oxygen per litre, the cell and its two cuts.
 
 **Compare equal volumes here** · Open the moving red cell in Exercise and choose Compare on its oxygen reading. With no change to the inputs the first row is at rest. Choose Lower Hb. At this same exercise effort and position, the top row should now match the preceding bottom row. Open one protein, save, reload and return to the same passage. To muscle and back should also restore the cut and selection.

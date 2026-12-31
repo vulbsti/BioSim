@@ -9318,3 +9318,81 @@ dialog.circuitList {
     }
   }
 }
+
+/* Keep the two muscle samples readable without covering the body. */
+.matchedMuscle .insideGlass span:first-child {
+  font-size: 13px;
+}
+.matchedMuscle .insideGlass b {
+  color: #a5f2e7;
+  font-size: 13px;
+}
+.matchedMuscle .insideGlass small {
+  color: #ffda8e;
+  display: block;
+}
+.muscleMatch label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: min(310px, 90%);
+  font-size: 12px;
+  color: var(--muted);
+}
+.muscleMatch input {
+  accent-color: #7fe1ce;
+  min-width: 0;
+  flex: 1;
+}
+.muscleMatch button.compareTransit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #102b30;
+  background: #95e7db;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 3px 12px;
+}
+
+.matchedMuscle .insideGlass .loadBar {
+  height: 5px;
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+}
+.matchedMuscle .loadBar em {
+  background: #79e3ed;
+  border-radius: 0;
+}
+.matchedMuscle .loadBar em + em {
+  background: #ffca73;
+}
+.matchedMuscle .insideGlass .incomingLoad {
+  font-size: 11px;
+  color: #dbe7ee;
+}
+.matchedMuscle.muted .glass {
+  background: #08131cd4;
+}
+.matchedMuscle.focused .glass {
+  border-color: #91ebd5;
+}
+.muscleMatch input {
+  height: 18px;
+}
+.oxygenTrips:has(button:nth-child(4)) {
+  max-width: 100%;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .oxygenTrips:has(button:nth-child(4)) .inspectBladder {
+    font-size: 10px;
+    padding-inline: 4px;
+  }
+  .matchedMuscle .insideGlass span:first-child,
+  .matchedMuscle .insideGlass b {
+    font-size: 12px;
+  }
+}

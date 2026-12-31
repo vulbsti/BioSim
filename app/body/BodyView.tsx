@@ -71,6 +71,7 @@ import { BladderControls, InletReplay, showInletPhase, BladderBearings } from ".
 import { bladderSeat } from "./bladderRoom";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
+import { MuscleWindows, MuscleControl, musclePairPhase, muscleWindows } from "./MuscleCompare";
 import { BloodOverview, bloodLenses } from "./BloodOverview";
 import {
   SugarOverview,
@@ -676,6 +677,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 export type InsideView = {
+  transferPoint: () => number;
   returnToSac: (origin: NonNullable<ReturnType<typeof heldSac>>) => void;
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => number | undefined;
@@ -2568,6 +2570,8 @@ export function BodyView(props: Props) {
   // geometry locally. Request the atlas when the visitor returns to the body.
   const requiresAtlas = !branch && !paired && !stomachSurface && needsAtlas(depth?.kind);
   const oxygenResponse = props.watch?.signal === "oxygen";
+  const oxygenMatch =
+    oxygenResponse && monitoring && props.watch?.match?.active ? props.watch.match : undefined;
   const exchange = maximized && (depth?.kind === "air-sac" || depth?.kind === "fibres") && props.watch?.blood;
   const muscleExchange = depth?.kind === "fibres";
   const waterResponse = props.watch?.signal === "adh";
@@ -3067,6 +3071,7 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    transferPoint: () => transitFraction(passage.current, 0),
     foodSite() {
       if (!inFood) return;
       // Keep an intentional selection, even when the wave has passed.
@@ -10084,6 +10089,7 @@ export function BodyView(props: Props) {
       oldRide = -1,
       oldDrop = -1,
       oldReleaseAtPair = -1,
+      oldComparison = -1,
       lastUse = -1,
       lastSkinPass = -1,
       lastFilm = -1,
@@ -10254,6 +10260,9 @@ export function BodyView(props: Props) {
       }
       const { branch, selectedLayer, cellClock, lumenAt } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
+      const matching =
+        zone === "oxygen" && live.current.watch?.match?.active ? live.current.watch.match.clock : undefined;
+      if (matching?.playing) matching.current += dt / 7;
       if (readyForInsulin) {
         // Leaving the route (including Compare both) cancels the wait.
         // Draw the most recent camera and experiment time on arrival.
@@ -11162,6 +11171,7 @@ export function BodyView(props: Props) {
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
         (!deliveryNow || deliveryAt.current === oldDrop) &&
+        (matching?.current ?? -1) === oldComparison &&
         (!releasingPair || releaseAtPair.current === oldReleaseAtPair) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         !!swallow?.filling === fillingBody &&
@@ -11212,6 +11222,7 @@ export function BodyView(props: Props) {
       )
         return;
       if (target !== oldTarget && live.current.preview === "skin") dirty = true;
+      oldComparison = matching?.current ?? -1;
       oldDrawnView = live.current.view;
       oldWallDetail = wallDetail;
       oldTarget = target;
@@ -14668,7 +14679,9 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             live.current.preview,
             zone === "oxygen"
-              ? oxygenWindows
+              ? matching
+                ? muscleWindows
+                : oxygenWindows
               : zone === "adh"
                 ? waterWindows
                 : insulinWindows(
@@ -14684,7 +14697,13 @@ export function BodyView(props: Props) {
                       : undefined,
                     !!routeClock?.paths,
                   ),
-            obtain,
+            matching
+              ? (kind, i) => {
+                  const q = obtain(kind);
+                  q.update(i ? f : live.current.reference, 0, 0, "carrier-1", 1, musclePairPhase(matching));
+                  return q;
+                }
+              : obtain,
             false,
             breath,
             routeInsulin ? live.current.metric : undefined,
@@ -27626,6 +27645,20 @@ export function BodyView(props: Props) {
                     </div>
                   )}
                 </TissueComparison>
+              ) : oxygenMatch ? (
+                <MuscleWindows
+                  match={oxygenMatch}
+                  frame={props.frame}
+                  reference={props.reference}
+                  open={(lower) => {
+                    passage.current = musclePairPhase(oxygenMatch.clock);
+                    behindCell(0);
+                    setTravelCell(true);
+                    seeFibre(true);
+                    setOpenings((prev) => ({ ...prev, fibres: 100 }));
+                    oxygenMatch.enter(lower);
+                  }}
+                />
               ) : (
                 <ResponseWindows
                   seeJunction={() => study("inspect-junction")}
@@ -27691,8 +27724,11 @@ export function BodyView(props: Props) {
                   inspect={props.inspect}
                 />
               )}
-              {oxygenResponse ? (
+              {oxygenMatch ? (
+                <MuscleControl match={oxygenMatch} />
+              ) : oxygenResponse ? (
                 <OxygenControls
+                  match={props.watch?.match}
                   blood={maximized ? props.watch?.blood : undefined}
                   loop={() => study("oxygen-loop~oxygen-map")}
                   frame={props.frame}
@@ -28946,8 +28982,9 @@ export function BodyView(props: Props) {
                       ? airPhase.current
                       : undefined,
                   skinPass: dermalView ? skinPass.current : undefined,
-                  fibreAt:
-                    fromFibre && travelCell
+                  fibreAt: oxygenMatch
+                    ? transitFraction(musclePairPhase(oxygenMatch.clock), 0)
+                    : fromFibre && travelCell
                       ? transitFraction(passage.current, fromFibre - 1)
                       : (props.id === "run" && (together || atSac || sampledMuscle)) ||
                           (walkTrial && (together?.[1].kind === "fibres" || depth?.kind === "fibres"))
