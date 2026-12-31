@@ -123,6 +123,8 @@ export function useSwallow(
     seek(frame);
     track(biteId(name));
   }
+  // Zero on the existing arrival rail marks the neck. Extend it back
+  // to the mouth while keeping every saved swallow and filling position.
   const entryFrame = 56,
     landedFrame = late ? 325 : 265;
   const join = landedFrame - entryFrame;
@@ -280,8 +282,9 @@ export function useSwallow(
       if (!playing) advanceToFilling();
     } else if (arrivalHere && filling && frame === end) {
       setZone("route");
-      setFrame(entryFrame);
-    } else if (inBody && !filling && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
+      setFrame(0);
+    } else if (inBody && !arrivalHere && !filling && (frame >= (late ? 325 : 265) || frame < 50))
+      setFrame(56);
     else if (steps && frame >= steps.after) setFrame(steps.before);
     else if (frame === end || (oral && frame === oralEnd)) setFrame(0);
     play(!playing);
@@ -310,7 +313,7 @@ export function useSwallow(
       setArrival(true);
       setAnchor(undefined);
       setZone("route");
-      setFrame(entryFrame);
+      setFrame(0);
       delay(false);
       slow(false);
       seeInside(false);
@@ -320,7 +323,8 @@ export function useSwallow(
     arrivalViewpoint: params.get("intakeView"),
     sequence: arrivalHere
       ? {
-          at: filling ? join + frame : Math.max(0, frame - entryFrame),
+          start: -entryFrame,
+          at: filling ? join + frame : frame - entryFrame,
           end: join + end,
           join,
           seek: arrivalAt,
@@ -399,13 +403,19 @@ export function ArrivalGlass({ s, water }: { s: Replay; water: boolean }) {
         : "Food collects"
       : s.phase.waiting
         ? "Waiting at inlet"
-        : s.phase.place < 22
-          ? "First " + name
-          : s.phase.place < 211
-            ? "Wall squeezes"
-            : s.phase.place < 272
-              ? "Through the inlet"
-              : "On the folds";
+        : s.frame < 6
+          ? "On the tongue"
+          : s.phase.place < -63
+            ? "Tongue lifts"
+            : s.phase.place < 0
+              ? "Airway closes"
+              : s.phase.place < 22
+                ? "First " + name
+                : s.phase.place < 211
+                  ? "Wall squeezes"
+                  : s.phase.place < 272
+                    ? "Through the inlet"
+                    : "On the folds";
   const note = selected
     ? "Clear bite"
     : !water && s.filling
@@ -464,15 +474,19 @@ export function FirstMouthful({
       ? seq.at === seq.end
         ? "All " + batches + " received"
         : count + " of " + batches + " received"
-      : s.phase.place < 14
-        ? "First " + name
-        : s.phase.place < 244
-          ? "Squeezing"
-          : s.phase.place < 279
-            ? "Opening"
-            : s.phase.place < 317
-              ? "Landing"
-              : "First " + name + " in";
+      : s.phase.place < -63
+        ? "Mouth"
+        : s.phase.place < 0
+          ? "Throat"
+          : s.phase.place < 14
+            ? "First " + name
+            : s.phase.place < 244
+              ? "Squeezing"
+              : s.phase.place < 279
+                ? "Opening"
+                : s.phase.place < 317
+                  ? "Landing"
+                  : "First " + name + " in";
   return (
     <div className="firstMouthful" role="group" aria-label="Before minute zero">
       <div className="arrivalControls">
@@ -493,7 +507,7 @@ export function FirstMouthful({
           aria-label="First swallow through filling"
           aria-valuetext={label + " before minute zero"}
           type="range"
-          min={0}
+          min={seq.start}
           max={seq.end}
           step={Number.isInteger(seq.at) ? 1 : 0.1}
           value={seq.at}
@@ -505,7 +519,7 @@ export function FirstMouthful({
         </output>
       </div>
       <div className="arrivalStops">
-        <button type="button" onClick={() => seq.seek(64)}>
+        <button type="button" onClick={() => seq.seek(seq.start)}>
           First {name}
         </button>
         <button type="button" onClick={() => seq.seek(seq.join + 166)}>

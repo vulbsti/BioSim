@@ -7460,7 +7460,10 @@ export function BodyView(props: Props) {
           size = Math.max(h, w / camera.aspect);
         }
         if (live.current.survey) {
-          const bounds = regionFrames[live.current.survey];
+          const bounds =
+            live.current.survey === "passage" && live.current.swallow?.sequence
+              ? { center: [12, 1348, 4] as [number, number, number], height: 565, width: 252 }
+              : regionFrames[live.current.survey];
           center.fromArray(bounds.center);
           size = Math.max(bounds.height, bounds.width / camera.aspect);
           if (live.current.survey === "passage" || live.current.survey === "landing") {
@@ -9709,7 +9712,7 @@ export function BodyView(props: Props) {
       const stomach = meshes.get("stomach");
       const gut = meshes.get("gut");
       if (!stomach || !gut || swallowTube || firstBend) return;
-      swallowTube = bodyEsophagus(stomach.geometry);
+      swallowTube = bodyEsophagus(stomach.geometry, meshes);
       firstBend = bodyBend();
       scene.add(swallowTube.group, firstBend.group);
       try {
@@ -12445,7 +12448,7 @@ export function BodyView(props: Props) {
         live.current.openInPlace || (tracking && !onRoute && !atNeck && !foodPlace && !drinkPlace);
       if (seeTube && meshes.has("stomach")) {
         if (!swallowTube) {
-          swallowTube = bodyEsophagus(meshes.get("stomach")!.geometry);
+          swallowTube = bodyEsophagus(meshes.get("stomach")!.geometry, meshes);
           scene.add(swallowTube.group);
         }
         const tube = meshes.get("esophagus");
@@ -12460,6 +12463,7 @@ export function BodyView(props: Props) {
           sample ? live.current.series.frames[0] : undefined,
           !!sample && sample.filling,
           sample ? sample.held : "",
+          !!sample && !!sample.sequence,
         );
         if (sample && sample.held) canvas.dataset.mouthful = sample.held;
         else delete canvas.dataset.mouthful;
@@ -13629,7 +13633,11 @@ export function BodyView(props: Props) {
       ) {
         const enlargedBite = swallowTube.windowAt;
         loupes ??= mealWindows(renderer, canvas);
+        // Open the near cheek only in the magnified section.
+        const clipping = renderer.localClippingEnabled;
+        renderer.localClippingEnabled = true;
         loupes.draw(camera, board, f, 0, null, [enlargedBite], () => swallowTube!.posed);
+        renderer.localClippingEnabled = clipping;
       }
       if (mode === "swallow" && zone === "route" && swallow) {
         const current = details.get("swallow");

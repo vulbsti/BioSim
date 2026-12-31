@@ -4715,12 +4715,22 @@ export default function Body() {
             "Choose Watch inside to inspect this group from the lining. The number marks its order in this example.",
         }
       : {
-          name: replay.filling ? "Stomach" : "Esophagus",
+          name: replay.filling
+            ? "Stomach"
+            : replay.sequence && replay.phase.place < 0
+              ? replay.phase.place < -63
+                ? "Mouth"
+                : "Throat"
+              : "Esophagus",
           text: replay.filling
             ? "Each arrival adds to the contents. The replay compresses the intervals between 12 example mouthfuls. It runs before minute zero, keeping your experiment at the selected minute. Choose Watch inside to follow the same arrival at the surface."
-            : "A squeeze follows the " +
-              (id === "drink" ? "sip" : "bite") +
-              " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
+            : replay.sequence && replay.phase.place < 0
+              ? "Watch the tongue press up against the roof of the mouth. As the airway closes in front, the " +
+                (id === "drink" ? "sip" : "bite") +
+                " passes behind it. Choose Follow swallow for the side view. The experiment clock stays where you left it."
+              : "A squeeze follows the " +
+                (id === "drink" ? "sip" : "bite") +
+                " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
         }
     : (skinSite ??
       (draining

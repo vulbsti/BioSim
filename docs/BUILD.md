@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [Follow a swallow from the mouth](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.2&trace=absorption&organ=stomach&swallow=0&view=swallow~body&still=1) · [PR 1123](https://github.com/vulbsti/BioSim/pull/1123). Check the inlet reading beside **Tongue**. Go on through **Mix the meal** to the liver. Follow the branch into the lobule and play the blood flow. The control clears the storage and secretion actions even with two rows of buttons.
+**Current work.** [Watch the first bite from the tongue](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=0) · [PR 1124](https://github.com/vulbsti/BioSim/pull/1124). Play the earlier swallow. Look for the food going behind the windpipe. Compare [a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41) and [a sip](http://localhost:3016/body/?case=drink&dose=500&live=1&still=1&t=48&scope=body&organ=stomach&view=surface~esophagus&angle=body-passage&arrival=1&swallow=41) at the same instant. **Follow swallow** opens the side section. Return and continue to the stomach.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start outside at the first bite. Compare the live and paused meal entries with the guided path. Show the link between the first swallow, the accumulating food and the later stomach action. Keep a route back to the chosen minute.
+**Next visible work.** Let a visitor hold and select a working part in the first mouthful window. Show its job, the phase of that swallow and where to inspect it in section. Then check that a person can follow the first bite onto the wet lining and find the occupants of the gastric liquid in context.
 
-**Verification so far.** The full 1121 suites passed 746 Body and 20 Pulse checks. The segmented browser tour and 1122 airway follow-up passed separately. The 14-stop meal check now looks for blocked controls on laptops. It passed at 1024, 1141 and 1366 pixels. Across six widths from 961 to 1536 the layout check found clear rows and tissue windows. Selecting Bite 4 kept the same camera and left the inlet visible. The phone walkthrough passed at 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 1121 suites passed 746 Body and 20 Pulse checks. A fresh run on the 1124 source is in progress. The long browser tour was exercised in sections. Six focused tests passed. A fresh atlas check measured tongue and larynx movement, the field of view around both mouthfuls and a return to the first pose. Browser tests at 320, 390 and 1366 pixels reopened a saved throat view, returned from the side section and followed both replays into filling. Reviewed the mouth, closing airway and turn into the neck. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -130,6 +130,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Start the first bite and sip on the tongue · [PR 1124](https://github.com/vulbsti/BioSim/pull/1124)
+
+The body replay now shows the tongue, palate, larynx and throat, sharing the motion of the detailed side section. Its close-up opens the cheek and follows the existing bite or sip behind the windpipe. The scale of the figure stays fixed. The view turns to face the esophagus and the windpipe fades. The old neck position on the replay remains zero so existing links, arrival times and the join into the 12 examples keep their meanings. The replay precedes the experiment and adds nothing to the meal.
 
 ### 31 December · Leave both panels readable along the meal · [PR 1123](https://github.com/vulbsti/BioSim/pull/1123)
 
