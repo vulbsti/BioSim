@@ -20,6 +20,7 @@ type VeinSample = {
   enter: () => void;
 };
 export type WatchResponse = {
+  match?: import("./MuscleCompare").MuscleMatch;
   vein?: VeinSample;
   blood?: BloodChoice;
   active: boolean;
@@ -679,6 +680,7 @@ export function HemoglobinChoice({ choice }: { choice: BloodChoice }) {
   );
 }
 export function OxygenControls({
+  match,
   blood,
   frame,
   trace,
@@ -690,12 +692,18 @@ export function OxygenControls({
   metric: Metric;
   trace: (m: Metric) => void;
   blood?: BloodChoice;
+  match?: WatchResponse["match"];
   loop: () => void;
   open: () => void;
 }) {
   return (
     <div className="liveReadings">
       <div className="oxygenTrips">
+        {match && (
+          <button className="inspectBladder" disabled={match.pending} onClick={() => match.toggle(true)}>
+            Compare O₂
+          </button>
+        )}
         {blood?.example && (
           <button
             className="inspectBladder"

@@ -47977,4 +47977,57 @@ async function inspectMovingTissue(
     await p.locator("canvas[data-extent=along-wall][data-target=carrier-1]").waitFor();
     assert.equal(await p.getByLabel("Slide red cell along the muscle").inputValue(), "64");
   }
+  {
+    const q = url + "?case=run&dose=60&t=48&still=1&watch=oxygen";
+    await p.goto(q);
+    await ready();
+    const body = p.locator("canvas[data-extent=oxygen][data-camera]");
+    const slider = p.getByLabel("Move both red cells", { exact: true });
+    const amounts = () => p.locator(".matchedMuscle .insideGlass b").allTextContents();
+    const bar = p.getByLabel("Experiment time");
+    const original = await body.getAttribute("data-camera");
+    await click("Compare O₂");
+    await slider.waitFor();
+    await ready();
+    await slider.fill("0");
+    assert.deepEqual(await amounts(), ["193 mL/L left", "134 mL/L left"]);
+    await click("Play transfer");
+    await p.waitForTimeout(660);
+    await click("Pause transfer");
+    const held = await slider.inputValue();
+    assert.ok(+held > 0);
+    await p.waitForTimeout(420);
+    assert.equal(await slider.inputValue(), held);
+    await slider.fill("100");
+    await click("Select lower hemoglobin sample");
+    assert.deepEqual(await amounts(), ["78 mL/L left", "20 mL/L left"]);
+    assert.equal(await body.getAttribute("data-camera"), original);
+    assert.equal(await bar.inputValue(), "48");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("pair"), "oxygen");
+    await p.goto(saved);
+    await ready();
+    await slider.waitFor();
+    for (const [hb, left] of [
+      ["15", "78"],
+      ["10.5", "20"],
+    ]) {
+      assert.equal(await slider.inputValue(), "100");
+      assert.deepEqual(await amounts(), ["78 mL/L left", "20 mL/L left"]);
+      await click("Enter muscle at " + hb + " g/dL");
+      await p.locator("canvas[data-extent=along-wall][data-target=carrier-1]").waitFor();
+      await ready();
+      await p.getByLabel("Oxygen still in blood").filter({ hasText: left }).waitFor();
+      assert.equal(await p.getByLabel("Slide red cell along the muscle").inputValue(), "64");
+      await click("Back to comparison");
+      await ready();
+      await slider.waitFor();
+    }
+    await click("Lung & thigh");
+    await p.locator("[data-loupe=lungs]").waitFor();
+    assert.equal(await bar.inputValue(), "48");
+    await click("See blood route");
+    await p.locator("canvas[data-extent=delivery]").waitFor();
+  }
 }

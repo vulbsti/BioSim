@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 31 December 2026
 
-**Current work.** [From oxygen to ATP](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen&path=Oxygen.8&compare=hemoglobin&trace=content&organ=muscle&view=mitochondrion~fibres!oxygen-loop%2521air-sac%252521FJ2441%252521red-2%252521ride-4252320-88-sac-inside-100-1%2521%2521held-553000!carrier-1!receiver~water&cut=100&fibreAt=.63925&still=1) · [PR 1140](https://github.com/vulbsti/BioSim/pull/1140). Play the local reaction. Pick any inner fold, stop at water formation, open that fold and follow the rotor. Stop its drive and restore it at the same angle.
+**Current work.** [Compare O₂](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&watch=oxygen&compare=hemoglobin&trace=content&pair=oxygen) · [PR 1141](https://github.com/vulbsti/BioSim/pull/1141). Slide both cells through a muscle capillary from In to Out, tap a sample, then enter from its hemoglobin label.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the two exercise samples at the whole-body scale. Make the change in the oxygen left after muscle use easy to see, while retaining the same camera, time and route. Then use the same standard for water and heat.
+**Next visible work.** Follow a drink end to end. Keep the stomach and absorbed amount in context. Show the transition from gut uptake to the shared water pool before kidney filtration and track what reaches the bladder. Then return to heat.
 
-**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. Full 1140 suites started. 64 focused checks passed. Tested in-place selection across 11 folds, step timing, motor stop and restart and reload back through the same carrier on 320, 390 and 1366 pixel layouts. The illustrated coupling gives no estimate of ATP yield. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1134 suites passed 752 Body and 20 Pulse checks. The long browser tour was exercised in sections. Full 1140 suites started. 70 focused tests passed. Inspected matched cells on desktop and two mobile sizes, switched to the live view, selected without camera motion and reopened either fibre from the held comparison. The 60% example showed 193 to 78 and 134 to 20 mL/L. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 31 December · Compare the oxygen left in two muscle samples · [PR 1141](https://github.com/vulbsti/BioSim/pull/1141)
+
+View two muscle capillaries on the same body at the same exercise time. The matched cells lose similar amounts of oxygen at 60% effort, yet very different amounts remain. Tap one sample in place, enter either one and return at the held transfer. Restore the matched slider from a link.
 
 ### 31 December · One oxygen replay at three scales · [PR 1140](https://github.com/vulbsti/BioSim/pull/1140)
 

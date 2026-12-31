@@ -190,6 +190,7 @@ import {
 import { glandTarget } from "./glandSurface";
 import { glandSignal, isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
+import { comparisonProgress, muscleClock } from "./MuscleCompare";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
 import {
   LiverMix,
@@ -677,6 +678,10 @@ export default function Body() {
   const [paired, setPaired] = useState(
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
+  const [compareTransfer, pairTransfer] = useState(params.get("pair") === "oxygen");
+  const [transferClock] = useState(() =>
+    muscleClock(params.get("pair") === "oxygen" ? markedView?.fibreAt : undefined),
+  );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
   const [receivingCell, reportCrossing] = useState<number | null>(null);
   const [airRide, reportAirRide] = useState<AirRide>("ready");
@@ -968,6 +973,14 @@ export default function Body() {
   const compareInsulin =
     watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
   const pairMode = paired && compareInsulin;
+  const sameTransfer =
+    compareTransfer &&
+    config.id === "run" &&
+    config.trial === "hemoglobin" &&
+    watch &&
+    !focus &&
+    !step &&
+    !position;
   const pairSite =
     pairMode &&
     !focus &&
@@ -1255,6 +1268,7 @@ export default function Body() {
       }
     }
     if (!focus || (next !== null && next !== "sensitivity")) setPaired(false);
+    if (next !== "hemoglobin") pairTransfer(false);
     // The comparison changes one condition at this instant. The timeline
     // offers separate jumps for recovery, walking and each reading's peak.
     const previous = typeof trial === "number" && next === null ? trial : dose;
@@ -1433,7 +1447,7 @@ export default function Body() {
           "&signalPickAt=" +
           signalReplay.wall.station
         : "") +
-    (pairMode ? "&pair=1" : "") +
+    (pairMode ? "&pair=1" : sameTransfer ? "&pair=oxygen" : "") +
     (pairSite ? "&site=" + pairSite : "") +
     (tissueMatch
       ? "&match=" + encodeURIComponent(tissueMatch.key)
@@ -2201,6 +2215,11 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (id === "run" && depth?.kind === "fibres" && next === "oxygen-match") {
+      transferClock.seek(comparisonProgress(enterInside.current?.transferPoint() ?? 0.52));
+      showTransfer(true);
+      return;
+    }
     if (depth?.musclePower !== undefined) clip?.pause();
     if (
       id === "run" &&
@@ -4969,7 +4988,9 @@ export default function Body() {
     (focus
       ? organs[focus][0]
       : oxygenOverview
-        ? "How much oxygen reaches muscle?"
+        ? sameTransfer
+          ? "How much oxygen is left?"
+          : "How much oxygen reaches muscle?"
         : waterOverview
           ? "When do the kidneys save water?"
           : hormoneOverview
@@ -5036,7 +5057,9 @@ export default function Body() {
         : transfer
           ? transfer.note(frame)
           : oxygenOverview
-            ? oxygenNote(frame)
+            ? sameTransfer
+              ? "Same effort, same point in a muscle capillary. Gold oxygen leaves each red cell. Blue stays in blood. Slide both cells to Out, then open either sample."
+              : oxygenNote(frame)
             : waterOverview
               ? regulationNote(frame, k)
               : selectedMuscle
@@ -5521,6 +5544,20 @@ export default function Body() {
     setPaired(key === "sensitivity");
     pick(target.result);
     saveMetric(target.result);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  }
+  function showTransfer(show: boolean) {
+    pauseClocks();
+    animate(false);
+    transferClock.pause();
+    if (show) {
+      if (focus) choose(null);
+      setWatch(true);
+      compare("hemoglobin");
+      saveMetric("content");
+      pick("content");
+    }
+    pairTransfer(show);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
   function compareBlood() {
@@ -6899,6 +6936,25 @@ export default function Body() {
             !step
               ? {
                   active: watch && (!focus || preview),
+                  match:
+                    oxygenOverview && !step && !position && (trial === null || trial === "hemoglobin")
+                      ? {
+                          clock: transferClock,
+                          active: sameTransfer && data.trial === "hemoglobin",
+                          pending,
+                          toggle: showTransfer,
+                          enter(lower) {
+                            pauseClocks();
+                            animate(false);
+                            transferClock.pause();
+                            choose("muscle");
+                            compare(lower ? "hemoglobin" : null);
+                            study(address("fibres", "oxygen-match", "carrier-1"));
+                            pick("muscleUse");
+                            if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                          },
+                        }
+                      : undefined,
                   blood:
                     (oxygenOverview ||
                       (id === "run" &&
@@ -6942,7 +6998,11 @@ export default function Body() {
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (!show && !watch && id === "meal") return;
-                    if (!show) setPaired(false);
+                    if (!show) {
+                      setPaired(false);
+                      pairTransfer(false);
+                      transferClock.pause();
+                    }
                     if (preview) choose(null);
                     setWatch(show);
                     // From the live meal, show what insulin does at the muscle first.
@@ -7859,10 +7919,16 @@ export default function Body() {
                                             : step
                                               ? step.explain(frame, ref, labels[1])
                                               : oxygenOverview
-                                                ? oxygenExplanation(
-                                                    frame,
-                                                    data.trial === "hemoglobin" ? ref : undefined,
-                                                  )
+                                                ? sameTransfer
+                                                  ? "Blood leaves muscle with " +
+                                                    display(ref, "muscleOutlet") +
+                                                    " mL/L at the usual hemoglobin level and " +
+                                                    display(frame, "muscleOutlet") +
+                                                    " mL/L at the lower level. Compare the same position, independent of flow speed."
+                                                  : oxygenExplanation(
+                                                      frame,
+                                                      data.trial === "hemoglobin" ? ref : undefined,
+                                                    )
                                                 : hormoneOverview && compareInsulin
                                                   ? responseDifference(normal, reduced, k)
                                                   : pumpSplit

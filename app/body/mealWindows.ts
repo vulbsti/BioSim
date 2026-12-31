@@ -1111,7 +1111,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         context?: (draw: () => void) => void;
         saveLens?: T.PerspectiveCamera;
       }[],
-      get: (key: Key) => Pick<InteriorScene, "group" | "update" | "follow">,
+      get: (key: Key, index: number) => Pick<InteriorScene, "group" | "update" | "follow">,
       blood = false,
       breath = 0,
       highlight?: Metric,
@@ -1217,65 +1217,69 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         container.classList.contains("maximized") &&
         !!container.querySelector('.comparisonChain[aria-label="Follow insulin"], .heldInsulin');
       const flatTrace = matchMedia(widePhone).matches && !!container.querySelector(".signalReplay");
+      const matched = items[0]?.key === "usual-hb";
       const side = Math.round(
-        leaf
-          ? leaf.side
-          : mouth
-            ? Math.min(w * (w < 730 ? 0.33 : 0.293), h * 0.475, 394)
-            : transfer
-              ? transfer.side
-              : heart
-                ? heart.side
-                : work
-                  ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
-                  : mealPump
-                    ? bloodWindowSize(w, h)
-                    : pump
-                      ? Math.min(w * 0.34, h * 0.46, 312)
-                      : leg
-                        ? Math.min(w * 0.305, h * 0.349, 278)
-                        : together
-                          ? together.side
-                          : atPits
-                            ? Math.min(w * 0.29, h * 0.34, 170)
-                            : release
-                              ? Math.min(w * 0.27, Math.max(60, h * 0.33), 192)
-                              : outlet
-                                ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
-                                : bite || opposite
-                                  ? Math.min(
-                                      w * 0.31,
-                                      h * 0.496,
-                                      218,
-                                      rail ? Math.max(70, floor - ceiling) : Infinity,
-                                    )
-                                  : section
-                                    ? Math.min(w * 0.36, h * 0.58, 320)
-                                    : overMeal
-                                      ? Math.min(
-                                          w * (flankFood ? 0.238 : 0.37),
-                                          h * (flankFood ? 0.36 : 0.255),
-                                          244,
-                                          Math.max(76, mealFloor - mealTop),
-                                        )
-                                      : items[0]?.below
-                                        ? Math.min(w * 0.347, h * 0.418, 242)
-                                        : swallow
-                                          ? Math.min(w * 0.267, h * 0.374, 246)
-                                          : blood
-                                            ? Math.min(w * 0.226, h * 0.317, 184)
-                                            : storage
-                                              ? Math.min(w * 0.283, h * 0.39, 252)
-                                              : flatResponse
-                                                ? Math.min(w * 0.18, Math.max(51, h - 88), 185)
-                                                : flatTrace
-                                                  ? Math.max(42, Math.min(w * 0.235, h * 0.425, h - 119))
-                                                  : Math.min(w * 0.295, h * 0.432, 268),
+        matched
+          ? Math.max(55, Math.min(w * 0.34, h * 0.515, h - 91, 298))
+          : leaf
+            ? leaf.side
+            : mouth
+              ? Math.min(w * (w < 730 ? 0.33 : 0.293), h * 0.475, 394)
+              : transfer
+                ? transfer.side
+                : heart
+                  ? heart.side
+                  : work
+                    ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
+                    : mealPump
+                      ? bloodWindowSize(w, h)
+                      : pump
+                        ? Math.min(w * 0.34, h * 0.46, 312)
+                        : leg
+                          ? Math.min(w * 0.305, h * 0.349, 278)
+                          : together
+                            ? together.side
+                            : atPits
+                              ? Math.min(w * 0.29, h * 0.34, 170)
+                              : release
+                                ? Math.min(w * 0.27, Math.max(60, h * 0.33), 192)
+                                : outlet
+                                  ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
+                                  : bite || opposite
+                                    ? Math.min(
+                                        w * 0.31,
+                                        h * 0.496,
+                                        218,
+                                        rail ? Math.max(70, floor - ceiling) : Infinity,
+                                      )
+                                    : section
+                                      ? Math.min(w * 0.36, h * 0.58, 320)
+                                      : overMeal
+                                        ? Math.min(
+                                            w * (flankFood ? 0.238 : 0.37),
+                                            h * (flankFood ? 0.36 : 0.255),
+                                            244,
+                                            Math.max(76, mealFloor - mealTop),
+                                          )
+                                        : items[0]?.below
+                                          ? Math.min(w * 0.347, h * 0.418, 242)
+                                          : swallow
+                                            ? Math.min(w * 0.267, h * 0.374, 246)
+                                            : blood
+                                              ? Math.min(w * 0.226, h * 0.317, 184)
+                                              : storage
+                                                ? Math.min(w * 0.283, h * 0.39, 252)
+                                                : flatResponse
+                                                  ? Math.min(w * 0.18, Math.max(51, h - 88), 185)
+                                                  : flatTrace
+                                                    ? Math.max(42, Math.min(w * 0.235, h * 0.425, h - 119))
+                                                    : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section || mouth ? side : 0;
       const res = Math.round(
         side *
-          (section ||
+          (matched ||
+          section ||
           leaf ||
           mouth ||
           release ||
@@ -1381,80 +1385,82 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                                               : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            leaf
-              ? leaf.cy
-              : mouth
-                ? Math.max(side * 0.5 + 6, h * (sideways ? 0.43 : w < 730 ? 0.332 : 0.417))
-                : transfer
-                  ? i
-                    ? transfer.second
-                    : transfer.first
-                  : heart
-                    ? heart.cy
-                    : release
-                      ? i && h >= 215
-                        ? h - side * 0.5 - Math.max(16, h * 0.042)
-                        : side * 0.5 + Math.max(6, h * 0.065)
-                      : work
-                        ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
-                        : mealPump
-                          ? h < 244
-                            ? h * 0.37
-                            : h < 495
-                              ? 0.455 * h - (h < 290 ? 8 : 16)
-                              : 0.485 * h - 7
-                          : leg
-                            ? Math.min(
-                                h * (pump && w > 740 ? 0.457 : 0.559),
-                                h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
-                              )
-                            : together
-                              ? i
-                                ? together.second
-                                : together.first
-                              : storage
+            matched
+              ? Math.max(side / 2 + 3, Math.min(h * 0.365, h - side / 2 - 87))
+              : leaf
+                ? leaf.cy
+                : mouth
+                  ? Math.max(side * 0.5 + 6, h * (sideways ? 0.43 : w < 730 ? 0.332 : 0.417))
+                  : transfer
+                    ? i
+                      ? transfer.second
+                      : transfer.first
+                    : heart
+                      ? heart.cy
+                      : release
+                        ? i && h >= 215
+                          ? h - side * 0.5 - Math.max(16, h * 0.042)
+                          : side * 0.5 + Math.max(6, h * 0.065)
+                        : work
+                          ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
+                          : mealPump
+                            ? h < 244
+                              ? h * 0.37
+                              : h < 495
+                                ? 0.455 * h - (h < 290 ? 8 : 16)
+                                : 0.485 * h - 7
+                            : leg
+                              ? Math.min(
+                                  h * (pump && w > 740 ? 0.457 : 0.559),
+                                  h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
+                                )
+                              : together
                                 ? i
-                                  ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                                  : h * 0.265
-                                : inStomach
-                                  ? rail
-                                    ? atWall && compactRail
-                                      ? Math.max(ceiling + side / 2, floor - side / 2 - 8)
-                                      : Math.min(floor - side / 2, (ceiling + floor) / 2)
-                                    : Math.max(side / 2 + 92, h * 0.418)
-                                  : atPits
-                                    ? h * 0.615
-                                    : bite || outlet || opposite
-                                      ? side * 0.5 + Math.max(5, h * 0.055)
-                                      : section
-                                        ? h * 0.384
-                                        : overMeal
-                                          ? Math.min(
-                                              mealFloor - side / 2,
-                                              Math.max(mealTop + side / 2, h * (flankFood ? 0.523 : 0.66)),
-                                            )
-                                          : item.below
-                                            ? h * 0.63
-                                            : swallow
-                                              ? h * (i ? 0.64 : 0.305)
-                                              : blood
-                                                ? h * (i ? 0.566 : 0.38)
-                                                : flatResponse
-                                                  ? Math.max(side * 0.5 + 3, (h - 75) * 0.48)
-                                                  : flatTrace
-                                                    ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
-                                                    : i
-                                                      ? Math.min(
-                                                          h * 0.573,
-                                                          h -
-                                                            (item.kind === "sinusoids" &&
-                                                            item.posed &&
-                                                            w < 520
-                                                              ? 98
-                                                              : 60) -
-                                                            side * 0.5,
-                                                        )
-                                                      : h * 0.306,
+                                  ? together.second
+                                  : together.first
+                                : storage
+                                  ? i
+                                    ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                                    : h * 0.265
+                                  : inStomach
+                                    ? rail
+                                      ? atWall && compactRail
+                                        ? Math.max(ceiling + side / 2, floor - side / 2 - 8)
+                                        : Math.min(floor - side / 2, (ceiling + floor) / 2)
+                                      : Math.max(side / 2 + 92, h * 0.418)
+                                    : atPits
+                                      ? h * 0.615
+                                      : bite || outlet || opposite
+                                        ? side * 0.5 + Math.max(5, h * 0.055)
+                                        : section
+                                          ? h * 0.384
+                                          : overMeal
+                                            ? Math.min(
+                                                mealFloor - side / 2,
+                                                Math.max(mealTop + side / 2, h * (flankFood ? 0.523 : 0.66)),
+                                              )
+                                            : item.below
+                                              ? h * 0.63
+                                              : swallow
+                                                ? h * (i ? 0.64 : 0.305)
+                                                : blood
+                                                  ? h * (i ? 0.566 : 0.38)
+                                                  : flatResponse
+                                                    ? Math.max(side * 0.5 + 3, (h - 75) * 0.48)
+                                                    : flatTrace
+                                                      ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
+                                                      : i
+                                                        ? Math.min(
+                                                            h * 0.573,
+                                                            h -
+                                                              (item.kind === "sinusoids" &&
+                                                              item.posed &&
+                                                              w < 520
+                                                                ? 98
+                                                                : 60) -
+                                                              side * 0.5,
+                                                          )
+                                                        : h * 0.306,
           );
         // The right-hand sample and its leader share one screen position.
         const cx =
@@ -1485,7 +1491,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!locating && autoPlace) pointToSite(link, spot, dx, dy, side);
         if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {
-          const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
+          const detail = together && first && item.kind === items[0].kind ? first : get(item.kind, i);
           if (!i) first = detail;
           const visible = detail.group.visible;
           detail.group.visible = true;

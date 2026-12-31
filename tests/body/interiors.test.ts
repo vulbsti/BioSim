@@ -25836,3 +25836,34 @@ test("One receiving fold shares the oxygen replay with the pump and the motor", 
     scene.dispose();
   }
 });
+
+test("Matching two muscle passages holds cell position, not extraction or flow", async () => {
+  const { muscleClock, musclePairPhase, comparisonAt, comparisonProgress } =
+    await import("../../app/body/MuscleCompare");
+  const { loadInMuscle, transitFraction } = await import("../../app/body/fibreExchange");
+  const reference = timeline("run", 60),
+    less = timeline("run", 60, false, "hemoglobin");
+  const clock = muscleClock();
+  for (const t of [0, 0.2, 0.46, 0.835, 1]) {
+    clock.seek(t);
+    const at = transitFraction(musclePairPhase(clock), 0);
+    assert.ok(Math.abs(at - comparisonAt(t)) < 1e-7);
+    assert.ok(Math.abs(comparisonProgress(at) - t) < 1e-7);
+    assert.ok(Math.abs(muscleClock(at).current - t) < 1e-7);
+    for (const frames of [reference, less]) {
+      for (const i of [0, 48, 123]) {
+        const f = frames[i];
+        const { here, given } = loadInMuscle(f, 1, at);
+        assert.equal(here + given, Math.round(f.content));
+        if (t === 0) assert.equal(given, 0);
+        if (t === 1) assert.equal(here, Math.round(f.muscleOutlet));
+      }
+    }
+  }
+  assert.notEqual(reference[48].muscleFlow, less[48].muscleFlow);
+  assert.deepEqual(
+    [reference, less].map((rows) => loadInMuscle(rows[48], 1, comparisonAt(1)).here),
+    [78, 20],
+  );
+  assert.equal(studyFor("muscle", "fibres~oxygen-match~carrier-1", "run")?.back, "Back to comparison");
+});
