@@ -10119,6 +10119,16 @@ test("A picked bite stays on its original surfaces and follows the same squeeze 
       view(),
       pieces.map((m) => sample(m, 6)),
     );
+    // Hold contraction while changing the meal minute. Even when a
+    // composited channel rounds differently the geometry and colour
+    // of every selected piece must come back exactly.
+    const atMinute = (i: number) => {
+      render("bite-1", 2.112, data[i]);
+      return view();
+    };
+    const atTwelve = atMinute(24);
+    assert.notDeepEqual(atMinute(36), atTwelve);
+    assert.deepEqual(atMinute(24), atTwelve);
     render("bite-1", 3.37, empty);
     assert.equal(view().length, 0);
     render("bite-1");

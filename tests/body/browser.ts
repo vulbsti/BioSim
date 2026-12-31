@@ -17,12 +17,12 @@ try {
   const click = (name: string) => p.getByRole("button", { name, exact: true }).first().click();
   const ready = () => p.waitForSelector(".whole[data-updating=false]");
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
-  const frameChanged = async (before: Buffer, after: Buffer, tolerance = 1) => {
+  const frameChanged = async (before: Buffer, after: Buffer, tolerance = 1, roundedFraction = 0) => {
     if (before.equals(after)) return false;
     // Chromium can round a few color channels up or down by one
     // when compositing identical frames on a GPU.
     return p.evaluate(
-      async ({ a, b, tolerance }) => {
+      async ({ a, b, tolerance, roundedFraction }) => {
         const [x, y] = await Promise.all(
           [a, b].map(async (src: string) => {
             const bitmap = new Image();
@@ -37,16 +37,21 @@ try {
           }),
         );
         if (x.width !== y.width || x.height !== y.height) return true;
+        const limit = Math.max(16, x.data.length * roundedFraction);
         let rounded = 0;
         for (let i = 0; i < x.data.length; i++) {
           const diff = Math.abs(x.data[i] - y.data[i]);
-          if (diff > tolerance || (diff > 0 && ++rounded > 16)) return true;
+          if (diff > tolerance || (diff > 0 && ++rounded > limit)) return true;
         }
         return false;
       },
-      { a: before.toString("base64"), b: after.toString("base64"), tolerance },
+      { a: before.toString("base64"), b: after.toString("base64"), tolerance, roundedFraction },
     );
   };
+  // A wet, translucent cutaway can round more channels than an opaque scene.
+  // Cap that allowance at one level in one channel per thousand. Use the
+  // same criterion for a visible change and for returning to a held frame.
+  const mealChanged = (a: Buffer, b: Buffer) => frameChanged(a, b, 1, 0.001);
   await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
   await click("All controls");
@@ -10302,14 +10307,14 @@ try {
     };
     const soft = await show(24);
     assert.match(await p.locator(".intro p").first().innerText(), /Flakes/);
-    assert.ok(!soft.equals(await show(2)));
+    assert.ok(await mealChanged(soft, await show(2)));
     const smaller = await show(36);
-    assert.ok(!smaller.equals(soft));
+    assert.ok(await mealChanged(smaller, soft));
     const again = await show(24);
-    assert.ok(again.equals(soft), "Rewinding restores the same material");
+    assert.ok(!(await mealChanged(again, soft)), "Rewinding restores the same material");
     await phase.fill("72");
     await p.waitForTimeout(440);
-    assert.ok(!soft.equals(await cv.screenshot()));
+    assert.ok(await mealChanged(soft, await cv.screenshot()));
     assert.equal(await time.inputValue(), "24");
     await click("Face outlet");
     await click("Back to cutaway");
@@ -11477,7 +11482,7 @@ try {
       assert.match((await beat.getAttribute("aria-valuetext")) ?? "", /Tricuspid valve/);
     }
   }
-  await inspectWorkingStructures(p, click, ready, heading);
+  await inspectWorkingStructures(p, click, ready, heading, mealChanged);
   await followThroughTissues(p, click, ready, heading);
   await inspectSharedControls(p, click, ready, heading);
   {
@@ -19656,6 +19661,7 @@ async function inspectWorkingStructures(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
+  mealChanged: (a: Buffer, b: Buffer) => Promise<boolean>,
 ) {
   {
     // Several translucent organs overlap in the front view, particularly
@@ -20213,11 +20219,11 @@ async function inspectWorkingStructures(
       half = await at(24),
       spread = await at(48);
     assert.match((await time.getAttribute("aria-valuetext"))!, /^24:00/);
-    assert.ok(!spread.equals(half) && !half.equals(start));
+    assert.ok((await mealChanged(spread, half)) && (await mealChanged(half, start)));
     const end = await at(240);
-    assert.ok(!spread.equals(end));
+    assert.ok(await mealChanged(spread, end));
     const rewind = await at(24);
-    assert.ok(rewind.equals(half), "At twelve minutes the same wet pieces return");
+    assert.ok(!(await mealChanged(rewind, half)), "At twelve minutes the same wet pieces return");
     await click("Follow this bite");
     await p.locator("canvas[data-extent=at-bite-7]").waitFor();
     await click("Face outlet");
