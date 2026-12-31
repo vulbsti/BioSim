@@ -3073,7 +3073,9 @@ export function BodyView(props: Props) {
       const fold = spot ? variant(depth, spot.stamp, spot.key) : props.view;
       return { fold, crossing: address("tunnel", fold, key) + "~glucose" };
     },
-    returnToSac({ cell, phase, cut, wall, pair, gas }) {
+    returnToSac({ cell, phase, cut, wall, pair, gas, inside }) {
+      openCell(inside?.cut ?? 0);
+      lightGlobin(inside?.protein ?? 0);
       airPhase.current = phase;
       setOpenings((prev) => ({ ...prev, "air-sac": cut }));
       seeWall(wall);
@@ -3630,6 +3632,17 @@ export function BodyView(props: Props) {
     if (!gasChoice || !gasValue) return;
     if (props.moving) airPhase.current = gasMoment(gasChoice, airPhase.current, 0);
     seeGas(true);
+  }
+  const canCarry = aboard && props.id === "run" && props.stage < 0 && !heldCircuit(depth.parent);
+  function takeSample(kind: "capacity" | "oxygen-loop") {
+    scrubBreath(airPhase.current);
+    if (kind === "capacity") setOpenings((o) => ({ ...o, capacity: 100 }));
+    study(
+      address(
+        kind,
+        holdSac(props.view, airPhase.current, opening, wallClose, gasLens, compareFilling, ridingWindow),
+      ),
+    );
   }
   function leaveGas() {
     if (seat) boardCell(0);
@@ -20727,35 +20740,15 @@ export function BodyView(props: Props) {
                       )}
                     </>
                   ))}
-                {atSac &&
-                  seat > 0 &&
-                  seat === redCell &&
-                  props.id === "run" &&
-                  props.stage < 0 &&
-                  !heldCircuit(depth.parent) && (
-                    <button
-                      type="button"
-                      className="depthBack primaryVisit toMuscle"
-                      onClick={() => {
-                        scrubBreath(airPhase.current);
-                        study(
-                          address(
-                            "oxygen-loop",
-                            holdSac(
-                              props.view,
-                              airPhase.current,
-                              opening,
-                              wallClose,
-                              gasLens,
-                              compareFilling,
-                            ),
-                          ),
-                        );
-                      }}
-                    >
-                      To muscle
-                    </button>
-                  )}
+                {canCarry && (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit toMuscle"
+                    onClick={() => takeSample("oxygen-loop")}
+                  >
+                    To muscle
+                  </button>
+                )}
                 {localSac && (
                   <button
                     type="button"
@@ -22406,10 +22399,24 @@ export function BodyView(props: Props) {
                   <i />
                 </span>
               )}
-              <strong title="Estimated oxygen content of this moving blood sample">
-                {proteinsVisible ? "O₂ " : "O₂ here "}
-                <output aria-live="off" aria-label="Oxygen in this moving sample" />
-              </strong>
+              {canCarry && proteinsVisible ? (
+                <button
+                  className="equalVolumes"
+                  onClick={() => takeSample("capacity")}
+                  aria-label="Compare equal blood volumes"
+                  title="Compare oxygen in equal blood volumes"
+                >
+                  <strong>
+                    <output aria-live="off" aria-label="Oxygen in this moving sample" />
+                  </strong>
+                  <span>Compare</span>
+                </button>
+              ) : (
+                <strong title="Estimated oxygen content of this moving blood sample">
+                  {proteinsVisible ? "O₂ " : "O₂ here "}
+                  <output aria-live="off" aria-label="Oxygen in this moving sample" />
+                </strong>
+              )}
               {wallCell ? (
                 <button
                   onClick={() => {
@@ -26573,12 +26580,7 @@ export function BodyView(props: Props) {
         )
       )}
       {depth?.kind === "capacity" && (
-        <CapacityLabels
-          assumed={props.series.trial === "ferritin"}
-          study={depth}
-          frame={props.frame}
-          change={study}
-        />
+        <CapacityLabels trial={props.series.trial} study={depth} frame={props.frame} change={study} />
       )}
       {emptying && state === "ready" && (
         <OutletWindows

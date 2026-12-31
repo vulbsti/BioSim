@@ -1,7 +1,8 @@
 import type { Study, Site } from "./depth";
 import type { Frame, Series } from "./model";
 import { heldCircuit } from "./circuitStops";
-import { circuitAt } from "./circuitStudy";
+import { circuitAt, heldSac, tripAtCell } from "./circuitStudy";
+import { progressOfCell } from "./oxygenCarrier";
 import { unpackStudy } from "./studyAddress";
 import { sampleOxygen, type BloodSample } from "./bloodStudy";
 import { bloodInput } from "../simulation/prepared";
@@ -91,7 +92,13 @@ export function setBloodExample(d: Study, data: Series, index: number) {
   const sample = d.sample ?? "arterial";
   const viaCells = d.kind === "hemoglobin" && d.parent.startsWith("capacity~");
   const origin = viaCells ? unpackStudy(d.parent).parent : d.parent;
-  const at = data.id === "run" && (viaCells || d.kind === "capacity") ? heldCircuit(origin)?.at : undefined;
+  const sac = heldSac(origin);
+  const at =
+    data.id === "run" && (viaCells || d.kind === "capacity")
+      ? sac
+        ? tripAtCell(sac.cell, sac.phase)
+        : heldCircuit(origin)?.at
+      : undefined;
   if (at !== undefined) {
     d.tripAt = at;
     const { id } = circuitAt(at);
@@ -106,7 +113,9 @@ export function setBloodExample(d: Study, data: Series, index: number) {
         pulmonary: "To lung",
       } as Record<string, string>
     )[id];
-    d.scope = station + " · " + Math.round(at * 100) + "% of trip";
+    d.scope = sac
+      ? "Cell " + sac.cell + " · " + Math.round(100 * progressOfCell(sac.cell, sac.phase)) + "% of passage"
+      : station + " · " + Math.round(at * 100) + "% of trip";
     // No time-series trace for an intermediate point in this local replay.
     d.metrics = ["hemoglobin", "capacity"];
     d.sites = d.sites.map((s) =>
@@ -145,14 +154,19 @@ export function setBloodExample(d: Study, data: Series, index: number) {
         "Ferritin is known. Hemoglobin is missing. Both samples use 15 g/dL, so their proteins and oxygen match. Add a hemoglobin result to see the difference.";
     else if (!d.target && !bloodInput(data.trial))
       d.note =
-        "These equal volumes show this experiment and its comparison. Both use the usual concentration. Choose With hemoglobin to compare a lower result at the same effort.";
+        (data.trial === null
+          ? "Compare the same point in the passage at rest and in this run. "
+          : "Compare the same point at two effort levels. ") +
+        "Both samples use the usual concentration. Choose " +
+        (sac ? "Lower Hb" : "With hemoglobin") +
+        " to change hemoglobin at the same effort.";
     d.referenceReadings = picked?.lane === "reference";
     const tag = d.referenceReadings ? "Reference" : "This run";
     if (at !== undefined) {
-      d.back = "Back to oxygen trip";
+      d.back = sac ? "Back to red cell" : "Back to oxygen trip";
       if (!d.target && data.trial === "hemoglobin")
         d.note =
-          "At this stop the lower sample has fewer oxygen carriers. Compare the total oxygen in equal volumes with the percentage of sites filled. Choose a protein to inspect its four sites.";
+          "At the same effort, the lower sample has less hemoglobin per litre. Count the protein symbols in equal volumes. Compare the percentage of sites filled with the oxygen each volume carries.";
     }
     d.reading = () =>
       tag +

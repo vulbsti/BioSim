@@ -2,16 +2,17 @@ import type * as T from "three";
 import { v3 } from "./tissue";
 import { markerY } from "./bloodCapacity";
 import { globinField, cluster, type Lane } from "./capacityStudy";
-import { type Frame } from "./model";
+import type { Frame, Series } from "./model";
+import { heldSac } from "./circuitStudy";
 import { sampleAddress, targetAddress, type Study } from "./depth";
 
 export function CapacityLabels({
-  assumed,
+  trial,
   study,
   frame,
   change,
 }: {
-  assumed: boolean;
+  trial: Series["trial"];
   study: Study;
   frame: Frame;
   change: (next: string) => void;
@@ -20,6 +21,19 @@ export function CapacityLabels({
     const info = globinField(line, study.sample, study.tripAt);
     const picked = cluster(study.target);
     const on = picked?.lane === lane;
+    // When no finding is applied the model uses rest as its comparison.
+    const label =
+      lane === "current"
+        ? trial === "ferritin"
+          ? "Assumed"
+          : trial === "hemoglobin"
+            ? "Lower Hb"
+            : "This run"
+        : trial === null
+          ? "At rest"
+          : typeof trial === "number"
+            ? trial + "% effort"
+            : "Usual Hb";
     return (
       <button
         key={lane}
@@ -30,8 +44,7 @@ export function CapacityLabels({
         onClick={() => change(targetAddress(study, on ? study.target : lane))}
       >
         <strong>
-          {lane === "current" ? (assumed ? "Assumed" : "This run") : "Reference"}{" "}
-          <span>{line.hemoglobin.toFixed(1)} g/dL</span>
+          {label} <span>{line.hemoglobin.toFixed(1)} g/dL</span>
         </strong>
         <span>{info.saturation.toFixed(1)}% full</span>
         <b>{info.content.toFixed(0)} mL/L</b>
@@ -96,7 +109,7 @@ export function CapacityControl({
         </div>
       )}
       <button className="depthBack" onClick={() => compare(trial !== "hemoglobin")}>
-        {trial === "hemoglobin" ? "Ferritin alone" : "With hemoglobin"}
+        {trial === "hemoglobin" ? "Ferritin alone" : heldSac(d.parent) ? "Lower Hb" : "With hemoglobin"}
       </button>
       {opening < 40 ? (
         <button className="depthBack" onClick={() => cut(100)}>

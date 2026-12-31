@@ -2544,18 +2544,27 @@ export default function Body() {
         return;
       }
     }
-    if (id === "run" && depth?.kind === "air-sac" && next.startsWith("oxygen-loop~")) {
+    if (
+      id === "run" &&
+      depth?.kind === "air-sac" &&
+      (next.startsWith("oxygen-loop~") || next.startsWith("capacity~"))
+    ) {
       const origin = circuitSource(next);
       if (origin && origin.view === view) {
         pauseClocks();
         select("vessels");
         study(next);
-        pick("content");
-        clockFor(replays, studyFor("vessels", next, id), false)?.seek(tripAtCell(origin.cell, origin.phase));
+        if (next.startsWith("capacity~")) pick("capacity");
+        else {
+          pick("content");
+          clockFor(replays, studyFor("vessels", next, id), false)?.seek(
+            tripAtCell(origin.cell, origin.phase),
+          );
+        }
         return;
       }
     }
-    if (depth?.kind === "oxygen-loop" && next === depth.parent) {
+    if ((depth?.kind === "oxygen-loop" || depth?.kind === "capacity") && next === depth.parent) {
       const origin = heldSac(next);
       if (origin) {
         pauseClocks();

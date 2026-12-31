@@ -21380,6 +21380,44 @@ test("The oxygen lens opens only the wall at the exchanging end and keeps the re
 
 import { holdCircuit } from "../../app/body/circuitStops";
 import { oxygenPressure, oxygenFraction } from "../../app/simulation/transport";
+test("Equal blood volumes hold the lung passage, separate cuts and magnified protein", () => {
+  const data: Series = {
+    frames: timeline("run", 60, false, "hemoglobin"),
+    reference: timeline("run", 60),
+    resting: [],
+    trial: "hemoglobin",
+    dose: 60,
+    id: "run",
+  };
+  const cell = 10,
+    view = address("air-sac", "FJ2441", "red-" + cell) + "~received";
+  for (const part of [0, 0.17, 0.51, 0.83, 1]) {
+    const phase = phaseInLung(cell, part);
+    const inside = { cut: 82, protein: 9 };
+    const origin = holdSac(view, phase, 93, true, true, false, inside);
+    const stop = heldSac(origin)!;
+    assert.deepEqual(stop.inside, inside);
+    assert.equal(stop.cut, 93);
+    for (const kind of ["capacity", "oxygen-loop"] as const)
+      assert.deepEqual(circuitSource(address(kind, origin)), stop);
+    for (const lane of ["current", "reference"] as const) {
+      const link = address("capacity", origin, lane + "-1");
+      const d = studyFor("vessels", link, "run")!;
+      setBloodExample(d, data, 48);
+      const f = (lane === "current" ? data.frames : data.reference)[48];
+      assert.equal(d.back, "Back to red cell");
+      const field = globinField(f, d.sample, d.tripAt),
+        sample = lungProtein(f, cell, stop.phase);
+      assert.ok(Math.abs(field.content - sample.content) < 0.00001);
+      assert.ok(Math.abs(field.saturation - sample.saturation) < 0.00001);
+      const nested = address("hemoglobin", link);
+      assert.deepEqual(circuitSource(nested), stop);
+      const protein = studyFor("vessels", nested, "run")!;
+      setBloodExample(protein, data, 48);
+      assert.equal(protein.loadedSites, field.amounts[1]);
+    }
+  }
+});
 test("the oxygen circuit opens equal volumes and one protein at the same stop", () => {
   const data: Series = {
     frames: timeline("run", 60, false, "hemoglobin"),
