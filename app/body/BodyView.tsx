@@ -11266,7 +11266,14 @@ export function BodyView(props: Props) {
       const entryHold =
         depth?.transfer && replay && zone.startsWith("gut-contact-track")
           ? T.MathUtils.smoothstep(replay.current, 0.565, entryWindow.start) *
-            (1 - T.MathUtils.smoothstep(replay.current, entryWindow.end, 0.726))
+            // A narrow capillary carries the sample clear of this frame
+            // much sooner than the wider central lymph vessel.
+            (1 -
+              T.MathUtils.smoothstep(
+                replay.current,
+                entryWindow.end,
+                depth.transfer === "fat" ? 0.726 : 0.705,
+              ))
           : 0;
       const foodPlace =
         id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
@@ -13190,6 +13197,7 @@ export function BodyView(props: Props) {
                                                   tunnelDistance:
                                                     zone === "gut-passage" ? orbit.getDistance() : undefined,
                                                   atTip: depth.atTip || zone.startsWith("gut-tip-"),
+                                                  trackingContact: zone.startsWith("gut-contact-track"),
                                                 }
                                               : mode === "bend" && depth
                                                 ? {
@@ -13199,6 +13207,7 @@ export function BodyView(props: Props) {
                                                     wallFlow: wallFlow.current,
                                                     atPylorus: zone === "pylorus",
                                                     tipPhase: tipPhase.current,
+                                                    trackingContact: zone.startsWith("gut-contact-track"),
                                                     followPortion:
                                                       onPortion(zone) || zone.startsWith("gut-contact"),
                                                     lumen:

@@ -514,7 +514,6 @@ export function washContact(
     active.userData.material = k;
     active.userData.position = cursor;
 
-    const fade = fat ? smooth(1, 0.948, t) : 1;
     const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
     // An individual villus uses a smaller section. Keep the
     // material recognizable as it passes through the cut-open cell.
@@ -522,7 +521,6 @@ export function washContact(
       (isolated ? 1.25 - 0.25 * smooth(0.12, 0.24, t) : 1) *
       (0.91 - 0.44 * smooth(0.235, 0.42, t)) *
       (1 - 0.695 * wall) *
-      fade *
       (surface
         ? 1 + (k === "glucose" ? 0.88 : 0.32) * (1 - smooth(0.075, 0.21, t))
         : (k === "glucose" ? 2.18 : fat ? 1.58 : 1.72) * (1 + 0.4 * wall));
@@ -585,7 +583,9 @@ export function washContact(
       const inLymph = Math.min(size, unit * 0.031, cellHeight * 0.205);
       return carried + smooth(fatRelease, 0.652, u) * (inLymph - carried);
     };
-    packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);
+    // The replay stops inside the draining vessel. Keep the package
+    // present at the last frame, where it can still be inspected.
+    packet(fat ? t : undefined, cursor, release, lipidRadius(t), lipidRadius(0.165), faded);
     const aminoScale = fit(
       0.221 * size + ((0.218 + 0.084 * smooth(0.31, 0.369, t)) * cellHeight - 0.221 * size) * inCell,
       1.12,

@@ -142,6 +142,16 @@ function vesselTint(paint: T.MeshStandardMaterial, lymph = false) {
       float joint=1.-smoothstep(.024,.094,abs(tissueField(posLocal*vec3(.34,.19,.38)+.14*medium)-.51));
       diffuseColor.rgb*=.94+.17*medium+.22*border-.37*joint;
       float coating=.32+.96*border+.18*joint;
+      ${
+        lymph
+          ? ""
+          : `// The wider stretches after entry are easier to follow
+      // when a darker rim separates the wall from the surrounding bed.
+      float away=smoothstep(6.,17.,abs(surfaceUV.y));
+      float outline=smoothstep(.18,.78,side);
+      diffuseColor.rgb*=1.-.34*outline*away;
+      coating+=away*(.12+.44*outline);`
+      }
       ${lymph ? "" : "coating+=.145*tissueDepth;"}
       ${lymph ? "#ifdef FLIP_SIDED\n coating = max(coating,.98);\n #endif" : ""}
       diffuseColor.a=min(.97,diffuseColor.a*coating);

@@ -22472,7 +22472,17 @@ test("The travelling lens uses the live entry cell when a wet villus switches be
         if (t === 0.33 || t === 0.61) assert.ok(other > 0 && other < 0.38);
         if (t === 0.33) assert.equal(near, other);
         if (t === 0.61) assert.ok(near > 0.8);
-        if (t === 0.76) assert.ok(near > 0.85 && other > 0.85);
+        if (t === 0.76) {
+          assert.ok(near > 0.85 && other > 0.85);
+          const pose = red.instanceMatrix.array.slice();
+          const follow = gut.follow!.clone();
+          gut.update(f, 0, 0, view.target, 1, t, false, { ...view, trackingContact: true });
+          assert.ok(batch.y < 0.2 && red.material.opacity > 0.85);
+          assert.deepEqual(red.instanceMatrix.array, pose);
+          assert.ok(gut.follow!.distanceTo(follow) < 1e-6);
+          gut.update(f, 0, 0, view.target, 1, t, false, view);
+          assert.ok(batch.y > 0.85);
+        }
       }
     }
   } finally {
@@ -25630,6 +25640,13 @@ test("A selected villus carries a fat package to its own exit and leaves the ves
       assert.ok(position(cargo).y < -1 && position(vesicle).y >= -1 - 1e-6);
       draw(0.73);
       assert.ok(!vesicle.visible && cargo.visible);
+      draw(1, selected);
+      const last: T.Object3D[] = [];
+      scene.group.traverseVisible((o) => {
+        if (o.name === "chylomicron") last.push(o);
+      });
+      assert.ok(last.includes(cargo) && cargo.scale.x > 0);
+      assert.ok(cargo.getWorldPosition(new T.Vector3()).distanceTo(scene.follow!) < 1e-5);
       draw(0.43);
       assert.ok(vesicle.visible && position(vesicle).distanceTo(position(cargo)) < 1e-6);
       draw(0.43, read(path.replace("~fat", "~glucose")));

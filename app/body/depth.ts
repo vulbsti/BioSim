@@ -533,6 +533,7 @@ export type Study = {
   wetOrigin?: string;
   // Molecular travel and travel of the portion through the bend use different clocks.
   tipPhase?: number;
+  trackingContact?: boolean;
   gastricPit?: number;
   followPit?: number;
   facingFold?: number;

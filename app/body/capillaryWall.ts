@@ -149,7 +149,15 @@ export function capillarySleeve(
       vec2 local1=vec2(x+.89-.18*(y+6.31),y+6.31)/vec2(1.02,1.97);
       vec2 local2=vec2(x-1.78+.21*(y-7.),y-7.)/vec2(.94,2.23);
       float dist=min(length(local1),length(local2))+.14*(pores-.5);
-      float nucleus=1.-smoothstep(.79,1.12,dist);
+      // Carry the lining past the entry window. Stagger the thin nuclear
+// profiles on opposite faces along the curved axis of this vessel.
+float row=floor((abs(y)-15.)/18.);
+float flank=sign(y)*cos(3.14159265*row);
+float dy=abs(y)-(24.+18.*row+1.76*sin(row*6.79+sign(y)));
+float dx=x-3.18*flank+.55*sin(.31*y)+dy*.18*flank;
+float outerNucleus=length(vec2(dx/1.05,dy/2.55))+.125*(pores-.5);
+if(row>=0.) dist=min(dist,outerNucleus);
+float nucleus=1.-smoothstep(.79,1.12,dist);
       float fringe=(1.-smoothstep(.87,1.27,dist))*(1.-nucleus);
       float micro=tissueField(posLocal*4.54+.41*pores);
       float filaments=tissueField(vec3(x*4.,y*.66,.74*micro)+.37*medium);

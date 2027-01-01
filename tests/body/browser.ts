@@ -53551,4 +53551,56 @@ async function inspectLiveExperiments(
       }
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage!villus-5680!wet-0-10000000-10499376-19987523~villus-5680~glucose&waveAt=0&mixAt=0&full=1&still=1&angle=gut-contact-track&phase=.687",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track]");
+    const step = p.getByLabel("Scrub contact");
+    const choice = p.getByLabel("Follow at the lining");
+    const nearCentre = async () => {
+      await p.waitForTimeout(500);
+      return p.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + src;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          const ctx = c.getContext("2d")!;
+          ctx.drawImage(img, 0, 0);
+          const w = Math.floor(Math.min(c.width, c.height) * 0.39),
+            h = Math.floor(c.height * 0.49);
+          const px = ctx.getImageData((c.width - w) / 2, (c.height - h) / 2, w, h).data;
+          let gold = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            if (px[i] > 191 && px[i + 1] > 149 && px[i + 1] > px[i + 2] * 1.55 && px[i + 2] < 137) gold++;
+          }
+          return gold;
+        },
+        (await cv.screenshot()).toString("base64"),
+      );
+    };
+    // Once the ring crosses the wall, the camera must not leave it
+    // outside the frame while it follows the pore.
+    for (const t of ["70", "89", "100"]) {
+      await step.fill(t);
+      assert.ok((await nearCentre()) > 42, "gold sugar should stay in sight at " + t);
+    }
+    await choice.selectOption("fat");
+    await cv.and(p.locator("[data-crossing=fat]")).waitFor();
+    assert.equal(await step.inputValue(), "100");
+    assert.ok((await nearCentre()) > 42, "the package is still in lymph at the end");
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForTimeout(250);
+    assert.equal(await p.getByLabel("Inspect at the lining").inputValue(), "cargo");
+    assert.equal(await step.inputValue(), "100");
+  }
 }

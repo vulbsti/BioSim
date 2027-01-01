@@ -195,6 +195,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
       core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing, info.crossingPart, phase, {
         opening,
         selected: info.tipCell === "stroma",
+        tracking: info.trackingContact,
       });
       layer.draw(m, opening, info.tipCell, !!material);
     },
