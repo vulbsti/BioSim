@@ -9,7 +9,14 @@ import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
-import { crossingParts, crossingCaption, crossingSteps, type CrossingPart } from "./absorptionStudy";
+import {
+  crossingParts,
+  crossingCaption,
+  crossingSteps,
+  entryWindow,
+  flapWindow,
+  type CrossingPart,
+} from "./absorptionStudy";
 import { sampleSteps } from "./juiceStudy";
 import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
@@ -25,6 +32,10 @@ export class SceneClock {
   private at: number;
   private run: boolean;
   private end = 1;
+  private rate = 1;
+  get speed() {
+    return this.rate;
+  }
   private listeners = new Set<() => void>();
   constructor(replay: Schedule, moving: boolean) {
     this.at = replay.moment ?? (moving ? 0 : replay.start);
@@ -41,19 +52,22 @@ export class SceneClock {
     if (this.at >= this.end) {
       this.run = false;
       this.end = 1;
+      this.rate = 1;
     }
     for (const f of this.listeners) f();
   }
   // A guided ride can stop for inspection. Scrubbing or replaying
   // restores the full interval, as does passing the destination.
-  playTo = (t: number) => {
+  playTo = (t: number, speed = 1) => {
     if (t <= this.at) return this.seek(t);
     this.end = Math.min(t, 1);
+    this.rate = speed;
     this.run = true;
     this.current = this.at;
   };
   seek = (t: number) => {
     this.end = 1;
+    this.rate = 1;
     this.run = false;
     this.current = t;
   };
@@ -65,6 +79,7 @@ export class SceneClock {
   };
   replay = () => {
     this.end = 1;
+    this.rate = 1;
     this.run = true;
     this.current = 0;
   };
@@ -136,6 +151,33 @@ export function ScenePlay({ d, clock, label }: Clip & { label: string }) {
     >
       {name ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
       {name || label}
+    </button>
+  );
+}
+// The bottom player can still scrub this same clock or continue past
+// the handoff. A visitor who pauses the close-up can resume in place.
+export function WatchEntry({ d, clock }: Clip) {
+  const fat = d.transfer === "fat";
+  const label = fat ? "Watch flaps slowly" : "Watch pore slowly";
+  const state = useSyncExternalStore(clock.watch, () =>
+    clock.playing ? "playing" : clock.speed < 1 ? "paused" : "ready",
+  );
+  const playing = state === "playing";
+  return (
+    <button
+      type="button"
+      className="playMoment"
+      data-shot="entry"
+      aria-label={playing ? "Pause this scene" : state === "paused" ? "Resume this scene" : label}
+      onClick={() => {
+        if (state !== "ready") return clock.toggle();
+        const { start, end, speed } = fat ? flapWindow : entryWindow;
+        clock.seek(start);
+        clock.playTo(end, speed);
+      }}
+    >
+      {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      {playing ? "Pause" : state === "paused" ? "Resume" : label}
     </button>
   );
 }

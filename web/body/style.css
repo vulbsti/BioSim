@@ -20769,6 +20769,11 @@ body:has(.whereAtlas[open]) {
   font-weight: 600;
   white-space: nowrap;
 }
+.whole .bodyScene.maximized button.playMoment[data-shot="entry"] {
+  top: 102px;
+  bottom: auto;
+  left: 16px;
+}
 .whole .bodyScene button.playMoment[data-shot="tunnel"] {
   /* Leave the meeting point between the liquid and villi visible. */
   top: calc(var(--moment-top, 0px) + 7px);
@@ -20805,6 +20810,15 @@ body:has(.whereAtlas[open]) {
 }
 .whole .bodyScene.immersed:has(.spot details[open]) button.playMoment {
   visibility: hidden;
+}
+@media (min-width: 711px) {
+  /* The expanded description occupies the left edge. */
+  .whole .bodyScene.immersed:has(.spot details[open]) button.playMoment[data-shot="entry"] {
+    visibility: visible;
+    top: 76px;
+    left: auto;
+    right: var(--gap, 16px);
+  }
 }
 
 .whole .depthTop button.playTissue {

@@ -65,6 +65,12 @@ export const joinVessel = 0.685;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
+// A short look at the vessel opening uses the same time axis as the
+// full replay. The sample passes the lip and reaches the moving fluid.
+export const entryWindow = { start: 0.61, end: 0.68, speed: 0.13 } as const;
+// The flaps begin opening before the package arrives and close behind it.
+export const flapWindow = { start: 0.526, end: 0.74, speed: 0.335 } as const;
+export const atVesselEntry = (k: Crossing) => (k === "fat" ? lactealEntry : capillaryEntry);
 // Choosing the pump keeps the same clock and changes only the points
 // where the step arrows stop. The two transporters have no fixed ratio.
 const sodiumSteps: Moment[] = [

@@ -7606,6 +7606,7 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
 });
 import {
   absorptionEye,
+  entryWindow,
   lactealEntry,
   capillaryEntry,
   fatRelease,
@@ -19185,6 +19186,14 @@ test("The loop has a permanent pore while the lacteal edges open and rejoin on t
         const collar = body.children.find((m) => m.userData.entry) as T.Mesh;
         const shape = collar.geometry.getAttribute("position").array.slice();
         const location = room.follow!.clone();
+        for (const t of [entryWindow.start, entryWindow.end]) {
+          draw(t);
+          assert.ok(
+            location.distanceTo(room.group.userData.entryAim) < 1e-6,
+            "the lens stays at the opening on " + key,
+          );
+          assert.ok(location.distanceTo(room.follow!) > 1e-4, "the sample moves through it");
+        }
         draw(0.76);
         assert.equal(
           shape.every((v, i) => v === collar.geometry.getAttribute("position").array[i]),
@@ -19203,6 +19212,32 @@ test("The loop has a permanent pore while the lacteal edges open and rejoin on t
   }
 });
 
+test("An entry close-up slows only the selected interval and can be paused or interrupted", () => {
+  const view = studyFor("gut", "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose", "meal", true)!;
+  const clock = clockFor(new Map(), view, false)!;
+  const { start, end, speed } = entryWindow;
+  assert.ok(start < lactealEntry && start < capillaryEntry && end > joinVessel);
+  for (const interrupt of ["finish", "replay", "scrub", "pause"]) {
+    clock.seek(start);
+    clock.playTo(end, speed);
+    clock.current = capillaryEntry;
+    clock.toggle();
+    assert.ok(!clock.playing && clock.speed === speed);
+    clock.toggle();
+    assert.ok(clock.playing && clock.current === capillaryEntry);
+    if (interrupt === "replay") clock.replay();
+    else if (interrupt === "scrub") clock.seek(0.9);
+    else if (interrupt === "pause") clock.pause();
+    else {
+      clock.current = 0.8;
+      assert.equal(clock.current, end);
+      assert.equal(clock.playing, false);
+    }
+    assert.equal(clock.speed, 1);
+    clock.current = 0.91;
+    assert.equal(clock.current, 0.91);
+  }
+});
 test("A wet edge offers an explicit crossing back to the same villus and portion", async () => {
   const { wetEdgePoint } = await import("../../app/body/WetEdge");
   const at = "bend~antrum!cutaway~leaf-27321";

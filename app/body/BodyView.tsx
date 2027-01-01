@@ -58,6 +58,8 @@ import {
   gutUptake,
   firstContact,
   crossingSeconds,
+  entryWindow,
+  atVesselEntry,
   crossingParts,
   crossingPart,
   liningChoices,
@@ -270,7 +272,7 @@ import { glandState } from "./sweat";
 import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
-import { ScenePlay, StorageEnzyme, type SceneClock } from "./SceneReplay";
+import { ScenePlay, WatchEntry, StorageEnzyme, type SceneClock } from "./SceneReplay";
 import {
   passageSeconds,
   passageLabel,
@@ -10514,6 +10516,13 @@ export function BodyView(props: Props) {
         mode === "uptake" || uptakeWindowActive || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
+      // Let the cargo move through the opening, then pick it up again
+      // inside the vessel. Keep the same framing when pausing or scrubbing.
+      const entryHold =
+        depth?.transfer && replay && zone.startsWith("gut-contact-track")
+          ? T.MathUtils.smoothstep(replay.current, 0.565, entryWindow.start) *
+            (1 - T.MathUtils.smoothstep(replay.current, entryWindow.end, 0.726))
+          : 0;
       const foodPlace =
         id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
           ? mealLocation(live.current.metric)
@@ -11848,7 +11857,7 @@ export function BodyView(props: Props) {
                 : mixingSeconds);
         if (moving && !depth?.knee && !depth?.elbow) {
           if (carrier && depth?.release === "arrived") live.current.study(variant(depth, "", depth.target));
-          const next = at.current + dt / span;
+          const next = at.current + (dt * (replay?.speed ?? 1)) / span;
           if (followingResponse) {
             at.current = advanceResponse(at.current, dt);
             if (at.current >= 1) {
@@ -12466,6 +12475,10 @@ export function BodyView(props: Props) {
               cellLimit = viewport / span;
             }
           }
+          if (entryHold && mode) {
+            const entry = details.get(mode)?.group.userData.entryAim as T.Vector3 | undefined;
+            if (entry) aim = arrivalAim.copy(aim).lerp(entry, entryHold);
+          }
           anchor.copy(aim).sub(center);
           center.copy(aim);
           camera.position.add(anchor);
@@ -12541,7 +12554,10 @@ export function BodyView(props: Props) {
           (1 - Math.min(1, span / 26.64)) * T.MathUtils.smoothstep(replay.current, 0.849, 0.975);
       }
       if ((mode === "tunnel" || mode === "bend") && zone.startsWith("gut-contact-track") && replay) {
-        const t = replay.current;
+        const t =
+          entryHold && depth?.transfer
+            ? T.MathUtils.lerp(replay.current, atVesselEntry(depth.transfer), entryHold)
+            : replay.current;
         // A cell is much thinner than a villus. Narrow the field while
         // the tracer crosses its two faces. Orbit and pan stay independent.
         const entering = T.MathUtils.smoothstep(t, 0.074, 0.258);
@@ -26559,6 +26575,14 @@ export function BodyView(props: Props) {
         depth?.transfer &&
         !depth.crossingPart &&
         props.clip && <ScenePlay d={depth} clock={props.clip} label="Watch crossing" />}
+      {state === "ready" &&
+        atContact &&
+        carry &&
+        depth?.crossingPart === "entry" &&
+        depth.transfer &&
+        inTransit(props.frame, depth.transfer) &&
+        props.clip && <WatchEntry d={depth} clock={props.clip} />}
+
       {state === "ready" && !maximized && props.guidedPassage && atCrumb && !depth.byGel && props.clip && (
         <ScenePlay d={depth} clock={props.clip} label="Watch it tear" />
       )}

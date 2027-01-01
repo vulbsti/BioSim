@@ -48949,4 +48949,64 @@ async function inspectBloodAndTissue(
       assert.ok(Math.abs((await facing()) - angle) < 0.01);
     }
   }
+  {
+    // On either side of the intestinal bend, the held landmark is
+    // the opening. The local clock and material continue to move.
+    for (const [q, fat] of [
+      [
+        "case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.64&waterline=1",
+        false,
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.625&still=1&full=1",
+        true,
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!edge~leaf-27321~glucose-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=0.64&full=1&still=1",
+        false,
+      ],
+    ] as const) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const canvas = p.locator('canvas[data-extent^="gut-contact-track"][data-camera]');
+      const part = p.getByLabel("Inspect at the lining");
+      const time = p.getByLabel("Scrub contact");
+      const watch = p.getByRole("button", {
+        name: fat ? "Watch flaps slowly" : "Watch pore slowly",
+        exact: true,
+      });
+      await canvas.waitFor();
+      await p.waitForTimeout(530);
+      const inPlace = await canvas.getAttribute("data-camera");
+      const original = await time.inputValue();
+      await part.selectOption("entry");
+      await watch.waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), inPlace);
+      assert.equal(await time.inputValue(), original);
+      if (p.viewportSize()!.width < 711) await watch.tap();
+      else await watch.click();
+      await p.waitForFunction(
+        (at) => Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub contact"]')?.value) >= at,
+        fat ? 62 : 63,
+      );
+      await click("Pause this scene");
+      const at = Number(await time.inputValue());
+      assert.ok(at >= 61 && at <= 68);
+      await p.waitForTimeout(260);
+      assert.equal(await time.inputValue(), String(at));
+      assert.equal(await canvas.getAttribute("data-camera"), inPlace);
+      await click("Resume this scene");
+      await watch.waitFor();
+      assert.equal(await time.inputValue(), fat ? "74" : "68");
+      assert.equal(await part.inputValue(), "entry");
+      if (!fat) assert.equal(await canvas.getAttribute("data-camera"), inPlace);
+      await watch.click();
+      await p.getByRole("button", { name: "Pause this scene", exact: true }).waitFor();
+      await time.fill("84");
+      await watch.waitFor();
+      assert.equal(await time.inputValue(), "84");
+      await part.selectOption("");
+      await watch.waitFor({ state: "hidden" });
+    }
+  }
 }

@@ -725,6 +725,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (held && held.site === site && held.time === time && held.frame === f) {
         if (info?.atTip && !held.atWall && patch) {
           patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
+          scene.group.userData.entryAim = patch.group.userData.entryAim;
           return;
         }
         if (held.atWall && info?.followPortion && !info.atTip && info.wallSeat === site) {
@@ -963,6 +964,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         patch.group.visible = true;
         patch.fit(site);
         patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
+        scene.group.userData.entryAim = patch.group.userData.entryAim;
         held = { site, time, frame: f };
       }
     },

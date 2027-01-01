@@ -300,6 +300,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**At the vessel wall.** Select Pore or Flaps on a crossing from the moving lining. Watch the opening slowly while the material passes into blood or lymph. The inspection holds the field of view near the opening, including the first bend. The short replay ends just inside. Pause, resume, or drag to any part of the crossing. A pore is already present, whereas the overlapping edges of the lymph vessel move apart.
+
 **At the liquid edge.** Hold a wave beside a villus. Where the liquid meets it, What crosses? offers routes that are active in this example. Choosing one runs the local crossing while the meal or water clock holds. With reduced motion, press Watch crossing to start. The rates describe the entire intestine. A tip above the liquid offers a separate example.
 
 **Pick a neighbour.** In the bend, the distinct profiles of the projections extend down to the wall. Small neighbours resolve near the moving portion. Tap one, open it or travel to the side view. Rewind the stream and check that the liquid boundary moves along the selected tissue. Only the most prominent projections are candidates for the automatic marker. Every visible neighbour can still be picked by hand.
