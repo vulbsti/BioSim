@@ -12876,7 +12876,10 @@ export function BodyView(props: Props) {
       }
       const beatRoom =
         tracedRoom ?? (lungPanelStudy ? (live.current.legTrace === "supply" ? "lv" : "ra") : undefined);
-      const pairedFlow = runningBody && !beatRoom && beatCycle.current;
+      // Keep the two outflows on the same held beat when someone comes
+      // back from the chambers. A named surface part still isolates itself.
+      const heartRoutes = live.current.heartWindow && !focus && !mode && !selection && stage < 0;
+      const pairedFlow = (runningBody || heartRoutes) && !beatRoom && beatCycle.current;
       const timing = pairedFlow
         ? routeBeat(pairedFlow, oldBeat, "lv")
         : beatRoom && beatCycle.current
@@ -12932,15 +12935,16 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode && !besideStomach;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
-        id !== "heat" &&
-        !mode &&
-        focus === null &&
-        !live.current.preview &&
-        !detail &&
-        stage < 0 &&
-        zone !== "oxygen" &&
-        zone !== "insulin" &&
-        zone !== "adh";
+        heartRoutes ||
+        (id !== "heat" &&
+          !mode &&
+          focus === null &&
+          !live.current.preview &&
+          !detail &&
+          stage < 0 &&
+          zone !== "oxygen" &&
+          zone !== "insulin" &&
+          zone !== "adh");
       const route = trace ? traceRegion(live.current.view) : "all";
       if (inflowSeek.current !== null) {
         tubeOffset = inletTime(inflowSeek.current) - travel;
@@ -13454,6 +13458,7 @@ export function BodyView(props: Props) {
           routeInsulin ? routeClock?.source : undefined,
           glucoseSite ? musclePatch : undefined,
           live.current.walkOverview,
+          heartRoutes,
         );
       if (joins) joins.group.visible = false;
       if (
@@ -13979,6 +13984,7 @@ export function BodyView(props: Props) {
             outlet,
             !!routeClock?.paths,
             portalClose ? scene : undefined,
+            heartRoutes,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {

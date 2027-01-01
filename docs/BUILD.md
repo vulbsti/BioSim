@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Take a beat back to the body](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&back=heart&organ=heart&view=chambers&beat=.90&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1) · [PR 1233](https://github.com/vulbsti/BioSim/pull/1233). Choose Body. The heart is still selected. Tap the tissue in the small preview, open Chambers and copy a link. You can reopen the link and return to that sample.
+**Current work.** [See where a beat goes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32) · [PR 1234](https://github.com/vulbsti/BioSim/pull/1234). Drag the small beat slider. Follow a forearm or a leg. Open Chambers, hold a different instant, choose Body and look at those vessels again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at the vessels around the selected heart. Keep the two outflows visible on the whole body when you go back from the cut heart. Check direction, timing and the return from the legs. Keep the surrounding muscles translucent.
+**Next visible work.** Make the bright peripheral vessels selectable where they are. Keep the same beat, make direction clear and show what is being supplied or drained. Check the result on a narrow phone and with the body turned.
 
-**Verification so far.** Snapshot 1230 passed all 808 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Verified round trips into the heart, islet and liver, through saved views and back to the same sample at three widths. Tapped all four chambers, both inlet valves and a supporting muscle in the small preview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 36 focused checks passed. Scrubbed in place, checked changing and repeatable flow in the lower legs, switched to both pumps and isolated the aorta at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the circulation visible around a heart selected on the body · [PR 1234](https://github.com/vulbsti/BioSim/pull/1234)
+
+Show the atlas vessels on the same beat as the heart. Bring out the paths to and from the arms, kidneys and neck as well as the lungs and legs. Restrict the highlights to connected branches. Narrow the view again on a named heart part. Spacing and calibre are illustrated for readability.
 
 ### 1 January · Return to a pinned heart, islet or liver sample from a shared close-up · [PR 1233](https://github.com/vulbsti/BioSim/pull/1233)
 

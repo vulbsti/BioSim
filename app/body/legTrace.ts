@@ -9,11 +9,35 @@ export type LegTrace = "supply" | "return";
 // same mesh must not light up just because it has the same part ID.
 const shin = new Set(["FJ2130", "FJ2172", "FJ2065", "FJ2087", "FJ2193", "FJ2173", "FJ2183", "FJ2118"]);
 
+// Other representative beds seen from the heart. Follow one artery
+// and one vein on each side to avoid drawing over the entire limb.
+// Radial arteries and cephalic veins, common carotids and internal
+// jugulars, renal trunks and veins. Only the connected spans count.
+const branches = new Set([
+  "FJ2242",
+  "FJ2294",
+  "FJ2220",
+  "FJ2272",
+  "FJ3483",
+  "FJ3564",
+  "FJ3485",
+  "FJ3585",
+  "FJ3476",
+  "FJ3576",
+  "FJ3478",
+  "FJ3578",
+]);
 export function legSegments(graph: VesselGraph, valid: Uint8Array) {
+  return toRoot(graph, valid, shin);
+}
+export function upperAndRenalSegments(graph: VesselGraph, valid: Uint8Array) {
+  return toRoot(graph, valid, branches);
+}
+function toRoot(graph: VesselGraph, valid: Uint8Array, ends: Set<string>) {
   const route = new Uint8Array(valid.length);
   for (let i = valid.length - 1; i >= 0; i--) {
     const s = graph.segments[i];
-    if (!valid[i] || (!route[i] && !shin.has(s.part))) continue;
+    if (!valid[i] || (!route[i] && !ends.has(s.part))) continue;
     // Parents precede children in the flow graph. Stop at the
     // named routes. The atlas does not resolve capillary crossings.
     const direction = s.circuit === "arterial" ? 1 : s.circuit === "venous" ? 2 : 0;

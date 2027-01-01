@@ -52792,4 +52792,56 @@ async function inspectLiveExperiments(
     await p.locator("canvas[data-extent=in-lv-mitral]").waitFor();
     assert.equal(await beat.inputValue(), "125");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&live=1&back=heart&organ=heart&view=chambers&beat=.90&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      routes = p.locator(".bodyScene[data-flow]:not([data-flow='0']):not([data-flow=unavailable])"),
+      dial = p.getByLabel("Scrub one heartbeat");
+    await p.locator('canvas[data-beat="0.9"]').waitFor();
+    await click("Back to body");
+    await routes.waitFor();
+    const beat = p.locator(".pulsePhase");
+    await beat.and(p.locator('[data-phase="0.9"]')).waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    const body = await camera();
+    const legs = async (value: string) => {
+      await dial.fill(value);
+      await p.locator('.pulsePhase[data-phase="' + +value / 100 + '"]').waitFor();
+      await cv.and(p.locator('[data-beat="' + +value / 100 + '"]')).waitFor();
+      await p.waitForTimeout(560);
+      assert.equal(await camera(), body);
+      // The legs are far from the pumping heart and from its close-up.
+      const box = (await cv.boundingBox())!;
+      return p.screenshot({
+        clip: {
+          x: box.x + box.width * 0.5 - box.height * 0.064,
+          y: box.y + box.height * 0.69,
+          width: box.height * 0.128,
+          height: box.height * 0.13,
+        },
+      });
+    };
+    const early = await legs("32"),
+      late = await legs("75");
+    assert.ok(await frameChanged(early, late, 1, 0, 2), "flow changes downstream");
+    assert.ok(!(await frameChanged(early, await legs("32"), 1, 0, 0.5)), "same beat restores the same flow");
+    await click("Flow");
+    await p.getByLabel("Inspect circulation").waitFor();
+    assert.equal(await dial.inputValue(), "32");
+    assert.equal(await camera(), body);
+    await click("Surface");
+    const parts = p.getByLabel("Inspect heart surface");
+    await parts.selectOption("surface~aortic");
+    await p.locator('.bodyScene[data-flow="0"]').waitFor();
+    await parts.selectOption("");
+    await routes.waitFor();
+    assert.equal(await camera(), body);
+    await click("Open chambers from body");
+    await p.locator('canvas[data-tissue="chambers"][data-beat="0.32"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

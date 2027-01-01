@@ -17758,8 +17758,16 @@ test("A shared leg trace is reversible and does not alter the held pose", () => 
   assert.equal(readView(where.searchParams)?.leg, undefined);
 });
 test("Leg vessel choices match every wall on the two recorded atlas routes", async () => {
-  const { legSegments, legWalls, legWall, lungSide, pulmonaryWalls, legSample, routeChamber } =
-    await import("../../app/body/legTrace");
+  const {
+    legSegments,
+    upperAndRenalSegments,
+    legWalls,
+    legWall,
+    lungSide,
+    pulmonaryWalls,
+    legSample,
+    routeChamber,
+  } = await import("../../app/body/legTrace");
   const { readFileSync } = await import("node:fs");
   const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
     readFileSync("public/models/vessel-graph.json", "utf8"),
@@ -17769,6 +17777,39 @@ test("Leg vessel choices match every wall on the two recorded atlas routes", asy
     (s, i) =>
       (valid[i] = +(["source", "contact"].includes(s.junction) && (s.parent === null || !!valid[s.parent]))),
   );
+  const connected = upperAndRenalSegments(g, valid);
+  for (const [i, side] of connected.entries()) {
+    if (!side) continue;
+    const s = g.segments[i];
+    assert.ok(valid[i]);
+    assert.equal(s.circuit, side === 1 ? "arterial" : "venous");
+    if (s.parent !== null) assert.equal(connected[s.parent], side, s.part);
+  }
+  for (const part of [
+    "FJ2242",
+    "FJ2294",
+    "FJ3483",
+    "FJ3564",
+    "FJ3476",
+    "FJ3576",
+    "FJ3413",
+    "FJ2220",
+    "FJ2272",
+    "FJ3485",
+    "FJ3585",
+    "FJ3478",
+    "FJ3578",
+    "FJ3645",
+    "FJ3441",
+  ])
+    assert.ok(
+      g.segments.some((s, i) => s.part === part && connected[i]),
+      part,
+    );
+  // A named endpoint cannot light up if the graph marks it disconnected.
+  const blocked = Uint8Array.from(valid, (v, i) => (g.segments[i].part === "FJ2242" ? 0 : v));
+  const without = upperAndRenalSegments(g, blocked);
+  assert.ok(!g.segments.some((s, i) => s.part === "FJ2242" && without[i]));
   const on = legSegments(g, valid);
   const lung = lungSide(g, valid);
   for (const id of [1, 2]) {

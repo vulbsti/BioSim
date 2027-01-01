@@ -2218,6 +2218,7 @@ export function paint(
   source?: { x: number; y: number },
   musclePatch?: T.Vector4,
   walkingMeal = false,
+  heartRoutes = false,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -2887,6 +2888,14 @@ export function paint(
         u.mealPatch.value.copy(musclePatch);
       } else if (u.mealPatch) u.mealPatch.value.w = 0;
     }
+    const linkedWall = heartRoutes && (k === "vessels" || k === "veins");
+    if (linkedWall) {
+      obj.visible = true;
+      dim = false;
+      ghost = 1;
+      shell = 1;
+      obj.renderOrder = k === "veins" ? 3 : 4;
+    }
     if (dim) {
       // The supplying bronchus belongs to the dimmed atlas. Let the
       // lit portion of its wall emerge through the translucent lobe.
@@ -3013,7 +3022,7 @@ export function paint(
       shell = 0.47;
     }
     m.depthTest = true;
-    u.workload.value = exercising && !selection ? f.muscleFlow : 0;
+    u.workload.value = (exercising && !selection) || linkedWall ? f.muscleFlow : 0;
     // Looking across a patch of real skin can bring the lids, lips or
     // ears back into view. Keep the surfaces that close these openings.
     const faceInPatch = k === "face" && focus === "skin" && !inside && !!selectedSkin?.anchor;
