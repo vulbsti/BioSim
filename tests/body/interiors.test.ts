@@ -7712,8 +7712,9 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   // Adjacent rows stay in place, even after several returns to the cut.
   const lining = scene.group.children.filter(
     (o): o is T.InstancedMesh =>
-      o.name === "epithelium" && o instanceof T.InstancedMesh && o.geometry.type === "BufferGeometry",
+      o.name === "epithelium" && o instanceof T.InstancedMesh && o.userData.wallColumn,
   );
+  assert.equal(lining.length, 2);
   const nucleus = scene.group.children.find((o) => o.userData.cellPart === "nucleus")!;
   const openCell = scene.group.children.find(
     (o) =>
@@ -7723,7 +7724,8 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
       o.geometry.type === "BufferGeometry",
   )!;
   const route = studyFor("gut", "villus~~~glucose", "meal", true)!;
-  let count = 0;
+  let count = 0,
+    neighbours: string[] | undefined;
   for (const tracing of [false, true, false, true]) {
     scene.update(f, 0, 0, "", 1, 0.33, false, tracing ? route : undefined);
     assert.equal(openCell.visible, tracing);
@@ -7740,6 +7742,12 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
       );
     if (!count) count = marks.length;
     assert.equal(marks.length + Number(tracing), count);
+    const adjacent = marks
+      .filter((p) => p.distanceTo(anchor.cell.p) >= 0.01)
+      .map((p) => p.toArray().join(","))
+      .sort();
+    neighbours ??= adjacent;
+    assert.deepEqual(adjacent, neighbours);
     assert.equal(marks.filter((p) => p.distanceTo(anchor.cell.p) < 0.01).length, tracing ? 0 : 1);
     const near = marks.filter((p) => p.distanceTo(anchor.cell.p) < 5);
     assert.ok(near.some((p) => p.y > anchor.cell.p.y) && near.some((p) => p.y < anchor.cell.p.y));
@@ -17624,6 +17632,18 @@ test("The absorption glass holds the cell while the visible sample moves to eith
             assert.ok(Math.abs(sample.scale - 16.7) < 0.05);
           }
           const brush = entry.clone().project(lens);
+          if (kind === "glucose") {
+            const row = scene.group.children.find((m) => m.userData.wallColumn && m.userData.enterocyte);
+            assert.ok(row instanceof T.InstancedMesh);
+            const visibleSides = new Set<number>();
+            for (let i = 0; i < row.count; i++) {
+              const mat = new T.Matrix4();
+              row.getMatrixAt(i, mat);
+              const p = new T.Vector3().setFromMatrixPosition(mat).project(lens);
+              if (Math.hypot(p.x, p.y) < 0.8) visibleSides.add(Math.sign(p.y));
+            }
+            assert.ok(visibleSides.has(-1) && visibleSides.has(1));
+          }
           assert.ok(brush.x - cargo.x > 0.9 && brush.x < 0.8);
           assert.ok(sample.scale < wide * 0.62);
         }

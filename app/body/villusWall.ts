@@ -128,6 +128,9 @@ export function epithelium(s: Section) {
   adjacentPaint.emissiveIntensity = 0.06;
   const neighbours = s.add("epithelium", new T.InstancedMesh(sectionedColumn(true), adjacentPaint, rows));
   neighbours.userData.enterocyte = true;
+  // Only these two batches own whole absorptive cells. Nuclei, folds
+  // and cargo also use instanced epithelium geometry.
+  lining.userData.wallColumn = neighbours.userData.wallColumn = true;
   neighbours.renderOrder = 1;
   let old = -1,
     wasOpen = false;
