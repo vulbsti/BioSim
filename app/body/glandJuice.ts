@@ -123,6 +123,20 @@ export function glandWindow(group: T.Group, pit: number) {
 // the cue to whichever secretion happens to be furthest along. This
 // section of the rail faces the same bank for meals of different sizes.
 export const foldPit = 8;
+// In the first section, mark the same opening as the descent through
+// the folds. Retire the cue as the wall closes or turns away.
+export function cutJuiceSource(group: T.Group, camera: T.PerspectiveCamera, cut: number) {
+  // The near rim occludes the source well before the outer surface
+  // faces the eye. Limit this hint to a front view of a wide section.
+  if (cut < 88) return;
+  const mouth = glandWindow(group, foldPit);
+  if (!mouth) return;
+  const point = v3().fromArray(mouth.point);
+  const facing = v3(0, 0, 1).transformDirection(group.matrixWorld);
+  if (camera.position.clone().sub(point).normalize().dot(facing) < 0.973) return;
+  const p = point.project(camera);
+  if (Math.abs(p.x) < 0.77 && p.y > -0.34 && p.y < 0.76 && Math.abs(p.z) <= 1) return p;
+}
 export function juiceSource(group: T.Group, camera: T.PerspectiveCamera, travel: number) {
   if (travel < 43 || travel > 64) return;
   const mouth = glandWindow(group, foldPit);

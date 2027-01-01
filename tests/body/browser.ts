@@ -49930,4 +49930,51 @@ async function inspectBloodAndTissue(
       assert.equal(await time.inputValue(), "1");
     }
   }
+  {
+    // Inspect the labelled opening, then watch its own stream land.
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await p
+      .locator(
+        ".whole[data-updating=false] .bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]",
+      )
+      .waitFor();
+    await click("Follow this meal");
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      cut = p.getByLabel("Open stomach wall");
+    const pin = p.getByRole("button", { name: "Inspect gastric juice at Pit 8" });
+    const clock = p.getByLabel("Experiment time", { exact: true });
+    const cv = p.locator(".bodyScene canvas");
+    await wave.fill("31");
+    await pin.waitFor();
+    await cut.fill("41");
+    await pin.waitFor({ state: "hidden" });
+    await cut.fill("100");
+    await pin.waitFor();
+    const time = await clock.inputValue(),
+      at = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    const label = pin.locator("span");
+    if (p.viewportSize()!.width < 711) await label.tap();
+    else await label.click();
+    await p.locator("canvas[data-tissue=cutaway][data-target=pit-8]").waitFor();
+    await p.getByRole("button", { name: "Open the gland beneath Pit 8" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), at);
+    assert.deepEqual(await cv.boundingBox(), box);
+    await click("Juice at the pit");
+    await click("Follow juice");
+    await p.locator("canvas[data-extent=along-pit-8][data-target=pit-8]").waitFor();
+    const release = p.getByLabel("Scrub gastric secretion");
+    await p.getByRole("button", { name: "Food edge", exact: true }).waitFor();
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>('[aria-label="Scrub gastric secretion"]')?.value === "88",
+    );
+    assert.equal(await clock.inputValue(), time);
+    await click("Back to cutaway");
+    await p.locator("canvas[data-target=pit-8]:not([data-extent=along-pit-8])").waitFor();
+    assert.equal(await release.inputValue(), "88");
+    assert.equal(await cv.getAttribute("data-camera"), at);
+  }
 }

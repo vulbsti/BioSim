@@ -8122,6 +8122,22 @@ dialog.circuitList {
     border-color: #ffcf948c;
   }
 }
+.whole .bodyScene .wetVillus.juiceSource[data-juice-pit]:not([hidden]) {
+  &::before {
+    width: 15px;
+    height: 15px;
+  }
+  & span {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  @media (max-width: 480px) {
+    & span {
+      font-size: 11px;
+      padding: 5px 7px;
+    }
+  }
+}
 .whole .bodyScene.sceneOnly .juiceSource:not([hidden]) {
   display: none;
 }
