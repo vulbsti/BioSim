@@ -1,5 +1,6 @@
 import * as T from "three";
-import { type Section, scatter, spot, disc } from "./cells";
+import { meeting, type Tributary } from "./villusDrain";
+import { type Section, scatter, spot, biconcaveDisc } from "./cells";
 import { noise, v3, smooth, sat, pi, sin, cos, min, tissue } from "./tissue";
 import { villusLiquid, surfaceStream, fluidDrift } from "./villusLiquid";
 import { edgePoint } from "./villusWall";
@@ -26,11 +27,11 @@ export function crossingPoint(start: { p: T.Vector3; n: T.Vector3 }, to: T.Vecto
   const cell = start.p.clone().addScaledVector(start.n, 10.7 - 14.82 * smooth(0.01, 0.574, t));
   return cell.lerp(to, smooth(0.55, 0.8, t));
 }
-export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
+export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>, branch?: Tributary) {
   const axis = v3(0, 1, 0);
   const lumen = villusLiquid(s);
   const endings = destinationsOn(a, v);
-  const erythrocyte = disc(32),
+  const erythrocyte = biconcaveDisc(28, 22),
     face = erythrocyte.getAttribute("position");
   const tint = new T.BufferAttribute(new Float32Array(face.count * 3), 3);
   for (let i = 0; i < face.count; i++) {
@@ -39,9 +40,9 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
     tint.setXYZ(i, shade, shade ** 2, shade ** 2);
   }
   erythrocyte.setAttribute("color", tint);
-  const cellPaint = tissue(0xe43831, "fluid", 0.28);
+  const cellPaint = tissue(0xc82724, "fluid", 0.395, 1.81, 0.023);
   cellPaint.vertexColors = true;
-  const red = scatter(s, "blood", erythrocyte, cellPaint, 48);
+  const red = scatter(s, "blood", erythrocyte, cellPaint, 53);
   const sugar = scatter(s, "uptake", new T.TorusGeometry(0.77, 0.234, 5, 6), spot(0xffce52, 0.53), 108);
   const water = scatter(s, "uptake", new T.SphereGeometry(1, 12, 8), spot(0x64d8ff, 0.36), 108);
   const amino = scatter(s, "uptake", new T.CapsuleGeometry(0.45, 0.83, 3, 7), spot(0xff805a, 0.44), 108);
@@ -68,6 +69,25 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
       const e = new T.Euler().setFromQuaternion(q.multiply(tilt), "ZYX");
       const r = (u < 1 ? 1.6 : 1.84) * Math.min(1, u * 34, (2 - u) * 34);
       red.put(p.x, p.y, p.z, r, r, r, e.z, e.x, e.y);
+    }
+    // Alternate spaces in the moving column accept cells from a
+    // neighbour. Leave the gap around the sample itself undisturbed.
+    if (branch && plasma !== undefined) {
+      for (let i = -10; i <= 14; i++) {
+        if (!i) continue;
+        const d = (plasma + (2 * i) / 33 - meeting) * v.getLength();
+        if (d <= -branch.length || d >= branch.downstream) continue;
+        const p = branch.location(d);
+        const direction = branch
+          .location(d + 0.08)
+          .sub(branch.location(d - 0.08))
+          .normalize();
+        const q = new T.Quaternion().setFromUnitVectors(axis, direction);
+        q.multiply(new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.52 + 0.4 * sin(i + 4 * time)));
+        const e = new T.Euler().setFromQuaternion(q, "ZYX");
+        const r = (1.57 + 0.16 * smooth(-3, 6, d)) * sat(min(branch.length + d, branch.downstream - d) / 5);
+        red.put(p.x, p.y, p.z, r, r, r, e.z, e.x, e.y);
+      }
     }
     red.end();
     const count = tracing ? 0 : Math.round(23 * state.flux);

@@ -12534,6 +12534,8 @@ export function BodyView(props: Props) {
         const entering = T.MathUtils.smoothstep(t, 0.015, 0.2),
           leaving = T.MathUtils.smoothstep(t, 0.397, 0.58);
         lensZoom = 1.32 + 0.46 * (entering - leaving) - 0.24 * (1 - T.MathUtils.smoothstep(t, 0.045, 0.17));
+        // Reveal the second stream before the traveller reaches its mouth.
+        lensZoom -= 0.47 * T.MathUtils.smoothstep(t, 0.781, 0.913);
       }
       if (zone === "with-solute" && depth?.liverPass && replay)
         lensZoom = liverZoom(depth.liverPass, replay.current);
@@ -12608,6 +12610,9 @@ export function BodyView(props: Props) {
           const fat = depth?.transfer === "fat";
           const more = T.MathUtils.clamp((fat ? 676 : 611) / Math.max(1, short) - 1, 0, fat ? 1.55 : 1.14);
           lensZoom *= 1 + more * T.MathUtils.smoothstep(t, 0.537, 0.694);
+          // On a short display include the first stretch inside the
+          // loop, where the ring meets the moving column of blood.
+          if (!fat) lensZoom *= 1 - 0.23 * entryHold * (1 - T.MathUtils.smoothstep(short, 355, 535));
         }
       }
       if (camera.zoom !== lensZoom) {
@@ -26574,7 +26579,14 @@ export function BodyView(props: Props) {
         (props.guidedCrossing || depth?.wetOrigin) &&
         depth?.transfer &&
         !depth.crossingPart &&
-        props.clip && <ScenePlay d={depth} clock={props.clip} label="Watch crossing" />}
+        props.clip && (
+          <ScenePlay
+            d={depth}
+            clock={props.clip}
+            label="Watch crossing"
+            outflow={depth.kind === "villus" && depth.transfer !== "fat"}
+          />
+        )}
       {state === "ready" &&
         atContact &&
         carry &&

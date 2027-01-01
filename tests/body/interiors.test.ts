@@ -26218,3 +26218,65 @@ test("A Cooling stop accounts for sweat once before following ADH and water reco
     assert.ok(f[48].urine < f[0].urine);
   }
 });
+
+test("The enlarged villus receives another stream through a shared opening below the lining", () => {
+  const scene = villusScene();
+  try {
+    const f = timeline("meal", 75, false, null, "mixed")[48];
+    const route = studyFor("gut", "villus~~~glucose", "meal", true)!;
+    const sample = scene.group.children.find(
+      (o) => o.name === "blood" && o instanceof T.InstancedMesh,
+    ) as T.InstancedMesh;
+    const branch = scene.group.children.find((o) => o.userData.tributary) as T.Mesh<T.BufferGeometry>;
+    const wall = scene.group.children.find((o) => o.userData.collector) as T.Mesh<T.BufferGeometry>;
+    const xyz = (g: T.BufferGeometry, k: number) =>
+      new T.Vector3().fromBufferAttribute(g.attributes.position, k);
+    const shared = new Set<string>();
+    // Each point of the joining lip must be on a free edge of the
+    // returning vessel, with no surface stretched across the opening.
+    const idx = wall.geometry.index!.array;
+    const edge = (a: number, b: number) =>
+      [xyz(wall.geometry, a).toArray().join(), xyz(wall.geometry, b).toArray().join()].sort().join("|");
+    for (let i = 0; i < idx.length; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const key = edge(idx[i + j], idx[i + ((j + 1) % 3)]);
+        if (!shared.delete(key)) shared.add(key);
+      }
+    const first = xyz(branch.geometry, 0);
+    let last = first,
+      n = 0;
+    do {
+      const now = xyz(branch.geometry, ++n);
+      assert.ok(shared.has([last.toArray().join(), now.toArray().join()].sort().join("|")));
+      last = now;
+    } while (!last.equals(first));
+    assert.ok(n > 12);
+    const m = new T.Matrix4();
+    let up = false,
+      down = false;
+    for (let j = 680; j <= 1000; j += 2) {
+      scene.update(f, 0, 0, "", 1, j / 1000, false, route);
+      assert.equal(branch.visible, true);
+      assert.ok(sample.count > 33);
+      const positions: T.Vector3[] = [];
+      for (let i = 0; i < sample.count; i++) {
+        sample.getMatrixAt(i, m);
+        assert.ok(m.elements.every(Number.isFinite));
+        const p = new T.Vector3().setFromMatrixPosition(m);
+        if (i < 33) positions.push(p);
+        else {
+          // The incoming cells continue out along the same trunk.
+          if (p.x > 36 && p.y > -35) up = true;
+          if (p.x > 40 && p.y < -48) down = true;
+          for (const other of positions) assert.ok(p.distanceTo(other) > 3.35);
+        }
+      }
+    }
+    assert.ok(up && down);
+    scene.update(f, 0, 0, "", 1, 0.95, false, studyFor("gut", "villus~~~fat", "meal", true)!);
+    assert.equal(branch.visible, false);
+    assert.equal(sample.count, 33);
+  } finally {
+    scene.dispose();
+  }
+});

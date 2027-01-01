@@ -14,6 +14,8 @@ import {
   crossingCaption,
   crossingSteps,
   entryWindow,
+  outflowStart,
+  outflowSpeed,
   flapWindow,
   type CrossingPart,
 } from "./absorptionStudy";
@@ -137,7 +139,7 @@ type Clip = { d: Study; clock: SceneClock };
 // The button on the tissue plays the same sample as the rail below.
 // Subscribe to the short caption only. Seeking within one step need
 // not re-render either the button or its parent.
-export function ScenePlay({ d, clock, label }: Clip & { label: string }) {
+export function ScenePlay({ d, clock, label, outflow }: Clip & { label: string; outflow?: boolean }) {
   const steps = stepsOf(d);
   const name = useSyncExternalStore(clock.watch, () =>
     clock.playing ? steps[stepAt(steps, clock.current)].name : "",
@@ -146,11 +148,15 @@ export function ScenePlay({ d, clock, label }: Clip & { label: string }) {
     <button
       type="button"
       className="playMoment"
-      aria-label={name ? "Pause this scene" : "Play this scene"}
-      onClick={clock.toggle}
+      aria-label={name ? "Pause this scene" : outflow ? "Ride with blood" : "Play this scene"}
+      onClick={() => {
+        if (!outflow || clock.playing) return clock.toggle();
+        if (clock.current < outflowStart || clock.current >= 1) clock.seek(outflowStart);
+        clock.playTo(1, outflowSpeed);
+      }}
     >
       {name ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-      {name || label}
+      {name || (outflow ? "Ride with blood" : label)}
     </button>
   );
 }

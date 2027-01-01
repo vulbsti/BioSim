@@ -20769,6 +20769,11 @@ body:has(.whereAtlas[open]) {
   font-weight: 600;
   white-space: nowrap;
 }
+.whole .bodyScene:not(.maximized) button.playMoment[data-shot="entry"] {
+  /* The tracer exits towards the lower part of the view. */
+  top: calc(var(--moment-top, 0px) + 9px);
+  bottom: auto;
+}
 .whole .bodyScene.maximized button.playMoment[data-shot="entry"] {
   top: 102px;
   bottom: auto;

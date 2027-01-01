@@ -204,13 +204,13 @@ export function villusScene(): InteriorScene {
     }
     instancedEnd(lipid, n);
   }
-  const exchange = fluidExchange(section, a, v);
   const follow = v3(),
     rideAim = v3();
   const routeOf = trajectory(v, lymphPath);
   const crossing = illustrateCrossing(section, routeOf);
   const entry = lactealWall(section, lymphPath, lymph, routeOf("fat", lactealEntry));
   const capillary = capillaryWall(section, outflow, routeOf("glucose", capillaryEntry));
+  const exchange = fluidExchange(section, a, v, capillary.tributary);
   const wallOpacity = capillary.wall.opacity;
   const poreCentre = routeOf("glucose", capillaryEntry).p;
   const bloodFocus = new Set<T.Material>(),

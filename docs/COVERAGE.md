@@ -300,6 +300,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**Where the two streams meet.** In Sugar uptake choose Ride with blood. At the base of the enlarged villus a neighbouring venule feeds into the same widening vessel. Tap that stream, keep the gold ring in sight and open the portal route. The two previous stops recover the different held moments. At cell scale and the path arrows still open the original crossing at the chosen instant.
+
 **At the vessel wall.** Select Pore or Flaps on a crossing from the moving lining. Watch the opening slowly while the material passes into blood or lymph. The inspection holds the field of view near the opening, including the first bend. The short replay ends just inside. Pause, resume, or drag to any part of the crossing. A pore is already present, whereas the overlapping edges of the lymph vessel move apart.
 
 **At the liquid edge.** Hold a wave beside a villus. Where the liquid meets it, What crosses? offers routes that are active in this example. Choosing one runs the local crossing while the meal or water clock holds. With reduced motion, press Watch crossing to start. The rates describe the entire intestine. A tip above the liquid offers a separate example.

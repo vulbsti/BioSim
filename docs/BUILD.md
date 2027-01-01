@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the pore](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.64&waterline=1) · [PR 1160](https://github.com/vulbsti/BioSim/pull/1160). Choose Inspect → Pore → Watch pore slowly. The view stays on the wall while glucose crosses. In [the lymph example](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.625&still=1&full=1), select Flaps and watch the two pale edges open and rejoin behind the package.
+**Current work.** [Ride with blood](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1) · [PR 1161](https://github.com/vulbsti/BioSim/pull/1161). Choose Ride with blood. Watch the ring cross the pore, then look for a second vessel joining from the side. Tap the incoming stream before choosing See portal route. Step back twice to compare the junction with the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Replace the repeat crossing between Sugar uptake and the portal route. Show material leaving the villus in blood and where it joins the larger vessels. Keep the cell example available and test the route to muscle from the front page.
+**Next visible work.** Connect this outflow with a readable sweep on the digestive map and into the liver. Make the difference between uptake and meal material already in the blood visible. Continue through liver, heart and muscle.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 50 focused checks passed. Browser tests at 1366, 390 and 320 pixels covered both sections, entry selection, holding the aperture, pausing, resuming, scrubbing, replay endpoints and blood versus lymph. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 122 targeted checks passed, then six focused checks passed with the corrected end time including the failing case from the 1160 suite. Browser passes at 1366, 390 and 320 pixels cover the opening, venous ride, picking, reduced motion, route and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow blood out of the villus · [PR 1161](https://github.com/vulbsti/BioSim/pull/1161)
+
+The guided crossing offers a ride into blood in place of a second brush-to-base replay. On the enlarged cutaway, cells arriving from a neighbouring venule pass through a shared opening into the widening return. The lens reveals the junction and the two red-cell streams. Selecting the opening on a phone now leaves room for the tracer to reach moving blood before the replay stops. The cell command and path arrows preserve the exact held time. Lymph remains separate.
 
 ### 1 January · Hold the opening in view while material crosses · [PR 1160](https://github.com/vulbsti/BioSim/pull/1160)
 

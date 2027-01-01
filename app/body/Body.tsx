@@ -42,7 +42,15 @@ import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
-import { capillaryEntry, inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
+import {
+  capillaryEntry,
+  outflowStart,
+  outflowSpeed,
+  inTransit,
+  mealSample,
+  tipCrossings,
+  uptakeKinds,
+} from "./absorptionStudy";
 import {
   mealRoute,
   branchView,
@@ -1933,6 +1941,7 @@ export default function Body() {
         }
       : undefined;
 
+  const rideVillus = !!cellStop && depth?.transfer !== "fat";
   const afterExit =
     depth?.kind === "glut2" && depth.richerSide === "cell" ? heldBrush(depth.parent)?.poreView : undefined;
   // A bookmarked release can be the first view in this tab. Preserve
@@ -4716,7 +4725,11 @@ export default function Body() {
     if (cellStop?.path === path && cellStop.index === index && clip) {
       animate(false);
       const inside = studyFor("gut", cellStop.view, id, mixed);
-      clockFor(replays, inside, false)?.seek(clip.current);
+      const arrival = clockFor(replays, inside, false);
+      if (ride && rideVillus && arrival) {
+        arrival.seek(outflowStart);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) arrival.playTo(1, outflowSpeed);
+      } else arrival?.seek(clip.current);
       enterInside.current?.prepare(cellStop.view, false, "track-absorption");
       study(cellStop.view);
       pick(metric ?? record);
@@ -6064,13 +6077,14 @@ export default function Body() {
             { path: position.path, index: position.index + 1 },
             false,
             true,
-            nextInPath.key === "coil" ||
+            rideVillus ||
+              nextInPath.key === "coil" ||
               (position.path.label === "Cooling" &&
                 (nextInPath.view === "sweat~~mist" || nextInPath.view === "sweat~~drop")),
           )
         }
       >
-        {nextInPath.name} <ChevronRight size={15} />
+        {rideVillus ? "Ride with blood" : nextInPath.name} <ChevronRight size={15} />
       </button>
     ) : null;
   const description = (
@@ -7872,12 +7886,14 @@ export default function Body() {
                 followWave
                   ? "Follow the wave"
                   : cellStop
-                    ? cellStop.path.stops[cellStop.index].name
+                    ? rideVillus
+                      ? "Ride with blood"
+                      : cellStop.path.stops[cellStop.index].name
                     : (locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined))
               }
               follow={() => {
                 expand(false);
-                if (cellStop) takeStop(cellStop);
+                if (cellStop) takeStop(cellStop, false, false, rideVillus);
                 else if (followWave && position)
                   takeStop({ path: position.path, index: position.index + 1 }, false, true, true);
                 else follow();
