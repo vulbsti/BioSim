@@ -52236,4 +52236,74 @@ async function inspectBloodAndTissue(
       }
     }
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1&readings=brief");
+    await ready();
+    const ticker = p.getByLabel("Experiment time"),
+      flag = p.locator(".plot .replayTarget");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const target = p.getByRole("button", { name: "Replay from start to 24:00", exact: true });
+    const jump = p.getByRole("button", { name: "Return to 24:00", exact: true });
+    const stopped = async (at: string) => {
+      await p.getByRole("button", { name: "Play timeline", exact: true }).waitFor();
+      assert.equal(await ticker.inputValue(), at);
+      await p.waitForTimeout(350);
+      assert.equal(await ticker.inputValue(), at);
+    };
+    await target.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(500);
+    const pose = await cv.getAttribute("data-camera"),
+      plot = p.locator(".plot");
+    const home = await plot.boundingBox();
+    await target.click();
+    await flag.waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')!.value) >= 3,
+    );
+    await click("Pause timeline");
+    const at = await ticker.inputValue();
+    assert.ok(+at >= 3 && +at < 48);
+    await stopped(at);
+    await jump.waitFor();
+    assert.deepEqual(await plot.boundingBox(), home);
+    assert.equal(await flag.evaluate((el) => (el as HTMLElement).style.left), "20%");
+    await click("Play timeline");
+    await target.waitFor({ timeout: 45000 });
+    await stopped("48");
+    await flag.waitFor({ state: "detached" });
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.getByRole("button", { name: "Resume motion", exact: true }).waitFor();
+    await ticker.fill("240");
+    await p.getByRole("button", { name: "Replay from start to 120:00", exact: true }).waitFor();
+    assert.deepEqual(await plot.boundingBox(), home);
+    await ticker.fill("48");
+    await target.click();
+    await jump.click();
+    await stopped("48");
+    await target.click();
+    await jump.waitFor();
+    await click("Pause timeline");
+    await ticker.fill("54");
+    await stopped("54");
+    await flag.waitFor({ state: "detached" });
+    await click("Replay from start to 27:00");
+    await flag.waitFor();
+    await p
+      .getByRole("group", { name: "Live experiments" })
+      .getByRole("button", { name: "Water", exact: true })
+      .click();
+    await ready();
+    await flag.waitFor({ state: "detached" });
+    await p.getByRole("button", { name: "Enter · Kidney tubule", exact: true }).waitFor();
+    await stopped("48");
+    await ticker.fill("0");
+    await p.locator(".transport .replayTime").waitFor({ state: "detached" });
+    await click("Play timeline");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')!.value) > 1,
+    );
+    await click("Pause timeline");
+    assert.equal(await flag.count(), 0);
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Open Meal on a phone](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief) · [PR 1219](https://github.com/vulbsti/BioSim/pull/1219). Keep the tissue windows in sight. **Readings** shows the local controls and amount breakdowns. **Less** hides them without changing the camera or minute.
+**Current work.** [Watch the first 24 minutes](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief) · [PR 1220](https://github.com/vulbsti/BioSim/pull/1220). Tap **Replay** below 24:00 and follow the meal until the green mark. **Pause timeline** holds the experiment. **Resume motion** lets contractions repeat even at a held minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make experiment time and repeating motion unambiguous. Help visitors see a change across minutes, return to the held instant and understand which parts of the moving picture come from local cycles.
+**Next visible work.** Look across the same meal at the start, midway and two hours. Does the change read in the anatomy itself at all three scales, even with the readings hidden? Improve the weakest transition from material in the stomach to transfer through the intestine.
 
-**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested four experiments at phone and desktop sizes. Checked the live amounts against simulated frames, tapped through control layouts, held the camera and minute, reopened links for both reading modes and rechecked the meal and cooling comparisons. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Replayed a meal at phone and desktop sizes. Checked the exact stop, pause and restart, early return, manual seek, change to Water, ordinary playback, plot position and independent motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Replay an experiment from the start to any chosen minute · [PR 1220](https://github.com/vulbsti/BioSim/pull/1220)
+
+On the live experiment overview let a visitor replay up to the displayed time. Mark the destination on the plot, allow a pause and early return, and drop the destination on a new experiment or manual seek. Keep local body motion independent and hold the time scale steady as the clock changes width.
 
 ### 1 January · Give the living body more room on narrow screens · [PR 1219](https://github.com/vulbsti/BioSim/pull/1219)
 

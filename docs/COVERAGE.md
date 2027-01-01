@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+* **How did it get to this point?** On an experiment overview, pause at a minute and choose Replay. The marker stays at the minute you picked. The experiment starts at zero and stops at that marker. A second tap on the clock jumps back early. You can pause the short motions of the body independently to see what changes with experiment time alone.
+
 * **Can I watch first and check the numbers later?** The narrow portrait overview opens with labelled tissue windows. Readings brings the local controls and measurements back at the same minute and camera. The summary under Meal counts absorbed carbohydrate, Water counts absorbed drink and Heat counts evaporated sweat. Its bar uses total carbs, drink volume or total sweat respectively. A control on an individual tissue still refers to that tissue's illustration.
 
 **Read an anatomy selection.** In the full-body view, organs with an activity open their illustrated choices in the space beside the figure on wide screens. The phone keeps them under Views and can offer one by the camera. An anatomy-only selection such as the spleen leaves the experiment chart labelled with its experiment. The spleen card describes the red pulp and its role without attributing the muscle reading to it.
