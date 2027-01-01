@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Step inside a moving meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage&full=1) · [PR 1245](https://github.com/vulbsti/BioSim/pull/1245). Try Waterline, then Find a wet villus. If hidden, Find from above holds the same wave. Follow uptake into a vessel and return to that cell.
+**Current work.** [Follow a wave to the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage&full=1) · [PR 1246](https://github.com/vulbsti/BioSim/pull/1246). Choose At the lining, then Uptake. A streak reaches the wet edge and the tissue responds where it meets the surface. Select a villus and follow the intake.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the working distance along the bend at phone and desktop sizes. Verify the lining reads as continuous folded tissue at the tip, wall and wet edge. Preserve every selectable site and the path of glucose. Follow the same food into blood.
+**Next visible work.** Inspect the tissue supporting the capillary loops and the central lacteal inside a selected villus. Verify how much of the cut is visible through the full slider, verify blood and lymph remain separately selectable and follow each back to the fold.
 
-**Verification so far.** Snapshot 1240 passed all 814 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Twenty-two focused checks passed. Compared five positions across ten times from both heights. Inspected moving and paused captures. Checked fresh search, real motion, waterline, contact, glucose crossing and return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1244 passed all 816 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 48 focused checks passed. Compared the folds, wet edge, uptake and selection at matching positions. The entry cell and its coordinates are unchanged. Compared three material sets with absent transfer. Exercised the trip into the lining and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow the meeting point of food and lining · [PR 1246](https://github.com/vulbsti/BioSim/pull/1246)
+
+The tip, opened tissue and vessels share the same curved upper profile. Where the surface crosses a projection it now anchors the moving streak, enlarged symbol and the response along the flank. A change of material changes the cue. No simulated uptake leaves the surface quiet. Parts in front of a selected villus fade more strongly. The full browser suite now passes the existing meal comparison helper into its waterline checks.
 
 ### 1 January · Find a real contact in the moving small intestine · [PR 1245](https://github.com/vulbsti/BioSim/pull/1245)
 
