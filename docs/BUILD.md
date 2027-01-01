@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Look down a bend](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1) · [PR 1227](https://github.com/vulbsti/BioSim/pull/1227). Drag Mixing from 43% to 86% and back. Watch the wall move against its resting outline. Tap the lens to put it away or enlarge it again. Try the same motion [with water](http://localhost:3016/body/?case=drink&dose=600&t=18&organ=gut&still=1&phase=.73&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1).
+**Current work.** [Turn a phone sideways](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1) · [PR 1228](https://github.com/vulbsti/BioSim/pull/1228). The expanded intestine keeps the cut and its enlarged view to the left. Try slowing the mixing or moving the experiment time while watching both. Rotate back to portrait to see them stack.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the time control, mixing and the whole intestinal view together when a phone turns sideways. Then follow a first visit from Exercise through the lung branches and the beating heart. Check what the visitor can identify and change in place.
+**Next visible work.** Connect Inside on the breathing path directly to the working cutaway. Keep layer comparison accessible. Follow a named airway from Exercise, then compare the selection and motion in the heart.
 
-**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Checked muscle deformation and the viewing direction. Used touch and keyboard, rewound the contraction and the meal, and reopened a shared view on desktop, portrait phones and a short landscape window. The latter still scrolls between the scene and clock. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Checked the expanded cutaway, time controls and return to panels at 568×320 and 844×390. Replayed a saved bend and scrubbed its meal and mixing on four landscape sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the cross section and both clocks together on short screens · [PR 1228](https://github.com/vulbsti/BioSim/pull/1228)
+
+The compact stomach layout now also fits the expanded small intestine. The coil and local view share the left side. The section, mixing and camera controls sit to their right and the clock runs below. This keeps the selected turn visible while the clock is scrubbed.
 
 ### 1 January · Look down the passage from the selected intestinal ring · [PR 1227](https://github.com/vulbsti/BioSim/pull/1227)
 

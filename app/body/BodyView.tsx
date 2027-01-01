@@ -16351,6 +16351,7 @@ export function BodyView(props: Props) {
         (lungPanel ? " dissection lungWall fittedRows" : "") +
         (atPatches ? " atBranchEnds" : "") +
         (bowelPanel || renalPanel || brainPanel ? " dissection cycleWall" : "") +
+        (smallBowel ? " smallBowel" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (depth?.kind === "capacity"
           ? " capacityRoom fittedRows"

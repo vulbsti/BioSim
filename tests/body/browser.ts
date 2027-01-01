@@ -52615,4 +52615,62 @@ async function inspectLiveExperiments(
     await click("Clear muscle ring");
     await ring.waitFor({ state: "hidden" });
   }
+  {
+    const initial = p.viewportSize()!;
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-ring-detail=true]"),
+      lens = p.locator(".bendRead");
+    const clock = p.getByLabel("Experiment time"),
+      mix = p.getByLabel("Scrub intestinal mixing");
+    await cv.waitFor();
+    const fits = async () => {
+      await p.waitForTimeout(370);
+      const body = (await cv.boundingBox())!,
+        cut = (await lens.boundingBox())!,
+        timeline = (await clock.boundingBox())!;
+      assert.ok(
+        body.height > 175 &&
+          cut.x >= body.x &&
+          cut.y >= body.y - 1 &&
+          cut.y + cut.height <= body.y + body.height + 1,
+      );
+      assert.ok(
+        timeline.y >= body.y + body.height - 1 &&
+          timeline.y + timeline.height <= p.viewportSize()!.height + 1,
+      );
+      const rail = p.locator(".bodyScene > :is(.partPick, .camera, .opening, .lenses, .wallCycle)");
+      assert.equal(await rail.count(), 5);
+      for (const item of await rail.all()) {
+        const r = (await item.boundingBox())!;
+        assert.ok(r.x >= body.x + body.width && r.y >= 0 && r.y + r.height <= timeline.y);
+        assert.ok(await item.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      }
+      assert.equal(await p.evaluate(() => window.scrollY), 0);
+    };
+    await fits();
+    await mix.fill("78");
+    await clock.fill("50");
+    await fits();
+    await p.setViewportSize({ width: 844, height: 390 });
+    await fits();
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=18&organ=gut&still=1&phase=.73&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await fits();
+    await click("Reduce cross section");
+    await click("Clear muscle ring");
+    await click("Clear");
+    await p.locator(".bodyScene > canvas[data-camera]").waitFor();
+    await p.getByRole("button", { name: "Restore panels" }).click();
+    await p.locator(".whole > header").waitFor();
+    await p.setViewportSize(initial);
+  }
 }

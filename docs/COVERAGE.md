@@ -344,7 +344,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
-* **[Look down one bend](TOURS.md#intestines-and-digestion).** Select a stretch of circular muscle in the jejunum or ileum. Enlarge its cross section to see the wet folds and the meal or drink inside. Scrub mixing and meal time separately. The dashed outline marks the wall at rest. Sharing the view preserves magnification.
+* **[Look down one bend](TOURS.md#intestines-and-digestion).** Select a stretch of circular muscle in the jejunum or ileum. Enlarge its cross section to see the wet folds and the meal or drink inside. Scrub mixing and meal time separately. The dashed outline marks the wall at rest. Sharing the view preserves magnification. On a sideways phone the expanded view keeps the turn, cross section and both clocks together for a meal or water.
 
 * **Where did the meal go?** From the [same intestinal turn](TOURS.md#intestines-and-digestion), compare minutes 3, 10, 24 and 106. The first illustrated pockets spread from the inlet. Later, the contents thin upstream while some remain farther along. The local mixing slider moves these contents both ways. Locations are illustrative. The reported amounts describe the whole small intestine.
 
