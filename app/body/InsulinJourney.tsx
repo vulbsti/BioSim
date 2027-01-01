@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { recruitment } from "./recruitment";
+import { recruitment, sampleAtSite } from "./recruitment";
 import { insulinSplit } from "./iliacStudy";
 import { portalVeinId, portalSection, type SignalWall } from "./insulinRoute";
 import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
@@ -91,7 +91,7 @@ export const signalStops = [
     metric: "action",
     organ: "muscle",
     title: "Muscle takes up sugar",
-    note: "On the left, teal insulin binds outside the muscle cell. The inner ends of the receptor move. On the right, a sac brings purple carriers to the surface. Watch the gold glucose rings pass through. The reading compares muscle response with rest.",
+    note: "On the left, teal insulin binds outside the muscle cell. On the right, a sac brings purple carriers to the surface. When gold glucose appears, tap the circled one. Switch sensitivity to see whether it crosses at that spot.",
   },
   {
     at: 911,
@@ -196,7 +196,9 @@ export function signalOrigin(view: string, phase?: number): Origin | undefined {
   return { release: { view, phase }, source: sampleAt(islet.parent) };
 }
 
-type SignalSite = "receptor" | "carrier";
+function signalSite(id?: string | null) {
+  return id === "receptor" || id === "carrier" ? id : sampleAtSite(id ?? "")?.id;
+}
 export function useSignalReplay(
   initial: number | undefined,
   enabled: boolean,
@@ -224,10 +226,8 @@ export function useSignalReplay(
   );
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
-  const [site, selectSite] = useState<SignalSite | undefined>(
-    signalStops[index]?.metric === "action" && (initialSite === "receptor" || initialSite === "carrier")
-      ? initialSite
-      : undefined,
+  const [site, selectSite] = useState(
+    signalStops[index]?.metric === "action" ? signalSite(initialSite) : undefined,
   );
   const [wall, setWall] = useState<SignalWall>();
   const wallAt = params.get("signalPickAt");
@@ -328,10 +328,10 @@ export function useSignalReplay(
       }
     },
     site: active && stage?.metric === "action" ? site : undefined,
-    chooseSite(next?: SignalSite) {
+    chooseSite(next?: string) {
       motion(false);
       play(false);
-      selectSite(next === site ? undefined : next);
+      selectSite(next === site ? undefined : signalSite(next));
     },
     wall,
     veinCut: veinCut && /^\d{1,3}$/.test(veinCut) && +veinCut <= 100 ? +veinCut : undefined,
@@ -470,6 +470,7 @@ export function RouteToggle({
 }
 
 export function RoutePlayer({
+  followSugar,
   nearPortal,
   portalFit,
   liveHeader,
@@ -482,6 +483,7 @@ export function RoutePlayer({
 }: {
   study: (view: string) => void;
   liveHeader: boolean;
+  followSugar: () => void;
   nearPortal: boolean;
   portalFit: () => void;
   linkSlot: (el: HTMLDivElement | null) => void;
@@ -496,6 +498,7 @@ export function RoutePlayer({
   const inside =
     fork || (stage.metric === "portalInsulin" && replay.wall?.id === portalVeinId && portalSection);
   const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
+  const selectedSugar = sampleAtSite(replay.site ?? "");
   const title =
     stage.metric === "mealMuscle" && !addingMealSugar(frame)
       ? frame.mealMuscle
@@ -555,17 +558,30 @@ export function RoutePlayer({
       {replay.site && (
         <div className="signalWall" role="status">
           <div>
-            <strong>{replay.site === "receptor" ? "Insulin receptor" : "GLUT4 carriers"}</strong>
+            <strong>
+              {selectedSugar?.name ?? (replay.site === "receptor" ? "Insulin receptor" : "GLUT4 carriers")}
+            </strong>
             <span>
-              {replay.site === "receptor"
-                ? !state?.active
-                  ? "The receptor spans the membrane. This minute shows no extra insulin response."
-                  : "Teal insulin stays outside. The receptor passes its signal into the muscle cell."
-                : !state?.active
-                  ? "Only background carriers are shown. Move the meal clock forward to check for a response."
-                  : "A sac delivers purple carriers to the surface. Each lets glucose through the membrane."}
+              {selectedSugar
+                ? !state?.sugar
+                  ? "No meal glucose is shown here at this minute."
+                  : selectedSugar.index < state.recruited
+                    ? "A purple carrier can take this glucose into the muscle cell."
+                    : "No extra carrier arrives here. This glucose stays outside."
+                : replay.site === "receptor"
+                  ? !state?.active
+                    ? "The receptor spans the membrane. This minute shows no extra insulin response."
+                    : "Teal insulin stays outside. The receptor passes its signal into the muscle cell."
+                  : !state?.active
+                    ? "Only background carriers are shown. Move the meal clock forward to check for a response."
+                    : "A sac delivers purple carriers to the surface. Each lets glucose through the membrane."}
             </span>
           </div>
+          {selectedSugar && state?.sugar && (
+            <button className="openFork" onClick={followSugar}>
+              Follow glucose <ChevronRight size={14} />
+            </button>
+          )}
           <button aria-label="Clear membrane selection" onClick={() => replay.chooseSite()}>
             <X size={16} />
           </button>
