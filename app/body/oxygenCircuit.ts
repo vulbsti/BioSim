@@ -9,6 +9,7 @@ import { moveCast } from "../pulse/chambers";
 import { fitWall, type WallSample } from "./wallSample";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { circuitAtlas } from "./circuitNetwork";
+import { heartPaths } from "./heartPaths";
 import { detailsFor, picked } from "./explore";
 import { atPhase, transport } from "../simulation/heart";
 import { perfusion, wallsOn, stations, highlight } from "./vascular";
@@ -199,17 +200,30 @@ export function circuitWalls(body: BodyMeshes, graph: VesselGraph, route?: Reado
   const main = route ?? new Set(Object.values(oxygenPath(graph).tracks).flatMap((t) => t.parts));
   const parts = (["vessels", "veins"] as const).flatMap((k) => {
     const m = body.get(k);
-    return m ? detailsFor(m.geometry).filter((d) => !main.has(d.id)) : [];
+    return m ? detailsFor(m.geometry) : [];
   });
-  const atlas = circuitAtlas(graph, parts);
-  for (const branch of atlas.values()) {
-    let result: WallSample | null | undefined;
-    branch.section = (portal = false) => {
-      if (branch.id === portalVeinId && !portal) return;
-      if (result === undefined) result = fitWall(body, graph, branch.id, portal) ?? null;
-      return result ?? undefined;
-    };
-  }
+  // The oxygen tour draws its main trunks separately. In the whole body
+  // these walls are touchable too. Keep the tour's contact list intact.
+  const atlas = circuitAtlas(
+    graph,
+    parts.filter((d) => !main.has(d.id)),
+  );
+  const samples = new Map<string, WallSample | null>();
+  const section = (id: string, portal = false) => {
+    if (id === portalVeinId && !portal) return;
+    if (!samples.has(id)) samples.set(id, fitWall(body, graph, id, portal) ?? null);
+    return samples.get(id) ?? undefined;
+  };
+  for (const branch of atlas.values()) branch.section = (portal = false) => section(branch.id, portal);
+  let walls: ReturnType<typeof heartPaths> | undefined;
+  atlas.bodySection = (id) => {
+    walls ??= heartPaths(graph, parts);
+    const name = walls.get(id)?.name;
+    if (!name) return;
+    const cut = section(id);
+    if (cut && cut.name !== name) return { ...cut, name };
+    return cut;
+  };
   return atlas;
 }
 export function oxygenCircuit(body?: BodyMeshes): InteriorScene {

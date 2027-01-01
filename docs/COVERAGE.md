@@ -698,6 +698,9 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+* **From the body to the bloodstream.** Pick a vessel, choose **Open wall** and peel back its near side. Inspect a coat or ride behind an enlarged cell. [Try the left forearm](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242). A wall section is available on 44 of 63 named body routes. The other 19 still show their direction and neighbours.
+
+
 **[Follow a beat on the body](TOURS.md#heart-and-blood-vessels).** Select the heart. The arteries and veins stay visible with muscle and skin translucent. The cut heart and the highlighted vessels use the same held or moving beat. The named heart parts still isolate in place. Tap a highlighted systemic vessel or choose one from the menu. Follow the named branches in either direction through the body. The pointer tracks a point on the wall’s path even when the body turns. Test the paths in both directions with the leg, neck, forearm and kidney walls.
 
 **[Watch all four chambers](TOURS.md#heart-and-blood-vessels).** As the ventricles empty, look for the atria filling from above. Each inner wall follows its own calculated volume. The outer ventricular wall contracts around them as a single surface. Compare the section with the numbers hidden, then use the same beat inside both chambers and on a travelling cell. Check the volume enclosed by the moving atlas triangles as well as the labels. Select the heart on the body and touch a valve in the small preview. A link saved inside keeps the way back to that sample. The same applies to the pancreatic islet and liver lobule previews.
