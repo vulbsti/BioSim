@@ -655,7 +655,11 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         (room === partId("lv") ||
           room === partId("rv") ||
           (room === 0 && uniforms.section.value && uniforms.plane.value < 15));
-      const radius = Math.ceil((support ? 4 : uniforms.lensOn.value ? 2.5 : 0) * renderer.getPixelRatio());
+      // In a small whole-body lens the cords are only a few pixels
+      // apart. Scale the tolerance with the rendered section so a
+      // nearby cord does not take a tap in the open chamber.
+      const reach = (support ? 4 : uniforms.lensOn.value ? 2.5 : 0) * renderer.getPixelRatio();
+      const radius = Math.ceil(support && target ? Math.min(reach, w / 140) : reach);
       const size = 2 * radius + 1;
       if (selectionTarget.width !== size) {
         selectionTarget.setSize(size, size);

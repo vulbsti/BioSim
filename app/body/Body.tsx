@@ -810,11 +810,13 @@ export default function Body() {
     fromIntake
       ? "stomach"
       : initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
-        ? params.get("back") === "body"
-          ? "body"
-          : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
-            ? "stomach"
-            : null
+        ? params.get("back") === initialFocus
+          ? initialFocus
+          : params.get("back") === "body"
+            ? "body"
+            : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
+              ? "stomach"
+              : null
         : null,
   );
   const localBrowser = useRef<BrowseHere>(null);
@@ -1491,6 +1493,12 @@ export default function Body() {
     onOverview && !position && focus && data && !selectedSection && (!foodAt || foodAt === "digesting")
       ? activitySample(focus, id, tracing(data.frames[i], wholeMetric) === "Carbs", pin)
       : undefined;
+  // A visitor may change the close-up selection while keeping an earlier
+  // sample pinned on the body. Save that sample separately from the view.
+  const returnSample =
+    liveStage && !watch && !preview && focus && entered === focus && !enteredPatch.current && data
+      ? activitySample(focus, id, tracing(data.frames[i], wholeMetric) === "Carbs", pin)
+      : undefined;
   const query =
     "case=" +
     id +
@@ -1539,9 +1547,13 @@ export default function Body() {
       ? "&live=1"
       : liveStage && entered === "stomach" && focus === "gut" && view.startsWith("bend~cutaway")
         ? "&live=1&back=stomach" + (pin === "mix" ? "&sampleAt=mix" : "")
-        : liveStage && entered === "body"
-          ? "&live=1&back=body"
-          : "") +
+        : returnSample
+          ? "&live=1&back=" +
+            focus +
+            (returnSample.pin ? "&sampleAt=" + encodeURIComponent(returnSample.pin) : "")
+          : liveStage && entered === "body"
+            ? "&live=1&back=body"
+            : "") +
     (selectedSection
       ? "&sampleAt=" + selectedSection.key
       : sample?.pin

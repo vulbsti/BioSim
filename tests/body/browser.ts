@@ -13298,7 +13298,7 @@ try {
           [0.62, 0.374, "la", "Left atrium · Emptying"],
           [0.375, 0.38, "ra", "Right atrium · Emptying"],
           [0.592, 0.64, "lv", "Left ventricle · Filling"],
-          [0.365, 0.63, "tricuspid-front", "Tricuspid valve · Open"],
+          [0.27, 0.575, "tricuspid-front", "Tricuspid valve · Open"],
         ] as const) {
           await hit(x, y);
           assert.equal(await cv.getAttribute("data-inset"), "chambers." + id);
@@ -13321,6 +13321,15 @@ try {
         assert.equal(await cv.getAttribute("data-beat"), "0.725");
         assert.equal(await p.locator(".chamberDial input").getAttribute("aria-valuetext"), held);
       }
+      await click("Link to this view");
+      const entryURL = await p.getByLabel("View link", { exact: true }).inputValue();
+      const queryInStudy = new URL(entryURL).searchParams;
+      assert.equal(queryInStudy.get("back"), new URLSearchParams(query).get("organ"));
+      assert.equal(queryInStudy.get("sampleAt"), key);
+      await p.goto(entryURL);
+      await ready();
+      await p.locator('canvas[data-target="' + key.split(".")[1] + '"]').waitFor();
+      if (heart) assert.equal(await cv.getAttribute("data-beat"), "0.725");
       await click("Back to body");
       await slot.waitFor();
       await p.waitForTimeout(450);
