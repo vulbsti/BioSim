@@ -181,6 +181,8 @@ Eight front and seven rear selections on the body and in Parts, action and suppo
 
 ## Mouth, esophagus and stomach
 
+* **What does the extra food change?** Meal → Compare opens both digestive tracts at the same time. The contents show the whole meal. The three rows follow just the carbohydrate. See the [two meals](TOURS.md#intestines-and-digestion), inspect either stomach, intestinal passage or villus, and return with the same cut and selection.
+
 * **What happens to the protein in a mixed meal?** From a food edge or gland, One protein cut leaves a previous route available. Follow protein keeps the link in view and changes the guide. The next two plots show how fast meal protein passes the outlet and how much is still in the small intestine. A selected duct keeps its own readings.
 
 * **How does a wet piece give way?** The same crumb softens in the magnified current and in Follow edge. Watch the skin swell, a pale centre appear and the seam let go in patches. Rewind to check the fit. One protein cut changes scale and shows a separate process.

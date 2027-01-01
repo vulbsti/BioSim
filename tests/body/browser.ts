@@ -51985,4 +51985,90 @@ async function inspectBloodAndTissue(
     assert.equal(await wet.inputValue(), "72");
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      pair = p.locator(".mealPair");
+    const clock = p.getByLabel("Experiment time"),
+      cut = p.getByLabel("Open both meals");
+    const waitSite = async (site: string) =>
+      p.locator('canvas[data-together="meals.' + site + '"]').waitFor();
+    await click("Compare meals");
+    await waitSite("both");
+    const held = await cv.getAttribute("data-camera");
+    assert.deepEqual(await pair.locator(".mealAmounts>button>b").allTextContents(), [
+      "48.1 g",
+      "49.9 g",
+      "18.8 g",
+      "16.7 g",
+      "8.1 g",
+      "8.5 g",
+    ]);
+    const opened = await cv.screenshot();
+    await cut.fill("0");
+    await p.waitForTimeout(330);
+    assert.ok(await frameChanged(opened, await cv.screenshot(), 1, 0, 0.5));
+    await cut.fill("100");
+    await click("Play both meals");
+    await p.waitForTimeout(1480);
+    await click("Pause both meals");
+    assert.equal(await clock.inputValue(), "48");
+    assert.ok(await frameChanged(opened, await cv.screenshot(), 1, 0, 0.04));
+    for (const side of [0.25, 0.75]) {
+      for (const part of ["stomach", "gut"]) {
+        const box = (await cv.boundingBox())!,
+          top = 48;
+        const h =
+          box.height -
+          top -
+          ((await pair.getAttribute("data-beside")) === "true" ? 25 : box.width < 710 ? 136 : 147);
+        const scale = Math.min(h / 408, box.width / 544);
+        const x = box.x + side * box.width + (part === "stomach" ? 58 : -5) * scale;
+        const y = box.y + top + h * 0.5 + (part === "stomach" ? -123 : 41) * scale;
+        if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+        else await p.mouse.click(x, y);
+        await waitSite(part);
+        assert.equal(await cv.getAttribute("data-camera"), held);
+      }
+    }
+    await cut.fill("86");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("mealSite"), "gut");
+    await p.goto(link);
+    await ready();
+    await waitSite("gut");
+    for (const [label, key, recipe, view] of [
+      ["Intestine", "gut", "mixed meal", "tunnel"],
+      ["Stomach", "stomach", "carbs alone", "activity"],
+      ["Absorbed", "absorption", "mixed meal", "villus"],
+    ]) {
+      if (key !== "gut") await click(label + " in both meals");
+      await waitSite(key);
+      await click("Inspect " + recipe);
+      await p.waitForURL(
+        (u) =>
+          !!u.searchParams.get("view")?.startsWith(view) &&
+          (u.searchParams.get("food") === "mixed") === (recipe === "mixed meal"),
+      );
+      await ready();
+      await cv.waitFor();
+      await click("Back to both meals");
+      await waitSite(key);
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(await cut.inputValue(), "86");
+      assert.equal(await cv.getAttribute("data-camera"), held);
+    }
+    await clock.fill("0");
+    await pair.locator(".mealAnswer").filter({ hasText: "Similar amounts" }).waitFor();
+    await clock.fill("240");
+    await pair.locator(".mealAnswer").filter({ hasText: "less absorbed" }).waitFor();
+    await click("Back to meal overview");
+    await p.getByLabel("Open stomach and intestine together").waitFor();
+    await ready();
+    assert.equal(await pair.count(), 0);
+    assert.equal(await clock.inputValue(), "240");
+    assert.equal(new URL(p.url()).searchParams.get("food"), null);
+  }
 }

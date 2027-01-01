@@ -7808,9 +7808,10 @@ export default function Body() {
 
           seeDigestion={(region) => {
             run(false);
-            choose(region);
+            choose(region === "absorption" ? "gut" : region);
             if (watchHome && !focus) rememberEntry("body");
-            study(region === "gut" ? "tunnel" : "activity");
+            study(region === "absorption" ? "villus~passage" : region === "gut" ? "tunnel" : "activity");
+            if (region === "absorption") pick("absorption");
             if (region === "gut")
               pick(
                 id === "drink"

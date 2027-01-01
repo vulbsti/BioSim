@@ -27404,3 +27404,42 @@ test("sweat comparison holds a spot and its phase, including birth, loss and a m
   url.searchParams.set("trackedPore", "4");
   assert.equal(readView(url.searchParams)?.trackedPore, undefined);
 });
+
+import { carbLocation, mealDifference } from "../../app/body/MealPair";
+test("both meals account for the same carbs at every time, independently of the other nutrients", () => {
+  for (const dose of [15, 75, 120]) {
+    const a = timeline("meal", dose),
+      b = timeline("meal", dose, false, null, "mixed");
+    for (const run of [a, b]) {
+      let before = 0;
+      for (const f of run) {
+        const m = carbLocation(f);
+        assert.ok(Math.abs(m.stomach + m.gut + m.absorption - dose) < 0.00001);
+        assert.ok(m.absorption >= before - 1e-6);
+        assert.ok(Math.abs(m.absorption - (dose - f.mealDigest)) < 0.00001);
+        before = m.absorption;
+      }
+      assert.ok(Math.abs(carbLocation(run[0]).absorption) < 1e-8);
+    }
+    assert.ok(b[0].fatIn > 0 && b[0].proteinIn > 0);
+    assert.equal(mealDifference(a[0], b[0], "stomach"), "Similar amounts in the stomach");
+    if (dose === 75) {
+      assert.ok(a[48].stomach < b[48].stomach && a[48].gut > b[48].gut);
+      assert.equal(mealDifference(a[48], b[48], "absorption"), "Mixed · 0.4 g more absorbed so far");
+      assert.ok(a[160].absorption > b[160].absorption);
+      assert.ok(carbLocation(a[160]).absorption < carbLocation(b[160]).absorption);
+      assert.match(mealDifference(a[240], b[240], "absorption"), /less absorbed so far/);
+    }
+  }
+  const url = new URL(
+    "https://example.org/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&meals=carbs&trace=glucose&angle=meal-pair&cut=100&mealSite=gut",
+  );
+  const mark = readView(url.searchParams)!;
+  assert.equal(mark.meals, "carbs");
+  assert.equal(readView(new URL(viewLink(url.href, mark)).searchParams)?.mealSite, "gut");
+  url.searchParams.set("mealSite", "other");
+  assert.equal(readView(url.searchParams)?.mealSite, undefined);
+  url.searchParams.delete("meals");
+  url.searchParams.set("mealSite", "gut");
+  assert.equal(readView(url.searchParams)?.mealSite, undefined);
+});

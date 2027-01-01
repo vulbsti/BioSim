@@ -53,6 +53,8 @@ export function readView(params: URLSearchParams) {
     rimAt = bounded(params, "rimAt", 48);
   const sacView = params.get("sacView");
   const sacCut = bounded(params, "sacCut", 100);
+  const meals = params.get("meals"),
+    mealSite = params.get("mealSite");
   const sweatPair = params.get("sweatPair"),
     trackedPore = bounded(params, "trackedPore", surfaceSamples - 1);
   const spot = /^([01])-(pore|drop|mist|trail)$/.exec(params.get("sweatSpot") ?? "");
@@ -95,6 +97,14 @@ export function readView(params: URLSearchParams) {
       ? { sacView }
       : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
+    ...(meals === "carbs" || meals === "mixed"
+      ? {
+          meals: meals as "carbs" | "mixed",
+          ...(mealSite === "stomach" || mealSite === "gut" || mealSite === "absorption"
+            ? { mealSite: mealSite as "stomach" | "gut" | "absorption" }
+            : {}),
+        }
+      : {}),
     ...(sweatPair === "limited" || sweatPair === "usual"
       ? {
           sweatPair: sweatPair as "limited" | "usual",
@@ -155,6 +165,10 @@ export function viewLink(url: string, mark: ViewMark) {
     q.delete("arm");
     q.delete("armAt");
   }
+  if (mark.meals) q.set("meals", mark.meals);
+  else q.delete("meals");
+  if (mark.meals && mark.mealSite) q.set("mealSite", mark.mealSite);
+  else q.delete("mealSite");
   if (mark.sweatPair) q.set("sweatPair", mark.sweatPair);
   else q.delete("sweatPair");
   if (mark.sweatPair && mark.trackedPore !== undefined) q.set("trackedPore", String(mark.trackedPore));

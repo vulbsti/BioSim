@@ -10907,3 +10907,200 @@ dialog.biteSheet {
     font-size: 11px;
   }
 }
+
+.whole .mealPair .mealHeadings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  text-align: center;
+  padding-top: 3px;
+}
+.whole .mealPair .mealHeadings > div {
+  display: grid;
+  gap: 2px;
+  line-height: 1.2;
+}
+.whole .mealPair .mealHeadings b {
+  font-size: 16px;
+}
+.whole .mealPair .mealHeadings span {
+  font-size: 12px;
+}
+.whole .mealPair .mealAmounts {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 4px;
+  width: min(560px, 100%);
+  pointer-events: auto;
+}
+.whole .mealPair .mealAmounts button {
+  color: #e4f0f6;
+  background: #102232;
+  border: 1px solid #2f4757;
+  cursor: pointer;
+  padding: 4px 8px;
+  min-height: 33px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.whole .mealPair .mealAmounts > button {
+  display: grid;
+  margin-top: 3px;
+  width: 100%;
+  grid-template-columns: 53px 1fr 86px 1fr 53px;
+  align-items: center;
+  gap: 6px;
+  --shade: #ffb06c;
+}
+.whole .mealPair .mealAmounts > button[data-place="absorption"] {
+  --shade: #7ce5cd;
+}
+.whole .mealPair .mealAmounts > button[data-place="gut"] {
+  --shade: #f9d67e;
+}
+.whole .mealPair .mealAmounts > button > i {
+  height: 5px;
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #273744;
+}
+.whole .mealPair .mealAmounts > button > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--shade);
+}
+.whole .mealPair .mealAmounts > button > i:first-of-type > i {
+  margin-left: auto;
+}
+.whole .mealPair .mealAmounts > button > span {
+  color: var(--shade);
+  text-align: center;
+}
+.whole .mealPair .mealAmounts button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--shade, #9beeda);
+  background: #16313b;
+}
+.whole .mealAnswer {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px;
+  min-height: 34px;
+  text-align: center;
+}
+.whole .mealAnswer span {
+  color: #edf6fb;
+  font-size: 14px;
+  line-height: 1.23;
+}
+.whole .mealPair .mealAmounts .mealAnswer button {
+  background: #163436;
+  color: #9ef4db;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-size: 12px;
+  min-height: 29px;
+}
+.whole .bodyScene .mealCompareSwitch {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #c1d8de;
+  font-size: 12px;
+  padding: 4px 12px;
+  min-height: 36px;
+}
+.whole .bodyScene .mealCompareSwitch input[type="range"] {
+  margin: 0;
+  height: 6px;
+  background: #536571;
+  width: min(122px, 24vw);
+  border-radius: 5px;
+}
+@container (width<710px) {
+  .whole .mealPair .mealHeadings b {
+    font-size: 14px;
+  }
+  .whole .mealPair .mealHeadings span {
+    font-size: 10.5px;
+  }
+  .whole .mealPair .mealAmounts {
+    bottom: 2px;
+  }
+  .whole .mealPair .mealAmounts > button {
+    min-height: 30px;
+    grid-template-columns: 44px 1fr 68px 1fr 44px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .whole .mealPair .mealAmounts .mealAnswer button {
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+  .whole .mealPair .mealAnswer span {
+    font-size: 12px;
+  }
+}
+@container (width>=610px) and (height<345px) {
+  .whole .mealPair .mealHeadings b {
+    font-size: 13px;
+  }
+  .whole .mealPair .mealHeadings span {
+    font-size: 10px;
+  }
+  .whole .mealPair .mealAmounts {
+    width: min(35%, 330px);
+    bottom: 50%;
+    transform: translate(-50%, 50%);
+  }
+  .whole .mealPair .mealAmounts > button {
+    grid-template-columns: 40px 1fr 62px 1fr 40px;
+    font-size: 11px;
+    gap: 2px;
+    min-height: 29px;
+  }
+  .whole .mealPair .mealAnswer span,
+  .whole .mealPair .mealAmounts > button > span {
+    font-size: 11px;
+  }
+  .whole .mealPair .mealAmounts .mealAnswer button {
+    font-size: 10px;
+    min-height: 28px;
+    padding: 0 5px;
+  }
+}
+
+.whole .mealPair[data-beside="true"] .mealAmounts {
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  width: min(28%, 458px);
+}
+.whole .mealPair[data-beside="true"] .mealAmounts > button {
+  grid-template-columns: 45px 1fr 75px 1fr 45px;
+  padding: 4px 6px;
+  gap: 4px;
+}
+.whole .mealPair[data-beside="true"] .mealAnswer {
+  min-height: 50px;
+}
+.whole .mealPair[data-beside="true"] .mealAmounts .mealAnswer button {
+  padding: 2px 6px;
+}
+.whole .mealPair[data-beside="true"] .mealAnswer span {
+  font-size: 13px;
+}
+@container (width<900px) and (height<345px) {
+  .whole .mealPair[data-beside="true"] .mealAmounts {
+    width: 32%;
+  }
+  .whole .mealPair[data-beside="true"] .mealAmounts > button {
+    grid-template-columns: 40px 1fr 59px 1fr 40px;
+    gap: 2px;
+  }
+  .whole .mealPair[data-beside="true"] .mealAnswer span {
+    font-size: 11px;
+  }
+}

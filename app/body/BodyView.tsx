@@ -580,6 +580,7 @@ import {
   type WetPick,
   type CoolingReading,
 } from "./CoolingPair";
+import { MealPair, pairedMealLens, type MealSite, type MealView } from "./MealPair";
 import { EffortPair, effortLens, type EffortReading } from "./EffortPair";
 import { GlobinSites, placeGlobinSites } from "./GlobinSites";
 import { bloodSaturation, boundSites, lungProtein } from "./bloodStudy";
@@ -806,7 +807,7 @@ type Props = {
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string, atInlet?: boolean) => void;
   firstMouthful: () => void;
-  seeDigestion: (region: "stomach" | "gut") => void;
+  seeDigestion: (region: MealSite) => void;
   preview: Region | null;
   inspect: (id: Region, site?: string) => void;
   nutrient: Portion;
@@ -4995,6 +4996,67 @@ export function BodyView(props: Props) {
     return () => window.clearTimeout(pending);
   }, [props.switchingTo]);
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
+  const canPairMeals =
+    props.id === "meal" &&
+    tractOpen &&
+    offerPair &&
+    props.windows &&
+    props.changeCondition &&
+    !monitoring &&
+    !props.swallow?.sequence &&
+    props.series.trial === null &&
+    !selectedPlace &&
+    portion === "Carbs";
+  const [mealView, showMeals] = useState<MealView | undefined>(
+    mark?.meals && props.id === "meal" && props.series.recipe === "mixed"
+      ? { original: mark.meals, site: mark.mealSite }
+      : undefined,
+  );
+  const [priorMeal, rememberMeal] = useState<{ view: MealView; wave: number }>();
+  useEffect(() => {
+    if (
+      priorMeal &&
+      (props.id !== "meal" || !props.focus || props.routeActive || props.series.trial !== null)
+    )
+      rememberMeal(undefined);
+  }, [priorMeal, props.id, props.focus, props.routeActive, props.series.trial]);
+  function restoreMeals() {
+    if (!priorMeal || !props.returnToBody) return;
+    props.freeze();
+    props.returnToBody();
+    if (props.series.recipe !== "mixed") props.changeCondition?.();
+    showMeals(priorMeal.view);
+    gastricTime.current = priorMeal.wave;
+    props.trace(priorMeal.view.site ?? "glucose");
+    rememberMeal(undefined);
+  }
+  const mealDuo = canPairMeals && props.series.recipe === "mixed" ? mealView : undefined;
+  function compareMeals() {
+    if (!canPairMeals) return;
+    const original = props.series.recipe ?? "carbs";
+    showMeals({ original });
+    props.freeze();
+    if (original === "carbs") props.changeCondition?.();
+    props.trace("glucose");
+  }
+  function pickMealSite(site?: MealSite) {
+    live.current.freeze();
+    showMeals((s) => (s ? { ...s, site } : s));
+    live.current.trace(site ?? "glucose");
+  }
+  function leaveMeals(mixed = mealView?.original === "mixed", site?: MealSite) {
+    if (!mealView) return;
+    showMeals(undefined);
+    if (!mixed) props.changeCondition?.();
+    if (site) {
+      props.freeze();
+      rememberMeal({ view: mealView, wave: gastricTime.current });
+      props.seeDigestion(site);
+    } else props.trace("glucose");
+  }
+  useEffect(() => {
+    if (mealView && !canPairMeals) showMeals(undefined);
+  }, [mealView, canPairMeals]);
   const heatAllowed =
     props.id === "heat" &&
     !props.focus &&
@@ -5192,6 +5254,7 @@ export function BodyView(props: Props) {
     showWindows &&
     !legSite &&
     !comparingEfforts &&
+    !mealDuo &&
     !coolingPair &&
     (!waterPair || glomerulusState === "ready")
       ? experimentPair
@@ -5737,6 +5800,7 @@ export function BodyView(props: Props) {
       sectionsShown,
       runningLabels,
       comparingEfforts,
+      mealDuo,
       coolingPair,
       effortPart,
       allLabels,
@@ -5768,7 +5832,7 @@ export function BodyView(props: Props) {
       reveal,
       isolated,
       selection,
-      zone: coolingPair?.close ? "skin-near" : zone,
+      zone: mealDuo ? "meal-pair" : coolingPair?.close ? "skin-near" : zone,
       slowWave,
       wavePlaying,
       flowOnly,
@@ -5824,6 +5888,7 @@ export function BodyView(props: Props) {
     sectionsShown,
     runningLabels,
     comparingEfforts,
+    mealDuo,
     coolingPair,
     effortPart,
     allLabels,
@@ -5855,7 +5920,7 @@ export function BodyView(props: Props) {
     reveal: lungWall ? lungAt : renalPanel ? kidneyAt : brainPanel ? brainAt : reveal,
     isolated,
     selection,
-    zone: coolingPair?.close ? "skin-near" : zone,
+    zone: mealDuo ? "meal-pair" : coolingPair?.close ? "skin-near" : zone,
     slowWave,
     wavePlaying,
     flowOnly,
@@ -5895,6 +5960,7 @@ export function BodyView(props: Props) {
   const receivedSoFar = intake ? Math.round(fullAmount * intake.share * 10) / 10 : undefined;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
+    !mealDuo &&
     !coolingPair &&
     !props.swallow?.sequence &&
     (onTube || (props.shares.length > 0 && (!inside || onLayer) && !monitoring));
@@ -6433,7 +6499,8 @@ export function BodyView(props: Props) {
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
     const oilLens = new T.PerspectiveCamera();
     const effortCameras = effortLens(),
-      sweatCameras = coolingLens();
+      sweatCameras = coolingLens(),
+      mealCameras = pairedMealLens();
 
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -8290,6 +8357,11 @@ export function BodyView(props: Props) {
       // The wall opposite the pits and the roof above the food are
       // close. Fit a portrait screen by widening the lens, keeping the
       // same orbit radius and the selected material in front of us.
+      if (live.current.mealDuo) {
+        center.set(0, 1046, 26);
+        size = 408;
+        camera.near = 1;
+      }
       if (sideWall || inMeal) {
         const spread = Math.max(
           1,
@@ -9245,6 +9317,14 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      if (live.current.mealDuo) {
+        const part = mealCameras.pick(ray, meshes, e.clientX - b.left, e.clientY - b.top, firstBend);
+        const held = live.current.mealDuo.site;
+        if (!part && !held) return;
+        return choice(part === "stomach" ? "Stomach" : part === "gut" ? "Intestine" : "Both organs", () =>
+          pickMealSite(part === held ? undefined : part),
+        );
+      }
       if (live.current.coolingPair && effects) {
         if (live.current.coolingPair.close) {
           const target = sweatCameras.sampleAt(
@@ -11231,15 +11311,17 @@ export function BodyView(props: Props) {
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const effortMode = live.current.comparingEfforts;
       const pairHeat = live.current.coolingPair;
-      const sectionKey = pairHeat
-        ? "sweatPair." +
-          (pairHeat.source ?? "all") +
-          (pairHeat.picked ? "." + pairHeat.picked.side + pairHeat.picked.part : "")
-        : effortMode
-          ? effortMode + "." + (live.current.effortPart?.id ?? "")
-          : glucoseSite
-            ? "sensitivity"
-            : (trialView ?? bloodView ?? pair?.[0].key ?? "");
+      const sectionKey = live.current.mealDuo
+        ? "meals." + (live.current.mealDuo.site ?? "both")
+        : pairHeat
+          ? "sweatPair." +
+            (pairHeat.source ?? "all") +
+            (pairHeat.picked ? "." + pairHeat.picked.side + pairHeat.picked.part : "")
+          : effortMode
+            ? effortMode + "." + (live.current.effortPart?.id ?? "")
+            : glucoseSite
+              ? "sensitivity"
+              : (trialView ?? bloodView ?? pair?.[0].key ?? "");
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
         (glucoseSite &&
@@ -11431,6 +11513,8 @@ export function BodyView(props: Props) {
           !nowRoute &&
           !wasRoute &&
           zone !== "close" &&
+          zone !== "meal-pair" &&
+          oldZone !== "meal-pair" &&
           zone !== "skin-near" &&
           zone !== "ventricles" &&
           oldZone !== "ventricles" &&
@@ -13240,7 +13324,11 @@ export function BodyView(props: Props) {
         camera.zoom = lensZoom;
         camera.updateProjectionMatrix();
       }
-      if (!showPair && (!mode || (live.current.openOnSurface && mode !== "chambers")))
+      if (
+        !live.current.mealDuo &&
+        !showPair &&
+        (!mode || (live.current.openOnSurface && mode !== "chambers"))
+      )
         paint(
           meshes,
           focus,
@@ -13677,14 +13765,15 @@ export function BodyView(props: Props) {
           scene.add(firstBend.group);
         }
         firstBend.group.visible = true;
-        firstBend.update(
-          f,
-          moving ? dt : 0,
-          breath,
-          fromBend ? "jejunum" : "",
-          Math.min(1, reveal / 35),
-          lastWave,
-        );
+        if (!live.current.mealDuo)
+          firstBend.update(
+            f,
+            moving ? dt : 0,
+            breath,
+            fromBend ? "jejunum" : "",
+            Math.min(1, reveal / 35),
+            lastWave,
+          );
       }
       if (connecting && meshes.has("pancreaticBend")) {
         // Only add the local wall and its two terminal tubes. The
@@ -14171,6 +14260,21 @@ export function BodyView(props: Props) {
           } finally {
             swallowTube.side();
           }
+        } else if (live.current.mealDuo) {
+          mealCameras.draw(
+            renderer,
+            camera,
+            canvas,
+            meshes,
+            f,
+            live.current.reference,
+            live.current.rest,
+            lastWave,
+            reveal,
+            live.current.mealDuo.site,
+            firstBend,
+            swallowTube?.group,
+          );
         } else if (pairHeat && effects) {
           const id = pairHeat.source;
           porePath.current = id === undefined ? "" : atEmission(effects.water.sites[id].point, id);
@@ -16131,7 +16235,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
-        (comparingEfforts || coolingPair ? " pairedEfforts" : "") +
+        (comparingEfforts || coolingPair || mealDuo ? " pairedEfforts" : "") +
         (depth?.kind === "pancreas-cut" ? " pancreaticCut" : "") +
         (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
@@ -16805,6 +16909,16 @@ export function BodyView(props: Props) {
             />
           ) : monitoring && props.watch?.blood ? (
             <HemoglobinChoice choice={props.watch.blood} />
+          ) : mealDuo ? (
+            <div className="pairCondition choosePore">
+              <button
+                type="button"
+                onClick={props.toggleMotion}
+                aria-label={props.moving ? "Pause both meals" : "Play both meals"}
+              >
+                {props.moving ? "Pause" : "Play"}
+              </button>
+            </div>
           ) : coolingPair ? (
             <div className="pairCondition choosePore">
               <button
@@ -16849,8 +16963,12 @@ export function BodyView(props: Props) {
           )}
           {props.returnExample ||
             (props.returnToBody && !(depth?.kind === "oxygen-loop" && depth.parent === "exercise") && (
-              <button className="toBody" aria-label="Back to body" onClick={props.returnToBody}>
-                <ArrowLeft size={14} /> Body
+              <button
+                className="toBody"
+                aria-label={priorMeal ? "Back to both meals" : "Back to body"}
+                onClick={priorMeal ? restoreMeals : props.returnToBody}
+              >
+                <ArrowLeft size={14} /> {priorMeal ? "Meals" : "Body"}
               </button>
             ))}
           {props.preview && (
@@ -17027,7 +17145,8 @@ export function BodyView(props: Props) {
           {mealStarts}
         </div>
       )}
-      {!bodyTube &&
+      {!mealDuo &&
+        !bodyTube &&
         (state === "ready" || survey === "passage" || survey === "landing") &&
         (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
         selectedPlace !== "portal" &&
@@ -28509,6 +28628,16 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
+      {mealDuo && state === "ready" && (
+        <MealPair
+          dose={props.series.dose}
+          base={props.reference}
+          frame={props.frame}
+          site={mealDuo.site}
+          pick={pickMealSite}
+          enter={leaveMeals}
+        />
+      )}
       {coolingPair && state === "ready" && (
         <CoolingPair
           frame={props.frame}
@@ -28547,23 +28676,29 @@ export function BodyView(props: Props) {
           type="button"
           className="showSections"
           aria-label={
-            coolingPair
-              ? "Back to heat overview"
-              : comparingEfforts
-                ? "Back to exercise overview"
-                : lungWindow
-                  ? showWindows
-                    ? "Show lobe names"
-                    : "Show live air sac"
-                  : inspectingMuscle
+            mealDuo
+              ? "Back to meal overview"
+              : coolingPair
+                ? "Back to heat overview"
+                : comparingEfforts
+                  ? "Back to exercise overview"
+                  : lungWindow
                     ? showWindows
-                      ? "Show muscle names"
-                      : "Show live fibres"
-                    : props.windows
-                      ? "Hide close-ups"
-                      : "Show close-ups"
+                      ? "Show lobe names"
+                      : "Show live air sac"
+                    : inspectingMuscle
+                      ? showWindows
+                        ? "Show muscle names"
+                        : "Show live fibres"
+                      : props.windows
+                        ? "Hide close-ups"
+                        : "Show close-ups"
           }
           onClick={() => {
+            if (mealDuo) {
+              leaveMeals();
+              return;
+            }
             if (coolingPair) {
               leaveSweat();
               return;
@@ -28579,7 +28714,7 @@ export function BodyView(props: Props) {
             }
           }}
         >
-          {comparingEfforts || coolingPair
+          {comparingEfforts || coolingPair || mealDuo
             ? "Done"
             : lungWindow
               ? showWindows
@@ -28897,7 +29032,20 @@ export function BodyView(props: Props) {
         ))}
       {props.watch && !organ && state === "ready" && (
         <>
-          {coolingPair ? (
+          {mealDuo ? (
+            <div className="mealSwitch mealCompareSwitch">
+              <span>Walls</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={tractCut}
+                aria-label="Open both meals"
+                onChange={(e) => openDigestiveWall(Number(e.currentTarget.value))}
+              />
+              <span>Contents</span>
+            </div>
+          ) : coolingPair ? (
             <div className="mealSwitch coolingMeasure" role="group" aria-label="Compare sweat on two bodies">
               {(Object.keys(coolingReadings) as CoolingReading[]).map((k) => (
                 <button
@@ -28982,6 +29130,16 @@ export function BodyView(props: Props) {
                     }}
                   >
                     Back to meal
+                  </button>
+                ) : canPairMeals ? (
+                  <button
+                    type="button"
+                    className="startEfforts"
+                    aria-label="Compare meals"
+                    disabled={props.digestion.pending}
+                    onClick={compareMeals}
+                  >
+                    Compare
                   </button>
                 ) : (
                   props.id !== "heat" &&
@@ -30642,7 +30800,7 @@ export function BodyView(props: Props) {
                   ductAt: (airDuct || atSac || fromAirSac) && lookDuct ? ductTravel : undefined,
                   rimAt: (atSac || fromAirSac) && mouth ? mouth : undefined,
                   pose,
-                  zone: coolingPair?.close ? "skin-near" : zone,
+                  zone: mealDuo ? "meal-pair" : coolingPair?.close ? "skin-near" : zone,
                   csf: cast && close,
                   waterline: waterline && depth?.kind === "tunnel",
                   normalCSF: cast && normalPulse,
@@ -30669,6 +30827,8 @@ export function BodyView(props: Props) {
                                       ? live.current.opening
                                       : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
+                  meals: mealDuo?.original,
+                  mealSite: mealDuo?.site,
                   sweatPair: coolingPair?.original,
                   trackedPore: coolingPair?.source,
                   sweatSpot: coolingPair?.picked,
