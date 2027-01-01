@@ -27483,3 +27483,25 @@ test("Uptake on the exposed villus stays with the same sample through the cell a
     scene.dispose();
   }
 });
+
+test("Compact readings refer to one experiment minute and keep the right denominator", async () => {
+  const { overviewResult } = await import("../../app/body/WatchTogether");
+  for (const id of ["meal", "drink", "heat"] as const) {
+    const dose = id === "meal" ? 75 : id === "drink" ? 600 : 36;
+    const run = timeline(id, dose);
+    for (const f of run) {
+      const now = overviewResult(id, dose, f)!;
+      const amount = id === "meal" ? 75 - f.mealDigest : id === "drink" ? f.absorbed : f.vapor;
+      const total = id === "heat" ? f.vapor + f.runoff : dose;
+      assert.ok(Math.abs(now.part - (total ? amount / total : 0)) < 0.00001);
+      assert.ok(Math.abs(parseFloat(now.amount) - amount) <= (id === "drink" ? 0.5001 : 0.0501));
+    }
+  }
+  for (const showReadings of [true, false]) {
+    const here = "https://example.org/body/?live=1&full=1&still=1";
+    const mark = readView(new URL(here).searchParams)!;
+    assert.equal(mark.showReadings, undefined);
+    const link = new URL(viewLink(here, { ...mark, showReadings }));
+    assert.equal(readView(link.searchParams)?.showReadings, showReadings);
+  }
+});

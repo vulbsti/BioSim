@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+* **Can I watch first and check the numbers later?** The narrow portrait overview opens with labelled tissue windows. Readings brings the local controls and measurements back at the same minute and camera. The summary under Meal counts absorbed carbohydrate, Water counts absorbed drink and Heat counts evaporated sweat. Its bar uses total carbs, drink volume or total sweat respectively. A control on an individual tissue still refers to that tissue's illustration.
+
 **Read an anatomy selection.** In the full-body view, organs with an activity open their illustrated choices in the space beside the figure on wide screens. The phone keeps them under Views and can offer one by the camera. An anatomy-only selection such as the spleen leaves the experiment chart labelled with its experiment. The spleen card describes the red pulp and its role without attributing the muscle reading to it.
 
 **See a selected organ at work.** During Exercise, select the stomach, intestine, pancreas or liver and try a mixed meal. Kidneys and bladder offer a drink. Skin offers heat. The shortcut only appears when that example applies to the current experiment. Enter keeps the original experiment. Returning from the example restores the previous timeline, comparison, selection and camera.
