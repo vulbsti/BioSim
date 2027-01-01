@@ -8074,6 +8074,14 @@ export default function Body() {
               pick(release ? "bileRelease" : "bileStore");
             },
             mixed,
+            chooseSample:
+              mixed && !position
+                ? (sample) => {
+                    const rate = uptakeKinds[sample].metric;
+                    pick(rate);
+                    saveMetric(rate);
+                  }
+                : undefined,
             half: depth?.kind === "proteolysis" ? trial === "protease" : trial === "lipase",
             pending,
             action: (half) => {

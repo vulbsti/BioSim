@@ -31064,8 +31064,12 @@ async function followEventsFromBody(
       assert.equal(await cv.getAttribute("data-camera"), original);
       const site = await cv.getAttribute("data-target");
       assert.match(site!, /^villus-\d+$/);
-      const rate = await p.locator(".villusPick .uptakeHere").innerText();
-      assert.match(rate, choice ? /Food fat → lymph/ : /Water → blood/);
+      const uptakeHere = p.locator(".villusPick .uptakeHere");
+      const rate = await uptakeHere.innerText();
+      assert.match(
+        (await uptakeHere.locator("option:checked,b").textContent())!,
+        choice ? /Food fat → lymph/ : /Water → blood/,
+      );
       assert.ok(rate.includes("Whole intestine") && rate.includes(choice ? "g/min" : "mL/min"));
       await click("Follow uptake");
       await p.locator('canvas[data-crossing="' + crossing + '"][data-target="' + site + '"]').waitFor();
@@ -42815,7 +42819,10 @@ async function inspectMovingTissue(
         await click("Find a wet villus");
         await p.locator("[data-contact-pin]").waitFor();
         assert.match((await cv.getAttribute("data-target")) ?? "", /^villus-\d+$/);
-        assert.match(await p.locator(".villusPick .uptakeHere").innerText(), /Food fat → lymph/);
+        assert.match(
+          (await p.locator(".villusPick .uptakeHere").locator("option:checked,b").textContent())!,
+          /Food fat → lymph/,
+        );
         await p.locator(".villusPick").getByRole("button", { name: "Follow uptake" }).click();
       }
       await phase.waitFor();
@@ -53478,5 +53485,70 @@ async function inspectLiveExperiments(
     await p.locator("[data-contact-pin]").waitFor();
     assert.equal(await p.getByLabel("Scrub intestinal current").inputValue(), "0");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    const q =
+      "case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&waveAt=0&mixAt=0&full=1&still=1";
+    await p.goto(url + "?" + q);
+    await ready();
+    const cv = p.locator('canvas[data-target="villus-5680"]');
+    const card = p.locator(".villusPick");
+    const sample = p.getByLabel("Nutrient at this villus");
+    const rate = card.locator(".uptakeHere > span");
+    const pin = p.locator("[data-contact-pin]");
+    await pin.waitFor();
+    await p.waitForTimeout(570);
+    const pose = await cv.getAttribute("data-camera"),
+      point = await pin.boundingBox();
+    assert.equal(await sample.inputValue(), "glucose");
+    const initial = await rate.innerText();
+    await sample.selectOption("amino");
+    await p.waitForTimeout(340);
+    assert.equal(await sample.inputValue(), "amino");
+    assert.match((await sample.locator("option:checked").textContent())!, /Amino acid → blood/);
+    const amino = await rate.innerText();
+    assert.notEqual(amino, initial);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await pin.boundingBox(), point);
+    await card.getByRole("button", { name: "Inside this villus" }).click();
+    await p.getByLabel("Open selected villus").waitFor();
+    await p.waitForTimeout(580);
+    const near = await cv.getAttribute("data-camera");
+    assert.equal(await sample.inputValue(), "amino");
+    await sample.selectOption("fat");
+    assert.equal(await cv.getAttribute("data-camera"), near);
+    await click("Follow uptake");
+    await cv.and(p.locator("[data-crossing=fat]")).waitFor();
+    const progress = p.getByLabel("Scrub contact");
+    await progress.fill("75");
+    await p.getByLabel("Follow at the lining").selectOption("amino");
+    await cv.and(p.locator("[data-crossing=amino]")).waitFor();
+    assert.equal(await progress.inputValue(), "75");
+    await click("Back to selected villus");
+    await sample.waitFor();
+    assert.equal(await sample.inputValue(), "amino");
+    await click("Back to folds");
+    await pin.waitFor();
+    assert.equal(await rate.innerText(), amino);
+    await sample.selectOption("fat");
+    await p.waitForTimeout(550);
+    assert.match((await sample.locator("option:checked").textContent())!, /Food fat → lymph/);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Scrub intestinal current").inputValue(), "0");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    for (const query of [
+      q.replace("t=48", "t=0"),
+      q.replace("case=meal&dose=75&food=mixed", "case=drink&dose=600"),
+    ]) {
+      await p.goto(url + "?" + query);
+      await ready();
+      await card.waitFor();
+      assert.equal(await sample.count(), 0);
+      if (query.includes("drink")) assert.match(await card.innerText(), /Water → blood/);
+      else {
+        assert.equal(await rate.count(), 0);
+        assert.equal(await card.getByRole("button", { name: "Follow uptake" }).count(), 0);
+      }
+    }
   }
 }

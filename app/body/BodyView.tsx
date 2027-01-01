@@ -869,6 +869,7 @@ type Props = {
   clip?: SceneClock;
   digestion: {
     showStore: (n: number, release?: boolean) => void;
+    chooseSample?: (k: Crossing) => void;
     mixed: boolean;
     half: boolean;
     action: (half: boolean) => void;
@@ -16496,6 +16497,33 @@ export function BodyView(props: Props) {
       renderer.dispose();
     };
   }, []);
+  // A free visit can change the material at this fold. The body chart
+  // is the source of truth when we leave the crossing or share the view.
+  // Guided stops and chosen vessels already specify what can enter.
+  const compareAtFold =
+    depth?.kind === "tunnel" &&
+    depth.targetGroup === "villi" &&
+    !depth.tipFlow &&
+    !(depth.transfer && villusPart(unpackStudy(depth.parent).target).flow) &&
+    nutrients.length > 1 &&
+    tipNutrients.length > 0
+      ? props.digestion.chooseSample
+      : undefined;
+  const sampleAtFold = compareAtFold && !atContact && (selectedInPassage || onTip) && (
+    <select
+      className="villusSample"
+      aria-label="Nutrient at this villus"
+      value={tipNutrients[0]}
+      onChange={(e) => compareAtFold(e.currentTarget.value as Crossing)}
+    >
+      {nutrients.map((k) => (
+        <option key={k} value={k}>
+          {uptakeKinds[k].name}
+          {onTip ? "" : k === "fat" ? " → lymph" : " → blood"}
+        </option>
+      ))}
+    </select>
+  );
   const villusFollow = depth?.kind === "tunnel" &&
     !depth.transfer &&
     tipNutrients.length > 0 &&
@@ -16869,9 +16897,11 @@ export function BodyView(props: Props) {
               : depth.note}
             {tipNutrients.length > 0 && (
               <span className="uptakeHere">
-                <b>
-                  {uptakeKinds[tipNutrients[0]].name} → {tipNutrients[0] === "fat" ? "lymph" : "blood"}
-                </b>
+                {sampleAtFold || (
+                  <b>
+                    {uptakeKinds[tipNutrients[0]].name} → {tipNutrients[0] === "fat" ? "lymph" : "blood"}
+                  </b>
+                )}
                 <span>Whole intestine · {gutUptake(props.frame, tipNutrients[0])}</span>
               </span>
             )}
@@ -17622,6 +17652,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             {onTip && villusFollow}
+            {onTip && sampleAtFold}
             {!depth.bladderView &&
               !(props.returnToBody && depth.kind === "vessel-wall" && heartWallId(depth.parent)) &&
               !(
@@ -22913,6 +22944,7 @@ export function BodyView(props: Props) {
                     value={depth.transfer}
                     onChange={(e) => {
                       passed?.pause();
+                      if (compareAtFold) compareAtFold(e.currentTarget.value as Crossing);
                       study(
                         depth.kind === "bend"
                           ? bendCrossing(depth, e.target.value as Crossing)

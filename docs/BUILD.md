@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Look inside one wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&pose=0.2104805,0.2009132,0.9567297,0,0,0&angle=gut-tip-folds&cut=100&waveAt=0&mixAt=0&full=1&still=1) · [PR 1247](https://github.com/vulbsti/BioSim/pull/1247). Close and reopen the lining. Select the core between the vessels, switch to Lymph, follow a fat crossing, then return to this section and its original fold.
+**Current work.** [Compare nutrients on one fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&waveAt=0&mixAt=0&full=1&still=1) · [PR 1248](https://github.com/vulbsti/BioSim/pull/1248). A mixed meal offers glucose, an amino acid and food fat. Select one, open the villus and see which vessel stands out. Switch the nutrient while paused at the crossing and return to this fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare how different parts of the same meal leave a wet villus. Make that choice visible at the fold, keep it through an opened section and show the receiving vessel. Check that a zero uptake or a water-only visit has no unrelated crossing.
+**Next visible work.** Keep a sample visible across the capillary opening and the turn into the draining vein. In the tracking view, cells in adjacent loops can look unattached or cover the sample. Compare blood and lymph through the same part of the replay. Then check continuity back to the whole body and from the stomach into the intestine.
 
-**Verification so far.** Snapshot 1244 passed all 816 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 50 focused checks passed. Inspected a six-position cut and picked the core in the rendered scene. On 1366, 390 and 320 px screens the same view and partial cut survived a fat crossing, and the return preserved the wet fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 51 focused checks passed. At 1366, 390 and 320 px switched the same site and replay, then verified water and zero transfer. The trips to the duct and the liver and back passed at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Change the nutrient while holding the same villus · [PR 1248](https://github.com/vulbsti/BioSim/pull/1248)
+
+The wet fold and its open section share a material choice with the meal chart. The receiving vessel stands out in the cut. Switching during a free crossing keeps the new material on return. A chosen structure, a guide and a frame without transfer take priority. The rate is for the whole intestine. Browser checks for earlier routes now read the selected option instead of matching any item in a menu.
 
 ### 1 January · Look between the vessels of an open villus · [PR 1247](https://github.com/vulbsti/BioSim/pull/1247)
 
