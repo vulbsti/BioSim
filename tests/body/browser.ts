@@ -48400,4 +48400,68 @@ async function inspectMovingTissue(
     assert.equal(await t.inputValue(), "99");
     assert.equal(await body.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat~sweat-duct!sweat-coil%2521sweat~~sliding&path=Cooling.5&cut=100&phase=.72",
+    );
+    await ready();
+    const pageTag = () => new URL(p.url()).searchParams.get("path");
+    const pore = p.getByLabel("Wetting at this pore"),
+      body = p.getByLabel("Experiment time");
+    const menu = p.getByLabel("Compare water at another minute"),
+      shifts = p.locator(".waterSpaces [data-flow]");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    await pore.fill("79");
+    await click("Trace water loss");
+    await p.locator("canvas[data-tissue=body-water]").waitFor();
+    assert.equal(pageTag(), "Cooling.balance");
+    assert.equal(await menu.inputValue(), "12");
+    const total = await p.getByLabel("Explain the water balance").boundingBox();
+    assert.ok(Math.abs((await menu.boundingBox())!.y - total!.y) < 8);
+    assert.deepEqual(await shifts.evaluateAll((es) => es.map((e) => e.getAttribute("data-flow"))), [
+      "-1",
+      "-1",
+    ]);
+    await shifts.first().click();
+    await p.locator("canvas[data-target=plasma-shift]").waitFor();
+    await click("Explain the water balance");
+    const account = p.getByRole("dialog", { name: "Where did the water go?" });
+    assert.match(await account.innerText(), /68 mL left as sweat/);
+    assert.match(await account.innerText(), /−80 mL/);
+    assert.doesNotMatch(await account.innerText(), /drink|Gut veins/);
+    await click("Close water balance");
+    await menu.selectOption("0");
+    assert.equal(await body.inputValue(), "0");
+    assert.deepEqual(await shifts.evaluateAll((es) => es.map((e) => e.getAttribute("data-flow"))), [
+      "0",
+      "0",
+    ]);
+    await menu.selectOption("60");
+    assert.equal(await body.inputValue(), "240");
+    await menu.selectOption("12");
+    assert.equal(await body.inputValue(), "48");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("poreAt"), "0.79");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-target=plasma-shift]").waitFor();
+    await click("Back to pore");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    assert.equal(await pore.inputValue(), "79");
+    assert.equal(pageTag(), "Cooling.5");
+    await click("Trace water loss");
+    await menu.waitFor();
+    await click("How water is saved");
+    await p.getByRole("button", { name: "Open the pituitary", exact: true }).first().waitFor();
+    assert.equal(pageTag(), "Cooling.response");
+    await click("Open the pituitary");
+    await p.locator("canvas[data-tissue=pituitary]").waitFor();
+    assert.equal(pageTag(), "Cooling.release");
+    await click("At the kidneys");
+    await p.locator("canvas[data-tissue=collecting]").waitFor();
+    assert.equal(pageTag(), "Cooling.recovery");
+    assert.equal(await body.inputValue(), "48");
+  }
 }

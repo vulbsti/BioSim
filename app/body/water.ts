@@ -644,31 +644,63 @@ const waterSpaces: Site[] = [
   },
 ];
 
-export function bodyWaterStudy(target: string, parent = "body"): Study {
-  const fromGut = isDrainage(parent);
-  const site = waterSpaces.find((s) => s.id === target);
+const heatSpaces = waterSpaces.map((s) => {
+  switch (s.id) {
+    case "plasma-shift":
+      return {
+        ...s,
+        note: "As fluid leaves the blood, water can move in from the tissue around the cells. Blue shows the net direction, including lymph returning to blood.",
+      };
+    case "cell-shift":
+      return {
+        ...s,
+        note: "Water moves in both directions. As the fluid around cells becomes more concentrated, more water can move out of the cells. Compare 12 and 60 minutes.",
+      };
+    case "vessel":
+      return {
+        ...s,
+        note: "The sweat glands draw water from the circulation. Compare the plasma change with the larger change in total body water.",
+      };
+    case "interior":
+      return {
+        ...s,
+        note: "Cells share the loss. Watch the blue wash move from cells into the fluid around them. This amount covers cells throughout the body.",
+      };
+    default:
+      return s;
+  }
+});
+export function bodyWaterStudy(target: string, parent = "body", heat = false): Study {
+  const fromGut = !heat && isDrainage(parent);
+  const fromPore = heat && parent.split("~")[0] === "sweat";
+  const spaces = heat ? heatSpaces : waterSpaces;
+  const site = spaces.find((s) => s.id === target);
   return {
     kind: "body-water",
-    parent: fromGut ? parent : "body",
-    title: site?.name ?? "Where water goes",
+    parent: fromGut || fromPore ? parent : "body",
+    title: site?.name ?? (heat ? "Where sweat comes from" : "Where water goes"),
     target: site?.id ?? "",
-    sites: waterSpaces,
+    sites: spaces,
     metrics: ["waterGain", "plasmaGain", "betweenGain", "cellGain"],
-    back: fromGut ? "Back to gut veins" : "Back to body",
+    back: fromPore ? "Back to pore" : fromGut ? "Back to gut veins" : "Back to body",
     opening: "Open vessel and cell",
     scope: "Whole-body changes · example tissue",
     note:
       site?.note ??
-      (fromGut
-        ? "Water from the gut mixes with the circulating blood. Tap a blue arrow to watch the exchange. The kidneys draw from this shared supply."
-        : "Blue shows the net movement of water. Tap an arrow to isolate a shift. At 50 minutes, does the fluid between cells feed one side or both?"),
+      (heat
+        ? "Sweat draws from the blood. Follow the blue arrows to see how water from between cells and inside them helps replace the loss. Open the totals above for the full balance."
+        : fromGut
+          ? "Water from the gut mixes with the circulating blood. Tap a blue arrow to watch the exchange. The kidneys draw from this shared supply."
+          : "Blue shows the net movement of water. Tap an arrow to isolate a shift. At 50 minutes, does the fluid between cells feed one side or both?"),
     reading: (f) =>
       (target === "plasma-shift" || target === "cell-shift"
         ? waterDirection(target === "plasma-shift" ? f.tissueShift : f.cellShift, target === "plasma-shift") +
           ". "
         : "") +
-      display(f, "absorbed") +
-      " mL absorbed. Body water has changed by " +
+      (heat
+        ? Math.round(f.vapor + f.runoff) + " mL of sweat has left the body. "
+        : display(f, "absorbed") + " mL absorbed. ") +
+      "Body water has changed by " +
       display(f, "waterGain") +
       " mL since the start.",
   };

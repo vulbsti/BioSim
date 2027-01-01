@@ -63,7 +63,9 @@ const parts: Site[] = [
   },
 ];
 export function upstreamSweat(scene: Study | null) {
-  const duct = scene?.kind === "sweat" && scene.parent.startsWith("sweat-duct~") ? scene.parent : undefined;
+  const from = scene?.kind === "body-water" ? unpackStudy(scene.parent) : null;
+  const parent = from?.name === "sweat" ? from.parent : scene?.kind === "sweat" ? scene.parent : "";
+  const duct = parent.startsWith("sweat-duct~") ? parent : undefined;
   const source = duct ? unpackStudy(duct).parent : scene?.kind === "sweat-duct" ? scene.parent : "";
   return { duct, coil: source.startsWith("sweat-coil~") ? source : undefined };
 }

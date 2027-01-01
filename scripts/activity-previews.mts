@@ -52,18 +52,25 @@ function captures() {
       for (const stop of path.stops) {
         const key = stopPicture(id, stop);
         if (entries.some((entry) => entry.key === key)) continue;
-        const { region, view } = stop;
+        const { region } = stop;
+        const bead = id === "heat" && (stop.view === "sweat~~mist" || stop.view === "sweat~~drop");
+        const view = bead ? (stop.view.endsWith("mist") ? "sweat~~~drying" : "sweat~~~sliding") : stop.view;
         const location = region
           ? "&organ=" + region + "&view=" + encodeURIComponent(view)
           : view
             ? "&watch=" + view
             : "";
-        const route =
-          stop.key === "delivery"
-            ? "&angle=meal-route&pose=0,0,1,0,0,0&trace=" + stop.metric
-            : view === "absorption-route"
-              ? "&scope=body&trace=" + stop.metric
-              : "";
+        const route = bead
+          ? "&angle=sweat-pore&cut=100&phase=" + (view.endsWith("drying") ? ".57" : ".73")
+          : stop.key === "pore"
+            ? "&angle=sweat-pore&cut=100&phase=.16"
+            : stop.view.startsWith("sweat~~vessel")
+              ? "&angle=skin-loop-9&cut=100&skinPass=.47"
+              : stop.key === "delivery"
+                ? "&angle=meal-route&pose=0,0,1,0,0,0&trace=" + stop.metric
+                : view === "absorption-route"
+                  ? "&scope=body&trace=" + stop.metric
+                  : "";
         const swallow = view.startsWith("swallow") ? "&swallow=102" : "";
         entries.push({
           key,

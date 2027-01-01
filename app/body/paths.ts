@@ -848,6 +848,10 @@ export function sweatDestination(view: string, stop: Stop, saved?: string) {
   const here = unpackStudy(view);
   const parent = unpackStudy(here.parent);
   const chosen = unpackStudy(stop.view);
+  if (here.name === "sweat" && stop.key === "balance") {
+    return saved && unpackStudy(saved).parent === view ? saved : address("body-water", view);
+  }
+  if (here.name === "body-water" && parent.name === "sweat" && chosen.target === "drop") return here.parent;
   if (here.name === "sweat-coil" && stop.view === "sweat" && parent.name === "sweat") return here.parent;
   if (here.name === "sweat-duct" && stop.key === "coil" && parent.name === "sweat-coil") return here.parent;
   if (here.name === "sweat" && stop.key === "duct" && parent.name === "sweat-duct") return here.parent;
@@ -933,6 +937,17 @@ const cooling: Path = {
       measure: "Water dripping so far",
       metric: "runoff",
     },
+    {
+      key: "balance",
+      region: "vessels",
+      view: "body-water~body",
+      name: "Trace water loss",
+      measure: "Change in body water",
+      metric: "waterGain",
+    },
+    { ...adh.stops[0], key: "response", name: "How water is saved" },
+    { ...adh.stops[1], key: "release", name: "Open the pituitary" },
+    { ...adh.stops[2], key: "recovery", name: "See water return" },
     drain,
   ],
 };
@@ -1023,7 +1038,9 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   const sameView = (stop: Stop) =>
     atRegion(stop, focus) && (focus ? sameScene(stop.view, view, path) : !!stop.view === watch);
   if (sameView(path.stops[index])) return { ...mark, detour: false };
-  const exact = path.stops.findIndex((s) => s.region === focus && s.view === view);
+  // Cooling can revisit the whole body with the ADH response open.
+  // Both overview URLs can have an empty view. The watch state distinguishes them.
+  const exact = focus ? path.stops.findIndex((s) => s.region === focus && s.view === view) : -1;
   const hits = path.stops.filter(sameView);
   const at = exact >= 0 ? exact : hits.length === 1 ? path.stops.indexOf(hits[0]) : -1;
   return at < 0 ? { ...mark, detour: true } : { path, index: at, detour: false };
