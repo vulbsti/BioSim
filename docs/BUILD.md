@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Turn a phone sideways](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200&ringLens=1) · [PR 1228](https://github.com/vulbsti/BioSim/pull/1228). The expanded intestine keeps the cut and its enlarged view to the left. Try slowing the mixing or moving the experiment time while watching both. Rotate back to portrait to see them stack.
+**Current work.** [Choose a branch on a breath](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 1229](https://github.com/vulbsti/BioSim/pull/1229). Choose Follow a breath, then Inside. Tap Right lower and Base · side to pick a branch. Change the breath, compare Layers and return to Inside. Enter branch takes you down that route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect Inside on the breathing path directly to the working cutaway. Keep layer comparison accessible. Follow a named airway from Exercise, then compare the selection and motion in the heart.
+**Next visible work.** Go inside both ventricles from the body. Check the contact between muscle, cords, valve leaflets and the blood passing through them during filling and ejection. Improve the biggest visual break in the first encounter and verify a return to the same beat.
 
-**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Checked the expanded cutaway, time controls and return to panels at 568×320 and 844×390. Replayed a saved bend and scrubbed its meal and mixing on four landscape sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Entered from Exercise at three screen widths, chose a branch by its region, switched between the cut, layers and activity, and checked the held breath. Repeated the surface slider and the trip into a named airway. Compared the four modes from 320 to 1366 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Put the moving bronchial tree directly behind Inside · [PR 1229](https://github.com/vulbsti/BioSim/pull/1229)
+
+Open the live lung cutaway from the Inside button at the current breathing phase. Keep named branches across the moving view and Layers. Retain the choice of airways, arteries, veins and diaphragm and the existing shared links. Fit the anatomy comparison to the same chest as the breathing activity on phones.
 
 ### 1 January · Keep the cross section and both clocks together on short screens · [PR 1228](https://github.com/vulbsti/BioSim/pull/1228)
 

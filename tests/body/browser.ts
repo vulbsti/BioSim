@@ -710,7 +710,7 @@ try {
     await p.getByLabel("Inspect an organ").selectOption(organ);
     if (organ === "lungs") await click("Enter lungs");
     if (organ === "lungs") {
-      await click("Inside");
+      await click("Layers");
       await click("Airways");
     }
     const pick = p.getByLabel("Inspect one structure");
@@ -5032,7 +5032,7 @@ try {
     await p.locator('.airControl[data-direction=out][data-phase="0.71"]').waitFor();
     assert.ok(!lung.equals(await cv.screenshot()));
     assert.equal(await active.inputValue(), "tree-7383");
-    await click("Inside");
+    await click("Layers");
     await picker.selectOption("FJ2449");
     await heading("Lateral segmental");
     await click("Show lobe");
@@ -52672,5 +52672,69 @@ async function inspectLiveExperiments(
     await p.getByRole("button", { name: "Restore panels" }).click();
     await p.locator(".whole > header").waitFor();
     await p.setViewportSize(initial);
+  }
+  {
+    // Enter from the exercise overview, with no saved lung or branch.
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    await click("Follow a breath");
+    const phase = p.getByLabel("Scrub one breath"),
+      wall = p.getByLabel("Open the lungs", { exact: true });
+    const branch = p.getByLabel("Inspect breathing structure"),
+      parts = p.getByLabel("Inspect one structure");
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      tabs = p.locator(".lungTabs");
+    await phase.fill("32");
+    await click("Inside");
+    const pin = (name: string) =>
+      p.locator(".lungGuide[data-wall]").getByRole("button", { name, exact: true });
+    await pin("Right lower branches").waitFor();
+    await p.waitForTimeout(550);
+    const cut = (await cv.boundingBox())!,
+      camera = await cv.getAttribute("data-camera");
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await phase.inputValue(), "32");
+    assert.equal(
+      await tabs.getByRole("button", { name: "Inside", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await pin("Right lower branches").click();
+    await pin("Right lower · Lateral basal").click();
+    await p.locator(".branchLens[data-segment=FJ2455]").waitFor();
+    assert.equal(await branch.inputValue(), "FJ2455");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.deepEqual(await cv.boundingBox(), cut);
+    await phase.fill("73");
+    await click("Layers");
+    await parts.waitFor();
+    assert.equal(await parts.inputValue(), "FJ2455");
+    assert.equal(await parts.locator("option").count(), 24);
+    await p.waitForTimeout(360);
+    const onLayer = (await cv.boundingBox())!;
+    assert.ok(onLayer.height >= 0.82 * cut.height);
+    await click("Inside");
+    await wall.waitFor();
+    await p.locator(".branchLens[data-segment=FJ2455]").waitFor();
+    assert.equal(await branch.inputValue(), "FJ2455");
+    assert.equal(await phase.inputValue(), "73");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Activity");
+    await wall.waitFor({ state: "hidden" });
+    assert.equal(await branch.inputValue(), "FJ2455");
+    await click("Inside");
+    await wall.waitFor();
+    assert.equal(await branch.inputValue(), "FJ2455");
+    await click("Layers");
+    await click("Arteries");
+    await p.getByLabel("Show interior").fill("68");
+    await click("Veins");
+    await click("Diaphragm");
+    await click("Airways");
+    await parts.waitFor();
+    await parts.selectOption("FJ2449");
+    await click("Inside");
+    await wall.waitFor();
+    assert.equal(await branch.inputValue(), "FJ2449");
+    assert.equal(await phase.inputValue(), "73");
   }
 }

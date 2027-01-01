@@ -6844,7 +6844,8 @@ export function BodyView(props: Props) {
         center.set(26, 1151, 32);
         size = transferLayout(canvas.clientWidth, canvas.clientHeight).height;
       }
-      if (live.current.zone === "breath") {
+      const lungLayers = focus === "lungs" && live.current.zone === "chest" && live.current.lens === "Inside";
+      if (live.current.zone === "breath" || lungLayers) {
         center.set(0, 1270, 0);
         size = Math.max(446, 330 / camera.aspect);
       }
@@ -8409,7 +8410,7 @@ export function BodyView(props: Props) {
             }
           }
         }
-        if (live.current.zone === "chest") {
+        if (live.current.zone === "chest" && !lungLayers) {
           center.set(0, 1268, 0);
           size = Math.max(579, 464 / camera.aspect);
         }
@@ -26670,7 +26671,7 @@ export function BodyView(props: Props) {
                 .map((name) => (
                   <button
                     key={name}
-                    aria-pressed={lungWall ? name === "Surface" : !carrying && lens === name}
+                    aria-pressed={!lungWall && !carrying && lens === name}
                     onClick={() =>
                       study(
                         organ === "heart"
@@ -26716,9 +26717,24 @@ export function BodyView(props: Props) {
                   <a href={props.pulse + "#chambers"}>Pulse ↗</a>
                 )}
               </>
+            ) : organ === "lungs" ? (
+              <>
+                <button
+                  aria-pressed={lungWall}
+                  onClick={() => {
+                    slideLung(100);
+                    if (!lungWall || atPatches) study(lungView(view, branchId));
+                  }}
+                >
+                  Inside
+                </button>
+                <button aria-pressed={!!inside} onClick={() => study(branchId || "inside")}>
+                  Layers
+                </button>
+              </>
             ) : (
               (layer || keys.length > 0) && (
-                <button aria-pressed={inside === true} onClick={() => study(branchId || "inside")}>
+                <button aria-pressed={inside === true} onClick={() => study("inside")}>
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
