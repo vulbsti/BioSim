@@ -10409,7 +10409,7 @@ dialog.biteSheet {
 .whole .bodyScene.pairedEfforts > .tag {
   display: none !important;
 }
-.whole .effortPair {
+.whole .bodyFigures {
   position: absolute;
   z-index: 3;
   pointer-events: none;
@@ -10418,10 +10418,10 @@ dialog.biteSheet {
   --tone: #ff977c;
   font-variant-numeric: tabular-nums;
 }
-.whole .effortPair[data-reading="muscleUse"] {
+.whole .bodyFigures[data-reading="muscleUse"] {
   --tone: #feda87;
 }
-.whole .effortPair:before {
+.whole .bodyFigures:before {
   position: absolute;
   content: "";
   top: 13%;
@@ -10444,11 +10444,11 @@ dialog.biteSheet {
   font-size: 16px;
   top: 8px;
 }
-.whole .effortPair b {
+.whole .bodyFigures b {
   font-weight: 540;
   color: #f4f9fe;
 }
-.whole .effortPair span {
+.whole .bodyFigures span {
   color: #b4d2d9;
   font-size: 13px;
 }
@@ -10526,7 +10526,7 @@ dialog.biteSheet {
   color: #8eeed4;
 }
 @container (width < 710px) {
-  .whole .effortPair span {
+  .whole .bodyFigures span {
     font-size: 11px;
   }
   .whole .effortHeading,
@@ -10593,13 +10593,13 @@ dialog.biteSheet {
     bottom: 49px;
   }
 }
-@container (width >= 710px) and (height < 345px) {
+@container (width >= 610px) and (height < 345px) {
   .whole .effortHeading,
   .whole .effortResult {
     font-size: 13px;
     gap: 2px;
   }
-  .whole .effortPair span {
+  .whole .bodyFigures span {
     font-size: 11px;
   }
   .whole .effortAmounts {
@@ -10615,7 +10615,7 @@ dialog.biteSheet {
     display: grid;
     grid-template-columns: 1fr;
   }
-  .whole .effortPair:before {
+  .whole .bodyFigures:before {
     display: none;
   }
   .whole .effortResult {
@@ -10627,5 +10627,142 @@ dialog.biteSheet {
   }
   .whole .effortResult .partOfPair b {
     max-width: 26cqw;
+  }
+}
+
+.whole .bodyScene.pairedEfforts canvas {
+  top: 43px;
+  height: calc(100% - 86px);
+}
+.whole .coolingPair.bodyFigures {
+  --tone: #7ddbea;
+}
+.whole .bodyScene.maximized .pairCondition.choosePore button {
+  display: block;
+  color: #9cf5df;
+  background: #15323a;
+  border: 1px solid #396662;
+  border-radius: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  height: 34px;
+  width: auto;
+  min-width: 83px;
+  pointer-events: auto;
+}
+.whole .coolingPair .effortAmounts > div {
+  position: relative;
+}
+.whole .coolingPair .effortAmounts button {
+  color: #91f6e4;
+  background: #102633;
+  border: 1px solid #386161;
+  border-radius: 21px;
+  height: 32px;
+  width: 100%;
+  font-size: 12px;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.whole .coolingPair .effortAmounts button:disabled {
+  opacity: 0.54;
+}
+.whole .coolingPair .effortAmounts button span {
+  color: inherit;
+  font-weight: 500;
+}
+.whole .coolingPair .effortAmounts button:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+.whole .sweatTime {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  max-width: 94%;
+  pointer-events: auto;
+}
+.whole .sweatTime span {
+  min-width: max-content;
+  color: #e0f8ff;
+}
+.whole .coolingPair .sweatTime input[type="range"] {
+  height: 31px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: linear-gradient(#426573, #426573) center/100% 5px no-repeat;
+  min-width: 90px;
+  width: min(44cqw, 240px);
+  accent-color: #7ae7d6;
+  cursor: ew-resize;
+}
+.whole .coolingPair .beadRing {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid #8efffe;
+  box-shadow:
+    0 0 0 2px #0b183789,
+    0 0 14px #69f5ff99;
+}
+.whole .coolingPair[data-source] .effortAmounts {
+  bottom: 40px;
+}
+.whole .coolingPair[data-source] .effortAmounts > div {
+  gap: 4px 10px;
+}
+@container (width <710px) {
+  .whole .coolingPair .effortAmounts > div {
+    width: 90%;
+  }
+  .whole .coolingPair[data-source] .effortAmounts > div {
+    gap: 2px;
+  }
+  .whole .coolingPair[data-source] .effortAmounts button {
+    height: 30px;
+  }
+  .whole .coolingPair[data-source] .effortAmounts {
+    bottom: 35px;
+  }
+  .whole .coolingPair .sweatTime {
+    bottom: 0;
+  }
+  .whole .coolingPair .effortResult b {
+    max-width: 91cqw;
+  }
+}
+@container (width>=610px) and (height <345px) {
+  .whole .coolingPair[data-source] .effortAmounts {
+    bottom: 50%;
+  }
+  .whole .coolingPair .sweatTime {
+    max-width: 35%;
+    bottom: 18px;
+  }
+  .whole .coolingPair .sweatTime input {
+    width: 16cqw;
+  }
+}
+
+@container (610px <= width < 710px) and (height < 345px) {
+  .whole .coolingPair .effortAmounts {
+    width: 36%;
+    left: 32%;
+  }
+  .whole .coolingPair .effortAmounts > div span {
+    font-size: 10.5px;
+  }
+  .whole .coolingPair .effortAmounts button {
+    padding: 0 2px;
   }
 }

@@ -1,5 +1,11 @@
 import * as T from "three";
-import { type exteriorSkin, emissionCount, beadProfile, evaporates as turnsToMist } from "./skinSurface";
+import {
+  type exteriorSkin,
+  surfaceAge,
+  emissionCount,
+  beadProfile,
+  evaporates as turnsToMist,
+} from "./skinSurface";
 
 import { surfaceSamples as capacity } from "./skinSite";
 type Surface = ReturnType<typeof exteriorSkin>;
@@ -199,7 +205,7 @@ export function skinWater(outer: Surface) {
     for (let i = 0; i < total; i++) {
       const evaporates = turnsToMist(0, efficiency, i);
       if (only === "runoff" ? evaporates : (only === "vapor" || only === "cooling") && !evaporates) continue;
-      const t = (elapsed + i * 0.3917) % 1;
+      const t = surfaceAge(i, elapsed);
       ages[i] = t;
       const site = sites[i],
         { point, normal } = site;

@@ -845,6 +845,8 @@ Following glucose and albumin at the same instant, opening both kidneys in place
 
 ## Skin and temperature
 
+**Two heat runs together.** On the Heat overview choose **Compare**. Both surfaces show the same air temperature and minute. Compare cooling, sweat output, accumulated runoff or core temperature. Tap either figure to hold an emission on both. **One bead** offers a sample with different endings. Scrub the local event independently, choose a side, then **Compare** to return. **Done** restores the evaporation setting that opened the comparison. The marks are illustrative samples. A site can be absent under a lower sweat rate.
+
 **From sweat to water balance.** In Cooling use **Trace water loss** from runoff. Inspect net exchange between blood, tissue and cells. **How water is saved** enters the whole-body ADH view, the pituitary and a collecting duct. The two close-ups use the same body minute. The fluid on the skin has left the circulation. The kidney adjusts a different stream of water.
 
 **Two endings for one bead.** At the pore, **One bead** starts a single surface replay. Hold its slider, then switch between **Evaporate** and **Run off**. The same spot stays in view. The salt rim, downhill trail and faint cue for invisible vapor help identify what moved. Both endings are possible at either whole-body evaporation setting.

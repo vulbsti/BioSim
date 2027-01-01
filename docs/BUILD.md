@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare two exercise conditions](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&efforts=flow) · [PR 1214](https://github.com/vulbsti/BioSim/pull/1214). On the Exercise overview choose **Compare**, switch to **O₂ used**, then choose **30%**. Tap a thigh, inspect the named muscle and return with **Compare**. Clear the selection, choose **Recovery** and switch back to **Blood flow**. Watch which values have caught up.
+**Current work.** [Watch one bead on two bodies](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=surface&sweatPair=usual&still=1&trackedPore=35&phase=.68) · [PR 1215](https://github.com/vulbsti/BioSim/pull/1215). In Heat choose **Compare**, then **One bead**. Drag under the figures and switch between **Sweat**, **Cooling** and **Runoff**. Choose either outcome to inspect the site, then **Compare** to return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the comparison into Heat. Hold the air temperature and time still, compare sweat evaporating with sweat running down the skin and follow one site on both figures.
+**Next visible work.** Give the two sweat outcomes a shared close-up so the liquid and its wet trail can be compared directly. Then review the first meal and absorption under a changed input.
 
-**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked scale limits through 90% effort, displayed differences and link fields. Inspected five layouts from a 320 px phone to a wide desktop. At 320, 390 and 1366 px the browser exercised both readings, the same muscle on both figures, a saved view, entry into the muscle, return, recovery and exit. Rechecked the single-body oxygen windows and muscle cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the clock for all 780 sampled sites, an absent bead and malformed links. Inspected four portrait and three landscape or desktop sizes. At 320, 390 and 1366 px the browser picked from both bodies, switched readings, restored a link, followed both outcomes and returned. Rechecked the paired exercise view and the single sweat gland. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Track one sweat bead under two evaporation settings · [PR 1215](https://github.com/vulbsti/BioSim/pull/1215)
+
+The Heat overview compares 75% and 25% evaporation at one air temperature and minute. Both figures use the same camera, surface sites and local clock. Pick a bead on either figure, scrub through its motion and enter the selected surface or return from it. A saved link holds the sample, settings and time. Absent samples cannot be opened. Exercise shares the paired camera and hit test.
 
 ### 1 January · See two whole muscle layers at the same exercise minute · [PR 1214](https://github.com/vulbsti/BioSim/pull/1214)
 

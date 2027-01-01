@@ -1,6 +1,6 @@
 import * as T from "three";
 import { skinWater } from "./skinWater";
-import { exteriorSkin, magnifiedDrops } from "./skinSurface";
+import { exteriorSkin, magnifiedDrops, surfaceClock } from "./skinSurface";
 import type { Case, Frame } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import type { Region } from "./organs";
@@ -43,7 +43,7 @@ export function transfers(meshes: BodyMeshes) {
       if (live)
         elapsed =
           source !== undefined && closeAt !== undefined
-            ? (closeAt + 1 - ((source * 0.3917) % 1)) % 1
+            ? surfaceClock(source, closeAt)
             : (elapsed + dt * 0.43) % 1;
       near.update(
         live && close && source !== undefined ? water.sites[source]?.point : live ? close : undefined,

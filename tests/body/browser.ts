@@ -51831,4 +51831,83 @@ async function inspectBloodAndTissue(
     assert.equal(await clock.inputValue(), "123");
     assert.equal(await camera(), held);
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const clock = p.getByLabel("Experiment time"),
+      wet = p.getByLabel("Follow the same sweat bead");
+    const pair = p.locator(".coolingPair"),
+      bars = pair.locator(".effortAmounts b");
+    const modes = p.getByRole("group", { name: "Compare sweat on two bodies" });
+    const heading = pair.locator(".effortHeading");
+    await click("Compare cooling");
+    await pair.waitFor();
+    await p.locator('canvas[data-together="sweatPair.all"]').waitFor();
+    assert.deepEqual(await bars.allTextContents(), ["150 W", "52 W"]);
+    const head = (await heading.boundingBox())!,
+      tabs = (await modes.boundingBox())!;
+    assert.ok(tabs.y + tabs.height <= head.y || tabs.x >= head.x + head.width);
+    const held = await cv.getAttribute("data-camera");
+    const all = await cv.screenshot();
+    for (const side of [0.25, 0.75]) {
+      const box = (await cv.boundingBox())!,
+        x = box.x + box.width * side,
+        y = box.y + box.height * 0.4;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await wet.waitFor();
+      assert.match((await pair.getAttribute("data-source"))!, /^\d+$/);
+      assert.equal(await cv.getAttribute("data-camera"), held);
+      assert.ok(await frameChanged(all, await cv.screenshot(), 1, 0, 0.08));
+      await click("Show all sweat");
+      await wet.waitFor({ state: "hidden" });
+    }
+    await click("Find one sweat bead");
+    await p.locator('canvas[data-together="sweatPair.35"]').waitFor();
+    await wet.fill("12");
+    const phase = pair.locator("[data-stage]");
+    await phase.first().filter({ hasText: "Bead grows" }).waitFor();
+    assert.deepEqual(await phase.allTextContents(), ["Bead grows", "Bead grows"]);
+    await wet.fill("78");
+    await phase.first().filter({ hasText: "Evaporating" }).waitFor();
+    assert.deepEqual(await phase.allTextContents(), ["Evaporating", "Running down"]);
+    assert.equal(await pair.locator(".beadRing:visible").count(), 2);
+    for (const [label, a, b] of [
+      ["Sweat", "5.0 mL/min", "5.2 mL/min"],
+      ["Runoff", "14.5 mL", "44.7 mL"],
+      ["Core", "37.09 °C", "37.16 °C"],
+      ["Cooling", "150 W", "52 W"],
+    ]) {
+      await modes.getByRole("button", { name: label, exact: true }).click();
+      await bars.first().filter({ hasText: a }).waitFor();
+      assert.deepEqual(await bars.allTextContents(), [a, b]);
+      assert.equal(await wet.inputValue(), "78");
+      assert.equal(await clock.inputValue(), "48");
+    }
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("trackedPore"), "35");
+    await p.goto(link);
+    await ready();
+    await wet.waitFor();
+    assert.equal(await wet.inputValue(), "78");
+    for (const [percent, ending] of [
+      ["75%", "mist"],
+      ["25%", "runoff"],
+    ]) {
+      await click("Inspect bead at " + percent);
+      await p.locator('canvas[data-emission="35-' + ending + '"]').waitFor();
+      assert.equal(await p.getByLabel("One bead on the body").inputValue(), "78");
+      await click("Return to both sweat beads");
+      await p.locator('canvas[data-together="sweatPair.35"]').waitFor();
+      assert.equal(await wet.inputValue(), "78");
+      assert.equal(await clock.inputValue(), "48");
+    }
+    await click("Back to heat overview");
+    await p.getByLabel("Wetting in the skin window").waitFor();
+    assert.equal(await pair.count(), 0);
+    assert.equal(await clock.inputValue(), "48");
+    await p.getByRole("button", { name: "Evaporates · 25%", exact: true }).waitFor();
+  }
 }

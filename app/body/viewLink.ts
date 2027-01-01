@@ -1,3 +1,4 @@
+import { surfaceSamples } from "./skinSite";
 import { cameraOrbit } from "./beat";
 
 // A camera is relative to its fitted bounds. The same link can be opened
@@ -51,6 +52,8 @@ export function readView(params: URLSearchParams) {
     rimAt = bounded(params, "rimAt", 48);
   const sacView = params.get("sacView");
   const sacCut = bounded(params, "sacCut", 100);
+  const sweatPair = params.get("sweatPair"),
+    trackedPore = bounded(params, "trackedPore", surfaceSamples - 1);
   const effort = params.get("efforts");
   const muscleAt = params.get("matched");
   const ridePose = cameraOrbit(params.get("ridePose"));
@@ -90,6 +93,12 @@ export function readView(params: URLSearchParams) {
       ? { sacView }
       : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
+    ...(sweatPair === "limited" || sweatPair === "usual"
+      ? {
+          sweatPair: sweatPair as "limited" | "usual",
+          ...(trackedPore !== undefined && Number.isInteger(trackedPore) ? { trackedPore } : {}),
+        }
+      : {}),
     ...(effort === "flow" || effort === "use"
       ? {
           effort: effort as "flow" | "use",
@@ -137,6 +146,10 @@ export function viewLink(url: string, mark: ViewMark) {
     q.delete("arm");
     q.delete("armAt");
   }
+  if (mark.sweatPair) q.set("sweatPair", mark.sweatPair);
+  else q.delete("sweatPair");
+  if (mark.sweatPair && mark.trackedPore !== undefined) q.set("trackedPore", String(mark.trackedPore));
+  else q.delete("trackedPore");
   if (mark.effort) q.set("efforts", mark.effort);
   else q.delete("efforts");
   if (mark.effort && mark.matched) q.set("matched", mark.matched);

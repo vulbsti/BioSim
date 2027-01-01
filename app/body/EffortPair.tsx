@@ -1,3 +1,4 @@
+import { bodyFigures } from "./bodyFigures";
 import * as T from "three";
 import { X, ChevronRight } from "lucide-react";
 import type { BodyMeshes } from "./anatomy";
@@ -49,7 +50,7 @@ export function EffortPair({
   const action = part && muscleAction(part.name)?.[3];
   return (
     <section
-      className="effortPair"
+      className="effortPair bodyFigures"
       data-reading={metric}
       data-muscle={part?.id}
       aria-label="Muscles at the same minute"
@@ -120,18 +121,11 @@ export function EffortPair({
 // instant, stride phase, magnification and color scale. Only whole-muscle
 // demand or supply varies. A local selection never gains a fictitious rate.
 export function effortLens() {
-  const lens = new T.PerspectiveCamera();
-  const viewport = new T.Vector4(),
-    clip = new T.Vector4();
-  const pointer = new T.Vector2();
-  let w = 0,
-    h = 0,
-    top = 0;
+  const panels = bodyFigures();
   function pick(ray: T.Raycaster, pieces: BodyMeshes, x: number, y: number) {
-    if (!w || !h || y < top || y > top + h || x < 0 || x >= w * 2) return;
+    if (!panels.hit(ray, x, y)) return;
     const m = pieces.get("muscle");
     if (!m) return;
-    ray.setFromCamera(pointer.set((2 * (x % w)) / w - 1, 1 - (2 * (y - top)) / h), lens);
     const hit = ray
       .intersectObject(m, false)
       .find((c) => c.face && m.geometry.getAttribute("position").getY(c.face.a) < 1480);
@@ -148,28 +142,8 @@ export function effortLens() {
     metric: EffortReading,
     chosen?: Detail,
   ) {
-    const root = canvas.parentElement?.querySelector<HTMLElement>(".effortPair");
     const muscle = pieces.get("muscle");
-    if (!muscle || !root) return;
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
-    Object.assign(root.style, {
-      left: canvas.offsetLeft + "px",
-      top: canvas.offsetTop + "px",
-      width: width + "px",
-      height: height + "px",
-    });
-    const small = width < 710;
-    const landscape = !small && height < 345;
-    w = width / 2;
-    top = small ? 37 : landscape ? 0 : width > 1110 ? 48 : 8;
-    h = Math.max(10, height - top - (small ? 100 : landscape ? 25 : 76));
-    lens.copy(camera);
-    lens.aspect = w / h;
-    const f = Math.max(1890, 1040 / camera.aspect);
-    lens.zoom = (camera.zoom * f) / Math.max(1890, 762 / lens.aspect);
-    lens.updateProjectionMatrix();
-    lens.updateMatrixWorld();
+    if (!muscle) return;
     const hidden: T.Object3D[] = [];
     for (const [key, mesh] of pieces) {
       if (
@@ -188,19 +162,9 @@ export function effortLens() {
       depth = muscle.material.depthTest;
     const tone = uniform.effortTone.value as T.Vector2;
     const { start, count } = muscle.geometry.drawRange;
-    const prevClip = renderer.getScissorTest();
-    renderer.getViewport(viewport);
-    renderer.getScissor(clip);
     const auto = renderer.autoClear;
-    const previousAlpha = renderer.getClearAlpha();
     try {
-      renderer.setScissorTest(false);
-      renderer.setClearAlpha(0);
-      renderer.clear();
-      renderer.setScissorTest(true);
-      for (let i = 0; i < 2; i++) {
-        renderer.setViewport(i * w, height - top - h, w, h);
-        renderer.setScissor(i * w, height - top - h, w, h);
+      panels.draw(renderer, camera, canvas, (i, lens) => {
         uniform.workload.value = Math.max(0.001, (i ? frame : reference).muscleFlow);
         tone.set(metric === "muscleFlow" ? 1 : 2, effortScale(i ? frame : reference, metric));
         if (chosen) tone.x *= -1;
@@ -221,15 +185,11 @@ export function effortLens() {
             renderer.autoClear = auto;
           }
         }
-      }
+      });
     } finally {
       for (const mesh of hidden) mesh.visible = true;
       uniform.workload.value = before;
       tone.set(0, 0);
-      renderer.setViewport(viewport);
-      renderer.setScissor(clip);
-      renderer.setScissorTest(prevClip);
-      renderer.setClearAlpha(previousAlpha);
     }
   }
   return { draw, pick };
