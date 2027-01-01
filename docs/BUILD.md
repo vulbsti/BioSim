@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Select a floating bite](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1) · [PR 1223](https://github.com/vulbsti/BioSim/pull/1223). Over the pool, touch Bite 7. Move the contraction, then the meal clock. Touch the lens and return with Back inside.
+**Current work.** [See Bite 7 come apart](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~bite-7~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1) · [PR 1224](https://github.com/vulbsti/BioSim/pull/1224). Choose Watch breakup. Look for the first gap in the food, then wait until the last large pieces drift apart. Try One wave at that minute to see what movement alone does.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let visitors watch the selected group of food split without leaving the pool. Keep their viewing position and the wall phase steady and make the different role of a squeeze visible. Check the route back from the closer study, then review the first view of the whole body across experiments.
+**Next visible work.** Check the first views of Exercise, Meal, Water and Heat at rest and in action. Make a change in the living body legible before someone enters a tissue. Look at motion on the body itself and whether touching it leads naturally into the working part.
 
-**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the actual ray hit on the same fragment with both meals and its absence in water. Selected, followed through the lens and returned to the same minute, angle and contraction on three viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked replay, pause, resume, seek, camera, wall phase and the image at the final sample against manual scrubbing at three widths. Repeated early mixing, the passage to the ducts and the closer view at two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Replay the breakup of a selected bite from the pool · [PR 1224](https://github.com/vulbsti/BioSim/pull/1224)
+
+Reuse the interval for the selected food at both viewing distances. Advance the meal clock and the wet surfaces together, preserve the chosen contraction and stop at the first separated sample. Keep the early whole-meal preview available at the end of filling.
 
 ### 1 January · Pick out one mouthful directly from the moving stomach pool · [PR 1223](https://github.com/vulbsti/BioSim/pull/1223)
 

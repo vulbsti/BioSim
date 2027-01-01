@@ -1902,7 +1902,7 @@ export default function Body() {
             : split(meal) +
               " of the protein left in the stomach is in shorter chains. Try pH 4 to compare at this minute.";
     }
-    if (depth.kind === "antrum" && breakup?.view === view && i < breakup.to)
+    if (breakup?.view === view && breakup.wave === undefined && i < breakup.to)
       depth.note =
         "Watch the small flakes come free. The meal advances to " +
         timeLabel(data.frames[breakup.to].time) +
@@ -4484,22 +4484,28 @@ export default function Body() {
   // At the end of filling the meal is at minute zero. Let the
   // visitor watch the food separate without changing seats or losing
   // a selected bite. The local contraction has its own play control.
+  // Show the selected bite's own breakup from either viewing distance.
+  // Keep a running whole-meal preview on its original clock even as the
+  // selected bite crosses the first frame of its shorter interval.
+  const biteInterval =
+    selectedBite &&
+    ((depth.kind === "antrum" && !depth.submerged) ||
+      (depth.kind === "cutaway" && depth.lumen && depth.arrival === undefined))
+      ? breakupInterval(data.frames, depth.target)
+      : undefined;
   const earlyMeal =
     id === "meal" &&
     !pending &&
     !preview &&
     i < mixingStop &&
+    (!biteInterval || i < biteInterval.from || breakup?.wave !== undefined) &&
     (!play || !!breakup) &&
     ((depth?.kind === "cutaway" &&
       depth.lumen &&
       depth.arrival === undefined &&
       (!depth.target || selectedBite)) ||
       (depth?.kind === "antrum" && !depth.submerged && !depth.target));
-  const splitTime = earlyMeal
-    ? { from: 0, to: mixingStop, ms: 258 }
-    : selectedBite && depth?.kind === "antrum" && !depth.submerged
-      ? breakupInterval(data.frames, depth.target)
-      : undefined;
+  const splitTime = earlyMeal ? { from: 0, to: mixingStop, ms: 258 } : biteInterval;
   const moments =
     depth?.biteProtein && selectedBite
       ? [0, 12, 24, 45, 70].map((minute) => {
