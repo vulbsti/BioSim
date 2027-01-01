@@ -58,13 +58,13 @@ const foodSteps: Moment[] = [
     start: 0,
     at: 0.06,
     name: "One piece",
-    what: "Juice collects along a seam in this chewed piece. Watch the surface darken as it gets wet.",
+    what: "Watch the outside of this porous piece darken and swell as it takes up liquid.",
   },
   {
     start: 0.24,
     at: 0.39,
     name: "The edge loosens",
-    what: "The liquid tugs at the wet edge. Look for small flakes and the pale centre of the piece.",
+    what: "The softened edge bends. Part of the seam holds while the rest opens. Look for the pale crumb inside.",
   },
   {
     start: 0.51,

@@ -7920,10 +7920,28 @@ test("The torn faces share an edge and stay in view as the smaller piece pulls a
   const start = draw(0);
   const count = piece.geometry.attributes.position.count;
   for (let i = count - 3000; i < count; i += 17) assert.ok(gap(i) < 0.0001);
+  const original = piece.geometry.attributes.position.array.slice();
+  const wet = piece.geometry.attributes.absorbed;
+  const dry = wet.array.slice();
+  draw(0.35);
+  const bent = piece.geometry.attributes.position.array.slice();
+  assert.notDeepEqual(bent, original);
+  assert.ok(wet.getX(3) > wet.getX(count - 2));
+  let attached = 0,
+    opening = 0;
+  for (let i = count - 4700; i < count; i += 31) {
+    if (gap(i) < 0.0001) attached++;
+    if (gap(i) > 0.15) opening++;
+  }
+  assert.ok(attached > 8 && opening > 8);
   const end = draw(0.85);
   assert.ok(gap(count - 20) > 8);
   assert.ok(end.distanceTo(start) > 29);
+  draw(0.35);
+  assert.deepEqual(piece.geometry.attributes.position.array, bent);
   assert.deepEqual(start, draw(0));
+  assert.deepEqual(piece.geometry.attributes.position.array, original);
+  assert.deepEqual(wet.array, dry);
   assert.deepEqual(f, sample);
   scene.update(timeline("drink", 600)[48], 0, 0, "", 1, 0.3);
   assert.ok(!piece.visible && !rest.visible);
@@ -16736,7 +16754,17 @@ test("A release meets the same moving fragment that opens under the surface", ()
         const at = edgeAtRelease(cycle);
         sample.update(meal, 0, 0, "flake", 0, at);
         sample.group.updateMatrixWorld(true);
-        const enlarged = sample.group.getObjectByName("flake")!;
+        const enlarged = sample.group.getObjectByName("flake")! as T.Mesh;
+        const near = (edgeAtPool as T.Mesh).geometry.attributes;
+        const close = enlarged.geometry.attributes;
+        for (let j = 0; j < close.position.count; j += 419) {
+          assert.ok(
+            new T.Vector3()
+              .fromBufferAttribute(near.position, j)
+              .distanceTo(new T.Vector3().fromBufferAttribute(close.position, j)) < 0.0001,
+          );
+          assert.ok(Math.abs(near.absorbed.getX(j) - close.absorbed.getX(j)) < 0.0001);
+        }
         assert.ok(
           edgeAtPool.matrix.elements.every((x, i) => Math.abs(x - enlarged.matrix.elements[i]) < 1e-9),
         );
