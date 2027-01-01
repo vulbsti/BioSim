@@ -470,6 +470,7 @@ export function RouteToggle({
 }
 
 export function RoutePlayer({
+  liveHeader,
   linkSlot,
   vein,
   replay,
@@ -478,6 +479,7 @@ export function RoutePlayer({
   study,
 }: {
   study: (view: string) => void;
+  liveHeader: boolean;
   linkSlot: (el: HTMLDivElement | null) => void;
   vein?: import("./depth").Study;
   replay: SignalReplay;
@@ -508,12 +510,14 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
-      {(stage.metric === "action" || stage.metric === "mealMuscle") && !replay.site && (
-        <button type="button" className="depotStart" onClick={() => study("insulin-effect~insulin-route")}>
-          Compare added insulin <ChevronRight size={15} aria-hidden="true" />
-        </button>
-      )}
-      {index === 0 && (
+      {!(liveHeader && replay.paths) &&
+        (stage.metric === "action" || stage.metric === "mealMuscle") &&
+        !replay.site && (
+          <button type="button" className="depotStart" onClick={() => study("insulin-effect~insulin-route")}>
+            Compare added insulin <ChevronRight size={15} aria-hidden="true" />
+          </button>
+        )}
+      {!liveHeader && index === 0 && (
         <button className="depotStart" onClick={() => study("insulin-depot~insulin-route")}>
           Injected insulin <ChevronRight size={15} aria-hidden="true" />
         </button>
