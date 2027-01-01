@@ -26641,3 +26641,34 @@ test("The liver stop keeps the selected amino-acid inlet through its channel and
     s.dispose();
   }
 });
+
+import { kneeInStride } from "../../app/body/walking";
+import { legScene } from "../../app/body/knee";
+test("The moving knee copies the two walking segments and keeps the step when the kneecap is selected", () => {
+  const scene = legScene(),
+    f = timeline("run", 60)[48];
+  const d = studyFor("muscle", "joint~FJ1442!body~~stride", "run")!;
+  const shin = scene.group.getObjectByName("cuff")!.parent!;
+  const direction = (joint: T.Object3D) => new T.Vector3(1, 0, 0).transformDirection(joint.matrixWorld);
+  const expected = (a: number) => new T.Vector3(Math.sin(a), -Math.cos(a), 0);
+  for (const t of [0, 0.08, 0.12, 0.25, 0.46, 0.72, 0.82, 0.99]) {
+    const leg = stride(4, t).right;
+    d.kneeStep = kneeInStride(t);
+    d.knee = kneeAt(d.kneeStep.flexion);
+    scene.update(f, 0, 0, "", 0, 0, false, d);
+    scene.group.updateMatrixWorld(true);
+    assert.ok(direction(scene.group).distanceTo(expected(leg.hip)) < 1e-6);
+    assert.ok(direction(shin).distanceTo(expected(leg.hip - leg.knee)) < 1e-6);
+    assert.equal(d.knee.moment, 0);
+    assert.equal(targetAddress(d, "patella"), "joint~FJ1442!body~patella~stride");
+  }
+  const load = kneeInStride(0.08),
+    swing = kneeInStride(0.72);
+  assert.ok(load.contact && !swing.contact && load.flexion < swing.flexion && load.quad > swing.quad * 4);
+  d.kneeStep = undefined;
+  d.knee = kneeAt(58, true);
+  scene.update(f, 0, 0, "", 0, 0, false, d);
+  assert.equal(scene.group.rotation.z, 0);
+  assert.equal(targetAddress(d, "patella"), "joint~FJ1442!body~patella");
+  scene.dispose();
+});

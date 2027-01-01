@@ -1,8 +1,38 @@
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, ChevronRight } from "lucide-react";
 import { inRightLeg } from "./movement";
 import { inArm } from "./elbowStudy";
 import { useEffect, useRef, useState } from "react";
 import { phaseLabel, stride, wrap, walkingSignal, signalIntensity, strideProfile } from "./walking";
+
+export function StrideSignal({
+  channel,
+  t,
+  left = false,
+}: {
+  channel: NonNullable<ReturnType<typeof walkingSignal>>;
+  t: number;
+  left?: boolean;
+}) {
+  const graph = (p: number) => 36 - 33 * signalIntensity(channel, p, left);
+  const pct = Math.round(t * 100);
+  return (
+    <svg
+      viewBox="0 0 100 40"
+      role="img"
+      aria-label={"Surface electrical signal at " + pct + "% of the stride"}
+    >
+      <path d="M0 36H100" stroke="#496270" />
+      <polyline
+        fill="none"
+        stroke="#ffbc5f"
+        strokeWidth="2"
+        points={Array.from({ length: 101 }, (_, i) => i + "," + graph(i / 100).toFixed(2)).join(" ")}
+      />
+      <path d={"M" + t * 100 + " 0V40"} stroke="#f1fafa" />
+      <circle cx={100 * t} cy={graph(t)} r="3" fill="#fff0cc" />
+    </svg>
+  );
+}
 
 /** Move the held walking example independently of the experiment clock. */
 export function HeldStride({
@@ -12,6 +42,7 @@ export function HeldStride({
   move,
   holdTime,
   enabled,
+  inspectKnee,
 }: {
   at: number;
   left: boolean;
@@ -19,6 +50,7 @@ export function HeldStride({
   move: (t: number) => void;
   holdTime: () => void;
   enabled: boolean;
+  inspectKnee?: (at: number) => void;
 }) {
   const [t, show] = useState(at);
   const [playing, play] = useState(false);
@@ -79,7 +111,6 @@ export function HeldStride({
     track ? ((track.indexOf(at) + (left ? track.length / 2 : 0)) % track.length) / track.length : 0;
   const peak = track ? phase(Math.max(...track)) : 0;
   const low = track ? phase(Math.min(...track)) : 0;
-  const graph = (p: number) => (channel ? 36 - 33 * signalIntensity(channel, p, left) : 0);
   const high = Math.abs(peak - t) < 0.003;
   return (
     <>
@@ -91,21 +122,7 @@ export function HeldStride({
           title="Amber follows example electrical activity measured over the muscle. The left side mirrors the right."
         >
           <span>{left ? "Mirrored" : "Example"} signal</span>
-          <svg
-            viewBox="0 0 100 40"
-            role="img"
-            aria-label={"Surface electrical signal at " + pct + "% of the stride"}
-          >
-            <path d="M0 36H100" stroke="#496270" />
-            <polyline
-              fill="none"
-              stroke="#ffbc5f"
-              strokeWidth="2"
-              points={Array.from({ length: 101 }, (_, i) => i + "," + graph(i / 100).toFixed(2)).join(" ")}
-            />
-            <path d={"M" + t * 100 + " 0V40"} stroke="#f1fafa" />
-            <circle cx={100 * t} cy={graph(t)} r="3" fill="#fff0cc" />
-          </svg>
+          <StrideSignal channel={channel} t={t} left={left} />
           <button type="button" onClick={() => seek(high ? low : peak)}>
             {high ? "Show low" : "Show peak"}
           </button>
@@ -162,18 +179,35 @@ export function HeldStride({
             seek(v);
           }}
         />
-        <span>
-          {arm || lower ? side + " " : "4 km/h"}
-          {arm || lower ? (
-            arm ? (
-              "arm"
-            ) : (
-              <>
-                knee <b>{bend}°</b>
-              </>
-            )
-          ) : null}
-        </span>
+        {inspectKnee ? (
+          <button
+            type="button"
+            className="inspectStep"
+            aria-label="Inspect knee in stride"
+            onClick={() => {
+              play(false);
+              inspectKnee(cursor.current);
+            }}
+          >
+            Right knee{" "}
+            <b>
+              {bend}° <ChevronRight size={11} aria-hidden />
+            </b>
+          </button>
+        ) : (
+          <span>
+            {arm || lower ? side + " " : "4 km/h"}
+            {arm || lower ? (
+              arm ? (
+                "arm"
+              ) : (
+                <>
+                  knee <b>{bend}°</b>
+                </>
+              )
+            ) : null}
+          </span>
+        )}
         <em>{event}</em>
       </div>
     </>

@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Pause, Play } from "lucide-react";
+import { StrideSignal } from "./HeldStride";
+import { kneeInStride, strideProfile } from "./walking";
 import { flexionLimit, kneeAt, padTravel } from "../simulation/knee";
 
 export function useBend(
@@ -9,6 +11,7 @@ export function useBend(
   min: number,
   max: number,
   initial: number,
+  cycleMs?: number,
 ) {
   const angle = Number(params.get(key)),
     range = max - min;
@@ -27,22 +30,97 @@ export function useBend(
       phase = Math.acos((2 * (bend - min)) / range - 1);
     let id = requestAnimationFrame(tick);
     function tick(now: number) {
-      set(Math.round(min + range * (0.5 + 0.5 * Math.cos(phase + ((now - start) * Math.PI) / 2200))));
+      if (cycleMs) set(Math.round((bend + (range * (now - start)) / cycleMs) % range));
+      else set(Math.round(min + range * (0.5 + 0.5 * Math.cos(phase + ((now - start) * Math.PI) / 2200))));
       id = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(id);
   }, [active, playing]);
   return { bend, playing, seek, toggle: () => run(!playing), query: active ? "&" + key + "=" + bend : "" };
 }
-export function useKnee(active: boolean, params: URLSearchParams) {
-  const k = useBend(active, params, "bend", 0, flexionLimit, 58);
+export function useKnee(active: boolean, params: URLSearchParams, inStride = false) {
+  const k = useBend(active && !inStride, params, "bend", 0, flexionLimit, 58);
+  const walk = useBend(active && inStride, params, "walkAt", 0, 1000, 80, 4000 * strideProfile(4).duration);
   const [loaded, load] = useState(params.get("cuff") === "2");
-  const f = useMemo(() => kneeAt(k.bend, loaded), [k.bend, loaded]);
-  return { ...k, f, load, query: k.query + (active && loaded ? "&cuff=2" : "") };
+  const step = useMemo(
+    () => (active && inStride ? kneeInStride(Math.min(0.99999, walk.bend / 1000)) : undefined),
+    [active, inStride, walk.bend],
+  );
+  const f = useMemo(() => (step ? kneeAt(step.flexion) : kneeAt(k.bend, loaded)), [step, k.bend, loaded]);
+  return {
+    ...k,
+    f,
+    load,
+    step,
+    walk,
+    playing: step ? walk.playing : k.playing,
+    seek: (angle: number) => {
+      if (step) walk.seek(walk.bend);
+      else k.seek(angle);
+    },
+    sit: () => {
+      k.seek(Math.round(f.flexion));
+      load(false);
+    },
+    query: step ? walk.query : k.query + (active && loaded ? "&cuff=2" : ""),
+  };
 }
 type Movement = ReturnType<typeof useKnee>;
 export function KneePlayer({ s, pads }: { s: Movement; pads?: boolean }) {
   const Icon = s.playing ? Pause : Play;
+  if (s.step) {
+    const { walk, step } = s;
+    return (
+      <footer className="swallowPlayer kneeTime kneeWalk">
+        <div className="transport">
+          <button
+            className="pause"
+            aria-label={s.playing ? "Pause stride" : "Play stride"}
+            onClick={walk.toggle}
+          >
+            <Icon fill="currentColor" />
+          </button>
+          <div>
+            <b>{Math.round(step.flexion)}°</b>
+            <small>Right knee</small>
+          </div>
+        </div>
+        <div className="swallowRail">
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            value={walk.bend}
+            aria-label="Knee in one stride"
+            aria-valuetext={
+              Math.round(step.phase * 100) +
+              "% · " +
+              step.event +
+              " · " +
+              Math.round(step.flexion) +
+              " degrees"
+            }
+            onChange={(e) => walk.seek(+e.target.value)}
+          />
+          <div>
+            <button onClick={() => walk.seek(0)}>Heel</button>
+            <button onClick={() => walk.seek(80)}>Load</button>
+            <button onClick={() => walk.seek(400)}>Rise</button>
+            <button onClick={() => walk.seek(720)}>Swing</button>
+          </div>
+        </div>
+        <div className="readout">
+          <b>
+            {step.event} · {Math.round(step.phase * 100)}%
+          </b>
+          <div className="kneeSignal" title="Example electrical activity of the right vastus lateralis">
+            <span>Thigh signal</span>
+            <StrideSignal channel="quad" t={step.phase} />
+          </div>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="swallowPlayer kneeTime">
       <div className="transport">
@@ -86,6 +164,19 @@ export function KneePlayer({ s, pads }: { s: Movement; pads?: boolean }) {
   );
 }
 export function KneeStatus({ s, pads }: { s: Movement; pads?: boolean }) {
+  if (s.step)
+    return (
+      <div className="swallowStatus">
+        <div>
+          <span>Right knee</span>
+          <b>{Math.round(s.step.flexion)}°</b>
+        </div>
+        <div>
+          <span>{s.step.event}</span>
+          <b>{Math.round(s.step.phase * 100)}%</b>
+        </div>
+      </div>
+    );
   if (pads)
     return (
       <div className="swallowStatus">
@@ -132,6 +223,22 @@ export function KneeCompare({
   sarcomere?: boolean;
   pads?: boolean;
 }) {
+  if (s.step)
+    return (
+      <div className="part comparison">
+        <div className="heading">
+          <h3>One walking step</h3>
+        </div>
+        <p>
+          Compare the bend as the foot takes weight with the bend in swing. Amber follows an example
+          electrical recording from the outer thigh. It cannot tell us the force on the joint.
+        </p>
+        <div className="try">
+          <button onClick={() => s.walk.seek(80)}>Taking weight</button>
+          <button onClick={() => s.walk.seek(720)}>Swing</button>
+        </div>
+      </div>
+    );
   if (pads)
     return (
       <div className="part comparison">

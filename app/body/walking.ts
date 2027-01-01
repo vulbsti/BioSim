@@ -135,3 +135,17 @@ export function stride(pace: Pace, phase: number) {
   const lift = Math.min(centre, r.limit + 200 * r.free, l.limit + 200 * l.free);
   return { lift, right: solve(r, lift), left: solve(l, lift) };
 }
+
+// Match the posed right leg. The sampled knee curve and the angle
+// required to keep the foot on the treadmill can differ.
+export function kneeInStride(t: number) {
+  const leg = stride(4, t).right;
+  return {
+    phase: t,
+    flexion: (leg.knee * 180) / Math.PI,
+    hip: leg.hip,
+    contact: leg.m.contact,
+    quad: signalIntensity("quad", t),
+    event: phaseLabel(4, t),
+  };
+}

@@ -50398,4 +50398,73 @@ async function inspectBloodAndTissue(
     assert.doesNotMatch(await card.innerText(), /Muscle oxygen/);
     await chart.filter({ hasText: "Exercise · Muscle O₂" }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1442&live=1&angle=surface&phase=.08&still=1",
+    );
+    await ready();
+    const body = p.locator("canvas[data-part=FJ1442][data-stride]"),
+      joint = p.locator("canvas[data-tissue=joint][data-camera]"),
+      inspect = p.getByRole("button", { name: "Inspect knee in stride" }),
+      bar = p.getByLabel("Knee in one stride"),
+      cut = p.getByLabel("Open the knee"),
+      leg = p.getByLabel("Inspect leg structure"),
+      phone = p.viewportSize()!.width < 711;
+    await body.waitFor();
+    const original = await body.getAttribute("data-camera");
+    assert.equal(await body.getAttribute("data-stride"), "0.08");
+    assert.match(await inspect.innerText(), /13°/);
+    if (phone) await inspect.tap();
+    else await inspect.click();
+    await joint.waitFor();
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "80");
+    await p.locator(".kneeWalk .kneeSignal span").waitFor();
+    assert.equal(await p.getByLabel("Knee flexion").count(), 0);
+    await p.waitForTimeout(420);
+    const angle = await joint.getAttribute("data-camera"),
+      area = (await joint.boundingBox())!,
+      scale = Math.min(area.height / 196, area.width / 262),
+      x = area.x + area.width / 2 + 8 * scale,
+      y = area.y + area.height / 2 - 22 * scale;
+    if (phone) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await joint.and(p.locator("[data-target=femur]")).waitFor();
+    assert.equal(await bar.inputValue(), "80");
+    await leg.selectOption("patella");
+    await joint.and(p.locator("[data-target=patella]")).waitFor();
+    await cut.fill("43");
+    await click("Swing");
+    await p.waitForURL(
+      (u) =>
+        u.searchParams.get("walkAt") === "720" &&
+        u.searchParams.get("view")?.endsWith("~patella~stride") === true,
+    );
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /70 degrees/);
+    assert.equal(await joint.getAttribute("data-camera"), angle);
+    assert.equal(await cut.inputValue(), "43");
+    await click("Back to body");
+    await body.and(p.locator('[data-stride="0.72"]')).waitFor();
+    assert.equal(await body.getAttribute("data-camera"), original);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Inspect knee in stride");
+    await joint.waitFor();
+    assert.equal(await bar.inputValue(), "720");
+    await leg.selectOption("patella");
+    await cut.fill("48");
+    await p.waitForURL((u) => u.searchParams.get("view")?.endsWith("~patella~stride") === true);
+    await click("Link to this view");
+    const held = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(held);
+    await joint.and(p.locator("[data-target=patella]")).waitFor();
+    assert.equal(await bar.inputValue(), "720");
+    assert.equal(await cut.inputValue(), "48");
+    await click("Load");
+    await click("Seated bend");
+    await p.getByLabel("Knee flexion").waitFor();
+    assert.equal(await p.getByLabel("Knee flexion").inputValue(), "13");
+    await p.getByRole("button", { name: "Add 2 kg", exact: true }).waitFor();
+    assert.equal(await bar.count(), 0);
+  }
 }
