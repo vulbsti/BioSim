@@ -56,6 +56,8 @@ import {
 import {
   opportunities,
   tipCrossings,
+  visibleCrossing,
+  crossingPlace,
   gutUptake,
   firstContact,
   crossingSeconds,
@@ -1369,6 +1371,15 @@ export function BodyView(props: Props) {
   const mixAt = useRef(mark?.mixAt ?? depth?.washAt ?? 0);
   const mixBar = useRef<HTMLInputElement>(null);
   const tipPhase = useRef(firstContact);
+  const uptakeAt = useRef(resumePhase("villus", 0.21));
+  const uptakePin = useRef<HTMLButtonElement>(null);
+  const fromUptake = useRef<string | undefined>(undefined);
+  function enterUptake(key: Crossing, close: boolean) {
+    if (!depth || depth.kind !== "villus") return;
+    fromUptake.current = props.view;
+    if (close) trackNutrient(uptakeAt.current > 0.5 ? true : "cell");
+    study(variant(depth, key, ""), uptakeAt.current);
+  }
   const followNutrient = (key: Crossing, from: "open" | "edge" = "open") => {
     if (!depth) return;
     // Choosing to follow a material is a camera move. A tap on the
@@ -1384,6 +1395,7 @@ export function BodyView(props: Props) {
       study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
+    else if (visibleCrossing(props.frame, depth, opening / 100) === key) enterUptake(key, false);
     else
       study(
         variant(
@@ -1872,6 +1884,10 @@ export function BodyView(props: Props) {
         : openingKey
           ? (openings[openingKey] ?? (wallVillus ? 0 : startingDepth))
           : 100);
+  const onVillus = visibleCrossing(props.frame, depth, opening / 100);
+  useEffect(() => {
+    if (depth?.kind !== "villus" || !depth.transfer) fromUptake.current = undefined;
+  }, [depth?.kind, depth?.transfer]);
   const cut = (n: number) => {
     if (arrivalTilt !== undefined) props.swallow?.follow?.leave();
     if (openingKey) setOpenings((prev) => ({ ...prev, [openingKey]: n }));
@@ -6648,7 +6664,31 @@ export function BodyView(props: Props) {
       lensSpan = new T.Vector3();
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
+    // The labels are in a fixed order. Bind the button to its atlas
+    // region once, before the per-frame placement pass.
+    const tags = arr.map((button, i) => ({ button, pin: pins[i] }));
     const pinEnds = arr.map(() => new T.Vector2());
+    function placeUptake(pin: HTMLButtonElement, atVillus: Crossing, at: number, p: T.Vector3) {
+      pin.hidden = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
+      const x = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5;
+      const y = canvas.offsetTop + (1 - p.y) * canvas.clientHeight * 0.5;
+      // Keep the action still under the pointer. Only the ring
+      // follows the sample. A moving button is very hard to catch.
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      const cx = canvas.offsetLeft + Math.min(w - 59, w * 0.5 + h * 0.42);
+      const cy = canvas.offsetTop + (w < 540 ? 29 : Math.max(34, h * 0.24));
+      const length = Math.hypot(x - cx, y - cy);
+      pin.style.left = cx + "px";
+      pin.style.top = cy + "px";
+      pin.style.setProperty("--to-x", x - cx + "px");
+      pin.style.setProperty("--to-y", y - cy + "px");
+      pin.style.setProperty("--to-length", Math.max(0, length - 13) + "px");
+      pin.style.setProperty("--to-angle", Math.atan2(y - cy, x - cx) + "rad");
+      pin.dataset.at = at.toFixed(5);
+      const label = crossingPlace(atVillus, at);
+      if (pin.querySelector("small")!.textContent !== label) pin.querySelector("small")!.textContent = label;
+    }
     let lungNames: ReturnType<typeof lungGuide> | undefined;
     let muscleNames: ReturnType<typeof muscleGuide> | undefined;
     function frame(focus: Region | null, keepView = false) {
@@ -11139,6 +11179,7 @@ export function BodyView(props: Props) {
         id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
           ? mealLocation(live.current.metric)
           : undefined;
+      const usingMeal = foodPlace === "used";
       const drinkPlace =
         id === "drink" &&
         !focus &&
@@ -12277,6 +12318,8 @@ export function BodyView(props: Props) {
       const seatInBlood = mode === "fibres" ? muscleSeat(zone) : 0;
       const carrier = seatInBlood || (mode === "fibres" ? carrierId(target) : 0);
       const withCell = !!carrier && (zone === "along-wall" || zone === "along-fibre");
+      const atVillus = mode === "villus" ? visibleCrossing(f, depth, live.current.opening / 100) : undefined;
+      if (atVillus && moving) uptakeAt.current = (uptakeAt.current + dt / crossingSeconds) % 1;
       // A transfer at the selected tip has a local clock. Hold the
       // macroscopic portion still as molecules arrive and depart.
       if (mode === "bend") {
@@ -12913,37 +12956,39 @@ export function BodyView(props: Props) {
                   zone === "brain-entry"
                 ? 1
                 : live.current.opening / 100,
-          isReceiving(zone)
-            ? 0
-            : depth?.pace
-              ? stepAt.current
-              : mode === "body-water"
-                ? mixedWaterAt.current
-                : mode === "loop-return"
-                  ? lastFiltrate
-                  : mode === "sweat" || mode === "nephron"
-                    ? mode === "nephron"
-                      ? lastFiltrate
-                      : filmAt.current
-                    : mode === "islet"
-                      ? isletAt.current
-                      : mode === "heat-path"
-                        ? oldNerve
-                        : mode === "rhythm" || usesHeartbeat(mode)
-                          ? beatPhase.current
-                          : replay || mode === "fibres" || mode === "sarcomere"
-                            ? oldDrop
-                            : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
-                              ? lastWave
-                              : mode === "uptake"
-                                ? oldDrop * deliverySeconds
-                                : mode === "proteolysis" || mode === "mixing"
-                                  ? oldDrop * mixingSeconds
-                                  : swallow
-                                    ? swallow.frame / 30
-                                    : mode === "reservoir"
-                                      ? travel + tubeOffset
-                                      : travel,
+          atVillus
+            ? uptakeAt.current
+            : isReceiving(zone)
+              ? 0
+              : depth?.pace
+                ? stepAt.current
+                : mode === "body-water"
+                  ? mixedWaterAt.current
+                  : mode === "loop-return"
+                    ? lastFiltrate
+                    : mode === "sweat" || mode === "nephron"
+                      ? mode === "nephron"
+                        ? lastFiltrate
+                        : filmAt.current
+                      : mode === "islet"
+                        ? isletAt.current
+                        : mode === "heat-path"
+                          ? oldNerve
+                          : mode === "rhythm" || usesHeartbeat(mode)
+                            ? beatPhase.current
+                            : replay || mode === "fibres" || mode === "sarcomere"
+                              ? oldDrop
+                              : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
+                                ? lastWave
+                                : mode === "uptake"
+                                  ? oldDrop * deliverySeconds
+                                  : mode === "proteolysis" || mode === "mixing"
+                                    ? oldDrop * mixingSeconds
+                                    : swallow
+                                      ? swallow.frame / 30
+                                      : mode === "reservoir"
+                                        ? travel + tubeOffset
+                                        : travel,
           swallow?.late,
           depth?.kind === "sweat" && (depth.skinLoop !== undefined || zone.startsWith("skin-loop-"))
             ? { ...depth, skinPass: skinPass.current, loopClose: zone.startsWith("skin-loop-") }
@@ -14308,6 +14353,12 @@ export function BodyView(props: Props) {
           );
         } else renderer.render(scene, camera);
       }
+      if (atVillus && uptakePin.current) {
+        const pin = uptakePin.current;
+        const at = uptakeAt.current;
+        const p = anchor.copy(details.get("villus")!.follow!).project(camera);
+        placeUptake(pin, atVillus, at, p);
+      }
       if (
         depth?.targetGroup === "villi" &&
         (mode === "passage" || (mode === "tunnel" && (zone === "gut-lining" || zone === "gut-passage")))
@@ -14446,219 +14497,224 @@ export function BodyView(props: Props) {
           : undefined;
       const fibreGlass =
         mode === "reserve" ? alignFibreSite(board, canvas, camera, details.get(mode)!.group) : undefined;
-      if (mode === "capacity") alignSamples(board, canvas, camera);
-      if (mode === "bronchiole" && zone === "bore")
-        alignFork(board, canvas, camera, details.get(mode)!.group);
-      if ((mode === "touch" || mode === "nerves" || mode === "axon") && depth)
-        alignTouch(board, canvas, camera, depth, zone, oldDrop);
-      if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
-      if (
-        (mode === "collector" && zone === "lymph-pump") ||
-        (mode === "drainage" && (zone === "leg-map" || zone === "return-map")) ||
-        (mode === "thymus" && zone === "lobes") ||
-        (mode === "thyroid-axis" && zone === "head-neck") ||
-        (mode === "night" && zone === "clock-path")
-      ) {
-        for (const tag of board.querySelectorAll<HTMLElement>(".axisSource")) {
-          const id = tag.dataset.site,
-            first = id === "signal" || id === "retina",
-            blood =
-              id === "green" || mode === "drainage" || id === "artery" || id === "gland" || id === "cell";
-          const cell =
-            mode === "collector"
-              ? details.get("collector")?.group.children.find((m) => m.userData.anchor === id)
-              : mode === "drainage"
-                ? details.get("drainage")?.group.getObjectByName("route")
-                : mode === "thymus"
-                  ? details.get("thymus")?.group.getObjectByName("cell")
-                  : undefined;
-          if (cell) {
-            const site = cell.userData.site;
-            if (mode === "drainage") tag.dataset.segment = site;
-            const label = tag.querySelector("b")!;
-            const status =
-              mode === "collector" || mode === "drainage"
-                ? cell.userData.route
-                : site === "entry"
-                  ? "Arrival"
-                  : site === "blood"
-                    ? "In blood"
-                    : site === "cleared"
-                      ? "Cleared"
-                      : site === "removal"
-                        ? "Removal"
-                        : site === "exit"
-                          ? "Leaving"
-                          : site === "cortex"
-                            ? "Cortex"
-                            : "Medulla";
-            if (label.textContent !== status) label.textContent = status;
-          }
-          const anchor = (
-            cell
-              ? cell.position.clone()
-              : mode === "night"
-                ? first
-                  ? new T.Vector3(-30, 56, 51)
-                  : blood
-                    ? new T.Vector3(-0.6, 82, -35)
-                    : new T.Vector3(-26, -18, -8)
-                : first
-                  ? new T.Vector3(-5, -9.5, 0.22)
-                  : blood
-                    ? new T.Vector3(-5, -78, -30)
-                    : new T.Vector3(-3, -141, 12)
-          ).project(camera);
-          const w = canvas.clientWidth,
-            h = canvas.clientHeight;
-          const x = ((1 + anchor.x) * w) / 2,
-            y = ((1 - anchor.y) * h) / 2;
-          tag.hidden =
-            (mode === "collector" &&
-              (live.current.opening < 39 ||
-                h < 172 ||
-                Math.abs(camera.matrixWorld.elements[10]) < 0.74 ||
-                camera.matrixWorld.elements[10] < 0)) ||
-            (mode === "thymus" && cell && !cell.userData.exposed) ||
-            Math.abs(anchor.x) > 0.9 ||
-            Math.abs(anchor.y) > 0.96 ||
-            Math.abs(anchor.z) > 1;
-          if (tag.hidden) continue;
-          const row =
-            mode === "collector"
-              ? blood
-                ? 0.179
-                : 0.821
-              : mode === "drainage"
-                ? 0.46
-                : cell
-                  ? 0.37
-                  : mode === "night"
-                    ? first
-                      ? 0.283
-                      : blood
-                        ? 0.212
-                        : 0.648
-                    : blood
-                      ? 0.581
-                      : first
-                        ? 0.271
-                        : 0.775;
-          const top = row * h;
-          const left =
-            mode === "collector"
-              ? blood
-                ? Math.max(6, 0.23 * w - tag.offsetWidth)
-                : Math.min(w - tag.offsetWidth - 6, w * 0.76)
-              : cell
-                ? Math.max(4, 0.5 * w - 0.344 * h - tag.offsetWidth)
+      // Keep the small labels attached to the surfaces just rendered.
+      // This pass projects positions without changing the main camera.
+      const projectTissueMarkers = () => {
+        if (mode === "capacity") alignSamples(board, canvas, camera);
+        if (mode === "bronchiole" && zone === "bore")
+          alignFork(board, canvas, camera, details.get(mode)!.group);
+        if ((mode === "touch" || mode === "nerves" || mode === "axon") && depth)
+          alignTouch(board, canvas, camera, depth, zone, oldDrop);
+        if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
+        if (
+          (mode === "collector" && zone === "lymph-pump") ||
+          (mode === "drainage" && (zone === "leg-map" || zone === "return-map")) ||
+          (mode === "thymus" && zone === "lobes") ||
+          (mode === "thyroid-axis" && zone === "head-neck") ||
+          (mode === "night" && zone === "clock-path")
+        ) {
+          for (const tag of board.querySelectorAll<HTMLElement>(".axisSource")) {
+            const id = tag.dataset.site,
+              first = id === "signal" || id === "retina",
+              blood =
+                id === "green" || mode === "drainage" || id === "artery" || id === "gland" || id === "cell";
+            const cell =
+              mode === "collector"
+                ? details.get("collector")?.group.children.find((m) => m.userData.anchor === id)
+                : mode === "drainage"
+                  ? details.get("drainage")?.group.getObjectByName("route")
+                  : mode === "thymus"
+                    ? details.get("thymus")?.group.getObjectByName("cell")
+                    : undefined;
+            if (cell) {
+              const site = cell.userData.site;
+              if (mode === "drainage") tag.dataset.segment = site;
+              const label = tag.querySelector("b")!;
+              const status =
+                mode === "collector" || mode === "drainage"
+                  ? cell.userData.route
+                  : site === "entry"
+                    ? "Arrival"
+                    : site === "blood"
+                      ? "In blood"
+                      : site === "cleared"
+                        ? "Cleared"
+                        : site === "removal"
+                          ? "Removal"
+                          : site === "exit"
+                            ? "Leaving"
+                            : site === "cortex"
+                              ? "Cortex"
+                              : "Medulla";
+              if (label.textContent !== status) label.textContent = status;
+            }
+            const anchor = (
+              cell
+                ? cell.position.clone()
                 : mode === "night"
-                  ? blood
-                    ? Math.max(6, 0.5 * w - 0.413 * h - tag.offsetWidth)
-                    : Math.min(w - tag.offsetWidth - 5, 0.5 * w + 0.346 * h)
-                  : blood
-                    ? Math.max(4, w * 0.5 - Math.min(w * 0.462, h * 0.735))
-                    : Math.min(w - tag.offsetWidth - 4, w * 0.5 + Math.min(w * 0.244, h * 0.36));
-          tag.style.left = canvas.offsetLeft + left + "px";
-          tag.style.top = canvas.offsetTop + top + "px";
-          const start = left + (blood ? tag.offsetWidth : 0);
-          const line = tag.firstElementChild as HTMLElement;
-          line.style.left = blood ? "100%" : "0";
-          line.style.width = Math.hypot(x - start, y - top) + "px";
-          line.style.transform = "rotate(" + Math.atan2(y - top, x - start) + "rad)";
+                  ? first
+                    ? new T.Vector3(-30, 56, 51)
+                    : blood
+                      ? new T.Vector3(-0.6, 82, -35)
+                      : new T.Vector3(-26, -18, -8)
+                  : first
+                    ? new T.Vector3(-5, -9.5, 0.22)
+                    : blood
+                      ? new T.Vector3(-5, -78, -30)
+                      : new T.Vector3(-3, -141, 12)
+            ).project(camera);
+            const w = canvas.clientWidth,
+              h = canvas.clientHeight;
+            const x = ((1 + anchor.x) * w) / 2,
+              y = ((1 - anchor.y) * h) / 2;
+            tag.hidden =
+              (mode === "collector" &&
+                (live.current.opening < 39 ||
+                  h < 172 ||
+                  Math.abs(camera.matrixWorld.elements[10]) < 0.74 ||
+                  camera.matrixWorld.elements[10] < 0)) ||
+              (mode === "thymus" && cell && !cell.userData.exposed) ||
+              Math.abs(anchor.x) > 0.9 ||
+              Math.abs(anchor.y) > 0.96 ||
+              Math.abs(anchor.z) > 1;
+            if (tag.hidden) continue;
+            const row =
+              mode === "collector"
+                ? blood
+                  ? 0.179
+                  : 0.821
+                : mode === "drainage"
+                  ? 0.46
+                  : cell
+                    ? 0.37
+                    : mode === "night"
+                      ? first
+                        ? 0.283
+                        : blood
+                          ? 0.212
+                          : 0.648
+                      : blood
+                        ? 0.581
+                        : first
+                          ? 0.271
+                          : 0.775;
+            const top = row * h;
+            const left =
+              mode === "collector"
+                ? blood
+                  ? Math.max(6, 0.23 * w - tag.offsetWidth)
+                  : Math.min(w - tag.offsetWidth - 6, w * 0.76)
+                : cell
+                  ? Math.max(4, 0.5 * w - 0.344 * h - tag.offsetWidth)
+                  : mode === "night"
+                    ? blood
+                      ? Math.max(6, 0.5 * w - 0.413 * h - tag.offsetWidth)
+                      : Math.min(w - tag.offsetWidth - 5, 0.5 * w + 0.346 * h)
+                    : blood
+                      ? Math.max(4, w * 0.5 - Math.min(w * 0.462, h * 0.735))
+                      : Math.min(w - tag.offsetWidth - 4, w * 0.5 + Math.min(w * 0.244, h * 0.36));
+            tag.style.left = canvas.offsetLeft + left + "px";
+            tag.style.top = canvas.offsetTop + top + "px";
+            const start = left + (blood ? tag.offsetWidth : 0);
+            const line = tag.firstElementChild as HTMLElement;
+            line.style.left = blood ? "100%" : "0";
+            line.style.width = Math.hypot(x - start, y - top) + "px";
+            line.style.transform = "rotate(" + Math.atan2(y - top, x - start) + "rad)";
+          }
         }
-      }
-      if (mode === "knee" && depth?.knee?.cuff) trackCuff(board, canvas, camera, depth.knee);
-      if (mode === "duplex") {
-        for (const pin of board.querySelectorAll<HTMLElement>("[data-vein]")) {
-          const x = zone === "one-valve" ? 0 : pin.dataset.vein === "a" ? -7.29 : 7.29;
-          const gap = pin.dataset.vein === "gap";
-          const h = new T.Vector3(x, gap ? 0 : 12.42, 0).project(camera);
+        if (mode === "knee" && depth?.knee?.cuff) trackCuff(board, canvas, camera, depth.knee);
+        if (mode === "duplex") {
+          for (const pin of board.querySelectorAll<HTMLElement>("[data-vein]")) {
+            const x = zone === "one-valve" ? 0 : pin.dataset.vein === "a" ? -7.29 : 7.29;
+            const gap = pin.dataset.vein === "gap";
+            const h = new T.Vector3(x, gap ? 0 : 12.42, 0).project(camera);
+            pin.hidden =
+              (gap && oldDrop * traceSeconds <= releaseAt) ||
+              Math.abs(h.x) > 1 ||
+              Math.abs(h.y) > 1 ||
+              Math.abs(h.z) > 1;
+            pin.style.left = canvas.offsetLeft + ((h.x + 1) * canvas.clientWidth) / 2 + "px";
+            pin.style.top = canvas.offsetTop + ((1 - h.y) * canvas.clientHeight) / 2 + "px";
+          }
+        }
+        if (mode === "liver-cut" && depth?.portalCargo) {
+          const tag = board.querySelector<HTMLElement>("[data-loupe=portal-unit]");
+          if (tag) {
+            const tip = details.get(mode)?.group.userData.portalEnds?.get(depth.target);
+            const lens = tip ? portalWindow(canvas.clientWidth, canvas.clientHeight, tip) : undefined;
+            tag.hidden = !lens;
+            if (lens) {
+              const tissue = responseSection("sinusoids");
+              tissue.update(f, moving ? dt : 0, breath, "portal", 1, undefined, false, depth);
+              loupes ??= mealWindows(renderer, canvas);
+              loupes.draw(camera, board, f, 0, null, [lens], () => tissue);
+            }
+          }
+        }
+        if (mode === "sinusoid-wall" && zone === "blood-channel")
+          trackInsulin(board, canvas, camera, details.get(mode)?.follow);
+        if (mode === "sinusoids" && depth?.lobularCell && !depth.lumen && zone !== "lobule-ride")
+          trackLiverCell(board, canvas, camera, details.get(mode)?.follow);
+        else if (mode === "sinusoids" && zone.startsWith("portal-tract"))
+          trackTract(board, canvas, camera, tractNumber(zone));
+        else if (mode === "sinusoids" && zone === "lobule-map" && depth?.portalCargo)
+          trackLobuleSamples(board, canvas, camera);
+        if (mode === "hemoglobin" && focus === "heart")
+          placeGlobinSites(board, canvas, camera, details.get(mode)?.oxygenSites);
+        if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
+        if (mode === "principal" && zone === "principal-cell") {
+          for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
+            const p = new T.Vector3(Number(tag.dataset.principalSide), -6.39, 0.5).project(camera);
+            tag.hidden =
+              Math.abs(p.x) > 0.84 ||
+              Math.abs(p.y) > 0.91 ||
+              Math.abs(p.z) > 1 ||
+              Math.abs(camera.matrixWorld.elements[10]) < 0.78;
+            tag.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
+            tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+          }
+        }
+        if (arrivalPin.current) {
+          const pin = arrivalPin.current;
+          const cell: T.Mesh | undefined = details.get("air-sac")?.group.userData.receiving;
+          const point = cell?.getWorldPosition(new T.Vector3()).project(camera);
           pin.hidden =
-            (gap && oldDrop * traceSeconds <= releaseAt) ||
-            Math.abs(h.x) > 1 ||
-            Math.abs(h.y) > 1 ||
-            Math.abs(h.z) > 1;
-          pin.style.left = canvas.offsetLeft + ((h.x + 1) * canvas.clientWidth) / 2 + "px";
-          pin.style.top = canvas.offsetTop + ((1 - h.y) * canvas.clientHeight) / 2 + "px";
-        }
-      }
-      if (mode === "liver-cut" && depth?.portalCargo) {
-        const tag = board.querySelector<HTMLElement>("[data-loupe=portal-unit]");
-        if (tag) {
-          const tip = details.get(mode)?.group.userData.portalEnds?.get(depth.target);
-          const lens = tip ? portalWindow(canvas.clientWidth, canvas.clientHeight, tip) : undefined;
-          tag.hidden = !lens;
-          if (lens) {
-            const tissue = responseSection("sinusoids");
-            tissue.update(f, moving ? dt : 0, breath, "portal", 1, undefined, false, depth);
-            loupes ??= mealWindows(renderer, canvas);
-            loupes.draw(camera, board, f, 0, null, [lens], () => tissue);
+            !point ||
+            camera.matrixWorld.elements[10] < 0.52 ||
+            Math.abs(point.x) > 0.88 ||
+            Math.abs(point.y) > 0.83 ||
+            Math.abs(point.z) > 1;
+          if (point && cell && !pin.hidden) {
+            const id = cell.userData.ride;
+            pin.style.left = canvas.offsetLeft + (1 + point.x) * canvas.clientWidth * 0.5 + "px";
+            pin.style.top = canvas.offsetTop + (1 - point.y) * canvas.clientHeight * 0.5 + "px";
+            pin.dataset.side = point.x > 0 ? "left" : "right";
+            if (pin.dataset.target !== id) {
+              pin.dataset.target = id;
+              pin.querySelector("span")!.textContent = "Cell " + cellId(id) + " ›";
+            }
           }
         }
-      }
-      if (mode === "sinusoid-wall" && zone === "blood-channel")
-        trackInsulin(board, canvas, camera, details.get(mode)?.follow);
-      if (mode === "sinusoids" && depth?.lobularCell && !depth.lumen && zone !== "lobule-ride")
-        trackLiverCell(board, canvas, camera, details.get(mode)?.follow);
-      else if (mode === "sinusoids" && zone.startsWith("portal-tract"))
-        trackTract(board, canvas, camera, tractNumber(zone));
-      else if (mode === "sinusoids" && zone === "lobule-map" && depth?.portalCargo)
-        trackLobuleSamples(board, canvas, camera);
-      if (mode === "hemoglobin" && focus === "heart")
-        placeGlobinSites(board, canvas, camera, details.get(mode)?.oxygenSites);
-      if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
-      if (mode === "principal" && zone === "principal-cell") {
-        for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
-          const p = new T.Vector3(Number(tag.dataset.principalSide), -6.39, 0.5).project(camera);
-          tag.hidden =
-            Math.abs(p.x) > 0.84 ||
-            Math.abs(p.y) > 0.91 ||
-            Math.abs(p.z) > 1 ||
-            Math.abs(camera.matrixWorld.elements[10]) < 0.78;
-          tag.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
-          tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
-        }
-      }
-      if (arrivalPin.current) {
-        const pin = arrivalPin.current;
-        const cell: T.Mesh | undefined = details.get("air-sac")?.group.userData.receiving;
-        const point = cell?.getWorldPosition(new T.Vector3()).project(camera);
-        pin.hidden =
-          !point ||
-          camera.matrixWorld.elements[10] < 0.52 ||
-          Math.abs(point.x) > 0.88 ||
-          Math.abs(point.y) > 0.83 ||
-          Math.abs(point.z) > 1;
-        if (point && cell && !pin.hidden) {
-          const id = cell.userData.ride;
-          pin.style.left = canvas.offsetLeft + (1 + point.x) * canvas.clientWidth * 0.5 + "px";
-          pin.style.top = canvas.offsetTop + (1 - point.y) * canvas.clientHeight * 0.5 + "px";
-          pin.dataset.side = point.x > 0 ? "left" : "right";
-          if (pin.dataset.target !== id) {
-            pin.dataset.target = id;
-            pin.querySelector("span")!.textContent = "Cell " + cellId(id) + " ›";
+        if (sourcePin.current) {
+          const pin = sourcePin.current;
+          const outside = pin.hasAttribute("data-juice-pit");
+          const cut = outside || zone === "gastric-cavity" ? details.get("cutaway") : undefined;
+          const p =
+            cut &&
+            (outside ? cutJuiceSource : atGastricPool(live.current.opening) ? juiceContact : juiceSource)(
+              cut.group,
+              camera,
+              live.current.opening,
+            );
+          pin.hidden = !p;
+          if (p) {
+            pin.style.left = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5 + "px";
+            pin.style.top = canvas.offsetTop + (1 - p.y) * canvas.clientHeight * 0.5 + "px";
+            pin.dataset.side = p.x > (outside ? 0 : 0.16) ? "left" : "right";
           }
         }
-      }
-      if (sourcePin.current) {
-        const pin = sourcePin.current;
-        const outside = pin.hasAttribute("data-juice-pit");
-        const cut = outside || zone === "gastric-cavity" ? details.get("cutaway") : undefined;
-        const p =
-          cut &&
-          (outside ? cutJuiceSource : atGastricPool(live.current.opening) ? juiceContact : juiceSource)(
-            cut.group,
-            camera,
-            live.current.opening,
-          );
-        pin.hidden = !p;
-        if (p) {
-          pin.style.left = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5 + "px";
-          pin.style.top = canvas.offsetTop + (1 - p.y) * canvas.clientHeight * 0.5 + "px";
-          pin.dataset.side = p.x > (outside ? 0 : 0.16) ? "left" : "right";
-        }
-      }
+      };
+      projectTissueMarkers();
       // At the end of either ride, offer a real contact only when it is
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
@@ -15993,10 +16049,8 @@ export function BodyView(props: Props) {
           muscleNames.align(camera, canvas);
         } else muscleNames = undefined;
         const samplePins = delivery || !!live.current.bloodVisit;
-        arr.forEach((button, i) => {
-          const [k, side, baseY] = pins[i],
-            using = foodPlace === "used",
-            dir = using && k === "brain" ? -1 : side,
+        tags.forEach(({ button, pin: [k, side, baseY] }, i) => {
+          const dir = usingMeal && k === "brain" ? -1 : side,
             y = samplePins
               ? detail
                 ? deliveryPins[k]?.y
@@ -16007,7 +16061,7 @@ export function BodyView(props: Props) {
                       Record<Region, number>
                     >
                   )[k]
-                : using
+                : usingMeal
                   ? live.current.metric === "proteinUsed"
                     ? k === "liver"
                       ? 30
@@ -16081,7 +16135,7 @@ export function BodyView(props: Props) {
           if (k === "kidneys") p.x = -62;
           if (k === "muscle") {
             if (samplePins) p.set(86.72, 822.33, 34.87);
-            else if (using && detail) p.set(101.1, 981.3, 67.9);
+            else if (usingMeal && detail) p.set(101.1, 981.3, 67.9);
             else p.set(75, 665, 34);
           }
           if (samplePins && k === "liver") p.set(-21.36, 1229.5, 22.76);
@@ -16103,7 +16157,7 @@ export function BodyView(props: Props) {
             x = ((1 + p.x) * w) / 2,
             top = ((1 - p.y) * h) / 2;
           pinEnds[i].set(x, top);
-          const outsideFuel = using && (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1);
+          const outsideFuel = usingMeal && (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1);
           if (outsideFuel)
             button.dataset.beyond = p.y > 1 ? "up" : p.y < -1 ? "down" : p.x < 0 ? "left" : "right";
           else if (button.dataset.beyond) delete button.dataset.beyond;
@@ -16446,6 +16500,21 @@ export function BodyView(props: Props) {
             </span>
           </button>
         </div>
+      )}
+      {onVillus && state === "ready" && (
+        <button
+          type="button"
+          className="uptakePin"
+          ref={uptakePin}
+          aria-label={"Inspect this " + uptakeKinds[onVillus].name.toLowerCase() + " sample"}
+          onClick={() => enterUptake(onVillus, true)}
+        >
+          <i aria-hidden="true" />
+          <span>
+            <b>{uptakeKinds[onVillus].name} ↗</b>
+            <small>{crossingPlace(onVillus, uptakeAt.current)}</small>
+          </span>
+        </button>
       )}
       {wallVillus && !depth.atTip && opening === 0 && tipNutrients.length > 0 && (
         <WetEdge
@@ -21621,7 +21690,10 @@ export function BodyView(props: Props) {
                     onClick={() => {
                       passed?.pause();
                       trackNutrient(false);
-                      study(variant(depth, "", ""));
+                      if (fromUptake.current) {
+                        if (passed) uptakeAt.current = passed.current;
+                        study(fromUptake.current);
+                      } else study(variant(depth, "", ""));
                     }}
                   >
                     End replay
@@ -30717,8 +30789,9 @@ export function BodyView(props: Props) {
                   }
                 }
                 if (cellClock) cellClock.playing = false;
-                const moment =
-                  lumenAt !== undefined
+                const moment = onVillus
+                  ? uptakeAt.current
+                  : lumenAt !== undefined
                     ? lumenAt / 100
                     : cellClock
                       ? cellClock.value
@@ -30730,6 +30803,7 @@ export function BodyView(props: Props) {
                             ? archAt
                             : (props.clip?.current ?? phase);
                 if (
+                  onVillus ||
                   depth?.kind === "body-water" ||
                   inReturn ||
                   onSkin ||
@@ -30915,6 +30989,7 @@ export function BodyView(props: Props) {
                         : undefined,
                   isolateRoom: isolateRoom && (tracedRoom || depth?.parent === "leg") ? true : undefined,
                   frozen:
+                    !!onVillus ||
                     !!together ||
                     !!props.signalReplay?.active ||
                     !!cellClock ||

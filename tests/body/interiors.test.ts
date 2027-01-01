@@ -27443,3 +27443,43 @@ test("both meals account for the same carbs at every time, independently of the 
   url.searchParams.set("mealSite", "gut");
   assert.equal(readView(url.searchParams)?.mealSite, undefined);
 });
+
+test("Uptake on the exposed villus stays with the same sample through the cell and into its vessel", async () => {
+  const { crossingPlace, visibleCrossing, uptakeKinds } = await import("../../app/body/absorptionStudy");
+  const scene = villusScene(),
+    meal = timeline("meal", 75, false, null, "mixed")[48],
+    drink = timeline("drink", 600)[48];
+  const brush = scene.group.getObjectByName("brush") as T.Mesh<T.BufferGeometry, T.Material>;
+  const red = scene.group.getObjectByName("blood") as T.Mesh<T.BufferGeometry, T.Material>;
+  try {
+    for (const k of ["glucose", "amino", "fat", "water"] as const) {
+      const f = k === "water" ? drink : meal;
+      const id = k === "water" ? "drink" : "meal";
+      const d = studyFor("gut", "villus~passage~uptake", id, id === "meal")!;
+      if (k !== "water") d.mealSample = k;
+      assert.equal(visibleCrossing(f, d, 1), k);
+      assert.equal(visibleCrossing(f, d, 0.85), undefined);
+      const quiet = { ...f, [uptakeKinds[k].metric]: 0 };
+      assert.equal(visibleCrossing(quiet, d, 1), undefined);
+      const next = studyFor("gut", "villus~passage~~" + k, id, id === "meal")!;
+      assert.equal(visibleCrossing(f, next, 1), undefined);
+      for (const t of [0.06, 0.21, 0.32, 0.47, 0.635, 0.81, 0.99]) {
+        scene.update(f, 0, 0, "uptake", 1, t, false, d);
+        assert.ok(brush.material.opacity > 0.8);
+        assert.ok(k === "fat" ? red.material.opacity < 0.1 : red.material.opacity > 0.24);
+        const at = scene.follow!.clone();
+        scene.update(f, 0, 0, "", 1, t, false, next);
+        assert.ok(scene.follow!.distanceTo(at) < 1e-7);
+      }
+      assert.equal(crossingPlace(k, 0.21), "At the brush");
+      assert.equal(crossingPlace(k, 0.36), "Inside the cell");
+      assert.equal(crossingPlace(k, 0.84), k === "fat" ? "In lymph" : "In blood");
+      scene.update(quiet, 0, 0, "uptake", 1, 0.36, false, d);
+      scene.group.traverse((m) => {
+        if (m.name === "uptake" && m instanceof T.InstancedMesh && m.visible) assert.equal(m.count, 0);
+      });
+    }
+  } finally {
+    scene.dispose();
+  }
+});

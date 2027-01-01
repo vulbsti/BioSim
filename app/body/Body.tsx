@@ -1910,6 +1910,18 @@ export default function Body() {
   if (depth?.washAt !== undefined && !depth.transfer && !tipCrossings(data.frames[i], depth).length) {
     depth.note = "No uptake at this time. Move the clock forward to watch the pool reach the lining.";
   }
+  if (depth?.kind === "villus" && depth.target === "uptake" && !depth.transfer) {
+    const k = depth.mealSample ?? (id === "drink" ? "water" : "glucose");
+    const onward = k === "fat" ? " into the central lymph vessel" : " into blood";
+    depth.note = inTransit(data.frames[i], k)
+      ? "Open the lining fully. The ring follows one example of " +
+        uptakeKinds[k].name.toLowerCase() +
+        onward +
+        ". Select it to inspect this step. The rate covers the whole intestine."
+      : "No " +
+        uptakeKinds[k].name.toLowerCase() +
+        " is crossing at this minute. Move the experiment clock to look for uptake.";
+  }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
     if (depth.kind === "villus") {
       // A shared view may name the nucleus of a cell that only opens
@@ -2858,6 +2870,20 @@ export default function Body() {
         pauseClocks();
         select("gut");
         pick("fatUptake");
+        clockFor(replays, entry, false)?.seek(contactAt);
+      }
+    }
+    if (
+      depth?.kind === "villus" &&
+      depth.target === "uptake" &&
+      !depth.transfer &&
+      contactAt !== undefined &&
+      next.startsWith("villus~")
+    ) {
+      const entry = studyFor("gut", next, id, mixed);
+      if (entry?.transfer && tipCrossings(frame, depth).includes(entry.transfer)) {
+        pauseClocks();
+        animate(false);
         clockFor(replays, entry, false)?.seek(contactAt);
       }
     }

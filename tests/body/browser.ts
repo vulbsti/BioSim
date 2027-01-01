@@ -52071,4 +52071,70 @@ async function inspectBloodAndTissue(
     assert.equal(await clock.inputValue(), "240");
     assert.equal(new URL(p.url()).searchParams.get("food"), null);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&t=48&trace=absorption&organ=gut&live=1&back=body&still=1&view=villus~passage",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-tissue=villus]"),
+      pin = p.locator(".uptakePin");
+    const cut = p.getByLabel("Open villus", { exact: true }),
+      clock = p.getByLabel("Experiment time");
+    const replay = p.getByLabel("Scrub absorption");
+    await cut.waitFor();
+    await cv.waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    await click("Uptake");
+    await pin.filter({ hasText: "At the brush" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    const at = async () => Number(await pin.getAttribute("data-at"));
+    assert.ok(Math.abs((await at()) - 0.21) < 0.0001);
+    await cut.fill("40");
+    await pin.waitFor({ state: "hidden" });
+    await cut.fill("100");
+    await pin.waitFor();
+    const b = (await pin.locator("i").boundingBox())!;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    else await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await replay.waitFor();
+    await p.getByRole("button", { name: "Whole villus", exact: true }).waitFor();
+    assert.equal(await replay.inputValue(), "21");
+    await replay.fill("77");
+    await click("End replay");
+    await pin.filter({ hasText: "In blood" }).waitFor();
+    assert.equal(await at(), 0.77);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Resume motion");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLElement>(".uptakePin")?.dataset.at) !== 0.77,
+    );
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    const saved = new URL(link).searchParams;
+    assert.equal(saved.get("still"), "1");
+    await p.goto(link);
+    await ready();
+    await pin.waitFor();
+    await p.waitForTimeout(340);
+    assert.ok(Math.abs((await at()) - Number(saved.get("phase"))) < 0.0001);
+    await clock.fill("0");
+    await pin.waitFor({ state: "hidden" });
+    assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
+    await clock.fill("48");
+    await pin.waitFor();
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&trace=fatUptake&organ=gut&live=1&back=body&still=1&view=villus~passage~uptake&phase=.8",
+    );
+    await ready();
+    await pin.filter({ hasText: "In lymph" }).waitFor();
+    await click("Inspect this food fat sample");
+    await replay.waitFor();
+    assert.equal(await replay.inputValue(), "80");
+    await p.waitForURL((u) => u.searchParams.get("view")?.endsWith("~~fat") ?? false);
+    await click("End replay");
+    await pin.filter({ hasText: "In lymph" }).waitFor();
+    assert.equal(await clock.inputValue(), "48");
+  }
 }

@@ -1,7 +1,7 @@
 import { illustrateCrossing, trajectory } from "./absorptionSection";
 import { lactealWall } from "./lactealWall";
 import { capillaryWall } from "./capillaryWall";
-import { lactealEntry, capillaryEntry } from "./absorptionStudy";
+import { lactealEntry, capillaryEntry, visibleCrossing, inTransit } from "./absorptionStudy";
 import type { Study } from "./depth";
 import { epithelium, edgePoint } from "./villusWall";
 import { capillaries, fluidExchange } from "./villusFlow";
@@ -217,10 +217,17 @@ export function villusScene(): InteriorScene {
     lymphFocus = new Set<T.Material>();
   const subjects: T.Mesh[] = [];
   const openCell: T.Mesh[] = [];
+  const rim = new Set<T.Material>();
   const parts = new Map<string, Set<T.Material>>();
   group.traverse((part) => {
     if (part instanceof T.Mesh) {
       if (part.name === "uptake") subjects.push(part);
+      if (
+        part.name === "brush" ||
+        (part.name === "epithelium" && part instanceof T.InstancedMesh) ||
+        part.userData.cellPart
+      )
+        rim.add(part.material);
       if (part.userData.cellPart) {
         openCell.push(part);
         for (const key of ["cell", part.name]) {
@@ -246,6 +253,10 @@ export function villusScene(): InteriorScene {
   // A replay follows one sample. Preserve it as the user isolates the
   // cell, one face or the receiving vessel. The other uptake streams
   // already have zero instances while following the sample.
+  // The sample always has a visible origin and destination. Keep the
+  // opposite drainage system and the neighbouring villi translucent.
+  const toBlood = new Set([...bloodFocus, ...rim]),
+    toLymph = new Set([...lymphFocus, ...rim]);
   const sample = new Set<T.Material>(subjects.map((m) => m.material as T.Material));
   const edges = group.children.filter((o) => o.name === "junction") as T.Mesh<T.BufferGeometry, T.Material>[];
   const heldCapillary = new Set([...sample, capillary.rim.material]);
@@ -310,18 +321,22 @@ export function villusScene(): InteriorScene {
     _late?: boolean,
     study?: Study,
   ) {
-    const route = study?.transfer;
+    const preview = visibleCrossing(f, study, opening);
+    const route = study?.transfer ?? preview;
     if (!route) time += dt;
     const local = route ? elapsed * 3.25 : time;
     const cut = route ? 1 : sat(opening);
     wall(cut, !!route);
     capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
-    showSample = !!route;
-    if (route && !target) {
+    showSample = !!study?.transfer;
+    if (preview || (route && (target === "uptake" || (!target && group.userData.zone === "surface")))) {
+      focus("uptake", route === "fat" ? toLymph : toBlood);
+    } else if (route && !target) {
       focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
     } else if (route === "fat" && target === "lymph") focus("lymph", heldVessel);
     else if (route && route !== "fat" && target === "blood") focus("blood", heldCapillary);
     else if (route && parts.has(target)) focus("uptake", parts.get(target));
+    else if (target === "uptake") focus("uptake", study?.mealSample === "fat" ? toLymph : toBlood);
     else focus(target, route ? sample : undefined);
     // Keep a faint continuous wall behind the selected flaps. They
     // are the edge of the vessel itself, not a separate floating ring.
@@ -329,7 +344,7 @@ export function villusScene(): InteriorScene {
     if (route === "fat" && target === "packing") lymph.opacity = 0.05 + 0.48 * smooth(0.495, 0.575, elapsed);
     capillary.show(!!route && route !== "fat");
     if (target === "pore" && capillary.rim.visible) capillary.wall.opacity = 0.18;
-    if (route && route !== "fat" && !target) {
+    if (route && route !== "fat" && (!target || target === "uptake")) {
       // Keep enough wall to see the sugar pass behind the near face.
       capillary.wall.opacity = group.userData.zone === "with-nutrient" ? 0.19 : wallOpacity;
     }
@@ -339,9 +354,12 @@ export function villusScene(): InteriorScene {
       lipid.visible = false;
       column.visible = false;
     }
-    const traced = crossing(route, elapsed, target);
+    const traced = crossing(route, elapsed, preview ? "" : target);
     ringRadius = traced?.ringRadius ?? 0;
-    exchange(f, local, cut, !!route, traced?.plasma);
+    // With a specific material selected, an absent flux must not be
+    // replaced by the uptake animation of a different nutrient.
+    const absent = target === "uptake" && study?.mealSample && !inTransit(f, study.mealSample);
+    exchange(f, local, cut, !!route || !!absent, traced?.plasma);
     group.userData.rideAim = undefined;
     if (traced) {
       group.localToWorld(follow.copy(traced.p));
