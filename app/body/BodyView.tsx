@@ -5492,12 +5492,6 @@ export function BodyView(props: Props) {
           Body water <ChevronRight size={14} />
         </button>
       )}
-      {props.id === "drink" && !props.focus && (
-        <button className="routeReplay" type="button" onClick={props.follow}>
-          Follow the water
-          <ChevronRight size={14} />
-        </button>
-      )}
       {props.id === "meal" && (
         <button
           type="button"

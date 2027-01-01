@@ -48464,4 +48464,47 @@ async function inspectMovingTissue(
     assert.equal(pageTag(), "Cooling.recovery");
     assert.equal(await body.inputValue(), "48");
   }
+  {
+    // A fresh visit exposes one investigation per experiment, without
+    // requiring a deep link or switching to the expanded control panel.
+    await p.goto(url);
+    await ready();
+    const clock = p.getByLabel("Experiment time", { exact: true });
+    const q = () => new URL(p.url()).searchParams;
+    for (const [tab, action, tag, inside] of [
+      ["Exercise", "Follow a breath", "Oxygen.2", "Ride a breath"],
+      ["Meal", "Follow this meal", "Carbs.3", "Watch the outlet"],
+      ["Water", "Follow the water", "Water.2", "Watch the outlet"],
+      ["Heat", "Follow cooling", "Cooling.signal", "Play sweat signal"],
+    ]) {
+      if (tab !== "Exercise")
+        await p
+          .getByRole("group", { name: "Live experiments" })
+          .getByRole("button", { name: tab, exact: true })
+          .click();
+      const launch = p.getByRole("button", { name: action, exact: true });
+      await launch.waitFor();
+      await p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]").waitFor();
+      const box = (await launch.boundingBox())!;
+      assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width + 1);
+      assert.equal(await launch.count(), 1);
+      const trace = q().get("trace"),
+        watch = q().get("watch");
+      const t = await clock.inputValue();
+      await launch.click();
+      await p.getByRole("button", { name: inside, exact: true }).first().waitFor();
+      assert.equal(q().get("path"), tag);
+      assert.equal(await clock.inputValue(), t);
+      await clock.fill("59");
+      await click("Whole body");
+      await launch.waitFor();
+      await ready();
+      assert.equal(q().get("watch"), watch);
+      assert.equal(q().get("trace"), trace);
+      assert.equal(q().get("path"), null);
+      assert.equal(await clock.inputValue(), "59");
+    }
+    await click("All controls");
+    await p.getByRole("navigation", { name: "Body layers" }).waitFor({ state: "attached" });
+  }
 }

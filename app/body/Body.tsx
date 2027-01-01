@@ -805,10 +805,17 @@ export default function Body() {
   const guidedPassage =
     !!position && !position.detour && ["Carbs", "Protein", "Water"].includes(position.path.label);
   const lastStop = useRef(new Map<string, { region: Region; view: string }>());
+  // A guide can switch on a whole-body comparison as it travels.
+  // Return to the visitor's original overview, at the current body time.
+  const homeGuide = useRef<{ path: string; watch: boolean; trace: Metric | null; windows: boolean } | null>(
+    null,
+  );
   const currentTag = position ? pathAt(position) : null;
   useEffect(() => {
-    if (!currentTag) lastStop.current.clear();
-    else if (!position?.detour && focus && (!preview || view.split("~")[0] === "absorption-route")) {
+    if (!currentTag) {
+      lastStop.current.clear();
+      homeGuide.current = null;
+    } else if (!position?.detour && focus && (!preview || view.split("~")[0] === "absorption-route")) {
       lastStop.current.set(currentTag, { region: focus, view });
       if (pathTag !== currentTag) setPathTag(currentTag);
     }
@@ -4885,7 +4892,14 @@ export default function Body() {
         : undefined;
   function returnToBodyOnOverview() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    const origin = homeGuide.current;
     choose(null);
+    if (origin && origin.path === position?.path.label) {
+      setWatch(origin.watch);
+      saveMetric(origin.trace);
+      pick(origin.trace);
+      showWindows(origin.windows);
+    }
   }
   function returnToBody() {
     if (bloodStop && preview && heldBlood !== undefined) return takeStop(position, false, true);
@@ -6206,6 +6220,15 @@ export default function Body() {
         }}
       />
     );
+  // One route into the current moment. Leave free selection and the
+  // separate first-bite and first-sip replays where they are.
+  const investigationStart = watchHome
+    ? id === "run"
+      ? readPath("run", false, "Oxygen.2")
+      : id === "heat"
+        ? readPath("heat", false, "Cooling.signal")
+        : pathSelection(id, mixed, "stomach", "cutaway", following, false)
+    : undefined;
   const revealControls = () => {
     setShowHome(false);
     maximize(false);
@@ -6360,13 +6383,41 @@ export default function Body() {
               })}
             </div>
             <span className="demoStatus">Synthetic body</span>
+            {investigationStart && investigationStart.index >= 0 && (
+              <button
+                className="startPath"
+                type="button"
+                disabled={pending}
+                title={investigationStart.path.title}
+                onClick={() => {
+                  homeGuide.current = {
+                    path: investigationStart.path.label,
+                    watch,
+                    trace: wholeMetric,
+                    windows,
+                  };
+                  takeStop(investigationStart);
+                }}
+              >
+                {
+                  {
+                    run: "Follow a breath",
+                    meal: "Follow this meal",
+                    drink: "Follow the water",
+                    heat: "Follow cooling",
+                  }[id]
+                }
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            )}
             <button
               type="button"
               className="allControls"
+              aria-label="All controls"
               onClick={revealControls}
               title="Inspect readings, adjust inputs and show all body layers"
             >
-              <SlidersHorizontal size={16} aria-hidden /> All controls
+              <SlidersHorizontal size={16} aria-hidden /> <span>All controls</span>
             </button>
           </div>
         )}

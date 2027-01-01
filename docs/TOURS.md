@@ -23,6 +23,17 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+**[Start here](http://localhost:3016/body/)** · Choose one of the four experiments. A button beside it opens a scene at the current time. **Whole body** brings the overview back. The sliders icon opens **All controls** on a phone.
+
+| Experiment | Enter | Try this inside |
+| --- | --- | --- |
+| Exercise | Follow a breath | Ride a breath. Pause at the vocal folds, then pick a branch. |
+| Meal | Follow this meal | Watch mixing. Find a bite, or follow juice from the wall. |
+| Water | Follow the water | Watch the outlet. Ride a portion into the first bend. |
+| Heat | Follow cooling | Play the signal. Follow blood into skin and sweat to the surface. |
+
+**First bite** and **First sip** replay the start of intake independently. Choose **Paths** for other investigations, or select a part of the body directly.
+
 **[Look through a moving wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000&live=1&back=body&still=1&phase=.5&full=1)** · Close the near wall of the femoral artery. Tap the middle to inspect the outer coat. Clear that choice, open the wall and tap the gold-rimmed cell near the middle. **Ride inside** follows the cell. **Back to vessel** takes you to the artery in the oxygen journey.
 
 **[Inspect a receptor in the smell pathway](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact)** · On a laptop, expand the view. Choose **Receptor** to see which proteins respond to the release across the gap. Try **Hold packet**, then return to the same point of release. The enlarged tissue and its explanation should stay side by side. Press Escape to restore the surrounding panels.
