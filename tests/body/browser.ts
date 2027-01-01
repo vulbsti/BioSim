@@ -11300,7 +11300,21 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), atWall);
     await click("See route to liver");
     await p.locator('.bodyScene[data-state=ready] canvas[data-extent="insulin"]').waitFor();
-    await click("Previous view");
+    if (p.viewportSize()!.width <= 790) {
+      const clipped = await p.locator(".compareInsulin .camera").evaluate((el) => {
+        const scene = el.closest(".bodyScene")!.getBoundingClientRect();
+        return Array.from(el.querySelectorAll("button"))
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            return r.width && (r.left < scene.left - 0.5 || r.right > scene.right + 0.5);
+          })
+          .map((b) => b.title || b.ariaLabel);
+      });
+      assert.deepEqual(clipped, []);
+    }
+    const previous = p.getByRole("button", { name: "Previous view", exact: true }).first();
+    if (p.viewportSize()!.width < 711) await previous.tap();
+    else await previous.click();
     await cv.waitFor();
     assert.equal(await step.inputValue(), "64");
     await click("Back to islet");
@@ -50618,6 +50632,39 @@ async function inspectBloodAndTissue(
       assert.equal(await clock.inputValue(), "48");
       await click(beta ? "Clear Beta cell 5" : "Clear Liver cell 4");
       await p.getByRole("button", { name: "Find " + name, exact: true }).waitFor();
+    }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.473&angle=surface",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-tissue="beta-release"]'),
+      step = p.getByLabel("One insulin release", { exact: true });
+    await step.waitFor();
+    await p.waitForTimeout(550);
+    const at = await cv.getAttribute("data-camera"),
+      phase = await step.inputValue();
+    const box = (await cv.boundingBox())!;
+    const span = Number(at!.split(",")[2]) * 0.483;
+    for (const [x, y, id, label] of [
+      [5.69, 5.71, "reserve", "Nearby sacs"],
+      [0.22, -2.39, "matrix", "Matrix"],
+      [5.62, -3.58, "wall", "Vessel wall"],
+      [1.41, -7.95, "blood", "Blood"],
+    ] as const) {
+      const u = box.x + box.width / 2 + (x * box.height) / span,
+        v = box.y + box.height / 2 - (y * box.height) / span;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await p.waitForTimeout(380);
+      assert.equal(await cv.getAttribute("data-target"), id, label);
+      assert.equal(await cv.getAttribute("data-camera"), at);
+      assert.equal(await step.inputValue(), phase);
+      await heading(label);
+      await click(label);
+      await p.waitForTimeout(220);
     }
   }
 }

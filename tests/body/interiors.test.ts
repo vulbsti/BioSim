@@ -22397,8 +22397,8 @@ test("A pituitary pulse releases ADH, while silence leaves the granule sealed an
         assert.ok(o.count <= o.instanceMatrix.count);
         if (o.name === "adh") molecules += o.count;
         if (o.name === "trigger") ions += o.count;
-        if (o.name === "blood") blood += o.count;
       }
+      if (o instanceof T.Mesh && o.name === "blood" && o.geometry instanceof T.SphereGeometry) blood++;
     });
     assert.ok(s.follow);
     return { p: s.follow.clone(), ions, molecules, blood };
@@ -26679,4 +26679,65 @@ test("The moving knee copies the two walking segments and keeps the step when th
   assert.equal(scene.group.rotation.z, 0);
   assert.equal(targetAddress(d, "patella"), "joint~FJ1442!body~patella");
   scene.dispose();
+});
+
+test("The granule faces a real vessel opening, with separate reserves and moving blood when held", () => {
+  const s = betaReleaseScene(),
+    f = timeline("meal", 75)[48],
+    d = studyFor("pancreas", "beta-release~islet!!beta-5!network", "meal")!,
+    held = studyFor("pancreas", "beta-release~islet!!beta-5!network~~held", "meal")!;
+  const at = (t: number, target = "", study = d) => {
+    s.update(f, 0, 0, target, 1, t, false, study);
+    s.group.updateMatrixWorld(true);
+  };
+  at(0.62);
+  const solid = s.group.children.filter(
+    (o): o is T.Mesh => o instanceof T.Mesh && o.name === "wall" && (o.material as T.Material).opacity > 0.9,
+  );
+  const hit = (x: number, z: number) => {
+    const ray = new T.Raycaster(new T.Vector3(x, windowY + 1.12, z), new T.Vector3(0, -1, 0), 0, 2.24);
+    return ray.intersectObjects(solid, false).length > 0;
+  };
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12;
+    const p = packetPoint(0.347 + u * 0.206 + 0.189, u, 2.39996 * i);
+    assert.ok(Math.abs(p.y - windowY) < 0.25);
+    assert.equal(hit(p.x, p.z), false);
+  }
+  assert.ok(hit(source - 1.55, 1) && hit(source + 1.55, 1));
+  const reserves = s.group.children.filter(
+    (o): o is T.InstancedMesh => o.name === "reserve" && o instanceof T.InstancedMesh,
+  );
+  assert.ok(reserves.length > 0 && reserves.every((o) => o.count >= 15));
+  const blood = () =>
+    s.group.children.filter(
+      (o): o is T.Mesh =>
+        o instanceof T.Mesh && o.name === "blood" && o.geometry instanceof T.SphereGeometry && o.visible,
+    );
+  const before = blood().map((o) => o.geometry.boundingSphere!.center.clone());
+  at(0.62, "reserve", held);
+  assert.deepEqual(
+    blood().map((o) => o.geometry.boundingSphere!.center),
+    before,
+  );
+  assert.equal((reserves[0].material as T.Material).opacity, 1);
+  assert.ok(before.length >= 5);
+  at(0.64, "matrix", held);
+  assert.ok((reserves[0].material as T.Material).opacity < 0.21);
+  assert.ok(
+    (s.group.getObjectByName("matrix") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity === 1,
+  );
+  assert.notDeepEqual(
+    blood().map((o) => o.geometry.boundingSphere!.center),
+    before,
+  );
+  for (let i = 0; i <= 12; i++) {
+    at(i / 12, "", held);
+    for (const m of blood()) {
+      m.geometry.computeBoundingBox();
+      const box = m.geometry.boundingBox!;
+      assert.ok(box.min.x >= -16 && box.max.x <= 16 && box.max.y < windowY && box.min.y >= -10.95);
+    }
+  }
+  s.dispose();
 });
