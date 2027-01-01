@@ -84,6 +84,15 @@ export function wallMaterial(detail = false, liquidEdge = false) {
         "posLocal=position;villusPhase=fract(13.71*instanceMatrix[3].x);posLocal.z+=villusPhase*7.;",
       );
     if (liquidEdge) {
+      if (!detail) {
+        shader.vertexShader =
+          "attribute vec3 transfer;varying vec3 delivery;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\ndelivery=transfer;",
+          );
+        shader.fragmentShader = "varying vec3 delivery;\n" + shader.fragmentShader;
+      }
       shader.uniforms.waterInGut = m.userData.waterInGut;
       shader.uniforms.level = m.userData.level;
       shader.uniforms.rowStep = m.userData.rowStep;
@@ -111,7 +120,21 @@ export function wallMaterial(detail = false, liquidEdge = false) {
        diffuseColor.rgb+=mix(vec3(.366,.183,.072),vec3(.171,.369,.383),waterInGut)*meniscus;
        bumpHeight+=.59*meniscus+.43*film;
        roughnessFactor=max(.12,roughnessFactor-.155*film);
-       ${detail ? `if(opacity<.96)totalEmissiveRadiance+=mix(vec3(.7,.38,.061),vec3(.1,.57,.67),waterInGut)*meniscus;` : ""}`,
+       ${
+         detail
+           ? `if(opacity<.96)totalEmissiveRadiance+=mix(vec3(.7,.38,.061),vec3(.1,.57,.67),waterInGut)*meniscus;`
+           : `
+// A narrow response at the contact follows the same parcel down
+// the projection. Keep adjacent tissue and unoccupied roots quiet.
+if (delivery.z>0.) {
+  float front=abs(posLocal.y-delivery.y);
+  float glow=delivery.z*(1.-smoothstep(.055,.31+fwidth(posLocal.y),front));
+  vec3 color=delivery.x<.5 ? vec3(1.,.55,.048) : delivery.x<1.5 ? vec3(1.,.238,.143)
+    : delivery.x<2.5 ? vec3(1.,.79,.48) : vec3(.097,.61,.88);
+  diffuseColor.rgb+=color*glow*.97;
+  totalEmissiveRadiance+=color*glow*.34;
+}`
+       }`,
         );
     }
     if (detail) {
@@ -157,15 +180,24 @@ export function wallMaterial(detail = false, liquidEdge = false) {
     // Faint loops visible through the wet surface. Their paths are
     // illustrative. The vessels inside a selected villus have geometry.
     float phi=6.283185*(surfaceUV.x+villusPhase);
-    float winding=phi*2.+.69*sin(posLocal.y*6.+marbling+villusPhase*6.283185)+.44*medium;
+    float winding=phi*2.+.94*sin(posLocal.y*6.+marbling+villusPhase*6.283185)+.76*medium;
     float loop=abs(cos(winding-.68))*.065+.81+.11*(marbling-.44);
     float field=sin(winding)*.168+.31*smoothstep(loop-.11,loop+.05,posLocal.y)+.036*pores;
     float haze=1.-smoothstep(.014,.091,abs(field));
     float branch=(1.-smoothstep(.008,.024,abs(field)))*(1.-smoothstep(.09,.18,fwidth(field)));
     diffuseColor.rgb*=vec3(.98+.09*haze,1.-.24*haze-.27*branch,1.-.17*haze-.19*branch);
     float crown=smoothstep(.48,1.,posLocal.y);
-    diffuseColor.rgb*=.804+.196*smoothstep(.09,.73,posLocal.y);
-    diffuseColor.rgb+=vec3(.04,.025,.009)*crown;
+    // Neighbouring projections shade the flank. Exposed crowns scatter
+// the warm light, and show the smaller return loops through the surface.
+float body=smoothstep(.12,.89,posLocal.y+.11*(medium-.5));
+float shoal=smoothstep(.42,.85,marbling*.75+medium*.35);
+diffuseColor.rgb*=mix(vec3(.51,.35,.29),vec3(1.16,1.18,1.06),body);
+float blush=sin(4.*phi+.86*sin(posLocal.y*11.+medium)+1.6*marbling);
+float arcade=abs(blush*.3+.56*smoothstep(.77+.07*marbling,.973,posLocal.y)+.085*(pores-.5));
+float lace=(1.-smoothstep(.014,.083,arcade))*(1.-smoothstep(.05,.35,fwidth(arcade)));
+diffuseColor.rgb*=vec3(1.,1.-.31*lace,1.-.22*lace);
+diffuseColor.rgb*=mix(vec3(.96,.84,.9), vec3(1.,1.12,1.08),shoal);
+    diffuseColor.rgb+=vec3(.041,.027,.014)*crown;
     float cap=1.-smoothstep(.02,.085,abs(tissueField(posLocal*vec3(25.,56.,29.)+.43*pores)-.46));
     float cells=cap*(1.-smoothstep(.013,.051,fwidth(posLocal.y)));
     diffuseColor.rgb*=1.-.205*cells;
@@ -174,7 +206,7 @@ export function wallMaterial(detail = false, liquidEdge = false) {
     float folds=sin(14.*phi+sin(32.*posLocal.y)*.66+medium*2.3);
     bumpHeight+=.055*folds*(1.-smoothstep(.62,.92,posLocal.y));
     #include <roughnessmap_fragment>
-    roughnessFactor+=.06*medium-.065*crown;`,
+    roughnessFactor+=.04*medium-.093*crown;`,
     );
   };
   return m;
@@ -226,6 +258,11 @@ export function intestinalWall(
     T.DynamicDrawUsage,
   );
   pile.geometry.setAttribute("immersion", immersion);
+  // Material, height and intensity of a parcel at this wet projection.
+  const transfer = new T.InstancedBufferAttribute(new Float32Array(pile.count * 3), 3).setUsage(
+    T.DynamicDrawUsage,
+  );
+  pile.geometry.setAttribute("transfer", transfer);
   // Distances at the root, middle and tip use the moving liquid, including ripples.
   const sampleHeights = [0, 0.5, 1].map((t) => inVillus(0, t, 0)),
     qAt = new T.Vector3(),
@@ -236,6 +273,7 @@ export function intestinalWall(
     const e = matrix.elements;
     const lateral = Math.sqrt(e[1] * e[1] + e[9] * e[9]);
     let previous: number | undefined;
+    let edgeHeight: number | undefined;
     for (let j = 0; j < 3; j++) {
       qAt.copy(sampleHeights[j]).applyMatrix4(matrix);
       const w = liquidPoint(surface, contour, qAt.x, qAt.z, uvAt, scratch);
@@ -246,7 +284,9 @@ export function intestinalWall(
         const extent = 0.19 + lateral * (j === 0 ? 0.72 : j === 1 ? 0.49 : 0.22);
         if (Math.abs(level) < extent) current.touch(uvAt, 0.85 * smooth(extent, 0, Math.abs(level)));
         if (previous !== undefined && previous * level < 0) {
-          crossing.lerpVectors(prevUV, uvAt, previous / (previous - level));
+          const k = previous / (previous - level);
+          edgeHeight = (j - 1 + k) * 0.5;
+          crossing.lerpVectors(prevUV, uvAt, k);
           current.touch(crossing, 1);
         }
         prevUV.copy(uvAt);
@@ -254,6 +294,7 @@ export function intestinalWall(
       previous = w ? level : undefined;
       immersion.array[3 * i + j] = level;
     }
+    return edgeHeight;
   }
   const sugar = scatter(scene, "uptake", new T.TorusGeometry(0.74, 0.22, 5, 6), spot(0xffda52, 0.63), 1024);
   const amino = scatter(scene, "uptake", new T.OctahedronGeometry(1, 0), spot(0xff9274, 0.55), 1024);
@@ -336,6 +377,7 @@ export function intestinalWall(
     const signal = state.water ? state.flux : sugarRate + aminoRate + fatRate;
     pile.material.userData.waterInGut.value = Number(state.water);
     immersion.array.fill(3);
+    transfer.array.fill(0);
     hasLiquid = state.visible;
     if (state.visible) level();
     const cut = (pi / 2 - open) / (2 * pi);
@@ -402,18 +444,32 @@ export function intestinalWall(
       pile.setMatrixAt(i, m);
       const s = contour[site.row];
       const ridge = s.r - 3.15 - (ca * (y - s.y) - sa * (z - s.z));
-      const light = site.light * max(0.24, 0.41 + 0.121 * ridge - 0.06 * ca);
+      const light = site.light * max(0.22, 0.29 + 0.157 * ridge - 0.06 * ca);
       tint.setRGB(light, light * (0.78 + 0.22 * site.phase), light * (0.74 + 0.16 * site.kind));
-      if (state.visible && ca < 0.15 && Math.abs(y - (s.y - s.r + 3.27 + s.pool)) < 8.5) wetEdge(i, m);
+      const edgeHeight =
+        state.visible && ca < 0.15 && Math.abs(y - (s.y - s.r + 3.27 + s.pool)) < 8.5
+          ? wetEdge(i, m)
+          : undefined;
       if (state.visible && signal && ca < 0.15 && site.select < 0.32 * signal) {
-        terminal.copy(crown).applyMatrix4(m);
+        // Use the same local intersection as the liquid rim when a
+        // villus straddles it. A submerged tip still uses its crown.
+        if (edgeHeight === undefined) terminal.copy(crown);
+        else {
+          const start = edgeHeight < 0.5 ? 0 : 1;
+          terminal.lerpVectors(sampleHeights[start], sampleHeights[start + 1], 2 * edgeHeight - start);
+        }
+        terminal.applyMatrix4(m);
         const { x: tx, y: ty, z: tz } = terminal;
         // Sample the same moving triangle as the meal. Exclude dry sites
         // and those far below the surface from this particular illustration.
         const h = s.y - s.r + 3.27 + s.pool;
         const at =
           Math.abs(h - ty) < 5 ? liquidPoint(surface, contour, tx, tz, undefined, scratch) : undefined;
-        const wet = at ? smooth(-0.62, 0.31, at.y - ty) * smooth(3.5, 0.95, at.y - ty) : 0;
+        const wet = !at
+          ? 0
+          : edgeHeight === undefined
+            ? smooth(-0.62, 0.31, at.y - ty) * smooth(3.5, 0.95, at.y - ty)
+            : smooth(0.42, 0.08, Math.abs(at.y - ty));
         if (wet > 0) {
           const phase = (site.phase + time * 0.59) % 1;
           const meet = smooth(0.03, 0.77, phase),
@@ -454,10 +510,8 @@ export function intestinalWall(
               0.4 * cos(phase * 4),
               0.62 + phase * 0.81,
             );
-            const pulse = smooth(0.58, 0.8, phase) * smooth(1, 0.8, phase) * wet;
-            tint.r += pulse * (state.water ? 0 : 1.5);
-            tint.g += pulse * 1.31;
-            tint.b += pulse * (state.water ? 3.32 : 0.22);
+            const pulse = smooth(0.55, 0.75, phase) * smooth(1, 0.89, phase) * wet;
+            if (pulse > 0) transfer.setXYZ(i, channel, (edgeHeight ?? crown.y) * (1 - enter), pulse);
           }
         }
       }
@@ -466,6 +520,7 @@ export function intestinalWall(
     pile.instanceMatrix.needsUpdate = true;
     pile.instanceColor!.needsUpdate = true;
     immersion.needsUpdate = true;
+    transfer.needsUpdate = true;
     pile.boundingSphere = null;
     for (const set of markers) set.end();
     explain(showing);

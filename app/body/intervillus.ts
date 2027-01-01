@@ -93,7 +93,7 @@ export function foldSurface(m: T.MeshStandardMaterial, chart: ReturnType<typeof 
    float recess=smoothstep(.35,.83,mouth);
    diffuseColor.rgb*=mix(vec3(.83,.67,.56),vec3(1.16,1.19,1.18),foot);
    diffuseColor.rgb+=vec3(.14,.05,.028)*collar;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.051,.006,.009),recess);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.022,.023),recess);
    roughnessFactor-=.053*collar;
    bumpHeight+=1.56*foot+.23*collar-1.13*recess;
   `,

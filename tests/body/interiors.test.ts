@@ -15991,6 +15991,49 @@ test("A wet streak can be selected where it reaches the lining, without a trail 
     painted.dispose();
   }
 });
+test("Surface uptake follows the wet edge and the nutrients actually crossing in this body", () => {
+  const gut = intestineScene(true),
+    mixed = timeline("meal", 75, false, null, "mixed");
+  const pile = gut.group.getObjectByName("villi") as T.InstancedMesh;
+  const front = pile.geometry.getAttribute("transfer"),
+    level = pile.geometry.getAttribute("immersion");
+  function read(f: (typeof mixed)[number], dt: number) {
+    gut.update(f, dt, 0, "", 1);
+    const seen = new Set<number>();
+    let beside = 0;
+    for (let i = 0; i < pile.count; i++) {
+      if (!front.getZ(i)) continue;
+      const y = front.getY(i);
+      assert.ok(y >= 0 && y <= 1 && front.getZ(i) > 0 && front.getZ(i) <= 1);
+      seen.add(front.getX(i));
+      const bottom = level.getX(i),
+        mid = level.getY(i),
+        top = level.getZ(i);
+      if (bottom < 0 && top > 0 && top < 2.9) {
+        const contact = mid < 0 ? 0.5 + (0.5 * mid) / (mid - top) : (0.5 * bottom) / (bottom - mid);
+        assert.ok(y <= contact + 1e-5);
+        if (Math.abs(contact - y) < 0.01) beside++;
+      }
+    }
+    return { kinds: [...seen].sort(), beside };
+  }
+  try {
+    const meal = read(mixed[48], 0.24);
+    assert.deepEqual(meal.kinds, [0, 1, 2]);
+    assert.ok(meal.beside > 0);
+    const held = front.array.slice();
+    read(mixed[48], 0);
+    assert.deepEqual(front.array, held);
+    read(mixed[48], 0.23);
+    assert.notDeepEqual(front.array, held);
+    assert.deepEqual(read(timeline("meal", 75)[48], 0.19).kinds, [0]);
+    assert.deepEqual(read(timeline("drink", 600)[48], 0.24).kinds, [3]);
+    assert.deepEqual(read({ ...mixed[48], absorption: 0, proteinUptake: 0, fatUptake: 0 }, 0).kinds, []);
+    assert.deepEqual(read(mixed[0], 0).kinds, []);
+  } finally {
+    gut.dispose();
+  }
+});
 test("Inspecting the current reveals the active crossings in place and pausing keeps the same sample", () => {
   const passage = intestineScene(true),
     frame = timeline("meal", 75, false, null, "mixed")[48];

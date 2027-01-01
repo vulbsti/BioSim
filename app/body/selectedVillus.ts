@@ -12,10 +12,13 @@ export function inVillus(x: number, y: number, z: number) {
   // The flared foot joins the fold. Use the same local coordinates
   // for the outer skin, the epithelial cells, blood and lymph.
   const foot = 1 - smooth(-0.09, 0.24, y);
+  // Carry the softer, leaning cap through the skin, cells and internal loops.
+  // The entry cell sits on the straight flank below the turn.
+  const lip = smooth(0.755, 1, y);
   return v3(
-    x * (1 + 0.39 * foot) + 0.155 * y * y - 0.044 * sin(4.5 * y),
+    x * (1 + 0.39 * foot - 0.255 * lip) + 0.155 * y * y - 0.044 * sin(4.5 * y) - (0.105 + 0.19 * z) * lip,
     y,
-    z * (1 + 0.22 * foot) * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
+    z * (1 + 0.22 * foot) * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y) + 0.09 * lip,
   );
 }
 const contour = new T.CatmullRomCurve3(
@@ -146,6 +149,7 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           "#include <color_fragment>",
           `
         #include <color_fragment>
+        float neighbourLight=1.;
         if(atTip<-.5){
           // Looking down the tube puts dozens of translucent walls behind
           // each other. Let the nearest folds carry the context.
@@ -155,6 +159,9 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           vec3 root=mat3(viewMatrix)*selectedFold;
           float extent=clamp(.32*length(root+viewMatrix[3].xyz),9.,34.);
           float foldNear=1.-smoothstep(.23*extent,extent,length(root-nearPoint));
+          // Dim the illuminated field as a whole. Keep enough opacity to
+          // distinguish one fold from the next, especially across the stream.
+          neighbourLight=.27+.18*foldNear+.08*front;
           diffuseColor.a*=.27+front*front*.73;
           diffuseColor.a+=foldNear*.47;
           ${
@@ -163,7 +170,9 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           if(wetEdgeSite.w>.5){
             float local=length(nearPoint-mat3(viewMatrix)*wetEdgeSite.xyz);
             float rim=1.-smoothstep(.97,3.1,local);
-            diffuseColor.a = max(diffuseColor.a,.51+.43*(1.-smoothstep(3.5,14.,local)));
+            float bank=1.-smoothstep(2.,10.,local);
+            neighbourLight+=.31*bank;
+            diffuseColor.a=max(diffuseColor.a,.68+.24*bank);
             diffuseColor.rgb+=vec3(.44,.32,.16)*rim;
           }
           `
@@ -174,7 +183,12 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
               ? `
             // Carry the real wet meniscus and tissue finish through
             // the fade, including the folds outside the selected patch.
-            diffuseColor.a=.16+.15*front+.29*foldNear;
+            vec3 site=root+viewMatrix[3].xyz;
+          vec3 point=nearPoint+viewMatrix[3].xyz;
+          float portion=dot(point,site)/max(.0001,dot(site,site));
+          float inFront=1.-smoothstep(.86,1.,portion);
+          float cover=inFront*(1.-smoothstep(.48,2.4,length(point-portion*site)));
+          diffuseColor.a=mix(.41+.25*front+.075*foldNear,.08,cover);
           `
               : ""
           }
@@ -208,6 +222,10 @@ if(atTip>1.5) fade*=mix(.15,1.,smoothstep(-1.87,-.86,nearPoint.y));
         }
       `,
         );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "outgoingLight*=neighbourLight;\n#include <opaque_fragment>",
+      );
     };
   }
   return (mode: -1 | 0 | 1 | 2, site?: T.Vector3) => {

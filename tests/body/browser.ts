@@ -13903,7 +13903,7 @@ try {
   }
   await inspectTransfersAndMovement(p, click, ready, heading);
   await traceMaterialsAcrossScales(p, click, ready, heading, frameChanged);
-  await followEventsFromBody(p, click, ready, heading);
+  await followEventsFromBody(p, click, ready, heading, mealChanged);
   await inspectLocalReplays(p, click, ready, heading, frameChanged);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
@@ -30630,6 +30630,7 @@ async function followEventsFromBody(
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
   heading: (name: string) => Promise<void>,
+  mealChanged: FrameChanged,
 ) {
   {
     await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
