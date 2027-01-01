@@ -51394,4 +51394,87 @@ async function inspectBloodAndTissue(
     await jets.waitFor();
     assert.equal(await time.inputValue(), "109");
   }
+  {
+    // At this minute the two drinks have nearly equal filtration but
+    // visibly different output. Measure the tracing wash inside the cut.
+    await p.goto(url + "?case=drink&dose=600&t=109&live=1&still=1");
+    await ready();
+    const tube = p.getByLabel("Filtrate in the kidney window");
+    const glass = p.locator("[data-loupe=filter] .glass");
+    const time = p.getByLabel("Experiment time");
+    const amount = p.locator("[data-loupe=filter] .fieldCaption b");
+    const scene = p.locator(".bodyScene canvas[data-camera]");
+    const sample = async () => {
+      await tube.waitFor();
+      await p.waitForTimeout(490);
+      assert.equal(await time.inputValue(), "109");
+      assert.equal(await tube.inputValue(), "89");
+      assert.equal(await tube.getAttribute("aria-valuetext"), "Collecting duct");
+      const png = await glass.screenshot();
+      return p.evaluate(async (src) => {
+        const bitmap = new Image();
+        bitmap.src = "data:image/png;base64," + src;
+        await bitmap.decode();
+        const canvas = document.createElement("canvas");
+        const w = (canvas.width = bitmap.width),
+          h = (canvas.height = bitmap.height);
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(bitmap, 0, 0);
+        const { data } = ctx.getImageData(0, 0, w, h);
+        let gold = 0,
+          total = 0;
+        for (let y = Math.floor(h / 5); y < (h * 4) / 5; y++)
+          for (let x = Math.floor(w / 3); x < (w * 2) / 3; x++) {
+            const j = 4 * (y * w + x);
+            if (data[j] > 200 && data[j + 1] > 151 && data[j] - data[j + 2] > 48) gold++;
+            total++;
+          }
+        return gold / total;
+      }, png.toString("base64"));
+    };
+    const first = await sample(),
+      pose = await scene.getAttribute("data-camera");
+    assert.equal(await amount.textContent(), "10.23 mL/min");
+    await click("Water (mL) · 300");
+    await ready();
+    const less = await sample();
+    assert.equal(await amount.textContent(), "2.93 mL/min");
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.ok(less > 0.1 && first > less * 1.34, JSON.stringify({ first, less }));
+    await click("Enter · Kidney tubule");
+    const detail = p.locator('canvas[data-extent="with-filtrate"]');
+    await detail.waitFor();
+    assert.equal(await p.getByLabel("Filtrate along the tubule").inputValue(), "89");
+    const screen = p.viewportSize()!;
+    if (screen.width === 390 && screen.height === 844) {
+      // The rim of site 4 is very small. A thumb may land on its
+      // host cell just beyond the ring. Keep the camera still.
+      await p.waitForTimeout(720);
+      const eye = await detail.getAttribute("data-camera");
+      await p.touchscreen.tap(232, 302);
+      await p.locator("canvas[data-extent=with-filtrate][data-target=aqp2-4]").waitFor();
+      await p.locator("summary").filter({ hasText: "Water channel 4" }).first().waitFor();
+      assert.equal(await p.getByLabel("Channel on the duct wall").inputValue(), "aqp2-4");
+      assert.equal(await detail.getAttribute("data-camera"), eye);
+      await click("Open collecting duct");
+      await p.locator("canvas[data-extent=across-1][data-target=aqp2-4]").waitFor();
+      await click("Follow water");
+      await p.locator("canvas[data-extent=water-site-3]").waitFor();
+      await click("Inside AQP2");
+      await p.locator("canvas[data-tissue=pore]").waitFor();
+      await click("Back to water");
+      await click("Back to duct");
+      await p.locator("canvas[data-extent=across-1][data-target=aqp2-4]").waitFor();
+      await click("Back to nephron");
+      await detail.waitFor();
+      await p.waitForTimeout(490);
+      assert.equal(await detail.getAttribute("data-camera"), eye);
+      assert.equal(await detail.getAttribute("data-target"), "aqp2-4");
+    }
+    await click("Back to body");
+    await ready();
+    await tube.waitFor();
+    assert.equal(await time.inputValue(), "109");
+    assert.equal(await tube.inputValue(), "89");
+  }
 }

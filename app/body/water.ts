@@ -217,7 +217,7 @@ export function nephronStudy(parent: string, target: string): Study {
     parent: parent || "kidney",
     target: gate?.id ?? site?.id ?? "",
     targetGroup: gate ? "gate" : undefined,
-    title: gate ? "AQP2 " + (gate.i + 1) : (site?.name ?? "One nephron"),
+    title: gate ? "Water channel " + (gate.i + 1) : (site?.name ?? "One nephron"),
     scope: dest
       ? "Duct enlarged · both kidneys"
       : gate
@@ -229,7 +229,7 @@ export function nephronStudy(parent: string, target: string): Study {
         ? "Back to water signal"
         : "Back to section",
     note: gate
-      ? "This ring marks a water channel on the collecting duct. Open the duct to inspect this same site. A channel at the surface can admit water. A stored one cannot."
+      ? "This ring marks an aquaporin-2 (AQP2) water channel on the collecting duct. Open the duct to inspect this same site. A channel at the surface can admit water. A stored one cannot."
       : (site?.note ??
         "Drag the slider to follow a bright band of filtered fluid. Where blue spreads out toward red vessels, water returns to blood. The gold duct carries what remains. Rates cover both kidneys."),
     metrics:
@@ -410,12 +410,12 @@ export function collectingStudy(parent: string, target: string): Study {
     target: gate?.id ?? site?.id ?? "",
     targetGroup: gate ? "gate" : undefined,
     sites: ductSites,
-    title: gate ? "AQP2 " + (gate.i + 1) : (site?.name ?? "Collecting duct"),
+    title: gate ? "Water channel " + (gate.i + 1) : (site?.name ?? "Collecting duct"),
     back: "Back to nephron",
     scope: gate ? "Duct cell " + (gate.cell + 1) + " · illustrated site" : "Both kidneys",
     opening: "Open collecting duct",
     note: gate
-      ? "The bright ring marks one water channel site. At the surface, water can enter and continue through the cell to blood. When stored inside, this site no longer takes water from the duct."
+      ? "The bright ring marks one aquaporin-2 (AQP2) water channel site. At the surface, water can enter and continue through the cell to blood. When stored inside, this site no longer takes water from the duct."
       : (site?.note ??
         "Gold flows along the duct. Blue crosses the lower wall toward blood. Scrub time after a drink and watch the surface channels retreat as the hormone signal falls."),
     metrics: ["adh", "reclaimed", "urine", "bladder"],

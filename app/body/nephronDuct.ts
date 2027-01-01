@@ -91,7 +91,7 @@ export function collectingFlow(clock: Scalar) {
 }
 function ductCurrent(m: T.MeshStandardMaterial) {
   const base = m.onBeforeCompile;
-  m.customProgramCacheKey = () => "nephron-collecting-lumen";
+  m.customProgramCacheKey = () => "nephron-collecting-flow";
   m.transparent = true;
   m.opacity = 0.91;
   m.side = T.FrontSide;
@@ -106,18 +106,27 @@ function ductCurrent(m: T.MeshStandardMaterial) {
     float glint=pow(.5+.5*cos(winding*14.+1.2*sin(wake*1.6+turn*4.)+1.8*medium),4.);
     float sparkle=pow(.5+.5*cos(wake+1.95*pores+.8*sin(winding*5.)),4.);
     float skim=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2);
-    vec3 golden=mix(vec3(.26,.071,.013),vec3(.86,.39,.054),.28+.67*flowAmount);
-    vec3 under=golden*(.72+medium*.29+pores*.19+sparkle*.23);
-    float lines=(.095+.36*flowAmount)*glint*(.41+.59*sparkle);
-    float travel=front*(.235+.21*medium+.32*glint+.42*lightEdge);
-    outgoingLight=.08*outgoingLight+under*.83+vec3(1.,.84,.55)*(travel+lines)+vec3(.95,.82,.53)*skim;
+    // Width of a gold tracing wash on the wet lumen. It stands for
+    // urine production across the kidneys. Keep the physical duct,
+    // transparent margins and timing of the tracer independent of it.
+    float leaving=clamp((flowAmount-.14)/.83,0.,1.);
+    float facing=clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.);
+    float across=sqrt(1.-facing*facing);
+    float width=.052+.92*leaving+.032*sin(wake+turn*2.)+.054*(medium-.5);
+    float core=(1.-smoothstep(width-.11,width+.09,across))*smoothstep(.0,.17,leaving);
+    float lightWash=core*(.65+.52*glint+.31*medium+.19*sparkle);
+    vec3 golden=mix(vec3(.065,.031,.024),vec3(1.12,.59,.068),min(1.,lightWash));
+    vec3 under=golden*(.69+medium*.36+pores*.17+sparkle*.29);
+    float lines=(.043+.58*core)*glint*(.33+.67*sparkle);
+    float travel=front*(.17+.36*medium+.42*glint+.39*lightEdge)*(.12+.88*core);
+    outgoingLight=.058*outgoingLight+under+vec3(1.,.84,.55)*(travel+lines)+vec3(.72,.83,.74)*.48*skim;
     // The last coil enters laterally. Blend its blue tint into the
     // shared gold stream over the first part of the collecting duct.
     float feed=along-.241+.033*sin(turn+1.8*medium)+.018*sin(3.*turn+.7*flowTime);
     float contact=(1.-smoothstep(.025,.15,abs(feed)))*smoothstep(-.14,.83,-sin(turn)+feed);
     float plume=smoothstep(.724,.762,filtratePhase)*(1.-smoothstep(.797,.863,filtratePhase));
     outgoingLight=mix(outgoingLight,vec3(.06,.43,.57)+vec3(.27,.55,.61)*(glint+.74*plume+sparkle*.24),contact*.93);
-    diffuseColor.a*=clamp(.58+.34*flowAmount+.17*travel+.19*glint+.47*skim,0.,1.);
+    diffuseColor.a*=clamp(.54+.38*core+.17*travel+.17*glint+.35*skim+.21*contact,0.,1.);
     #include <opaque_fragment>`,
     );
   };
