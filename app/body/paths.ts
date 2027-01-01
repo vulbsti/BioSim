@@ -76,6 +76,7 @@ function sameScene(a: string, b: string, path: Path) {
       // goes straight to the supplying capillaries on this section.
       if (kind === "activity" || (kind === "sweat" && part === "vessel")) return "skin-flow";
       if (kind === "sweat" && (part === "mist" || part === "drop")) return part;
+      if (kind === "sweat" && unpackStudy(v).parent.startsWith("sweat-duct~")) return "arrival";
     }
     // The nasal section, both large and small airways and the duct
     // all lead to the air-sac stop. Exploring them stays on this breath.
@@ -830,6 +831,41 @@ const salt: Path = {
     },
   ],
 };
+const sampleCoil = address("sweat-coil", "sweat");
+const sampleDuct = address("sweat-duct", sampleCoil);
+
+// Enter from the structure being inspected. An alternate salt sample
+// belongs to that duct. Going back from the pore must retain it even
+// when the first visit in this tab was via a shared link.
+export function sweatDestination(view: string, stop: Stop, saved?: string) {
+  const here = unpackStudy(view);
+  const parent = unpackStudy(here.parent);
+  const chosen = unpackStudy(stop.view);
+  if (here.name === "sweat-coil" && stop.view === "sweat" && parent.name === "sweat") return here.parent;
+  if (here.name === "sweat-duct" && stop.key === "coil" && parent.name === "sweat-coil") return here.parent;
+  if (here.name === "sweat" && stop.key === "duct" && parent.name === "sweat-duct") return here.parent;
+  if (
+    (stop.key === "coil" && here.name === "sweat") ||
+    (stop.key === "duct" && here.name === "sweat-coil") ||
+    (stop.key === "pore" && here.name === "sweat-duct")
+  ) {
+    return saved && unpackStudy(saved).parent === view
+      ? saved
+      : address(stop.key === "coil" ? "sweat-coil" : stop.key === "duct" ? "sweat-duct" : "sweat", view);
+  }
+  if (
+    here.name === "sweat" &&
+    parent.name === "sweat-duct" &&
+    chosen.name === "sweat" &&
+    (stop.key === "pore" || chosen.target === "mist" || chosen.target === "drop")
+  ) {
+    return saved && unpackStudy(saved).parent === here.parent
+      ? saved
+      : address("sweat", here.parent, chosen.target);
+  }
+  return saved ?? stop.view;
+}
+
 const cooling: Path = {
   label: "Cooling",
   title: "Where does heat leave?",
@@ -855,6 +891,29 @@ const cooling: Path = {
       region: "skin",
       view: "sweat",
       name: "Open a sweat gland",
+      measure: "Whole-body sweat",
+      metric: "sweat",
+    },
+    {
+      key: "coil",
+      region: "skin",
+      view: sampleCoil,
+      name: "Enter secretory coil",
+      measure: "Whole-body sweat",
+      metric: "sweat",
+    },
+    {
+      key: "duct",
+      region: "skin",
+      view: sampleDuct,
+      name: "Follow sweat into duct",
+      measure: "Fictional forearm patch",
+    },
+    {
+      key: "pore",
+      region: "skin",
+      view: address("sweat", sampleDuct),
+      name: "Follow to pore",
       measure: "Whole-body sweat",
       metric: "sweat",
     },

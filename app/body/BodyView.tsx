@@ -740,7 +740,15 @@ type Props = {
   waterBalance: "kidneys" | "drink" | null;
   changeFilter: (lower: boolean) => void;
   related?: { count: number; label: string; open: () => void };
-  share: { ureterAt?: number; cupsAt?: number; mark?: ViewMark; query: string; pause: () => void };
+  share: {
+    coilAt?: number;
+    sweatDuctAt?: number;
+    ureterAt?: number;
+    cupsAt?: number;
+    mark?: ViewMark;
+    query: string;
+    pause: () => void;
+  };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
   foodRide: [PortionStage | undefined, (value?: PortionStage) => void];
@@ -3321,6 +3329,12 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
+        if (viewpoint === "pore-arrival") {
+          magnifyLoop(undefined);
+          magnifySent(true);
+          setOpenings((prev) => ({ ...prev, sweat: 100 }));
+          filmAt.current = 0.135;
+        }
         if (viewpoint === "skin-supply" || viewpoint === "skin-gland") {
           magnifyLoop(
             viewpoint === "skin-supply" ? studyFor("skin", destination, props.id)?.skinLoop : undefined,
@@ -28976,6 +28990,8 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
+                  coilAt: props.share.coilAt,
+                  sweatDuctAt: props.share.sweatDuctAt,
                   ureterAt: props.share.ureterAt,
                   cupsAt: props.share.cupsAt,
                   bloodAt:

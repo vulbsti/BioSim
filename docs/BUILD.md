@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow cooling](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1) · [PR 1147](https://github.com/vulbsti/BioSim/pull/1147). Play the blue sensory and gold return signal at a held body minute, then follow a red cell in one of the loops beneath the surface.
+**Current work.** [Follow sweat](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat&path=Cooling.3) · [PR 1148](https://github.com/vulbsti/BioSim/pull/1148). Follow the coil’s cell response into the duct and arrive at the surface. A link at the pore also restores both earlier replays and the forearm sample.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From one sweat gland, show the actual handoff from nerve to coil to duct. Keep the sample salt numbers separate from total sweat. Reveal a bead at its pore and distinguish its two fates before visiting the kidney.
+**Next visible work.** Let a visitor follow a single bead at this pore and see evaporation, surface residue and runoff clearly. Show the effect of changing the assumed evaporating fraction, then follow the body’s water balance to the kidney.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 29 focused tests passed. At 320, 390 and 1366 pixels, the body clock remained at 12 minutes while the signal reached the gland. Navigation preserved the control selection at 41% and the skin loop at 66%. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 40 focused tests passed. Production walkthroughs at 320, 390 and 1366 pixels recovered a held response at 78%, an incomplete sample at 79% and a surface view at 63% with the body still at 12 minutes. The full #1148 suites started. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow sweat from one coil to a pore · [PR 1148](https://github.com/vulbsti/BioSim/pull/1148)
+
+Connect the secretory coil, salt-recovering duct and surface pore in Cooling. Preserve the actual gland, response, selected sample and both upstream replay positions across a shared link. Local controls and fictional salt samples stay separate from body-wide readings.
 
 ### 1 January · Trace the signal to sweat glands and inspect blood supply to the skin · [PR 1147](https://github.com/vulbsti/BioSim/pull/1147)
 

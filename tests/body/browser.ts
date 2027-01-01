@@ -48310,4 +48310,45 @@ async function inspectMovingTissue(
     assert.equal(await signal.inputValue(), "41");
     assert.equal(await time.inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat&path=Cooling.3");
+    await ready();
+    const tag = () => new URL(p.url()).searchParams.get("path");
+    const coil = p.getByLabel("Sweat formation"),
+      duct = p.getByLabel("Sweat duct transit"),
+      surface = p.getByLabel("Wetting at this pore");
+    await click("Enter secretory coil");
+    await coil.fill("78");
+    await click("Hold response");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    assert.equal(tag(), "Cooling.coil");
+    await click("Follow sweat into duct");
+    await duct.fill("79");
+    const sample = p.getByLabel("Forearm patch", { exact: true });
+    await sample.selectOption("incomplete");
+    await p.locator("canvas[data-patch=incomplete]").waitFor();
+    assert.match(await p.getByLabel("Forearm patch results").innerText(), /Unknown/);
+    assert.equal(tag(), "Cooling.duct");
+    await click("Follow to pore");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    await surface.fill("63");
+    assert.equal(tag(), "Cooling.pore");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("sweatDuctAt"), "0.79");
+    await p.goto(link);
+    await ready();
+    assert.equal(await surface.inputValue(), "63");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Previous stop");
+    await p.locator("canvas[data-patch=incomplete]").waitFor();
+    assert.equal(await duct.inputValue(), "79");
+    await click("Previous stop");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    assert.equal(await coil.inputValue(), "78");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await click("Next stop");
+    await duct.waitFor();
+    assert.equal(await duct.inputValue(), "79");
+  }
 }

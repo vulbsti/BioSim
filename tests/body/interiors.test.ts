@@ -26027,3 +26027,41 @@ test("Cooling includes the sweat signal, the supplying capillaries and distinct 
   }
   assert.equal(pathAt(readPath("heat", false, "Cooling.6")!), "Cooling.6");
 });
+
+test("Cooling traces a selected gland through the duct and pore and keeps upstream replay times distinct", async () => {
+  const { sweatDestination } = await import("../../app/body/paths");
+  const { upstreamSweat } = await import("../../app/body/sweat");
+  const entry = readPath("heat", false, "Cooling.3")!;
+  const stop = (key: string) => {
+    const { path, index } = readPath("heat", false, "Cooling." + key)!;
+    return path.stops[index];
+  };
+  const gland = address("sweat", "", "coil");
+  const coil = sweatDestination(gland, stop("coil"));
+  const duct = sweatDestination(coil, stop("duct"));
+  const arrival = sweatDestination(duct, stop("pore"));
+  assert.deepEqual(upstreamSweat(studyFor("skin", arrival, "heat")!), { coil, duct });
+  assert.equal(sweatDestination(arrival, stop("duct")), duct);
+  assert.equal(sweatDestination(duct, stop("coil")), coil);
+  assert.equal(sweatDestination(coil, stop("3")), gland);
+  const mist = sweatDestination(arrival, stop("4"));
+  const drip = sweatDestination(mist, stop("5"));
+  for (const [name, v] of [
+    ["coil", coil],
+    ["duct", duct],
+    ["pore", arrival],
+    ["4", mist],
+    ["5", drip],
+  ]) {
+    const here = onPath(entry, "skin", v, false)!;
+    assert.equal(here.detour, false);
+    assert.equal(pathAt(here), "Cooling." + name);
+  }
+  assert.equal(sweatDestination(drip, stop("pore")), arrival);
+  const link = readView(new URLSearchParams("still=1&coilAt=0.79&sweatDuctAt=0.51&ductAt=84"))!;
+  const back = readView(new URL(viewLink("http://localhost/body/", link)).searchParams)!;
+  assert.equal(back.coilAt, 0.79);
+  assert.equal(back.sweatDuctAt, 0.51);
+  assert.equal(back.ductAt, 84);
+  assert.equal(readView(new URLSearchParams("still=1&sweatDuctAt=1.5"))!.sweatDuctAt, undefined);
+});

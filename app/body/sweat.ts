@@ -1,3 +1,4 @@
+import { unpackStudy } from "./studyAddress";
 import { display, type Frame } from "./model";
 import type { Study, Site } from "./depth";
 import { chosenSkin } from "./skinSite";
@@ -61,6 +62,11 @@ const parts: Site[] = [
     note: "The fine mist stands for invisible water vapor. Evaporation draws heat from the skin. Compare cooling while the air temperature stays fixed.",
   },
 ];
+export function upstreamSweat(scene: Study | null) {
+  const duct = scene?.kind === "sweat" && scene.parent.startsWith("sweat-duct~") ? scene.parent : undefined;
+  const source = duct ? unpackStudy(duct).parent : scene?.kind === "sweat-duct" ? scene.parent : "";
+  return { duct, coil: source.startsWith("sweat-coil~") ? source : undefined };
+}
 export function sweatStudy(parent: string, target: string, sample?: string): Study {
   const skinLoop = target === "vessel" ? (loopNumber(sample) ?? usualLoop) : undefined;
   const site = parts.find((s) => s.id === target);
