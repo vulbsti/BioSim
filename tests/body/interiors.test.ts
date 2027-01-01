@@ -7431,7 +7431,7 @@ test("The enlarged capillary plays reversibly. The initial frame stays relaxed, 
   s.dispose();
 });
 import { sectionAt, localHeartReading, chamberCut } from "../../app/body/chamberSection";
-import { swing } from "../../app/pulse/valveTiming";
+import { swing, openings as valveOpenings } from "../../app/pulse/valveTiming";
 test("The small heart section measures the supported valve and both ventricular walls at the held beat", async () => {
   const { headKeys, heads } = await import("../../app/pulse/supports");
   const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 92, sympathetic: 0.8 });
@@ -11405,12 +11405,27 @@ test("The enlarged cells clear the offset seams of partly opened valve leaflets"
     p = new T.Vector3(),
     q = new T.Vector3(),
     tri = new T.Triangle();
-  for (const [k, room, times] of [
-    ["mitral", "lv", [0.6321, 0.6393, 0.9036, 0.9107]],
-    ["tricuspid", "rv", [0.5964, 0.9179, 0.925, 0.9393]],
-    ["aortic", "lv", [0.1276, 0.1321, 0.4107, 0.4173]],
-    ["pulmonary", "rv", [0.1393, 0.1418, 0.4179, 0.4255]],
+  for (const [k, room] of [
+    ["mitral", "lv"],
+    ["tricuspid", "rv"],
+    ["aortic", "lv"],
+    ["pulmonary", "rv"],
   ] as const) {
+    // Sample both sides of the same opening by visible gap. A fixed
+    // fraction of a beat can land after the early flow has opened it fully.
+    const { start, count } = valveOpenings(c.open[k])[0];
+    const times: number[] = [];
+    for (const edge of [0, 1])
+      for (const width of [0.22, 0.37, 0.54, 0.73]) {
+        let a = (start + edge * count) / c.samples,
+          b = (start + count / 2) / c.samples;
+        for (let i = 0; i < 20; i++) {
+          const t = (a + b) / 2;
+          if (swing(c, k, t % 1) < width) a = t;
+          else b = t;
+        }
+        times.push(b % 1);
+      }
     const mesh = blood.group.getObjectByName("Passing " + k) as T.InstancedMesh;
     const sheets = valveParts[k].map(([id]) => valveLeaflet(k, id));
     for (const t of times) {

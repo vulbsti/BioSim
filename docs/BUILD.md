@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Choose a branch on a breath](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 1229](https://github.com/vulbsti/BioSim/pull/1229). Choose Follow a breath, then Inside. Tap Right lower and Base · side to pick a branch. Change the breath, compare Layers and return to Inside. Enter branch takes you down that route.
+**Current work.** [Watch the first surge through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.125&angle=in-lv-aortic&cut=93&full=1&still=1) · [PR 1230](https://github.com/vulbsti/BioSim/pull/1230). Rewind until the three flaps meet. Scrub forward slowly and compare the opening to the stream. Switch to Inlet for the other half of the beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go inside both ventricles from the body. Check the contact between muscle, cords, valve leaflets and the blood passing through them during filling and ejection. Improve the biggest visual break in the first encounter and verify a return to the same beat.
+**Next visible work.** Review the four-chamber section at the fullest and emptiest part of the same beat. Check whether the wall squeeze and change in volume are clear with the numbers hidden. Work on the biggest break in visual continuity.
 
-**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Entered from Exercise at three screen widths, chose a branch by its region, switched between the cut, layers and activity, and checked the held breath. Repeated the surface slider and the trip into a named airway. Compared the four modes from 320 to 1366 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Checked the three-screen view through the aortic valve against the prior build. Measured cell clearance on opening and closing. All 59 focused checks, 21 Pulse checks and the Pulse browser walkthrough passed. The full snapshot is running. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Let the arriving stream open the valve in time for the early surge · [PR 1230](https://github.com/vulbsti/BioSim/pull/1230)
+
+Link the widening gap to the buildup of flow within each valve opening. A fixed animation ramp could leave a valve looking closed at high flow. Share the new motion across Pulse, Body, tissue and the travelling red cells. Keep the solver and the pressure-based windows intact.
 
 ### 1 January · Put the moving bronchial tree directly behind Inside · [PR 1229](https://github.com/vulbsti/BioSim/pull/1229)
 

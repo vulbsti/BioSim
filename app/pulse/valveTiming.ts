@@ -43,16 +43,40 @@ export function progress(cycle: HeartCycle, valve: Valve, phase: number) {
   return null;
 }
 
-// Morph entirely within each opening. At most 40 ms on either end,
-// shortened for brief windows. No dependence on playback or frame rate.
+// The ideal valve in the solver can already pass much of a stroke
+// during a fixed time ramp. Let the growing stream lead the leaflets.
+// Use the largest volume per equal interval so far, as a fraction of
+// the peak in *this* opening. Its square root is a visual width cue,
+// not a measured orifice or a second input to the circulation model.
+const rises = new WeakMap<Window, Float32Array>();
+function rise(span: Window, passed: Float32Array, x: number) {
+  let width = rises.get(span);
+  if (!width) {
+    const n = passed.length - 1;
+    width = new Float32Array(span.count + 1);
+    for (let j = 0; j < span.count; j++) {
+      const i = (span.start + j) % n;
+      width[j + 1] = Math.max(width[j], passed[i + 1] - passed[i]);
+    }
+    const peak = width[span.count];
+    if (peak > 0) for (let j = 1; j <= span.count; j++) width[j] = Math.sqrt(width[j] / peak);
+    rises.set(span, width);
+  }
+  const i = Math.floor(x);
+  return width[i] + (width[i + 1] - width[i]) * (x - i);
+}
+// Morph entirely within each opening. Keep the gentle trailing edge
+// and a full pose at the middle even if the flow has a second peak.
 export function swing(cycle: HeartCycle, valve: Valve, phase: number) {
   const n = cycle.samples;
-  for (const { start, count } of openings(cycle.open[valve])) {
+  for (const span of openings(cycle.open[valve])) {
+    const { start, count } = span;
     const x = (phase * n - start + n) % n;
     if (x >= count) continue;
     const ramp = Math.min(0.4 * count, (0.04 * cycle.point.heartRate * n) / 60);
     const u = Math.min(1, x / ramp, (count - x) / ramp);
-    return u * u * (3 - 2 * u);
+    const timed = u * u * (3 - 2 * u);
+    return x < ramp ? Math.max(timed, rise(span, cycle.passed[valve], x)) : timed;
   }
   return 0;
 }
