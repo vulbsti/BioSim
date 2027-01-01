@@ -7,7 +7,7 @@ import { EveningNow } from "./EveningTrace";
 import { RemodelNow } from "./RemodelTrace";
 import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, useLayoutEffect, useState, useRef } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import {
   crossingParts,
@@ -385,14 +385,35 @@ export function ReplayPlayer({
   const beside = d.lobularCell?.held !== undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const siteCaptions = d.kind === "vessel-wall" || d.kind === "insulin-depot" || d.kind === "insulin-return";
-  const wall = (siteCaptions || !!d.effect) && !!d.target;
+  // Prefer the moving event while the selected part already has an
+  // explanation. A closed information panel needs its inline fallback.
+  const rail = useRef<HTMLElement>(null);
+  const [described, markDescribed] = useState(false);
+  const hasSubject = !pickedReading && (siteCaptions || !!d.effect) && !!d.target;
+  useLayoutEffect(() => {
+    const root = rail.current?.closest(".whole");
+    if (!hasSubject || !root) return;
+    const update = () => {
+      const panels = root.querySelectorAll<HTMLElement>(".intro > p, .spotInfo[open] > section > p");
+      markDescribed(Array.from(panels).some((node) => node.offsetHeight > 0));
+    };
+    update();
+    root.addEventListener("toggle", update, true);
+    const observer = new ResizeObserver(update);
+    for (const el of root.querySelectorAll(".intro, .bodyScene")) observer.observe(el);
+    return () => {
+      root.removeEventListener("toggle", update, true);
+      observer.disconnect();
+    };
+  }, [hasSubject, d.kind, d.target, d.parent]);
+  const explainSelection = hasSubject && !described;
   // Keep the time control about the travelling sample. The selected
   // structure already has a title and can span several replay steps.
   const label = d.replay!.label(clock.current);
   const position = clock.current * 100;
   const stopped = (!!d.cellFuel || d.musclePower !== undefined) && d.noGradient;
   return (
-    <footer className="scenePlayer" aria-label="Local replay">
+    <footer ref={rail} className="scenePlayer" aria-label="Local replay">
       <div className="localKeys">
         <button
           className="pause"
@@ -522,7 +543,7 @@ export function ReplayPlayer({
               </div>
             ))}
         {d.effect && d.target && (
-          <div className="currentStep">
+          <div className={explainSelection ? "currentStep" : undefined} aria-hidden={!explainSelection}>
             <strong>{d.title}</strong>
             <p>
               {d.effectNote &&
@@ -536,8 +557,8 @@ export function ReplayPlayer({
           d.sites.map((site) => (
             <div
               key={site.id}
-              className={site.id === d.target ? "currentStep" : undefined}
-              aria-hidden={site.id !== d.target}
+              className={explainSelection && site.id === d.target ? "currentStep" : undefined}
+              aria-hidden={!explainSelection || site.id !== d.target}
             >
               <strong>{site.name}</strong>
               <p>{d.kind === "insulin-depot" && site.id === "insulin" ? event[index].what : site.note}</p>
@@ -553,9 +574,11 @@ export function ReplayPlayer({
           <div
             key={moment.start}
             className={
-              !beside && !wall && !sideBranch && !selected && i === index ? "currentStep" : undefined
+              !beside && !explainSelection && !sideBranch && !selected && i === index
+                ? "currentStep"
+                : undefined
             }
-            aria-hidden={beside || wall || !!sideBranch || !!selected || i !== index}
+            aria-hidden={beside || explainSelection || !!sideBranch || !!selected || i !== index}
           >
             <strong>{moment.name}</strong>
             {(continueSugar || onRelease) && i === event.length - 1 ? (

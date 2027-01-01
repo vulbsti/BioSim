@@ -199,10 +199,12 @@ export function showWall(d: Study, atlas: CircuitAtlas) {
   if (d.lumen) {
     const sample = window.rich ? "arterial" : "venous";
     const label = window.rich ? "arterial" : "mixed venous";
-    const note = "Open the red cell. Blue pairs show oxygen on hemoglobin in a model " + label + " sample.";
-    d.sites = d.sites.map((site) => (site.id === "traveller" ? { ...site, note } : site));
+    const note = "Blue pairs show oxygen on hemoglobin in a model " + label + " sample.";
+    d.sites = d.sites.map((site) =>
+      site.id === "traveller" ? { ...site, note: "Slide toward Inside. " + note } : site,
+    );
     if (d.target === "traveller") {
-      d.note = note + " Tap a protein to isolate it.";
+      d.note = note + " Tap a protein inside.";
       d.reading = (f) =>
         bloodSaturation(f, sample).toFixed(1) +
         "% of sites filled in the sample. This example shows " +
