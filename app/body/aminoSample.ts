@@ -18,6 +18,42 @@ export function residue(i: number) {
   return combined(pieces);
 }
 
+// Face the ring toward the section, then let it tumble slightly.
+const [a, b, c] = residues[1].slice(5);
+const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+if (normal.z < 0) normal.negate();
+const face = new T.Quaternion().setFromUnitVectors(normal, v3(0, 0, 1));
+const offsetPhe = v3(-0.12, 0.086, -0.05);
+// One larger sample keeps its six-membered ring as it moves into
+// a blood window. Other shapes in the plasma show a mixed pool.
+export function freeSample() {
+  const scale = 3.65;
+  const g = residue(1)
+    .translate(...offsetPhe.toArray())
+    .applyQuaternion(face)
+    .scale(scale, scale, scale);
+  const center = residues[1]
+    .slice(5)
+    .reduce((sum, p) => sum.add(p), v3())
+    .multiplyScalar(1 / 6);
+  g.userData.ringCenter = center.add(offsetPhe).applyQuaternion(face).multiplyScalar(scale).toArray();
+  return g;
+}
+
+export function traceSurface(paint: T.MeshStandardMaterial) {
+  // A soft edge helps preserve the tiny ring and the link against
+  // the warm water and the folds on the opposite wall.
+  paint.customProgramCacheKey = () => "meal-peptide";
+  paint.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+       float edge=abs(dot(normalize(vViewPosition),normal));
+       outgoingLight*=.044+.956*smoothstep(.08,.713,edge);
+       #include <opaque_fragment>`,
+    );
+  };
+}
 type MakeSample = (
   geometry: T.BufferGeometry,
   color: number,
@@ -30,25 +66,10 @@ export function aminoSample(make: MakeSample) {
   const parts = [small, ring, link];
   for (const [i, m] of parts.entries()) {
     m.userData.amino = ["alanine", "phenylalanine", "bond"][i];
-    // A soft edge helps preserve the tiny ring and the link against
-    // the warm water and the folds on the opposite wall.
-    m.material.customProgramCacheKey = () => "meal-peptide";
-    m.material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        `
-       float edge=abs(dot(normalize(vViewPosition),normal));
-       outgoingLight*=.063+.937*smoothstep(.05,.655,edge);
-       #include <opaque_fragment>`,
-      );
-    };
+    traceSurface(m.material);
     m.visible = false;
   }
-  // Face the ring toward the section, then let it tumble slightly.
-  const [a, b, c] = residues[1].slice(5);
-  const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-  if (normal.z < 0) normal.negate();
-  const face = new T.Quaternion().setFromUnitVectors(normal, v3(0, 0, 1));
+
   const rotation = new T.Quaternion(),
     tilt = new T.Euler(),
     offset = v3();
@@ -60,8 +81,8 @@ export function aminoSample(make: MakeSample) {
     const scale = radius / (0.51 - 0.148 * split);
     rotation.setFromEuler(tilt.set(0.18 * sin(16 * t), 0.22 * sin(13 * t), 0.19 + 1.36 * t)).multiply(face);
     offset
-      .set(-0.12 * split, 0.086 * split, -0.05 * split)
-      .multiplyScalar(scale)
+      .copy(offsetPhe)
+      .multiplyScalar(split * scale)
       .applyQuaternion(rotation)
       .add(at);
     for (const m of parts) {

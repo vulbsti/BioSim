@@ -8,6 +8,7 @@ import { carbonTracer } from "./carbonTrail";
 import { runSample } from "./circuitStudy";
 import { airPass, mealInLung } from "./mealLung";
 import { glucose } from "./glucoseMolecule";
+import { freeSample, traceSurface } from "./aminoSample";
 import { includeRingCenter, solute } from "./plasmaSolute";
 import type { Section } from "./cells";
 
@@ -23,9 +24,10 @@ function mealMarkers(d: Section) {
       vertexColors: !amino,
     });
     const shape = amino ? solute(true) : glucose();
-    return Array.from({ length: 6 }, () => {
-      const atom = d.add("cargo", new T.Mesh(shape, ink));
-      if (!amino) includeRingCenter(atom);
+    if (amino) traceSurface(ink);
+    return Array.from({ length: 6 }, (_, i) => {
+      const atom = d.add("cargo", new T.Mesh(amino && !i ? freeSample() : shape, ink));
+      if (!amino || !i) includeRingCenter(atom);
       return atom;
     });
   });

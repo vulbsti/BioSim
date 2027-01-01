@@ -96,6 +96,12 @@ function sameScene(a: string, b: string, path: Path) {
       const { parent } = unpackStudy(v);
       if (parent.split("~")[0] === "cutaway") return "cutaway";
     }
+    if (path.label === "Protein" && (kind === "sinusoids" || kind === "sinusoid-wall")) {
+      const inlet = kind === "sinusoids" ? unpackStudy(v) : unpackStudy(unpackStudy(v).parent);
+      const section = unpackStudy(inlet.parent);
+      if (inlet.name === "sinusoids" && section.name === "liver-cut" && section.parent === "protein-body")
+        return "liver-cut";
+    }
     if (path.label === "Carbs") {
       // A close-up belongs to the tissue that opened it. Entering the
       // same membrane from the circulating blood map is a side trip.

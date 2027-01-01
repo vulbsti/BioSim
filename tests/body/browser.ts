@@ -50125,4 +50125,50 @@ async function inspectBloodAndTissue(
     assert.equal(await contact.inputValue(), "34");
     assert.equal(await cv.getAttribute("data-camera"), stop);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Protein.liver&compare=acidity&trace=proteinUptake&organ=liver&view=liver-cut~protein-body~portal&still=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Following a path"),
+      branch = p.getByLabel("Inspect liver branch"),
+      slider = p.getByLabel("Scrub nutrient crossing");
+    await branch.selectOption("FJ1893");
+    await click("One lobule");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    assert.match(await bar.innerText(), /Enter the liver/);
+    await click("Track amino acid");
+    await p.locator("canvas[data-tissue=sinusoid-wall][data-extent=with-solute]").waitFor();
+    assert.match(await bar.innerText(), /Enter the liver/);
+    assert.equal(await slider.inputValue(), "10");
+    const cv = p.locator(".bodyScene canvas");
+    await slider.fill("49");
+    await p.waitForTimeout(440);
+    const through = await cv.getAttribute("data-camera");
+    await click("Amino acid");
+    await p.locator("canvas[data-target=cargo]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), through);
+    await click("Amino acid");
+    await slider.fill("98");
+    assert.equal(await slider.getAttribute("aria-valuetext"), "Beside a cell");
+    await click("Beyond the liver");
+    await p.locator("canvas[data-extent=meal-route]").waitFor();
+    assert.match(await bar.innerText(), /Beyond the liver/);
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    assert.equal(await slider.inputValue(), "98");
+    await click("Back to lobule");
+    await click("Back to section");
+    await branch.waitFor();
+    assert.equal(await branch.inputValue(), "FJ1893");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "acidity");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&path=Protein.liver&trace=proteinUptake&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521protein-body%2521portal!portal&angle=with-solute&phase=.49&still=1",
+    );
+    await ready();
+    await heading("Waiting for transfer");
+    assert.equal(await slider.count(), 0);
+  }
 }

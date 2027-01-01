@@ -42,8 +42,10 @@ export function includeRingCenter(mesh: T.Mesh) {
     const before = hits.length;
     surface.call(this, ray, hits);
     if (before !== hits.length) return;
-    center.center.setFromMatrixPosition(this.matrixWorld);
-    center.radius = 0.44 * this.matrixWorld.getMaxScaleOnAxis();
+    const site = this.geometry.userData.ringCenter;
+    if (site) center.center.fromArray(site).applyMatrix4(this.matrixWorld);
+    else center.center.setFromMatrixPosition(this.matrixWorld);
+    center.radius = (site ? 0.32 : 0.44) * this.matrixWorld.getMaxScaleOnAxis();
     if (!ray.ray.intersectSphere(center, point)) return;
     const distance = ray.ray.origin.distanceTo(point);
     if (distance >= ray.near && distance <= ray.far)

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { freeSample, traceSurface } from "./aminoSample";
 import { includeRingCenter, solute } from "./plasmaSolute";
 import { scatter, spot, type Section } from "./cells";
 import { v3, pi, smooth, noise, sin, cos, tissue } from "./tissue";
@@ -135,8 +136,9 @@ export function cargoScene(s: Section, blade: T.Plane) {
     const paint = spot(amino ? 0xff7253 : 0xffd545, 0.82);
     const g = solute(amino);
     paint.vertexColors = !amino;
-    const hero = s.add("cargo", new T.Mesh(amino ? g : glucoseMolecule(), paint));
-    if (!amino) includeRingCenter(hero);
+    if (amino) traceSurface(paint);
+    const hero = s.add("cargo", new T.Mesh(amino ? freeSample() : glucoseMolecule(), paint));
+    includeRingCenter(hero);
     const dust = scatter(s, "pool", g, spot(amino ? 0xf68666 : 0xf5ac27, 0.45), 60);
     return { hero, dust, paint };
   });
@@ -152,11 +154,14 @@ export function cargoScene(s: Section, blade: T.Plane) {
       const u = pass.direction < 0 ? 1 - t : t;
       const inPlane = i ? 0 : smooth(0.58, 0.775, u);
       hero.position.copy(where);
-      hero.scale.setScalar(0.58 - 0.31 * inPlane);
-      hero.rotation.set(0.39 * cos(u * 8) * (1 - inPlane), 0.57 * sin(u * 15) * (1 - inPlane), u * 12);
-      paint.color.setHex(i ? 0xff714a : pass.direction < 0 ? 0x684b9b : 0xffffff);
-      paint.emissive.setHex(i ? 0xff8765 : pass.direction < 0 ? 0x9566ff : 0xffaf19);
-      paint.emissiveIntensity = i || pass.direction < 0 ? 0.82 : 0.28;
+      hero.scale.setScalar(
+        i ? 0.74 - 0.16 * smooth(0.305, 0.428, u) * smooth(0.625, 0.546, u) : 0.58 - 0.31 * inPlane,
+      );
+      if (i) hero.rotation.set(0.15 * cos(8 * u), 0.14 * sin(11 * u), 0.44 + 2.3 * u);
+      else hero.rotation.set(0.39 * cos(u * 8) * (1 - inPlane), 0.57 * sin(u * 15) * (1 - inPlane), u * 12);
+      paint.color.setHex(i ? 0xff706d : pass.direction < 0 ? 0x684b9b : 0xffffff);
+      paint.emissive.setHex(i ? 0xff7864 : pass.direction < 0 ? 0x9566ff : 0xffaf19);
+      paint.emissiveIntensity = i ? 0.52 : pass.direction < 0 ? 0.82 : 0.28;
       const amount = i ? f.proteinHepatic : f.liverTracer;
       const n = Math.min(60, Math.round(42 * Math.sqrt(amount / (i ? 68 : 87))));
       for (let j = 0; j < n; j++) {
