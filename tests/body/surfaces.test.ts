@@ -308,11 +308,11 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + new URL(url, "http://localhost").pathname)));
   });
   const body = await loadBody(new AbortController().signal);
-  await t.test("The fitted ventricular blood spaces empty with the displayed beat", async () => {
+  await t.test("All four fitted blood spaces fill and empty with the displayed beat", async () => {
     const { inMovingHeart } = await import("../../app/body/ventricularPassage");
     const exercise = timeline("run", 60);
-    for (const id of ["lv", "rv"] as const) {
-      const mesh = body.structures.get(id === "lv" ? "FJ2422" : "FJ2423")!;
+    for (const id of ["lv", "rv", "la", "ra"] as const) {
+      const mesh = body.structures.get({ lv: "FJ2422", rv: "FJ2423", la: "FJ2425", ra: "FJ2424" }[id])!;
       const source = mesh.attributes.position,
         index = mesh.index!;
       const points = Array.from({ length: source.count }, () => new T.Vector3());

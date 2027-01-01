@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See the squeeze](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.45&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1) · [PR 1231](https://github.com/vulbsti/BioSim/pull/1231). Slide the beat between its beginning and the middle. The two lower chambers get smaller and the walls thicken. Tap a chamber, then its valve. Use Enter to look back through the opening.
+**Current work.** [See blood pass through both valves](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.90&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1) · [PR 1232](https://github.com/vulbsti/BioSim/pull/1232). Drag back to the middle of the beat. Look at the two upper rooms filling. Move forward and watch them shrink as blood passes down. Enter either atrium and look into the veins.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at the upper chambers during that same beat. Make it clear when the atria are receiving blood and when they empty. Keep the veins continuous on entry. Revisit the transitions from the moving heart back to the whole-body circulation.
+**Next visible work.** Follow a beat out to the whole body and back. Check what happens to a chosen instant, selection and viewing angle when a visitor opens the cut heart, scrubs the beat and returns to see blood reach other tissues.
 
-**Verification so far.** Snapshot 1230 passed all 808 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Compared the volume of both moving meshes with two complete beats. All 64 focused checks and the Pulse walkthrough passed. Checked touches on a blood cell, a ridge and the lining, switching sides, opening valves, and the wall slider at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1230 passed all 808 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 64 focused checks passed. Compared all four moving casts with two complete beats and checked the Pulse walkthrough. Verified both sides of the valves, hovering and tapping the leaflets, camera stability and the wall slider on desktop and at two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Give each atrium its own visible filling and emptying motion · [PR 1232](https://github.com/vulbsti/BioSim/pull/1232)
+
+Use the amount of blood remaining on each side to move the atrial walls. Allow for the part of the movement that comes from the valve plane. Keep the lining, cut face, cells, attachments and electrical view in step and use the same movement for hit testing. Check relative volumes only.
 
 ### 1 January · Fit the moving inner walls to the change in volume in both ventricles · [PR 1231](https://github.com/vulbsti/BioSim/pull/1231)
 
