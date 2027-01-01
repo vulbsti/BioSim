@@ -50,6 +50,9 @@ export function boundSites(f: Frame, sample: BloodSample = "arterial") {
   return siteCount(bloodSaturation(f, sample));
 }
 
+// The illustrative order is shared by the travelling cell and the iron close-up.
+export const occupiedChain = (index: number, sites: number) => [0, 3, 2, 1][index] < sites;
+export const pocketIndex = (id: string) => (/^site-[1-4]$/.test(id) ? +id.slice(-1) - 1 : -1);
 const globin: Site[] = [
   {
     id: "alpha",
@@ -88,13 +91,24 @@ const globin: Site[] = [
 ];
 
 export function hemoglobinStudy(
-  focus: "vessels" | "lungs" | "muscle" | "bones",
+  focus: "vessels" | "lungs" | "muscle" | "bones" | "heart",
   parent: string,
   target: string,
   returning: boolean,
   atCell = false,
 ): Study {
-  const site = globin.find((s) => s.id === target),
+  const pocket = focus === "heart" ? pocketIndex(target) : -1;
+  const site =
+      pocket < 0
+        ? globin.find((s) => s.id === target)
+        : {
+            id: target,
+            name: "Site " + (pocket + 1),
+            note:
+              "The " +
+              (pocket % 2 ? "violet beta" : "coral alpha") +
+              " chain wraps around this gold heme. Its central iron holds up to one O₂. Switch samples to compare the same site.",
+          },
     muscle = focus === "muscle";
   const from = unpackStudy(parent);
   const lungCell = focus === "lungs" && from.name === "air-sac" ? cellId(from.target) : 0;
@@ -133,7 +147,9 @@ export function hemoglobinStudy(
     title: site?.name ?? "Hemoglobin",
     note:
       site?.note ??
-      "Inside a red cell, one hemoglobin molecule can carry up to four oxygen molecules. Switch blood samples and watch the blue pairs.",
+      (focus === "heart"
+        ? "Drag Surface toward Ribbons to see the folded chains. Tap a ring to find the iron inside. Blue marks bound oxygen. Each sample shows one example protein."
+        : "Inside a red cell, one hemoglobin molecule can carry up to four oxygen molecules. Switch blood samples and watch the blue pairs."),
     scope: returning
       ? muscle
         ? "Leaving skeletal muscle"
@@ -146,13 +162,15 @@ export function hemoglobinStudy(
       "capacity",
     ],
     back:
-      focus === "bones"
-        ? "Back to heme"
-        : focus === "lungs"
-          ? "Back to air sac"
-          : muscle
-            ? "Back to fibres"
-            : "Back to vessels",
+      focus === "heart"
+        ? "Back to red cell ride"
+        : focus === "bones"
+          ? "Back to heme"
+          : focus === "lungs"
+            ? "Back to air sac"
+            : muscle
+              ? "Back to fibres"
+              : "Back to vessels",
     reading: (f) =>
       boundSites(f, sample) +
       " of 4 sites filled on this example. Across the sample, " +

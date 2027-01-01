@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [What is inside a passing red cell?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise~lv-cell&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv&cellCut=100) · [PR 1212](https://github.com/vulbsti/BioSim/pull/1212). Tap a protein and **Compare after tissues**. The heart changes sides without changing time. Close and reopen the cell, drag its membrane slider and choose **Ejection**. From the heart choose **Four chambers**, **Trace cell** and **Ride**. Tap the central disc to find **Open cell**.
+**Current work.** [Where is the oxygen attached?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=hemoglobin~chambers!exercise!rv-cell!cell-rv-at-700619~~return&angle=surface&still=1&full=1&cut=0&cellCut=88&globin=1) · [PR 1213](https://github.com/vulbsti/BioSim/pull/1213). Tap the empty ring on the left, then choose **From lungs**. Compare one iron site with the fraction across the whole blood sample. Deselect the site and drag Surface toward Ribbons. Press **Cell** to ride through the right side of the heart.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter one selected hemoglobin molecule. Show how its outer surface, folded chains, iron and oxygen fit together. Keep the precise cell, viewing angle and passage when going back.
+**Next visible work.** Check the first visit across all four experiments. Make it easier to see what an input changes in the body, how to follow the effect and how to hold one moment while inspecting local motion.
 
-**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the membrane, 3D pick and occupancy at five positions on each side. The production browser exercised central cell and protein taps, sample changes, saved links, both valve crossings and recovery of the original ride at 320, 390 and 1366 px. Inspected both landscape and portrait layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Seven targeted model and geometry checks passed. Verified the surface slider, individual site isolation, sample changes, reversed ride camera, link restoration and return through the valve at 320, 390 and 1366 px. Inspected a mobile orbit through the protein. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow one red cell into the iron sites of hemoglobin · [PR 1213](https://github.com/vulbsti/BioSim/pull/1213)
+
+Tap a protein in an open cell and inspect its surface, folded chains and four binding sites. Each ring follows a real position in the 2DN1 structure. Selecting a site fades the rest in place. Compare the two illustrative samples at the same site and return to the same ventricle, beat, direction, membrane and protein. Shared links retain the parent camera and wall opening separately from the molecular view.
 
 ### 1 January · Inspect oxygen on hemoglobin while riding through the heart · [PR 1212](https://github.com/vulbsti/BioSim/pull/1212)
 

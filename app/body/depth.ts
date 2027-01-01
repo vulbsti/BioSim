@@ -21,6 +21,7 @@ import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
 import { withCrossing, type Crossing, type CrossingPart } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
+import { heldRide } from "./heartVisit";
 import { gravityStudy } from "./otolithStudy";
 import { asMotion, type MotionCue } from "../simulation/inertia";
 import { voidStudy } from "./voidingStudy";
@@ -1208,6 +1209,16 @@ export function studyFor(
     return coronaryStudy(parent, target, narrow, inside);
   }
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
+  if (focus === "heart" && name === "hemoglobin") {
+    const ride = heldRide(parent);
+    if (
+      !ride ||
+      unpackStudy(parent).target !== ride.zone.slice(5) + "-cell" ||
+      (sample && sample !== "return")
+    )
+      return null;
+    return hemoglobinStudy(focus, parent, target, sample === "return");
+  }
   if (focus === "heart" && name === "chambers") {
     const section = chamberStudy(parent, target);
     if (sample === "wall") section.surfaceWall = true;

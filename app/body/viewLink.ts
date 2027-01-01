@@ -51,6 +51,8 @@ export function readView(params: URLSearchParams) {
     rimAt = bounded(params, "rimAt", 48);
   const sacView = params.get("sacView");
   const sacCut = bounded(params, "sacCut", 100);
+  const ridePose = cameraOrbit(params.get("ridePose"));
+  const rideCut = bounded(params, "rideCut", 100);
   const cellCut = bounded(params, "cellCut", 100);
   const globin = bounded(params, "globin", 14);
   const arm = params.get("arm");
@@ -86,6 +88,8 @@ export function readView(params: URLSearchParams) {
       ? { sacView }
       : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
+    ...(ridePose ? { ridePose } : {}),
+    ...(rideCut !== undefined ? { rideCut } : {}),
     ...(cellCut
       ? { cellCut, ...(cellCut >= 38 && globin && Number.isInteger(globin) ? { globin } : {}) }
       : {}),
@@ -126,6 +130,8 @@ export function viewLink(url: string, mark: ViewMark) {
     q.delete("armAt");
   }
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
+  if (mark.ridePose) q.set("ridePose", mark.ridePose.map((x) => Number(x.toFixed(7))).join(","));
+  else q.delete("ridePose");
   if (mark.zone) q.set("angle", mark.zone);
   if (mark.sacView) q.set("sacView", mark.sacView);
   else q.delete("sacView");
@@ -142,6 +148,7 @@ export function viewLink(url: string, mark: ViewMark) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
   for (const name of [
+    "rideCut",
     "cellCut",
     "globin",
     "airAt",

@@ -1,7 +1,7 @@
 import * as T from "three";
 import chains from "./hemoglobin.json" with { type: "json" };
 import { diorama, sheet, smooth, v3, type InteriorScene } from "./tissue";
-import { boundSites } from "./bloodStudy";
+import { boundSites, occupiedChain, pocketIndex } from "./bloodStudy";
 import { globinGeometry, chainColors } from "./globinSurface";
 
 // Park et al. 2DN1. Coordinates in 0.1 Å. The second AB pair follows the
@@ -64,30 +64,17 @@ export function ribbon(points: T.Vector3[], helices: number[][], samples = 6, co
 }
 const coat = (color: number, roughness = 0.38, emissive = 0) =>
   new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness, emissive });
-// One illustrative occupancy order across the travelling cell and the iron close-up.
-export const occupiedChain = (index: number, sites: number) => [0, 3, 2, 1][index] < sites;
+export { occupiedChain } from "./bloodStudy";
 
 export function hemoglobinScene(): InteriorScene {
   const { group, add, focus, pick, dispose } = diorama();
   const body = new T.Group();
   group.add(body);
-  const gold = coat(0xf5a742, 0.34, 0x432002),
-    nitro = new T.Color(0xffdc89).multiplyScalar(1.35),
-    iron = coat(0xd75514, 0.24, 0x7a1e02),
-    oxy = coat(0x69f9ff, 0.15, 0x10bbc6);
-  // Gas symbols sit above the ribbons to expose occupied sites through the protein.
-  oxy.transparent = true;
-  oxy.depthTest = false;
-  oxy.depthWrite = false;
-  oxy.side = T.FrontSide;
+  const nitro = new T.Color(0xffdc89).multiplyScalar(1.35);
   const atom = new T.SphereGeometry(1, 18, 13);
   const bond = new T.CylinderGeometry(1, 1, 1, 10);
   const y = v3(0, 1, 0);
-  const atoms = new T.InstancedMesh(atom, gold, 168);
-  const bonds = new T.InstancedMesh(bond, gold, 200);
   const temp = new T.Object3D();
-  add("heme", atoms, body);
-  add("heme", bonds, body);
   const shells: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   const gas = assembly().map((c, i) => {
     const paint = coat(chainColors[i], 0.34);
@@ -99,7 +86,16 @@ export function hemoglobinScene(): InteriorScene {
     const shell = add(c.name, new T.Mesh(globinGeometry(i, c.center), enamel), body);
     shells.push(shell);
     add(c.name, new T.Mesh(ribbon(c.trace, c.helices), paint), body);
-    let idx = 42 * i;
+    // Keep each heme independently selectable without moving the other chains.
+    const gold = coat(0xf5a742, 0.34, 0x432002),
+      iron = coat(0xd75514, 0.24, 0x7a1e02),
+      oxy = coat(0x69f9ff, 0.15, 0x10bbc6);
+    oxy.transparent = true;
+    oxy.depthTest = oxy.depthWrite = false;
+    oxy.side = T.FrontSide;
+    const atoms = add("heme", new T.InstancedMesh(atom, gold, 42), body);
+    const bonds = add("heme", new T.InstancedMesh(bond, gold, 50), body);
+    let idx = 0;
     const fe = c.heme[c.elements.indexOf("FE")];
     for (let j = 0; j < c.heme.length; j++) {
       if (c.elements[j] === "FE") {
@@ -120,7 +116,7 @@ export function hemoglobinScene(): InteriorScene {
       temp.scale.set(0.245, d.length(), 0.245);
       temp.quaternion.setFromUnitVectors(y, d.normalize());
       temp.updateMatrix();
-      bonds.setMatrixAt(50 * i + j, temp.matrix);
+      bonds.setMatrixAt(j, temp.matrix);
     });
     const pair = c.oxygen.map((pos) => {
       const m = add("oxygen", new T.Mesh(atom, oxy), body);
@@ -129,9 +125,18 @@ export function hemoglobinScene(): InteriorScene {
       return m;
     });
     const direction = c.oxygen[0].clone().sub(fe).normalize();
-    return { pair, direction, points: c.oxygen, occupancy: -1 };
+    return {
+      pair,
+      direction,
+      points: c.oxygen,
+      occupancy: -1,
+      oxy,
+      iron,
+      fe,
+      highlight: new Set<T.Material>([gold, iron, oxy]),
+    };
   });
-  const markers = gas.flatMap((g) => g.pair);
+  const oxygenSites = gas.map((g) => g.fe.clone());
   const shine = new T.ShaderMaterial({
     transparent: true,
     depthTest: false,
@@ -149,13 +154,17 @@ export function hemoglobinScene(): InteriorScene {
   body.add(halo);
   return {
     group,
+    oxygenSites,
     pick(ray) {
       if (
-        oxy.opacity > 0.4 &&
-        ray.intersectObjects(
-          markers.filter((m) => m.visible),
-          false,
-        ).length
+        gas.some(
+          (g) =>
+            g.oxy.opacity > 0.4 &&
+            ray.intersectObjects(
+              g.pair.filter((m) => m.visible),
+              false,
+            ).length,
+        )
       )
         return "oxygen";
       return pick(ray);
@@ -166,7 +175,8 @@ export function hemoglobinScene(): InteriorScene {
       dispose();
     },
     update(f, dt, _breath, target, opening, _elapsed, _late, study) {
-      focus(target);
+      const chosen = gas[pocketIndex(target)];
+      focus(target, chosen?.highlight);
       shells.forEach((shell) => {
         const solid = !target || target === shell.name;
         shell.material.opacity = (1 - smooth(0.02, 0.99, opening)) * (solid ? 1 : 0.068);
@@ -178,13 +188,13 @@ export function hemoglobinScene(): InteriorScene {
           shell.material.needsUpdate = true;
         }
       });
-      if (target === "heme") {
-        iron.opacity = 1;
-        oxy.opacity = 0.92;
-      }
       let n = 0;
       const count = study?.loadedSites ?? boundSites(f, study?.sample);
       gas.forEach((g, i) => {
+        if (target === "heme") {
+          g.iron.opacity = 1;
+          g.oxy.opacity = 0.92;
+        }
         const wanted = occupiedChain(i, count) ? 1 : 0;
         if (g.occupancy < 0 || !dt) g.occupancy = wanted;
         else
@@ -195,16 +205,18 @@ export function hemoglobinScene(): InteriorScene {
           const m = g.pair[j];
           m.position.copy(g.points[j]).addScaledVector(g.direction, 11 * (1 - phase));
           m.visible = g.occupancy > 0.001;
-          m.scale.setScalar(1.13 * smooth(0, 0.32, phase));
+          m.scale.setScalar((study?.parent.startsWith("chambers~") ? 0.76 : 1.13) * smooth(0, 0.32, phase));
         }
-        if (g.occupancy > 0.32) {
+        const site = oxygenSites[i].copy(g.fe);
+        if (wanted) site.copy(g.points[0]).lerp(g.points[1], 0.5);
+        if (g.occupancy > 0.32 && g.oxy.opacity > 0.4) {
           const p = g.pair[0].position;
           centers.setXYZ(n++, p.x, p.y, p.z);
         }
       });
       centers.needsUpdate = true;
       halo.geometry.setDrawRange(0, n);
-      halo.visible = oxy.opacity > 0.4;
+      halo.visible = n > 0;
     },
   };
 }
