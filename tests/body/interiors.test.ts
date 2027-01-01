@@ -26505,3 +26505,21 @@ test("The first juice marker identifies one visible opening on the moving stomac
     s.dispose();
   }
 });
+
+import { display as proteinFigure } from "../../app/body/model";
+import { showMealProtein } from "../../app/body/bendStudy";
+test("A protein guide keeps its units and amounts through both sides of the outlet", () => {
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const passage = studyFor("gut", "bend~antrum!cutaway", "meal", true)!;
+  const outlet = studyFor("stomach", "antrum~cutaway", "meal", true)!;
+  for (const d of [passage, outlet]) {
+    showMealProtein(d);
+    assert.equal(d.metrics[0], d === passage ? "gutProtein" : "proteinOutflow");
+    assert.match(d.reading(frames[0]), /Advance time/);
+    assert.ok(d.reading(frames[48]).includes(proteinFigure(frames[48], "proteinOutflow") + " g/min"));
+    assert.doesNotMatch(d.reading(frames[48]), /carbohydrate/);
+  }
+  const duct = studyFor("gut", "bend~cutaway~papilla", "meal", true)!;
+  showMealProtein(duct);
+  assert.equal(duct.metrics[0], "bileRelease");
+});

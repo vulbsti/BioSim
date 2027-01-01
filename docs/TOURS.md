@@ -283,6 +283,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+* [Change nutrients at one link](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0). Choose One protein cut and See the link. Try pH 4, then Follow protein. The close-up stays put. Watch the outlet, Enter the intestine, Cut a peptide and Reach the lining take the same meal to a transporter. To stay with the carbohydrate guide instead, choose Back to juice before switching.
+
 * [Wet food edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0). Drag from One piece through The edge loosens and The piece tears. A patch of the seam holds as both sides bend. Bring the faces back together, then choose One protein cut to investigate a much smaller event.
 
 **[Follow a drop to the food](http://localhost:3016/body/).** Choose **Meal → Follow this meal → Gastric juice**. The ring and the window above the fold mark Pit 8. **Follow juice** takes you down the wall. Let it stop where the stream meets the pool. Tap **Food edge** to pick the piece. **Follow edge** takes you closer. **Back to cutaway** from the stream returns to the same pit.

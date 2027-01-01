@@ -23,6 +23,7 @@ import { liverCells } from "./liverSites";
 import { tissueOrigin, pathsQuery } from "./insulinReturnStudy";
 import { atArrival } from "./receiving";
 import { overFillingPool } from "./juiceStudy";
+import { showMealProtein } from "./bendStudy";
 import { unpackStudy } from "./studyAddress";
 import { matchingSignalNote, secondResponse, comparisonOrgan, matchedRelease } from "./signalEffect";
 import { matchTissue, pairedRing } from "./pairedMeal";
@@ -1701,6 +1702,7 @@ export default function Body() {
                     : requestedDepth;
   const ride =
     depth?.kind === "bend" && followingAllowed(entryAt(data.frames[i], 0)) ? foodRide[0] : undefined;
+  if (mixed && position?.path.label === "Protein" && !position.detour && depth) showMealProtein(depth);
   if (ride && depth?.target === "flake") depth.note = flakeNote(ride, mixed);
   if (depth?.effect) {
     const f = data.frames[i],
@@ -3602,7 +3604,25 @@ export default function Body() {
               ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
               : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
+  // A cut can be explored on the way through a carbohydrate guide.
+  // Let the visitor switch routes here without losing the held link.
+  // The first mouthful still belongs to its own pre-meal replay.
+  const atProteinCut = mixed && depth?.kind === "pepsin" && !poolSample;
+  const startProtein =
+    atProteinCut && position?.path.label !== "Protein" ? readPath(id, mixed, "Protein.pepsin") : undefined;
+  const afterProtein =
+    atProteinCut && position?.path.label === "Protein" && !position.detour
+      ? position.path.stops[position.index + 1]
+      : undefined;
   function follow() {
+    if (afterProtein && position)
+      return takeStop({ path: position.path, index: position.index + 1 }, false, true);
+    if (startProtein) {
+      takeStop(startProtein, true);
+      saveMetric("proteinUptake");
+      expand(false);
+      return;
+    }
     if (id === "heat" && !focus && !position && !watch) {
       return takeStop(readPath("heat", false, "Cooling.signal")!);
     }
@@ -5444,7 +5464,7 @@ export default function Body() {
       : depth?.kind === "gland" && depth.target === "mucus"
         ? "Test the lining"
         : undefined;
-  const locateAction =
+  const localAction =
     depth?.musclePower !== undefined
       ? depth.kind === "mitochondrion"
         ? depth.musclePower
@@ -5684,6 +5704,7 @@ export default function Body() {
                                                                                                                                   ? "See bile flow"
                                                                                                                                   : "Locate in body"
                                                                                                                           : undefined));
+  const locateAction = startProtein ? "Follow protein" : (afterProtein?.name ?? localAction);
   const offer =
     step || clip || locateAction || fatAction || next || coronary
       ? undefined
@@ -5855,7 +5876,9 @@ export default function Body() {
       // following material, stay inside the passage to reach the wall.
       (depth?.kind === "bend" &&
         !depth.target &&
-        (position.path.label === "Water" || position.path.label === "Carbs")) ||
+        (position.path.label === "Water" ||
+          position.path.label === "Carbs" ||
+          position.path.label === "Protein")) ||
       // The molecular replay still belongs to the liver storage stop.
       // Its main exit should follow the blood rather than jump upstream.
       (position.path.label === "Carbs" && position.path.stops[position.index].metric === "mealLiver") ||
