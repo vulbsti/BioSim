@@ -362,12 +362,14 @@ const uptakeCaptions = ([undefined, "sodium", "base"] as const).map((part) =>
   )),
 );
 export function ReplayPlayer({
+  pickedReading,
   d,
   liverExchange,
   clock,
   continueSugar,
   onRelease,
 }: Clip & {
+  pickedReading?: React.ReactNode;
   liverExchange?: string;
   continueSugar?: () => void;
   onRelease?: { note: string; label: string; open: () => void };
@@ -463,6 +465,7 @@ export function ReplayPlayer({
       {d.evening && <EveningNow time={clock.current} mode={d.evening} />}
       {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} distal={d.kind === "distal"} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
+      {pickedReading}
       {/* Share a grid cell so changes of line count during playback
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">

@@ -1,3 +1,5 @@
+import { tissueSites } from "./branchTissue";
+import { selectedPatch, pinnedPatch } from "./BranchEnds";
 import { viaPortalVein, wallStudy, showWall } from "./wallStudy";
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
@@ -626,6 +628,7 @@ export default function Body() {
   const [maximized, maximize] = useState(!!markedView?.expanded && params.get("live") !== "1");
   const [showHome, setShowHome] = useState(() => !params.size || params.get("live") === "1");
   const layout = useStageLayout(showHome && !maximized);
+  const phoneReading = useSyncExternalStore(observeReadingSize, () => matchMedia(narrowReading).matches);
   const [windows, showWindows] = useState(!markedView?.noWindows);
   const foodRide = useState<PortionStage>();
   const atrialWallView = useState(markedView?.zone === "ra-wall");
@@ -5232,8 +5235,12 @@ export default function Body() {
             }
           : undefined
       : undefined;
+  const patchCount =
+    branch.tip && currentPart?.key === "bronchi" && !depth ? tissueSites(currentPart).length : 0;
+  const airPatch = patchCount ? (selectedPatch(view, patchCount) ?? pinnedPatch(view, patchCount)) : -1;
   const title =
     locationInfo?.title ??
+    (airPatch >= 0 ? "Patch " + (airPatch + 1) + " · Air sacs" : undefined) ??
     tissueMatch?.title ??
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
@@ -5308,10 +5315,16 @@ export default function Body() {
   };
   const branchPatches = !!branch.tip && /~(?:tips(?:-\d+)?|spot-\d+)$/.test(view);
   const extraNote = pairSite === "extra" ? extraReleaseNote(normal, reduced, tissueMatch) : undefined;
+  const patchNote =
+    airPatch >= 0
+      ? "Watch this cluster fill and empty with each breath. It sits beyond the " +
+        currentPart!.name.toLowerCase() +
+        ". Drag through the breath to compare the patch with the chest. Filling is relative to one full breath with the airway open. This is an illustrated patch."
+      : "Each pink cluster represents air spaces beyond a branch. Pick one and drag through a breath. A narrower airway can leave the patch filling as the chest begins to empty. Filling is relative to one full breath with the airway open. The clusters are illustrative.";
   const note = extraNote
     ? extraNote
     : branchPatches
-      ? "Each pink cluster represents air spaces beyond a branch. Pick one and drag through a breath. A narrower airway can leave the patch filling as the chest begins to empty. Filling is relative to one full breath with the airway open. The clusters are illustrative."
+      ? patchNote
       : tissueMatch
         ? matchNote(tissueMatch, normal, reduced, k === "mealMuscle")
         : transfer
@@ -6399,6 +6412,17 @@ export default function Body() {
     />
   );
   const onStage = !!(maximized || watchHome || visitingFromHome);
+  const pickedReading =
+    phoneReading &&
+    !onStage &&
+    !step &&
+    !nearMeal &&
+    inspecting &&
+    (depth?.target || (currentPart && !preview && !watch)) ? (
+      <PickedReading key={view} title={title}>
+        {description}
+      </PickedReading>
+    ) : null;
   const nearbyEntry =
     onStage &&
     preview &&
@@ -6902,7 +6926,15 @@ export default function Body() {
               </div>
             )
           )}
-          {nearMeal ? <div className="mealCaption">{description}</div> : description}
+          {pickedReading ? (
+            clip && depth ? null : (
+              pickedReading
+            )
+          ) : nearMeal ? (
+            <div className="mealCaption">{description}</div>
+          ) : (
+            description
+          )}
           {!focus &&
             !step &&
             !deliveryStop &&
@@ -8546,6 +8578,7 @@ export default function Body() {
       </main>
       {clip && depth ? (
         <ReplayPlayer
+          pickedReading={pickedReading}
           d={depth}
           liverExchange={
             depth.lobularCell && depth.portalCargo === "glucose"
@@ -9822,6 +9855,47 @@ export default function Body() {
     </div>
   );
 }
+// A short reading lives just below the clock on phones. Keep a single
+// heading and note in the DOM, including when a local replay owns the clock.
+const narrowReading = "(max-width:710px) and (min-height:521px)";
+function observeReadingSize(update: () => void) {
+  const mq = matchMedia(narrowReading);
+  mq.addEventListener("change", update);
+  return () => mq.removeEventListener("change", update);
+}
+function PickedReading({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, set] = useState(false);
+  return (
+    <div
+      className="pickedReading"
+      data-open={open}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          set(false);
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) set(false);
+      }}
+    >
+      <div className="readingCopy">{children}</div>
+      <button
+        type="button"
+        aria-label={open ? "Less about " + title : "More about " + title}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.currentTarget.focus({ preventScroll: true });
+          set(!open);
+        }}
+      >
+        {open ? <X size={17} /> : <ChevronRight size={16} />}{" "}
+      </button>
+    </div>
+  );
+}
+
 function KidneyLabel({ right }: { right: boolean }) {
   const [ready, setReady] = useState(renalReady);
   useEffect(() => {

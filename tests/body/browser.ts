@@ -50667,4 +50667,80 @@ async function inspectBloodAndTissue(
       await p.waitForTimeout(220);
     }
   }
+  {
+    const phone = p.viewportSize()!.width < 711;
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      card = p.locator(".pickedReading");
+    for (const [q, caption, note] of [
+      [
+        "case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network~matrix&live=1&still=1&phase=.473&angle=surface",
+        "Matrix",
+        "Insulin travels through fluid",
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0",
+        "Loose edge",
+        "wet edge",
+      ],
+      [
+        "case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100",
+        "Patch 20",
+        "bronchial tree",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=heart&view=chambers~~tricuspid&beat=.715&still=1",
+        "Tricuspid valve",
+        "right atrium",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      await heading(caption);
+      assert.equal(await p.locator("h1").count(), 1);
+      if (!phone) {
+        assert.equal(await card.count(), 0);
+        continue;
+      }
+      const toggle = card.getByRole("button");
+      await toggle.waitFor();
+      await p.waitForTimeout(470);
+      const frame = async () => [
+        await cv.boundingBox(),
+        await cv.getAttribute("data-camera"),
+        await cv.getAttribute("data-target"),
+        await cv.getAttribute("data-phase"),
+        await cv.getAttribute("data-beat"),
+        await p.locator("footer input[type=range]").first().boundingBox(),
+      ];
+      const before = await frame();
+      const checkVisible = async () => {
+        const b = (await card.locator(".readingCopy").boundingBox())!,
+          scene = (await cv.boundingBox())!;
+        assert.ok(
+          b.y >= scene.y + scene.height - 1 && b.y + b.height <= p.viewportSize()!.height + 0.5,
+          caption + JSON.stringify(b),
+        );
+      };
+      await checkVisible();
+      await toggle.tap();
+      assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+      assert.ok((await card.locator("p").innerText()).includes(note));
+      await checkVisible();
+      assert.deepEqual(await frame(), before);
+      if (caption === "Patch 20") await p.keyboard.press("Escape");
+      else await toggle.tap();
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.deepEqual(await frame(), before);
+      if (caption === "Matrix") {
+        await click("Blood");
+        await heading("Blood");
+        await checkVisible();
+        const after = await frame();
+        assert.deepEqual(after[0], before[0]);
+        assert.deepEqual(after[1], before[1]);
+        assert.deepEqual(after.slice(3), before.slice(3));
+        assert.equal(after[2], "blood");
+      }
+    }
+  }
 }
