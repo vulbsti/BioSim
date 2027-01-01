@@ -5651,6 +5651,60 @@ async function inspectWorkingSurfaces(
       assert.ok(!fitted.has("FJ1932"));
       assert.equal(map.bodySection?.("FJ5222"), undefined);
     });
+    await t.test(
+      "A vessel ride opens the marked cell on the correct blood sample and keeps it selectable",
+      async () => {
+        const { wallWindow } = await import("../../app/body/wallWindow");
+        const { showWall } = await import("../../app/body/wallStudy");
+        const { passageEye } = await import("../../app/body/insideBend");
+        const scene = wallWindow(body);
+        scene.connect!(graph);
+        const sight = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+        try {
+          for (const [id, pairs] of [
+            ["FJ2242", 4],
+            ["FJ2272", 2],
+          ] as const) {
+            const ride = studyFor(
+              "heart",
+              "vessel-wall~surface!route!" + id + "~traveller~inside-media",
+              "run",
+            )!;
+            assert.ok(ride.lumen && showWall(ride, scene.branches!));
+            const sample = { ...snapshot(createBody()), saturation: 98, venousSaturation: 48 };
+            const draw = (cut: number, protein: number, phase = 0.46) => {
+              ride.cellWindow = cut ? { cut, protein } : undefined;
+              scene.update(sample, 0, 0, "traveller", 0, phase, false, ride);
+              scene.group.updateMatrixWorld(true);
+            };
+            draw(0, 0);
+            assert.equal(scene.pick(sight), "traveller");
+            assert.equal(scene.group.getObjectByName("globin-1"), undefined);
+            draw(96, 0);
+            const oxygen = scene.group.getObjectByName("bound") as T.InstancedMesh,
+              nearby = scene.group.getObjectByName("globin-2") as T.Mesh<T.BufferGeometry, T.Material>;
+            assert.equal(oxygen.count, pairs * 2);
+            assert.match(ride.reading!(sample), new RegExp(pairs + " of 4"));
+            assert.equal(scene.pick(sight), "globin-1");
+            assert.equal(nearby.material.opacity, 1);
+            for (const phase of [0.46, 0, 0.15, 0.72, 1]) {
+              draw(96, 1, phase);
+              assert.equal(scene.pick(sight), "globin-1");
+              assert.ok(nearby.material.opacity < 0.3);
+              assert.equal(oxygen.count, pairs * 2);
+            }
+            sample.saturation = sample.venousSaturation = 23;
+            draw(96, 1, 1);
+            assert.equal(oxygen.count, 2);
+            draw(0, 0, 1);
+            assert.ok(!oxygen.visible && !nearby.visible);
+            assert.equal(scene.pick(sight), "traveller");
+          }
+        } finally {
+          scene.dispose();
+        }
+      },
+    );
     await t.test("the same named branch supplies the window, opening and replay", async () => {
       const { wallWindow } = await import("../../app/body/wallWindow");
       const { showWall } = await import("../../app/body/wallStudy");

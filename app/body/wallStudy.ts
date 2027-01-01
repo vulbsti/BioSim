@@ -1,5 +1,6 @@
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import type { Moment } from "./replaySteps";
+import { bloodSaturation, boundSites } from "./bloodStudy";
 import type { Site, Study } from "./depth";
 import { heldCircuit } from "./circuitStops";
 import { address, unpackStudy } from "./studyAddress";
@@ -172,6 +173,20 @@ export function showWall(d: Study, atlas: CircuitAtlas) {
         ? "Look along the vein toward the liver. Tap the teal fold or the lining. The protein and blood cells are shown at different scales."
         : "Tap the folded teal protein. The wall follows the atlas. The cut illustrates the contents of one short stretch of vein.";
     return true;
+  }
+  if (d.lumen) {
+    const sample = window.rich ? "arterial" : "venous";
+    const label = window.rich ? "arterial" : "mixed venous";
+    const note = "Open the red cell. Blue pairs show oxygen on hemoglobin in a model " + label + " sample.";
+    d.sites = d.sites.map((site) => (site.id === "traveller" ? { ...site, note } : site));
+    if (d.target === "traveller") {
+      d.note = note + " Tap a protein to isolate it.";
+      d.reading = (f) =>
+        bloodSaturation(f, sample).toFixed(1) +
+        "% of sites filled in the sample. This example shows " +
+        boundSites(f, sample) +
+        " of 4. Local oxygen in this vessel is unknown.";
+    }
   }
   if (d.lumen && !d.target) {
     d.scope = "Inside the " + (window.vein ? "vein" : "artery") + " · cells enlarged";

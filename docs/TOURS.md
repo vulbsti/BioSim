@@ -1535,6 +1535,9 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Inside the passing cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) · Choose a folded protein. Count the blue oxygen pairs on it. Move the **Cell** slider left and right. It changes the view of the cell, while the lower replay moves the blood. Compare the [mixed venous example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1). Look at the sample percentage under **One cell**. A single protein illustrates four binding sites.
+
+
 [Ride behind a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) · Scrub from the first mark to the last. The gold rim turns from a thin line to a circle as the cell shows the dip in its middle. Look sideways to see the long cells in the lining pass by. Touch the wall or the red cell to keep one clear while the rest fade.
 
 
