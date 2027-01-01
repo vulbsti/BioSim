@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[Follow cooling](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1)** · Choose **Follow cooling** and play **Signal**. Pause near 41% to inspect the hypothalamus, then follow the return to the gland. **Supply the skin** shows blood turning in a loop under the surface. Drag **Blood** and open a sweat gland. Go back twice to the signal you paused.
+
 **[Follow the water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&live=1)** · Pick **Follow the water** on the body, **Watch the outlet**, then **Ride water** while the ring opens. Choose **Water uptake** in the bend to see the lining. Follow **Cross the wall** and **See gut veins**. At [minute zero](http://localhost:3016/body/?case=drink&dose=600&t=0&still=1), the held stomach is full and there is no outflow yet. **See flow at 12:00** takes the same experiment forward.
 
 **[A closing inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=bladder&path=Water.7&view=reservoir~ureter!kidney~right-inlet&cut=100&phase=.32&angle=bladder-right)** · Drag the pulse to 25%, 32%, then 37%. The opening narrows and the detached front keeps going. Touch it while attached to identify the right inlet. After separation the moving material belongs to the stored liquid.

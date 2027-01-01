@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. This page keeps the current work, next steps and acceptance checks together. Find an organ in [system coverage](COVERAGE.md) or open a working example in [things to try](TOURS.md).
 
-## Resume here · 31 December 2026
+## Resume here · 1 January 2027
 
-**Current work.** [Follow the water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&live=1) · [PR 1146](https://github.com/vulbsti/BioSim/pull/1146). Start at the current stomach, watch the ring open and ride a portion into the first bend. Follow uptake to a villus, the gut veins, shared water and both kidney and bladder function.
+**Current work.** [Follow cooling](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1) · [PR 1147](https://github.com/vulbsti/BioSim/pull/1147). Play the blue sensory and gold return signal at a held body minute, then follow a red cell in one of the loops beneath the surface.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the Cooling guide close to the skin. Show the thermal signal, vessel supply, sweat coil and duct, and give evaporation and runoff visibly different outcomes. Then follow the water loss to conservation by the kidney.
+**Next visible work.** From one sweat gland, show the actual handoff from nerve to coil to duct. Keep the sample salt numbers separate from total sweat. Reveal a bead at its pore and distinguish its two fates before visiting the kidney.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 77 focused tests passed. Walked from the overview through the stomach to the gut veins at 320, 390 and 1366 pixels. Tested zero-time entry and the chosen jump. Replayed older gastric and drainage sequences at 320 and 1366. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 29 focused tests passed. At 320, 390 and 1366 pixels, the body clock remained at 12 minutes while the signal reached the gland. Navigation preserved the control selection at 41% and the skin loop at 66%. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Trace the signal to sweat glands and inspect blood supply to the skin · [PR 1147](https://github.com/vulbsti/BioSim/pull/1147)
+
+From Heat, Follow cooling opens the signal, then one supplying loop and the whole sweat gland. Selecting the sensory route or control centre holds the view. The replay can stop at the gland. The older skin supply link and numbered stops still work.
 
 ### 31 December · Follow the water from the overview through the stomach outlet · [PR 1146](https://github.com/vulbsti/BioSim/pull/1146)
 

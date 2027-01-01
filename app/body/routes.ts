@@ -24,7 +24,7 @@ export const routes: Record<Case, Stop[]> = {
     ["bladder", "bladder", "See what collects"],
   ],
   heat: [
-    ["skin", "sweat", "Inspect the skin"],
+    ["skin", "sweat", "Follow cooling"],
     ["vessels", "plasma", "Check blood plasma"],
     ["kidneys", "adh", "Check the water signal"],
   ],

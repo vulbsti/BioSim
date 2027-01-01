@@ -48258,4 +48258,56 @@ async function inspectMovingTissue(
     await click("Next stop");
     await at("cutaway", "2", "24");
   }
+  {
+    // Start without a path link, cross both branches of the cooling
+    // response and return to two independently held local replays.
+    await p.goto(url + "?case=heat&dose=38&t=48&still=1");
+    await ready();
+    const tag = () => new URL(p.url()).searchParams.get("path");
+    const time = p.getByLabel("Experiment time");
+    const signal = p.getByLabel("Sweat signal sequence");
+    const blood = p.getByLabel("Follow a red cell through the skin");
+    await click("Follow cooling");
+    await signal.waitFor();
+    const head = p.locator('canvas[data-tissue="heat-path"][data-camera]');
+    await head.waitFor();
+    await p.waitForTimeout(600);
+    assert.equal(tag(), "Cooling.signal");
+    const pose = await head.getAttribute("data-camera");
+    await click("Play sweat signal");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="Sweat signal sequence"]')?.value) >
+        5,
+    );
+    await click("Pause sweat signal");
+    await signal.fill("41");
+    await p.locator(".heatProgress[data-leg=control]").waitFor();
+    await click("Inspect temperature control");
+    await p.locator("canvas[data-target=control]").waitFor();
+    assert.equal(await head.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "48");
+    await signal.fill("92");
+    await click("Play sweat signal");
+    await p.getByRole("button", { name: "Play sweat signal", exact: true }).waitFor();
+    assert.equal(await signal.inputValue(), "99");
+    await signal.fill("41");
+    await click("Supply the skin");
+    await blood.waitFor();
+    const loop = p.locator("canvas[data-extent=skin-loop-9][data-target=vessel]");
+    await loop.waitFor();
+    assert.equal(tag(), "Cooling.2");
+    await blood.fill("66");
+    await click("Open a sweat gland");
+    await p.getByLabel("Follow sweat from coil to skin").waitFor();
+    assert.equal(tag(), "Cooling.3");
+    await click("Previous stop");
+    await loop.waitFor();
+    assert.equal(await blood.inputValue(), "66");
+    await click("Previous stop");
+    await signal.waitFor();
+    await p.locator("canvas[data-target=control]").waitFor();
+    assert.equal(await signal.inputValue(), "41");
+    assert.equal(await time.inputValue(), "48");
+  }
 }

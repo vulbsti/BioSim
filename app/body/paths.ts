@@ -71,6 +71,12 @@ function fromFibre(source: ReturnType<typeof unpackStudy>) {
 function sameScene(a: string, b: string, path: Path) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
+    if (path.label === "Cooling") {
+      // The old second stop opened a skin overview. A new visit
+      // goes straight to the supplying capillaries on this section.
+      if (kind === "activity" || (kind === "sweat" && part === "vessel")) return "skin-flow";
+      if (kind === "sweat" && (part === "mist" || part === "drop")) return part;
+    }
     // The nasal section, both large and small airways and the duct
     // all lead to the air-sac stop. Exploring them stays on this breath.
     if (path.label === "Oxygen" && (kind === "air-entry" || kind === "bronchiole" || kind === "alveoli"))
@@ -832,7 +838,15 @@ const cooling: Path = {
     { region: null, view: "", name: "Warm the body", measure: "Core temperature", metric: "temp" },
     {
       region: "skin",
-      view: "activity",
+      key: "signal",
+      view: "heat-path~body",
+      name: "Trace the signal",
+      measure: "Sweat production",
+      metric: "sweat",
+    },
+    {
+      region: "skin",
+      view: "sweat~~vessel~loop-9",
       name: "Supply the skin",
       measure: "Blood at skin",
       metric: "skinFlow",

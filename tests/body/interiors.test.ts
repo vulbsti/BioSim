@@ -26005,3 +26005,25 @@ test("Water follows a stomach wave through the outlet without renumbering the ol
   assert.equal(mealCue("antrum", mealScenes.antrum.end, true), "Water slips through");
   assert.equal(mealCue("antrum", mealScenes.antrum.end), "Fine food slips through");
 });
+
+test("Cooling includes the sweat signal, the supplying capillaries and distinct pore actions", () => {
+  const signal = readPath("heat", false, "Cooling.signal")!;
+  assert.equal(pathAt({ ...signal, index: signal.index - 1 }), "Cooling.1");
+  assert.equal(pathAt({ ...signal, index: signal.index + 1 }), "Cooling.2");
+  assert.equal(signal.path.stops[signal.index].view, "heat-path~body");
+  const blood = signal.path.stops[signal.index + 1];
+  assert.equal(studyFor("skin", blood.view, "heat")!.skinLoop, 8);
+  for (const [v, label] of [
+    ["heat-path~body~control", "signal"],
+    ["activity", "2"],
+    ["sweat~~vessel~loop-4", "2"],
+    ["sweat~heat-path!body~coil", "3"],
+    ["sweat~~mist", "4"],
+    ["sweat~~drop", "5"],
+  ]) {
+    const entry = onPath(signal, "skin", v, false)!;
+    assert.equal(entry.detour, false);
+    assert.equal(pathAt(entry), "Cooling." + label);
+  }
+  assert.equal(pathAt(readPath("heat", false, "Cooling.6")!), "Cooling.6");
+});

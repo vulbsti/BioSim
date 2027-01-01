@@ -9244,6 +9244,18 @@
   font-size: 12px;
   color: #c2d9e6;
 }
+.whole .heatProgress .playHeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  min-height: 30px;
+  font-size: 12px;
+  color: #9ceddf;
+  border: 1px solid #407b7d;
+  border-radius: 17px;
+  background: #10272e;
+}
 .whole .heatProgress input {
   min-width: 70px;
   flex: 1;

@@ -1,9 +1,10 @@
+import { Play, Pause } from "lucide-react";
 import { Vector3, type Camera } from "three";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Frame } from "./model";
 import { heatControl, signalLeg } from "./heatControl";
 
-export function HeatOutput({ f, other }: { f: Frame; other: Frame }) {
+export function HeatOutput({ f, other, children }: { f: Frame; other: Frame; children?: ReactNode }) {
   const state = heatControl(f);
   const parts = [
     { key: "Baseline", value: state.base, color: "#92a7bc" },
@@ -56,19 +57,31 @@ export function HeatOutput({ f, other }: { f: Frame; other: Frame }) {
               " W."
             : "The air setting stands in for surface warmth. Core feedback adds sweat as the body heats up."}
       </p>
+      {children}
     </div>
   );
 }
 export function HeatProgress({
+  moving,
+  toggle,
   control,
   seek,
 }: {
+  moving: boolean;
+  toggle: () => void;
   control: RefObject<HTMLDivElement | null>;
   seek: (t: number) => void;
 }) {
   return (
     <div ref={control} className="heatProgress">
-      <span>Signal</span>
+      <button
+        className="playHeat"
+        aria-label={moving ? "Pause sweat signal" : "Play sweat signal"}
+        type="button"
+        onClick={toggle}
+      >
+        {moving ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />} Signal
+      </button>
       <input
         type="range"
         min="0"
