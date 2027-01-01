@@ -72,6 +72,7 @@ import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
 import { activitySample, bodySection, fromSection, lobuleFromSection } from "./BodySection";
 import { drainageAddress } from "./renalDrain";
+import { upstreamSweat } from "./sweat";
 import { ureterDestination, upstreamUrine } from "./ureterStudy";
 import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
@@ -205,7 +206,7 @@ import {
 } from "./InsulinResponse";
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
-import { pathSelection, readPath, pathAt, onPath, type PathPosition } from "./paths";
+import { sweatDestination, pathSelection, readPath, pathAt, onPath, type PathPosition } from "./paths";
 import { layerName, ribTarget, ribWork } from "./chestWall";
 import { BodyView, ChainShare, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
@@ -665,6 +666,11 @@ export default function Body() {
         recipeFor(start.id, params) === "mixed",
       );
       clockFor(cache, scene, false)?.seek(markedView.moment);
+      const skin = upstreamSweat(scene);
+      if (skin.coil && markedView.coilAt !== undefined)
+        clockFor(cache, studyFor("skin", skin.coil, start.id), false)?.seek(markedView.coilAt);
+      if (skin.duct && markedView.sweatDuctAt !== undefined)
+        clockFor(cache, studyFor("skin", skin.duct, start.id), false)?.seek(markedView.sweatDuctAt);
       const via = upstreamUrine(scene);
       if (via.ureter && markedView.ureterAt !== undefined)
         clockFor(cache, studyFor("kidneys", via.ureter, start.id), false)?.seek(markedView.ureterAt);
@@ -1895,6 +1901,7 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   if (depth?.kind === "water-crossing") setWaterPath(depth, data.frames[i]);
   const clip = clockFor(replays, depth, moving);
+  const viaSkin = upstreamSweat(depth);
   const viaUrine = upstreamUrine(depth);
   // Both scales use the same crossing schedule. The fold clock stays
   // parked at the point of departure while the cell is inspected.
@@ -3657,6 +3664,16 @@ export default function Body() {
       return;
     }
     if (inGland) {
+      if (position?.path.label === "Cooling" && !position.detour) {
+        const index = position.index + 1;
+        const next = position.path.stops[index];
+        if (
+          next &&
+          next.view.split("~")[0] === inGland.view.split("~")[0] &&
+          ["coil", "duct", "pore"].includes(next.key ?? "")
+        )
+          return takeStop({ path: position.path, index }, false, true, true);
+      }
       if (depth?.kind === "beta-release") {
         if (!position && !step && signalOrigin(view, clip?.current)) return followFromPancreas();
         pauseClocks();
@@ -4680,6 +4697,18 @@ export default function Body() {
         saved?.view ??
         (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
       if (label === "Cooling") {
+        const stop = path.stops[index];
+        if (position?.path === path && !position.detour && depth) {
+          const target = sweatDestination(view, stop, prior);
+          const fresh = position.index < index && target !== prior;
+          prior = target;
+          if (fresh && (stop.key === "coil" || stop.key === "duct")) {
+            const flow = clockFor(replays, studyFor("skin", target, id, mixed), false);
+            flow?.seek(stop.key === "coil" ? 0.067 : 0.088);
+            if (ride && !matchMedia("(prefers-reduced-motion: reduce)").matches) flow?.playTo(0.94);
+          }
+          if (fresh && stop.key === "pore") enterInside.current?.prepare(target, false, "pore-arrival");
+        }
         if (metric === "skinFlow") enterInside.current?.prepare(prior ?? destination, false, "skin-supply");
         if (destination === "sweat") enterInside.current?.prepare(prior ?? destination, false, "skin-gland");
       }
@@ -5961,7 +5990,9 @@ export default function Body() {
       className="launch"
       data-air-ride={position.path.label === "Oxygen" && depth?.kind === "air-sac" ? "" : undefined}
       disabled={pending}
-      onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true)}
+      onClick={() =>
+        takeStop({ path: position.path, index: position.index + 1 }, false, true, nextInPath.key === "coil")
+      }
     >
       {nextInPath.name} <ChevronRight size={15} />
     </button>
@@ -7251,6 +7282,8 @@ export default function Body() {
           airwayTip={branch.tip}
           share={{
             mark: markedView,
+            coilAt: viaSkin.coil ? replays.get("sweat-coil")?.current : undefined,
+            sweatDuctAt: viaSkin.duct ? replays.get("sweat-duct")?.current : undefined,
             ureterAt: viaUrine.ureter ? replays.get("ureter")?.current : undefined,
             cupsAt: viaUrine.kidney ? replays.get("kidney")?.current : undefined,
             query: query + (view ? "&view=" + encodeURIComponent(view) : ""),

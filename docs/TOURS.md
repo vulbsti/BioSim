@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[Follow sweat](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat&path=Cooling.3)** · Enter the secretory coil. Try **One cell** and **Hold response**, rewind to the nerve signal and replay it. Allow the response again. Follow sweat into the duct and switch the forearm sample to the incomplete result. Which salt can you still account for? Continue to the pore. The figures here cover the whole body. Go back a stop to see your sample again.
+
 **[Follow cooling](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1)** · Choose **Follow cooling** and play **Signal**. Pause near 41% to inspect the hypothalamus, then follow the return to the gland. **Supply the skin** shows blood turning in a loop under the surface. Drag **Blood** and open a sweat gland. Go back twice to the signal you paused.
 
 **[Follow the water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&live=1)** · Pick **Follow the water** on the body, **Watch the outlet**, then **Ride water** while the ring opens. Choose **Water uptake** in the bend to see the lining. Follow **Cross the wall** and **See gut veins**. At [minute zero](http://localhost:3016/body/?case=drink&dose=600&t=0&still=1), the held stomach is full and there is no outflow yet. **See flow at 12:00** takes the same experiment forward.
