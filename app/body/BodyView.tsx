@@ -572,6 +572,7 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
+import { EffortPair, effortLens, type EffortReading } from "./EffortPair";
 import { GlobinSites, placeGlobinSites } from "./GlobinSites";
 import { bloodSaturation, boundSites, lungProtein } from "./bloodStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
@@ -4986,7 +4987,32 @@ export function BodyView(props: Props) {
     return () => window.clearTimeout(pending);
   }, [props.switchingTo]);
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
-  const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
+  const compareExercise =
+    runningLabels &&
+    !legTrace &&
+    !allLabels &&
+    offerPair &&
+    props.windows &&
+    !!props.watch &&
+    !!props.changeCondition &&
+    (props.series.trial === null || typeof props.series.trial === "number");
+  const [effortReading, setEffortReading] = useState<EffortReading | undefined>(
+    mark?.effort === "flow" ? "muscleFlow" : mark?.effort === "use" ? "muscleUse" : undefined,
+  );
+  const [matchedMuscle, setMatchedMuscle] = useState(mark?.matched ?? "");
+  const comparingEfforts = compareExercise ? effortReading : undefined;
+  const effortPart =
+    comparingEfforts && matchedMuscle
+      ? parts.find((p) => p.key === "muscle" && p.id === matchedMuscle)
+      : undefined;
+  function measureEffort(reading?: EffortReading) {
+    setEffortReading(reading);
+    if (reading) props.trace(reading);
+    else setMatchedMuscle("");
+  }
+
+  const livePump =
+    runningLabels && !legTrace && !allLabels && offerPair && props.windows && !comparingEfforts;
   const mealPump = trip.active && trip.available && props.windows;
   const arrival = arrivalSite(sensitivity?.half ? props.reference : props.frame);
   const fromGut =
@@ -5077,7 +5103,7 @@ export function BodyView(props: Props) {
   // While a particular vessel is selected, make space for its own
   // explanation and local sample. Clearing restores the same pair.
   const together =
-    offerPair && showWindows && !legSite && (!waterPair || glomerulusState === "ready")
+    offerPair && showWindows && !legSite && !comparingEfforts && (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
   const branchExample = together && livePump ? arteryExample : null;
@@ -5180,7 +5206,8 @@ export function BodyView(props: Props) {
     props.trace("branchSupply");
   };
   const openArtery = () => compareAt(false);
-  const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
+  const pairChoice =
+    (together || comparingEfforts) && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
     if (sourceVessel && next && next === legTrace) {
@@ -5619,6 +5646,8 @@ export function BodyView(props: Props) {
       ridgeSide,
       sectionsShown,
       runningLabels,
+      comparingEfforts,
+      effortPart,
       allLabels,
       intakeStudy,
       legTrace,
@@ -5703,6 +5732,8 @@ export function BodyView(props: Props) {
     ridgeSide,
     sectionsShown,
     runningLabels,
+    comparingEfforts,
+    effortPart,
     allLabels,
     intakeStudy,
     legTrace,
@@ -6117,6 +6148,10 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  useEffect(() => {
+    if (!compareExercise && effortReading && state === "ready" && !inspectingMuscle) measureEffort();
+    else if (comparingEfforts && props.metric !== comparingEfforts) props.trace(comparingEfforts);
+  }, [compareExercise, comparingEfforts, props.metric, state, inspectingMuscle]);
   const freeBranch = !!alongBranch && !props.breathStop;
   const outward = freeBranch && rideOut(opening, airPhase.current, segmentEntry);
   const { toggle: toggleBreathRide, running: ridingBranch } = useBreathRide(
@@ -6303,6 +6338,7 @@ export function BodyView(props: Props) {
     let chestGlass: { id: string; item: ReturnType<typeof chestLens> } | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
     const oilLens = new T.PerspectiveCamera();
+    const effortCameras = effortLens();
 
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -9099,6 +9135,14 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      if (live.current.comparingEfforts) {
+        const part = effortCameras.pick(ray, meshes, e.clientX - b.left, e.clientY - b.top);
+        if (!part && !live.current.effortPart) return;
+        return choice(part ? title(part) : "Show all muscles", () => {
+          live.current.freeze();
+          setMatchedMuscle(part && part.id !== live.current.effortPart?.id ? part.id : "");
+        });
+      }
       const chooseBranch = (margin: number) => {
         const airway = lobar?.branchAt(ray, margin);
         if (!airway) return;
@@ -11042,7 +11086,12 @@ export function BodyView(props: Props) {
           : live.current.preview;
       const pairMeal = !glucoseSite && pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
-      const sectionKey = glucoseSite ? "sensitivity" : (trialView ?? bloodView ?? pair?.[0].key ?? "");
+      const effortMode = live.current.comparingEfforts;
+      const sectionKey = effortMode
+        ? effortMode + "." + (live.current.effortPart?.id ?? "")
+        : glucoseSite
+          ? "sensitivity"
+          : (trialView ?? bloodView ?? pair?.[0].key ?? "");
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
         (glucoseSite &&
@@ -13970,6 +14019,18 @@ export function BodyView(props: Props) {
           } finally {
             swallowTube.side();
           }
+        } else if (effortMode) {
+          effortCameras.draw(
+            renderer,
+            scene,
+            camera,
+            canvas,
+            meshes,
+            f,
+            live.current.reference,
+            effortMode,
+            live.current.effortPart,
+          );
         } else renderer.render(scene, camera);
       }
       if (
@@ -15899,6 +15960,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
+        (comparingEfforts ? " pairedEfforts" : "") +
         (depth?.kind === "pancreas-cut" ? " pancreaticCut" : "") +
         (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
@@ -16680,7 +16742,14 @@ export function BodyView(props: Props) {
               </button>
             )
           )}
-          <button onClick={() => props.inspect(onLayer)}>Full body</button>
+          <button
+            onClick={() => {
+              if (effortReading && inspectingMuscle) setMatchedMuscle(selection?.id ?? "");
+              props.inspect(onLayer);
+            }}
+          >
+            {effortReading && inspectingMuscle ? "Compare" : "Full body"}
+          </button>
         </div>
       )}
       {state === "ready" && props.routeActive && (
@@ -28251,24 +28320,43 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
+      {comparingEfforts && state === "ready" && (
+        <EffortPair
+          series={props.series}
+          frame={props.frame}
+          base={props.reference}
+          metric={comparingEfforts}
+          part={effortPart}
+          clear={() => setMatchedMuscle("")}
+          inspect={() => {
+            if (effortPart) props.musclePreview(effortPart.id);
+          }}
+        />
+      )}
       {offerPair && !legSite && state === "ready" && (
         <button
           type="button"
           className="showSections"
           aria-label={
-            lungWindow
-              ? showWindows
-                ? "Show lobe names"
-                : "Show live air sac"
-              : inspectingMuscle
+            comparingEfforts
+              ? "Back to exercise overview"
+              : lungWindow
                 ? showWindows
-                  ? "Show muscle names"
-                  : "Show live fibres"
-                : props.windows
-                  ? "Hide close-ups"
-                  : "Show close-ups"
+                  ? "Show lobe names"
+                  : "Show live air sac"
+                : inspectingMuscle
+                  ? showWindows
+                    ? "Show muscle names"
+                    : "Show live fibres"
+                  : props.windows
+                    ? "Hide close-ups"
+                    : "Show close-ups"
           }
           onClick={() => {
+            if (comparingEfforts) {
+              measureEffort();
+              return;
+            }
             if (!naming) props.showWindows(!props.windows);
             else {
               if (!props.windows) props.showWindows(true);
@@ -28276,21 +28364,23 @@ export function BodyView(props: Props) {
             }
           }}
         >
-          {lungWindow
-            ? showWindows
-              ? "Names"
-              : "Air sac"
-            : inspectingMuscle
+          {comparingEfforts
+            ? "Done"
+            : lungWindow
               ? showWindows
                 ? "Names"
-                : "Fibres"
-              : sectionLayout === "compact"
-                ? props.windows
-                  ? "Body only"
-                  : "Live views"
-                : props.windows
-                  ? "Hide close-ups"
-                  : "Show close-ups"}
+                : "Air sac"
+              : inspectingMuscle
+                ? showWindows
+                  ? "Names"
+                  : "Fibres"
+                : sectionLayout === "compact"
+                  ? props.windows
+                    ? "Body only"
+                    : "Live views"
+                  : props.windows
+                    ? "Hide close-ups"
+                    : "Show close-ups"}
         </button>
       )}
       {waterPair && glomerulusState !== "ready" && (
@@ -28592,7 +28682,24 @@ export function BodyView(props: Props) {
         ))}
       {props.watch && !organ && state === "ready" && (
         <>
-          {props.signalReplay?.active && props.sensitivity ? (
+          {comparingEfforts ? (
+            <div className="mealSwitch effortRoute" role="group" aria-label="Compare both efforts">
+              <button
+                type="button"
+                aria-pressed={comparingEfforts === "muscleFlow"}
+                onClick={() => measureEffort("muscleFlow")}
+              >
+                Blood flow
+              </button>
+              <button
+                type="button"
+                aria-pressed={comparingEfforts === "muscleUse"}
+                onClick={() => measureEffort("muscleUse")}
+              >
+                O₂ used
+              </button>
+            </div>
+          ) : props.signalReplay?.active && props.sensitivity ? (
             <SensitivityControls
               s={{
                 ...props.sensitivity,
@@ -28701,16 +28808,27 @@ export function BodyView(props: Props) {
                 {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
                 {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
                 {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
-                <button
-                  onClick={() => {
-                    showAll(props.id);
-                    if (mealResponse && selectedPlace === "digesting") props.trace("glucose");
-                    props.watch?.switch(false);
-                  }}
-                  aria-pressed={!detail && !monitoring}
-                >
-                  {props.id === "heat" ? "Cooling" : "Full body"}
-                </button>
+                {compareExercise ? (
+                  <button
+                    type="button"
+                    className="startEfforts"
+                    aria-label="Compare bodies"
+                    onClick={() => measureEffort("muscleFlow")}
+                  >
+                    Compare
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      showAll(props.id);
+                      if (mealResponse && selectedPlace === "digesting") props.trace("glucose");
+                      props.watch?.switch(false);
+                    }}
+                    aria-pressed={!detail && !monitoring}
+                  >
+                    {props.id === "heat" ? "Cooling" : "Full body"}
+                  </button>
+                )}
               </div>
             )
           )}
@@ -29147,16 +29265,21 @@ export function BodyView(props: Props) {
           </div>
         </div>
       )}
-      {runningLabels && state === "ready" && !allLabels && !branchExample && !bloodTrial && (
-        <LegChoice
-          frame={props.frame}
-          paired={!!together}
-          trace={legTrace}
-          follow={followLeg}
-          enter={() => study("oxygen-loop~exercise")}
-        />
-      )}
-      {runningLabels && state === "ready" && !legTrace && (
+      {runningLabels &&
+        !comparingEfforts &&
+        state === "ready" &&
+        !allLabels &&
+        !branchExample &&
+        !bloodTrial && (
+          <LegChoice
+            frame={props.frame}
+            paired={!!together}
+            trace={legTrace}
+            follow={followLeg}
+            enter={() => study("oxygen-loop~exercise")}
+          />
+        )}
+      {runningLabels && !comparingEfforts && state === "ready" && !legTrace && (
         <button
           className="labelChoice"
           aria-label="Show all organ labels"
@@ -30375,6 +30498,8 @@ export function BodyView(props: Props) {
                               depth?.kind === "passage")
                           ? (gastricTime.current / squeezeSeconds) % 1
                           : undefined,
+                  effort: comparingEfforts ? (comparingEfforts === "muscleUse" ? "use" : "flow") : undefined,
+                  matched: effortPart?.id,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   pull: props.pullSite || undefined,

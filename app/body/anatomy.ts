@@ -977,10 +977,11 @@ if(atOutlet&&detail.x<14.5)discard;
  float muscleDistance=mealPatch.w>0.?distance(P,mealPatch.xyz)/mealPatch.w:0.;
  if(muscleDistance>=1.)discard;
  if(workload>0.){
-   float exposed=smoothstep(.0,1.,max(openingUV.x,openingUV.y));
+   float exposed=effortTone.x!=0.?1.:smoothstep(.0,1.,max(openingUV.x,openingUV.y));
    if(exposed<.06&&context<=0.)discard;
    gl_FragColor=perfusion(P,n,v,normalize(along),ao,workload,exposed,step(.05,context));
-   gl_FragColor.rgb*=1.-.24*smoothstep(785.,968.,P.y)*(1.-smoothstep(146.,198.,abs(P.x)));
+   if(effortTone.x<0.){gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.23,.37,.47),.7);gl_FragColor.a*=.34;}
+    gl_FragColor.rgb*=1.-.24*smoothstep(785.,968.,P.y)*(1.-smoothstep(146.,198.,abs(P.x)));
    // The separate temple and jaw surfaces can poke through the face at the top of the stride.
    if(context<=0.){
      if(P.y>1494.)discard;
@@ -2021,6 +2022,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         mouthSection: { value: 0 },
         showPituitary: { value: false },
         legFocus: { value: 0 },
+        effortTone: { value: new T.Vector2() },
         drained: { value: 0 },
         atOutlet: { value: false },
         signal: { value: 0 },

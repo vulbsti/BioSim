@@ -72,6 +72,7 @@ export function hiddenOverLiver({ x, y, z }: { x: number; y: number; z: number }
 export const workingMuscle = `
 #ifdef MUSCLE
 uniform float legFocus;
+uniform vec2 effortTone;
 vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float exposed,float selected){
   vec3 transverse=p-axis*dot(p,axis);
   float fascicle=field(.071*transverse+.0082*p);
@@ -83,13 +84,15 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
   float shine=pow(max(0.,dot(n,normalize(vec3(-.48,.61,.72)+v))),15.);
   // A litre of additional blood changes all exposed muscles on the
   // same scale. Keep the middle of the effort range out of saturation.
-  float running=clamp((flow-.92)/12.,0.,1.);
+  float running=effortTone.x!=0.?effortTone.y:clamp((flow-.92)/12.,0.,1.);
   float bed=.49*fascicle+.36*grain+.15*fibre;
   float supply=smoothstep(.25,.68,bed-.31+.76*running);
   float color=clamp(.63*running+.47*supply,0.,1.);
-  vec3 cool=vec3(.182,.213,.302);
+  vec3 cool=effortTone.x!=0.?vec3(.29,.436,.585):vec3(.182,.213,.302);
   vec3 warm=mix(vec3(.406,.066,.082),vec3(.976,.277,.122),smoothstep(.11,.89,color));
+  if(abs(effortTone.x)>1.5)warm=mix(vec3(.38,.182,.045),vec3(1.,.717,.188),smoothstep(.11,.89,color));
   vec3 tissue=mix(cool,warm,smoothstep(-.01,.48,color));
+  if(effortTone.x!=0.)tissue=mix(cool,warm,smoothstep(.05,.64,color));
   tissue=mix(tissue,vec3(.979,.687,.536),.27*seam);
   tissue*=.51+.52*fascicle+.38*grain+.16*fibre;
   tissue*=.316+.752*light+.226*rim;

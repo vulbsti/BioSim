@@ -27334,3 +27334,34 @@ test("a site inside a riding red cell stays on its own chain across blood sample
     }
   }
 });
+
+import { effortScale, effortResult } from "../../app/body/EffortPair";
+
+test("two exercise figures use matched scales and separate muscle use from flow in recovery", () => {
+  const active = timeline("run", 60),
+    base = timeline("run", 60, true),
+    other = timeline("run", 30);
+  const exercise = 48,
+    recovery = 123;
+  const high = timeline("run", 90);
+  for (const which of ["muscleFlow", "muscleUse"] as const) {
+    assert.ok(high.every((f) => effortScale(f, which) < 1));
+    assert.equal(effortScale(base[0], which), effortScale(active[0], which));
+    assert.ok(effortScale(active[exercise], which) > effortScale(other[exercise], which));
+    assert.ok(effortScale(other[exercise], which) > effortScale(base[exercise], which));
+    assert.equal(effortResult(active[0], other[0], which), "Same at this minute");
+  }
+  assert.equal(effortResult(other[exercise], active[exercise], "muscleUse"), "434 mL/min less");
+  assert.equal(effortResult(active[exercise], base[exercise], "muscleFlow"), "6.72 L/min more");
+  assert.equal(effortResult(other[recovery], active[recovery], "muscleUse"), "Same at this minute");
+  assert.equal(effortResult(other[recovery], active[recovery], "muscleFlow"), "1.86 L/min less");
+  const url = new URL("https://example.org/body/?live=1&still=1&angle=surface&efforts=use&matched=FJ1433");
+  const mark = readView(url.searchParams)!;
+  assert.equal(mark.effort, "use");
+  assert.equal(mark.matched, "FJ1433");
+  assert.equal(readView(new URL(viewLink(url.href, mark)).searchParams)?.matched, "FJ1433");
+  url.searchParams.set("matched", "FJ/unknown");
+  assert.equal(readView(url.searchParams)?.matched, undefined);
+  url.searchParams.set("efforts", "wrong");
+  assert.equal(readView(url.searchParams)?.effort, undefined);
+});
