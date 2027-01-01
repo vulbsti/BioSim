@@ -22,6 +22,8 @@ const language: Record<string, string> = {
   breathing: "breath",
   breathe: "breath",
   lungs: "lung",
+  intestines: "intestine",
+  intestinal: "intestine",
   muscles: "muscle",
   kidneys: "kidney",
   fats: "fat",
@@ -72,7 +74,20 @@ guide(
   "acid stomach|acid make|acid make stomach|stomach acid release",
   "acid-release parietal gland mucus-pulse",
 );
-guide("absorb food|absorb nutrients|absorb sugar|food intestine", "villus villus-glucose passage fat-uptake");
+guide(
+  "intestine|small intestine|small bowel|inside bowel|inside gut",
+  "tunnel villus-glucose passage villus ride",
+);
+guide(
+  "absorb|absorb food|absorb nutrients|absorb sugar|food intestine",
+  "villus villus-glucose passage fat-uptake",
+);
+for (const place of ["intestine", "small intestine", "gut"]) {
+  guide(
+    ["absorb", "absorb food", "absorb nutrients", "absorb sugar"].map((term) => place + " " + term).join("|"),
+    "villus-glucose villus tunnel passage fat-uptake",
+  );
+}
 guide("fat absorb|digest fat|fat", "fat-uptake lipase-cut lymph adipose");
 guide("insulin|insulin sugar|blood sugar", "islet insulin-arrival cell-signal uptake insulin-capture");
 guide(

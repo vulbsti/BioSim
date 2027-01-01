@@ -5980,6 +5980,33 @@ test("each newer viewpoint has one searchable sample without borrowing settings 
   assert.equal(findScenes("Akt2", null, "drink").length, 0);
   assert.ok(findScenes("jet", null, "drink").some((d) => sceneKey(d) === "bladder-floor"));
 });
+test("An intestine search starts with moving contents and an absorption question takes you to the crossing", () => {
+  for (const query of [
+    "intestines",
+    "inside my gut",
+    "What happens inside my intestines?",
+    "inside the small intestine",
+  ]) {
+    const [scene] = findScenes(query, null);
+    assert.equal(sceneKey(scene), "tunnel", query);
+    const example = new URL(sampleFor(scene).href, "http://localhost").searchParams;
+    assert.equal(example.get("view"), "tunnel~passage");
+    assert.equal(example.get("food"), "mixed");
+    assert.equal(example.has("still"), false);
+  }
+  for (const query of [
+    "How does the intestine absorb food?",
+    "intestinal absorption",
+    "How are nutrients absorbed in the small intestine?",
+  ]) {
+    const first = findScenes(query, null)[0];
+    assert.equal(sceneKey(first), "villus-glucose", query);
+    assert.equal(available(first, "drink"), false);
+  }
+  assert.equal(sceneKey(findScenes("food absorption", null)[0]), "villus");
+  assert.equal(sceneKey(findScenes("inside the large intestine", null)[0]), "ride");
+  assert.deepEqual(findScenes("inside my intestines after surgery", null), []);
+});
 test("Lung branch searches open the moving tree before the airway fork and separate vessel layers", () => {
   for (const q of ["inside my lungs", "airway branches", "bronchi", "bronchial tree", "lung lobes"]) {
     for (const id of ["meal", "heat", "drink", "run"] as const) {
@@ -15025,6 +15052,11 @@ test("Short links preserve an event, a cut and a pause with a fitted camera", as
   assert.equal(link.searchParams.has("pose"), false);
   assert.deepEqual(readView(link.searchParams), settings);
   assert.equal(readView(new URLSearchParams("case=meal&cut=-1&phase=1.4")), undefined);
+  const moving = readView(new URLSearchParams("full=1"))!;
+  assert.equal(moving.expanded, true);
+  assert.equal(moving.frozen, false);
+  assert.equal(moving.pose, undefined);
+  assert.equal(readView(new URLSearchParams("full=1&pose=invalid")), undefined);
   assert.equal(readView(new URLSearchParams("case=run&still=0")), undefined);
   assert.equal(readView(new URLSearchParams("still=1&pose=invalid")), undefined);
 });

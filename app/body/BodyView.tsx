@@ -3073,11 +3073,21 @@ export function BodyView(props: Props) {
   // Step inside can expose the button while the previous cut is still
   // on screen. Pick against the requested view, or drop the request if
   // the visitor has already left it.
-  function selectWetVillus() {
+  function selectWetVillus(fromAbove = false) {
     if (!depth) return;
+    // A low eye can see the wave but have no line of sight to a wet
+    // cell. Only the explicit second action changes the viewpoint.
+    if (fromAbove) {
+      live.current.lowered = false;
+      lowerEye(false);
+    }
     whenDrawn.current(() => {
       const spot = findContact.current();
       if (!spot) {
+        if (live.current.lowered) {
+          live.current.moving = false;
+          props.freeze();
+        }
         offerExample(true);
         return;
       }
@@ -3088,7 +3098,9 @@ export function BodyView(props: Props) {
   }
   const sourceAtWall =
     depth?.kind === "tunnel" &&
-    (depth.target === "contents" || depth.target === "uptake" || (maximized && !depth.target));
+    (depth.target === "contents" ||
+      depth.target === "uptake" ||
+      ((maximized || depth.parent === "passage") && !depth.target));
   const [waterline, lowerEye] = useState(!!mark?.waterline);
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" ||
@@ -11076,6 +11088,7 @@ export function BodyView(props: Props) {
         !openingStudy &&
         view === lastView &&
         zone === lastZone &&
+        lastLowered === live.current.lowered &&
         opening === oldOpening &&
         (!clip || clip.current === oldDrop)
       )
@@ -22942,15 +22955,17 @@ export function BodyView(props: Props) {
                     <button
                       className="depthBack membraneEntry"
                       onClick={() => {
-                        if (sourceAtWall && !missedEdge) {
-                          selectWetVillus();
+                        if (sourceAtWall && (!missedEdge || lowered)) {
+                          selectWetVillus(missedEdge && lowered);
                           return;
                         }
                         study(address("tunnel", props.view, "uptake") + "~" + tipNutrients[0]);
                       }}
                     >
                       {missedEdge && sourceAtWall
-                        ? "No edge in sight · See example"
+                        ? lowered
+                          ? "Find from above"
+                          : "No edge in sight · See example"
                         : sourceAtWall
                           ? "Find a wet villus"
                           : props.id === "drink"
@@ -26302,7 +26317,10 @@ export function BodyView(props: Props) {
               type="button"
               className="wavePlay waterline"
               aria-pressed={waterline}
-              onClick={() => lowerEye(!waterline)}
+              onClick={() => {
+                offerExample(false);
+                lowerEye(!waterline);
+              }}
             >
               Waterline
             </button>

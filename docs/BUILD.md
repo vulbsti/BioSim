@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow air through the lung branches](http://localhost:3016/body/?case=run&dose=60&t=48&phase=.165&organ=lungs&view=activity~~wall&cut=100) · [PR 1244](https://github.com/vulbsti/BioSim/pull/1244). Choose a lobe and a branch, then enter the airway. Keep the same breath on the way back.
+**Current work.** [Step inside a moving meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage&full=1) · [PR 1245](https://github.com/vulbsti/BioSim/pull/1245). Try Waterline, then Find a wet villus. If hidden, Find from above holds the same wave. Follow uptake into a vessel and return to that cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start with a fresh search for the inside of the small intestine. Check what you can see moving, what you can select and what you can follow into blood. Keep it possible to return to the same fold and moment.
+**Next visible work.** Inspect the working distance along the bend at phone and desktop sizes. Verify the lining reads as continuous folded tissue at the tip, wall and wet edge. Preserve every selectable site and the path of glucose. Follow the same food into blood.
 
-**Verification so far.** Snapshot 1240 passed all 814 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Sixteen focused checks passed. Compared the moving tree with Layers and followed a branch through the small airway to a sac and back. Checked selection, unchanging camera on a branch switch, breath and meal time at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1240 passed all 814 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Twenty-two focused checks passed. Compared five positions across ten times from both heights. Inspected moving and paused captures. Checked fresh search, real motion, waterline, contact, glucose crossing and return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Find a real contact in the moving small intestine · [PR 1245](https://github.com/vulbsti/BioSim/pull/1245)
+
+An intestine search opens moving folds and contents together. An absorption question leads to a crossing. If the waterline hides the cell, the current stops and Find from above offers a second look at the same wave. Short links can open an expanded scene in motion without specifying a pose.
 
 ### 1 January · Go from a question about lung branches to the moving tree · [PR 1244](https://github.com/vulbsti/BioSim/pull/1244)
 

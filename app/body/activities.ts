@@ -94,7 +94,7 @@ const examples = {
     "From a pit · 24 min",
     meal + "&t=48&angle=along-pit-7&pose=0,0,1,0,0,0&phase=.780491&still=1&cut=95&full=1",
   ],
-  "living-bend": ["Mixed meal · 24 min", meal + "&t=48&still=1&full=1"],
+  "living-bend": ["Mixed meal · 24 min", meal + "&t=48&full=1"],
   "villus-glucose": [
     "At the liquid edge · 24 min",
     meal + "&t=48&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
@@ -1281,7 +1281,7 @@ export const destinations: Destination[] = [
     subject: "Digestion",
     title: "Step inside the small intestine",
     region: "gut",
-    view: "tunnel~passage~contents",
+    view: "tunnel~passage",
     preset: "living-bend",
     words: "gut passage intestine intestinal wall lining carbohydrate food liquid",
   },
@@ -1291,7 +1291,8 @@ export const destinations: Destination[] = [
     region: "gut",
     view: "villus~passage",
     preset: "meal",
-    words: "blood villi villus small intestine absorption lacteal fat protein sugar glucose uptake",
+    words:
+      "blood villi villus small intestine absorption absorb food nutrients lacteal fat protein sugar glucose uptake",
   },
   {
     subject: "Digestion",
@@ -1967,7 +1968,7 @@ export const destinations: Destination[] = [
     preset: "villus-glucose",
     viewpoint: true,
     words:
-      "wet villi intestine sugar absorption carbohydrate lining brush border cell wall blood uptake ring",
+      "wet villi intestine intestinal sugar absorption absorb food nutrients carbohydrate lining brush border cell wall blood uptake ring",
   },
   {
     subject: "Fuel",
