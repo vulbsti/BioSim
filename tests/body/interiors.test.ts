@@ -12461,6 +12461,18 @@ test("The body and the open outlet carry the same two pieces. The last delivery 
     show(meal[48], 1.0001);
     assert.ok(flakes[1].visible && flakes[1].position.distanceTo(beyond) < 0.2);
     assert.ok(flakes[1].position.distanceTo(portionRing(1).p) < 12);
+    // The right-hand lens follows one flake through successive squeezes.
+    // It must stay registered to the right pulse on the moving body.
+    const trip = { ...studyFor("gut", "bend~cutaway~flake", "meal")!, followPortion: true, atPylorus: true };
+    for (const fraction of [0.23, 0.263, 0.37, 0.39, 0.57, 0.66, 0.77, 0.78, 0.93, 1]) {
+      const t = portionSeconds * fraction;
+      body.update(meal[48], 0, 0, "", 1, t);
+      inside.update(meal[48], 0, 0, "", 1, t, false, trip);
+      const tracked = inside.group.getObjectByName("flake")!;
+      const pulse = flakes[Math.floor(t / squeezeSeconds)];
+      assert.ok(tracked.visible && pulse.visible);
+      assert.ok(pulse.position.distanceTo(tracked.position) < 0.001, "Same flake at " + fraction);
+    }
     for (const hold of [meal[0], drink[24], drink[240]]) {
       show(hold, 0.68);
       assert.ok(!body.group.getObjectByName("coarse")!.visible);

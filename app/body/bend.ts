@@ -425,8 +425,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     return { light, jet, tube };
   });
   const temp = new T.Color(),
-    pale = new T.Color(atBodyScale ? 0xd7a65b : 0xf6dd88),
-    rich = new T.Color(atBodyScale ? 0x854922 : 0xd78a37),
+    pale = new T.Color(atBodyScale ? 0xecab52 : 0xf6dd88),
+    rich = new T.Color(atBodyScale ? 0x763910 : 0xd78a37),
     aqua = new T.Color(atBodyScale ? 0x216890 : 0x328dac),
     sky = new T.Color(atBodyScale ? 0x84e0f2 : 0xb4f8ff);
   const crumb = new T.Color(0xb4501e);
@@ -461,7 +461,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const arrival = atBodyScale && state.fed && s > pylorusAt - 4 ? h.pulse * Math.sqrt(state.load.out) : 0;
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
-      if (arrival > 0) temp.lerp(state.water ? sky : pale, 0.56 * arrival);
+      if (arrival > 0) temp.lerp(state.water ? sky : pale, (state.water ? 0.56 : 0.76) * arrival);
       if (!atBodyScale && trail > 0 && cos(a) > 0) {
         // The streams spread into the passing surface. Leave the colors
         // only long enough to show where the secretions entered.

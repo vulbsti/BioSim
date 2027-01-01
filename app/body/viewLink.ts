@@ -32,6 +32,7 @@ export function readView(params: URLSearchParams) {
   const mixAt = bounded(params, "mixAt", 1e7);
   const wallFlow = bounded(params, "wallFlow", 1e7);
   const waveAt = bounded(params, "waveAt", 1),
+    flakeAt = bounded(params, "flakeAt", 1),
     across = bounded(params, "across", 1),
     junctionAt = bounded(params, "junctionAt", 1);
   const airAt = bounded(params, "airAt", 1),
@@ -90,6 +91,7 @@ export function readView(params: URLSearchParams) {
       ? { ring, ...(params.get("ringLens") === "1" ? { ringLens: true } : {}) }
       : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
+    ...(flakeAt !== undefined ? { flakeAt } : {}),
     ...(mixAt !== undefined ? { mixAt } : {}),
     ...(wallFlow !== undefined ? { wallFlow } : {}),
     ...(params.get("waterline") === "1" ? { waterline: true } : {}),
@@ -217,6 +219,7 @@ export function viewLink(url: string, mark: ViewMark) {
     "poreAt",
     "ring",
     "waveAt",
+    "flakeAt",
     "mixAt",
     "wallFlow",
     "across",

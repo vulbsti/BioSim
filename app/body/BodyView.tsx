@@ -167,6 +167,7 @@ import { flakeLens, flakeMoment, flakeOrigin } from "./flakeStarch";
 import { passageEye, onPortion, withinBend, villusWindow, passageWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
+  describePortion,
   portionPlace,
   portionStage,
   releasePhase,
@@ -573,6 +574,7 @@ import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
   LiveSections,
+  PortionWindow,
   WalkFuel,
   type LiveSection,
   useStageLayout,
@@ -2427,9 +2429,11 @@ export function BodyView(props: Props) {
   const gastricTime = useRef(
     depth?.portionPhase !== undefined
       ? depth.portionPhase * portionSeconds
-      : (gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel) && mark?.moment !== undefined
-        ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
-        : (mark?.waveAt ?? 0) * squeezeSeconds,
+      : openInPlace && mark?.flakeAt !== undefined && props.id === "meal"
+        ? mark.flakeAt * portionSeconds
+        : (gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel) && mark?.moment !== undefined
+          ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
+          : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
   const [wallReplay, showWallReplay] = useState<WallWave>();
   const wallFlow = useRef(mark?.wallFlow ?? 0);
@@ -5351,6 +5355,52 @@ export function BodyView(props: Props) {
   const started = readySections[sectionSet] ?? 0;
   const staged = props.watchingHome && !legTrace;
   const sectionsShown = staged ? started : 3;
+  const bodyPortionBar = useRef<HTMLInputElement>(null);
+  const [ridingPortion, ridePortion] = useState(openInPlace && mark?.flakeAt !== undefined);
+  const showPortion =
+    openInPlace &&
+    props.id === "meal" &&
+    !props.swallow &&
+    wallAmount >= 35 &&
+    sectionsShown >= 2 &&
+    together?.[0].key === "mix" &&
+    together[1].key === "absorb" &&
+    followingAllowed(entryAt(props.frame, 0));
+  const trackingPortion = showPortion && ridingPortion;
+  useLayoutEffect(() => {
+    // The trip can span several contractions. Coming back from inside
+    // must retain the whole trip rather than wrapping at the last one.
+    if (depth?.kind === "bend" && onPortion(zone)) ridePortion(true);
+    else if (
+      !openInPlace ||
+      props.swallow ||
+      props.id !== "meal" ||
+      !followingAllowed(entryAt(props.frame, 0))
+    )
+      ridePortion(false);
+  }, [openInPlace, props.id, props.swallow, props.frame, depth?.kind, zone]);
+  function seekBodyPortion(u?: number) {
+    gastricTime.current =
+      u !== undefined
+        ? u * portionSeconds
+        : trackingPortion
+          ? gastricTime.current
+          : onWave(gastricTime.current);
+    ridePortion(true);
+    live.current.moving = false;
+    props.freeze();
+  }
+  function watchBodyPortion() {
+    if (trackingPortion && props.moving) {
+      live.current.moving = false;
+      props.freeze();
+      return;
+    }
+    if (!trackingPortion) gastricTime.current = onWave(gastricTime.current);
+    if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
+    ridePortion(true);
+    props.localMotion.start();
+  }
   // The whole lungs and the magnified wall share one breath. Move its
   // volume control next to the air sac when the sample is present.
   const breathAtSac =
@@ -5895,6 +5945,8 @@ export function BodyView(props: Props) {
       detail: false,
       tractOpen,
       openInPlace,
+      showPortion,
+      trackingPortion,
       lens,
       reveal,
       isolated,
@@ -5986,6 +6038,8 @@ export function BodyView(props: Props) {
     detail,
     tractOpen,
     openInPlace,
+    showPortion,
+    trackingPortion,
     lens,
     reveal: lungWall ? lungAt : renalPanel ? kidneyAt : brainPanel ? brainAt : reveal,
     isolated,
@@ -10828,6 +10882,11 @@ export function BodyView(props: Props) {
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
     const glucoseCell = studyFor("gut", "villus~~~glucose", "meal")!;
+    const visiblePassage: Study = {
+      ...studyFor("gut", "bend~cutaway~flake", "meal")!,
+      followPortion: true,
+      atPylorus: true,
+    };
     const exampleAirway = studyFor("lungs", "bronchiole~activity", "run")!;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
@@ -11478,7 +11537,9 @@ export function BodyView(props: Props) {
                   ? "supply"
                   : bloodView
                     ? "oxygen-current"
-                    : pair[1].key) +
+                    : live.current.showPortion
+                      ? "leaving"
+                      : pair[1].key) +
               "][data-rect]",
           )) ||
         (bloodView &&
@@ -12469,7 +12530,7 @@ export function BodyView(props: Props) {
             live.current.freeze();
           }
         } else if (live.current.flowOnly) wallFlow.current += dt;
-        else if (onPortion(zone) && zone !== "bend-tip") {
+        else if (live.current.trackingPortion || (onPortion(zone) && zone !== "bend-tip")) {
           const wave = live.current.slowWave;
           const hold = zone === "in-bend" && depth?.target === "flake" ? stopAt.current : undefined;
           const end = wave?.end ?? hold ?? portionSeconds;
@@ -12644,6 +12705,27 @@ export function BodyView(props: Props) {
         replay
       )
         atJunction.current = replay.current;
+      if (bodyPortionBar.current) {
+        const seconds = live.current.trackingPortion ? lastWave : onWave(lastWave);
+        fieldProgress(bodyPortionBar.current, elapsedPart(seconds), describePortion(seconds));
+        const step = portionStage(seconds);
+        const place =
+          portionPlace(step) ?? (step === "bend" ? "First bend" : step === "ducts" ? "Ducts" : "Folds");
+        const label = bodyPortionBar.current.previousElementSibling;
+        if (label && label.textContent !== place) label.textContent = place;
+        const cue = bodyPortionBar.current.parentElement?.nextElementSibling;
+        const note =
+          step === "stomach"
+            ? "The small flake can pass the gate."
+            : step === "outlet"
+              ? "The flake slips through the opening."
+              : step === "bend"
+                ? "The current carries it around the bend."
+                : step === "ducts"
+                  ? "Digestive juices join the stream."
+                  : "The flake moves along the folds.";
+        if (cue && cue.textContent !== note) cue.textContent = note;
+      }
       if (pairWave.current || pairedUptake) {
         const u = (lastWave / squeezeSeconds) % 1;
         if (pairWave.current) {
@@ -15679,14 +15761,47 @@ export function BodyView(props: Props) {
           fieldProgress(pairUse.current, t, passageLabel(t));
         }
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw<LiveSection["kind"]>(
+        // Reuse the full passage, including the approach from the stomach
+        // and the material coming off the piece. Both scales take the same
+        // time and positions from the moving surface under the flake.
+        let point: number[] | undefined;
+        let portionView = details.get("bend");
+        if (live.current.showPortion) {
+          if (!portionView) {
+            portionView = specimens.bend(meshes);
+            portionView.group.visible = false;
+            details.set("bend", portionView);
+            scene.add(portionView.group);
+          }
+          portionView.update(
+            f,
+            0,
+            breath,
+            "",
+            1,
+            live.current.trackingPortion ? lastWave : onWave(lastWave),
+            false,
+            visiblePassage,
+          );
+          point = portionView.group.getObjectByName("flake")!.position.toArray();
+        }
+        const next = point && {
+          key: "leaving",
+          kind: "bend" as const,
+          region: "stomach" as const,
+          point,
+          offset: point,
+          scale: 22,
+        };
+        loupes.draw<LiveSection["kind"] | "bend">(
           camera,
           board,
           f,
           moving ? dt : 0,
           pickedWindow,
-          shown === 1 ? pair.slice(0, 1) : pair,
-          (kind) => posePreview(kind, moving ? dt : 0, cycle, pairedUptake),
+          shown === 1 ? pair.slice(0, 1) : next ? [pair[0], next] : pair,
+          (kind) =>
+            kind === "bend" ? portionView! : posePreview(kind, moving ? dt : 0, cycle, pairedUptake),
           false,
           breath,
           undefined,
@@ -27541,11 +27656,10 @@ export function BodyView(props: Props) {
               ? {
                   name: props.id === "drink" ? "Follow water" : "Follow food",
                   open: () => {
-                    // The window repeats a squeeze. Keep its precise instant on the
-                    // longer journey through the first bend, even after many cycles.
+                    // The tracked flake may already be several squeezes downstream.
                     live.current.moving = false;
                     props.freeze();
-                    gastricTime.current = onWave(gastricTime.current);
+                    if (!trackingPortion) gastricTime.current = onWave(gastricTime.current);
                     props.enter();
                     setOpenings((prev) => ({ ...prev, bend: 100 }));
                     seeBend("one-portion");
@@ -29263,6 +29377,18 @@ export function BodyView(props: Props) {
               : undefined
           }
           pair={together}
+          outlet={
+            showPortion ? (
+              <PortionWindow
+                key="leaving"
+                bar={bodyPortionBar}
+                playing={trackingPortion && props.moving}
+                done={trackingPortion && gastricTime.current >= portionSeconds}
+                seek={seekBodyPortion}
+                toggle={watchBodyPortion}
+              />
+            ) : undefined
+          }
           showStorage={
             jetWindow
               ? () => {
@@ -31359,6 +31485,7 @@ export function BodyView(props: Props) {
                       ? mixAt.current
                       : undefined,
                   wallFlow: wallVillus && wallFlow.current > 0 ? wallFlow.current : undefined,
+                  flakeAt: trackingPortion ? elapsedPart(gastricTime.current) : undefined,
                   waveAt:
                     walkOverview && together?.[0].kind === "cutaway"
                       ? (gastricTime.current / squeezeSeconds) % 1

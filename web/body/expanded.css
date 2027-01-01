@@ -5241,19 +5241,19 @@
 }
 
 /* One local cycle. Keep its name beside the slider as the gate opens. */
-.whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub > span {
+.whole .bodyScene.maximized .fieldGlass:is([data-loupe="mix"], [data-loupe="leaving"]) .fieldScrub > span {
   min-width: 90px;
   text-align: left;
 }
 .whole
   .bodyScene.maximized
-  .fieldGlass:is([data-loupe="mix"], [data-loupe="absorb"])
+  .fieldGlass:is([data-loupe="mix"], [data-loupe="absorb"], [data-loupe="leaving"])
   .fieldScrub
   input:focus-visible {
   outline-offset: -1px;
 }
 @media (max-width: 1119px) and (min-height: 710px) {
-  .whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub {
+  .whole .bodyScene.maximized .fieldGlass:is([data-loupe="mix"], [data-loupe="leaving"]) .fieldScrub {
     flex-direction: column;
     & > span {
       display: block;

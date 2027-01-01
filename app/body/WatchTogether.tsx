@@ -1,6 +1,6 @@
 import { shareReading } from "./mealBlood";
 import { amount, used } from "./mealUse";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Play, Pause } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Region } from "./organs";
 import { quantityLabel, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
@@ -520,6 +520,51 @@ export function livePicture(section: LiveSection, frame: Frame) {
   return "live-" + section.key;
 }
 
+export function PortionWindow({
+  bar,
+  playing,
+  done,
+  seek,
+  toggle,
+}: {
+  bar: React.RefObject<HTMLInputElement | null>;
+  playing: boolean;
+  done: boolean;
+  seek: (u?: number) => void;
+  toggle: () => void;
+}) {
+  const action = playing ? "Pause" : done ? "Replay" : "Watch";
+  const Icon = playing ? Pause : Play;
+  return (
+    <div className="liveTissue fieldGlass focused" data-loupe="leaving">
+      <i aria-hidden="true" />
+      <button className="glass" type="button" aria-label="Hold flake in place" onClick={() => seek()} />
+      <div className="fieldCaption">
+        <button type="button" aria-label={action + " one flake"} onClick={toggle}>
+          <strong>{action}</strong>{" "}
+          <span>
+            <Icon size={13} fill="currentColor" />
+          </span>
+        </button>
+        <div>Small flake</div>
+        <label className="fieldScrub">
+          <span />
+          <input
+            type="range"
+            min="0"
+            max="100"
+            ref={bar}
+            defaultValue={0}
+            aria-label="Scrub a flake on the body"
+            onInput={(e) => seek(+e.currentTarget.value / 100)}
+          />
+        </label>
+        <p className="sampleCue" role="status" />
+      </div>
+    </div>
+  );
+}
+
 export function LiveSections({
   opening,
   firstView,
@@ -536,7 +581,9 @@ export function LiveSections({
   showStorage,
   motion,
   crossingCue,
+  outlet,
 }: {
+  outlet?: React.ReactNode;
   crossingCue?: React.ReactNode;
   opening?: React.RefObject<HTMLCanvasElement | null>;
   firstView?: Case;
@@ -595,6 +642,7 @@ export function LiveSections({
         </div>
       )}
       {pair.map((section, i) => {
+        if (i === 1 && outlet) return outlet;
         const { key, region, name } = section;
         const picture = livePicture(section, frame);
         const metric: Metric = key === "filter" && renalRate ? renalRate : section.metric;

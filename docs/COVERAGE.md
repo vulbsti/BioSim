@@ -315,6 +315,8 @@ Choose **First bite** in Meal or **First sip** in Water. Start on the tongue. Lo
 
 Inside the stomach, turn a narrow phone sideways. Check that the travel slider, mixing wave and camera controls remain usable above the meal timeline. Swipe the row of structures to find oil or a particular bite. Close the controls, pick the lining and check the camera on return.
 
+[Select the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=stomach&scope=body&sampleAt=mix&flakeAt=.19) and choose **Watch**. The right window follows one flake past the pylorus, the duct opening and the folds while the left window repeats its contraction. Hold the flake. **Follow food** should start at the same spot, even after a second contraction. Clear the selection to restore the villus.
+
 On the live **Meal** page watch the pylorus. The ring stays in the left window. Check the return of the larger piece and the crossing of the pale flake against the open stomach and the first bend on the body. Go to minute zero. Confirm that nothing crosses the ring and that neither piece leaves a shadow. Try water too. Compare the visible meal after mixing with the new meal at the same point in a contraction.
 
 From **Meal → Stomach → Enter stomach**, try **Ride inside** in the expanded view. Stop by a fold. Return to the cutaway and choose **Through inlet**. The route should stay where you paused. On an initial visit with no selection, **One gland** sits beside the wall control.
