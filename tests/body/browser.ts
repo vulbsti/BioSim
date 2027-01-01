@@ -14398,6 +14398,8 @@ async function inspectSharedControls(
     assert.equal(await arm.inputValue(), "0");
     await touch(1);
     await room.locator("canvas[data-target=FJ2450]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Ride in", exact: true }).count(), 0);
+    assert.ok(await p.getByRole("button", { name: "Small airway", exact: true }).first().isDisabled());
     await click("Follow branch");
     await room.locator(".bronchialMap[data-bronchus=FJ2443]").waitFor();
     assert.equal(await arm.inputValue(), "0");
@@ -49660,5 +49662,66 @@ async function inspectBloodAndTissue(
     assert.equal(await wall.inputValue(), "100");
     assert.equal(await phase.inputValue(), "72");
     assert.equal(await camera(), start);
+  }
+  {
+    // Free exploration starts near an airway tip. Follow the breath back
+    // to the fork and down the same tree while the exercise stays held.
+    await p.goto(
+      url + "?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall&cut=100",
+    );
+    await ready();
+    await click("Enter branch");
+    const bar = p.getByLabel("Travel along the bronchus"),
+      phase = p.getByLabel("Upper airway breath phase"),
+      current = p.locator(".airwayFlow"),
+      moving = p.getByRole("button", { name: "Pause branch ride" }),
+      tree = p.getByLabel("Travel to a lung branch");
+    await bar.waitFor();
+    assert.equal(await tree.inputValue(), "FJ2455");
+    assert.equal(await bar.inputValue(), "95");
+    await click("Ride out");
+    await moving.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="Travel along the bronchus"]')?.value,
+        ) < 79,
+    );
+    await moving.click();
+    const held = async () => [await bar.inputValue(), await phase.inputValue()];
+    await p.waitForTimeout(180);
+    const stop = await held();
+    assert.ok(+stop[0] < 80 && +stop[0] > 0 && +stop[1] > 42);
+    assert.equal(await current.getAttribute("data-flow"), "out");
+    assert.match(await current.locator("output").innerText(), /Both lungs · \d+ mL/);
+    await p.waitForTimeout(280);
+    assert.deepEqual(await held(), stop);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.getByRole("button", { name: "Ride out", exact: true }).waitFor();
+    assert.deepEqual(await held(), stop);
+    await click("Ride out");
+    await p.locator('.airwayFlow[data-phase="1"]').waitFor();
+    assert.deepEqual(await held(), ["0", "100"]);
+    await click("Ride in");
+    await p.locator('.airwayFlow[data-flow="in"]').waitFor();
+    await p.locator('.airwayFlow[data-phase="0.42"]').waitFor();
+    assert.deepEqual(await held(), ["100", "42"]);
+    assert.equal(await tree.inputValue(), "FJ2455");
+    await click("Ride out");
+    await moving.waitFor();
+    await click("Split");
+    await p.waitForTimeout(180);
+    const split = await held();
+    await p.waitForTimeout(270);
+    assert.deepEqual(await held(), split);
+    await click("Small airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await click("Back to branch");
+    await bar.waitFor();
+    assert.deepEqual(await held(), split);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

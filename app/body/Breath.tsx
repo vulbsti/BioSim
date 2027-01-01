@@ -303,10 +303,12 @@ export function useBreathRide(
   branch: boolean,
   ready: boolean,
   at: number,
-  move: (t: number, begin: boolean) => void,
+  move: (t: number, begin: boolean, outward: boolean) => void,
   report: (value: AirRide) => void,
+  reverse = false,
 ) {
-  const [running, run] = useState(false);
+  const [direction, run] = useState<-1 | 0 | 1>(0);
+  const running = direction !== 0;
   const live = useRef({ at, move });
   useLayoutEffect(() => {
     live.current = { at, move };
@@ -325,7 +327,7 @@ export function useBreathRide(
   useLayoutEffect(() => report(state), [state, report]);
   useLayoutEffect(() => {
     if (!enabled) {
-      run(false);
+      run(0);
       return;
     }
     if (!running) return;
@@ -334,12 +336,13 @@ export function useBreathRide(
     let frame = 0;
     let position = live.current.at;
     let last = performance.now();
-    const pause = () => run(false);
+    const pause = () => run(0);
     const advance = (now: number) => {
-      position = Math.min(100, position + (branch ? 0.012 : 0.009) * Math.max(0, Math.min(100, now - last)));
+      const step = (branch ? 0.012 : 0.009) * Math.max(0, Math.min(100, now - last));
+      position = Math.max(0, Math.min(100, position + step * direction));
       last = now;
-      live.current.move(Math.round(position * 100) / 100, false);
-      if (position >= 100) pause();
+      live.current.move(Math.round(position * 100) / 100, false, direction < 0);
+      if (direction < 0 ? position <= 0 : position >= 100) pause();
       else frame = requestAnimationFrame(advance);
     };
     if (ready && inside) frame = requestAnimationFrame(advance);
@@ -360,13 +363,14 @@ export function useBreathRide(
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", pause);
     };
-  }, [enabled, inside, branch, ready, running]);
-  return (enter?: () => void) => {
+  }, [enabled, inside, branch, ready, direction, running]);
+  const toggle = (enter?: () => void) => {
     if (!enabled) return;
     if (!running) {
       if (enter) enter();
-      else move(inside && at < 100 ? at : branch ? 0 : 3, true);
+      else move(inside && (reverse || at < 100) ? at : branch ? 0 : 3, true, reverse);
     }
-    run(!running);
+    run(running ? 0 : reverse ? -1 : 1);
   };
+  return { toggle, running };
 }

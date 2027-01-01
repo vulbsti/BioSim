@@ -12673,7 +12673,16 @@
   }
 }
 .whole .study.nasalView .airwayFlow output {
-  min-width: 61px;
+  flex: none;
+  min-width: 10.1em;
+  font-variant-numeric: tabular-nums;
+}
+.whole .study.nasalView .airwayFlow strong {
+  min-width: 5.9em;
+  white-space: nowrap;
+}
+.whole .study.nasalView .airwayFlow input {
+  flex: 1;
 }
 @media (max-width: 1060px) {
   .whole .study.nasalView .sites {

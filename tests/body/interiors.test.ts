@@ -2100,7 +2100,7 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
   assert.deepEqual(start, render(0.04));
   scene.dispose();
 });
-import { breathAt, inhalationAt } from "../../app/body/breathing";
+import { breathAt, inhalationAt, branchPhase, rideOut } from "../../app/body/breathing";
 
 import { airwayRow, cellOnFilm } from "../../app/body/airwayRow";
 import { strokeAt, perCell as tuftHairs } from "../../app/body/ciliaryStroke";
@@ -26341,5 +26341,23 @@ test("A selected valve support keeps its own moving blood and never invents an i
     }
   } finally {
     blood.dispose();
+  }
+});
+
+test("The same point on a free bronchial ride fills inward and empties outward", () => {
+  const f = { tidal: 880, breaths: 21 };
+  assert.equal(rideOut(95, 0.165, 95), true);
+  assert.equal(rideOut(0, 1, 95), false);
+  assert.equal(rideOut(100, branchPhase(100, false), 95), true);
+  assert.equal(branchPhase(100, false), branchPhase(100, true));
+  for (let n = 1; n < 100; n++) {
+    const incoming = branchPhase(n, false),
+      outgoing = branchPhase(n, true);
+    const a = breathAt(f, incoming),
+      b = breathAt(f, outgoing);
+    assert.ok(a.flow > 0 && b.flow < 0);
+    assert.ok(Math.abs(a.air - b.air) < 1e-8);
+    assert.equal(rideOut(n, incoming, 95), false);
+    assert.equal(rideOut(n, outgoing, 95), true);
   }
 });
