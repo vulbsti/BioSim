@@ -3686,6 +3686,8 @@ export function BodyView(props: Props) {
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [atFloor, zoomFloor] = useState(mark?.zone === "cochlear-floor");
   const [closerBone, boneZoom] = useState(mark?.zone === "bone-cell");
+  const jointPose =
+    depth?.kind === "joint" || depth?.kind === "knee" || depth?.kind === "menisci" ? depth.knee : undefined;
   const onLegBone = depth?.kind === "joint" && (depth.target === "tibia" || depth.target === "femur");
   const fromKnee = !!depth?.refill && depth.parent.startsWith("joint~");
   const [aroundBone, boneField] = useState(mark?.zone !== "bone-plate" && mark?.zone !== "bone-cell");
@@ -16187,6 +16189,7 @@ export function BodyView(props: Props) {
                 ) : props.selectionInfo.protein !== undefined ? (
                   <small>Protein in stomach · {display(props.frame, "stomachProtein")} g</small>
                 ) : (
+                  !jointPose &&
                   !props.selectionInfo.experimentOnly &&
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
@@ -16200,6 +16203,11 @@ export function BodyView(props: Props) {
                   />
                 ) : pressureAt ? null : props.selectionInfo.protein !== undefined ? (
                   <ChainShare long={props.selectionInfo.protein} />
+                ) : jointPose ? (
+                  <div>
+                    Right knee <strong>{Math.round(jointPose.flexion)}°</strong> ·{" "}
+                    {depth?.kneeStep?.event ?? "Seated"}
+                  </div>
                 ) : props.selectionInfo.experimentOnly ? null : intake ? (
                   <div aria-label="Received before minute zero">
                     {receivedSoFar} of {fullAmount} {props.id === "drink" ? "mL water" : "g carbs"} ·
@@ -23827,7 +23835,7 @@ export function BodyView(props: Props) {
                   {aboard
                     ? "Inside"
                     : depth.kind === "joint"
-                      ? "Inner pad"
+                      ? "Inner side"
                       : depth.kind === "cones"
                         ? "Side"
                         : depth.elbow
@@ -24563,9 +24571,13 @@ export function BodyView(props: Props) {
                       </option>
                     ))}
                 </select>
-                {depth.target && (
+                {depth.target ? (
                   <button onClick={() => study(targetAddress(depth, depth.target))}>Clear</button>
-                )}
+                ) : depth.kind === "joint" ? (
+                  <button type="button" onClick={() => cut(opening === 64 ? 0 : 64)}>
+                    {opening === 64 ? "Outside" : "Cut at pads"}
+                  </button>
+                ) : null}
               </>
             ) : (
               depth.sites

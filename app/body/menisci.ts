@@ -5,9 +5,8 @@ import { cos, diorama, pi, sheet, sin, tissue } from "./tissue";
 
 // Sample the joint surfaces along the long axis of the tibia. Only the
 // projection of the opposing condyles changes as the leg turns.
-function surface(geo: T.BufferGeometry, upper: boolean) {
+export function jointProfile(geo: T.BufferGeometry, upper: boolean, offset = 28, height = 75) {
   const width = 97,
-    height = 75,
     field = new Float32Array(width * height);
   const p = geo.getAttribute("position"),
     index = geo.index!.array;
@@ -18,7 +17,7 @@ function surface(geo: T.BufferGeometry, upper: boolean) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         y = p.getY(i);
-      v[i].set(x * co - y * si - dx, x * si + y * co + 28, p.getZ(i) + 52);
+      v[i].set(x * co - y * si - dx, x * si + y * co + offset, p.getZ(i) + 52);
     }
     field.fill(upper ? -100 : 100);
     for (let i = 0; i < index.length; i += 3) {
@@ -51,7 +50,7 @@ function surface(geo: T.BufferGeometry, upper: boolean) {
       iz = Math.floor(z),
       u = y - iy,
       w = z - iz;
-    const j = (iy + 28) * width + iz + 52;
+    const j = (iy + offset) * width + iz + 52;
     return (
       ((1 - u) * field[j] + u * field[j + width]) * (1 - w) +
       ((1 - u) * field[j + 1] + u * field[j + width + 1]) * w
@@ -65,8 +64,8 @@ function surface(geo: T.BufferGeometry, upper: boolean) {
 // At every point across each wedge, seat its base on the tibial surface
 // and let the opposing condyle limit its height.
 export function menisci(d: ReturnType<typeof diorama>, femur: T.Mesh, shin: T.Mesh, above: boolean) {
-  const tibia = surface(shin.geometry, false),
-    thigh = surface(femur.geometry, true);
+  const tibia = jointProfile(shin.geometry, false),
+    thigh = jointProfile(femur.geometry, true);
   tibia.project();
   const pads = [-1, 1].map((side) => {
     const s = sheet(92, 32);

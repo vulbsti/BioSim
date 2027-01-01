@@ -50467,4 +50467,51 @@ async function inspectBloodAndTissue(
     await p.getByRole("button", { name: "Add 2 kg", exact: true }).waitFor();
     assert.equal(await bar.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=bones&view=joint~inside&live=1&back=body&still=1&bend=13&cut=0&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=joint][data-camera]"),
+      cut = p.getByLabel("Open the knee"),
+      flex = p.getByLabel("Knee flexion"),
+      leg = p.getByLabel("Inspect leg structure"),
+      phone = p.viewportSize()!.width < 711;
+    await cv.waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    await click("Cut at pads");
+    assert.equal(await cut.inputValue(), "64");
+    for (const [target, dx, dy] of [
+      ["prefemoral", -52, 41],
+      ["hoffa", 24, 27],
+    ] as const) {
+      await p.waitForTimeout(430);
+      const area = (await cv.boundingBox())!,
+        scale = Math.min(area.height / 196, area.width / 262),
+        x = area.x + area.width / 2 + dx * scale,
+        y = area.y + area.height / 2 - (dy + 2) * scale;
+      if (phone) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await cv.and(p.locator("[data-target=" + target + "]")).waitFor();
+      assert.equal(await leg.inputValue(), target);
+      if (target === "prefemoral") await click("Clear");
+    }
+    await flex.fill("76");
+    await p.waitForTimeout(460);
+    assert.equal(await cv.getAttribute("data-target"), "hoffa");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await cut.inputValue(), "64");
+    if (!phone) {
+      const info = await p.locator(".spotInfo").first().innerText();
+      assert.match(info, /Right knee 76°/);
+      assert.doesNotMatch(info, /Muscle flow/);
+    }
+    await leg.selectOption("quad-pad");
+    await cv.and(p.locator("[data-target=quad-pad]")).waitFor();
+    await click("Clear");
+    await click("Outside");
+    assert.equal(await cut.inputValue(), "0");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+  }
 }
