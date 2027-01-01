@@ -51620,4 +51620,72 @@ async function inspectBloodAndTissue(
       assert.equal(await open.inputValue(), String(cut));
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      membrane = p.getByLabel("Open red cell membrane");
+    const dial = p.locator(".chamberDial"),
+      site = p.locator(".cellPlace"),
+      load = p.locator(".heldOxygen");
+    const at = () => cv.getAttribute("data-beat");
+    const touch = async () => {
+      const b = (await cv.boundingBox())!;
+      const x = b.x + 0.5 * b.width,
+        y = b.y + 0.5 * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await site.filter({ hasText: "Mitral valve" }).waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const held = await at();
+    await touch();
+    await p.locator('canvas[data-target="lv-cell"]').waitFor();
+    const before = await cv.screenshot();
+    await click("Open cell");
+    await membrane.waitFor();
+    assert.equal(await membrane.inputValue(), "100");
+    assert.equal(await load.innerText(), "4/4 O₂");
+    assert.ok(await frameChanged(before, await cv.screenshot(), 1, 0, 0.25));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await at(), held);
+    await touch();
+    await p.locator('.chamberDial[data-protein="1"]').waitFor();
+    const comparison = p.locator(".heldSample");
+    assert.match(await comparison.innerText(), /94.6% filled/);
+    await click("Compare blood returning from the body");
+    await p.locator('canvas[data-target="rv-cell"][data-extent="cell-rv"]').waitFor();
+    await site.filter({ hasText: "Tricuspid valve" }).waitFor();
+    assert.match(await comparison.innerText(), /49.5% filled/);
+    assert.equal(await load.innerText(), "2/4 O₂");
+    assert.equal(await dial.getAttribute("data-protein"), "1");
+    assert.equal(await at(), held);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await membrane.fill("72");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('.chamberDial[data-protein="1"]').waitFor();
+    assert.equal(await membrane.inputValue(), "72");
+    assert.equal(await load.innerText(), "2/4 O₂");
+    assert.ok(Math.abs(Number(await at()) - Number(held)) < 0.00001);
+    await click("Ejection");
+    await site.filter({ hasText: "Pulmonary valve" }).waitFor();
+    const next = await at();
+    assert.notEqual(next, held);
+    await click("Compare blood from the lungs");
+    await p.locator('canvas[data-target="lv-cell"][data-extent="cell-lv"]').waitFor();
+    assert.equal(await dial.getAttribute("data-protein"), "1");
+    assert.equal(await membrane.inputValue(), "72");
+    assert.equal(await at(), next);
+    await click("Close red cell");
+    assert.equal(await membrane.count(), 0);
+    await p.getByRole("button", { name: "Open cell", exact: true }).waitFor();
+    assert.equal(await at(), next);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
 }

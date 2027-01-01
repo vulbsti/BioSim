@@ -21,6 +21,7 @@ import { outflowAt } from "./arterialCycle";
 import { followHeartCell, heartCellAt, traceSide } from "./ventricularPassage";
 import { transport } from "./beat";
 import { bloodLight } from "./bloodLight";
+import { cellMagnification, heartCargo, type HeartWindow } from "./heartCargo";
 import { closeDisc } from "./bloodSpace";
 import { noise } from "./tissue";
 import { pulmonaryCells, branchSamples, streamSpin } from "./pulmonaryCells";
@@ -51,6 +52,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     uniform float squeeze,atrium,onRide,sectionCells;
     varying vec3 local;
     uniform vec3 nearCell;
+    #ifdef LEAD_CELL
+      varying vec3 sight,discPoint;
+    #endif
     varying vec3 E,N;
     varying float edge;
     void main() {
@@ -77,6 +81,8 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       float weight=smoothstep(4.,10.,length(eye.xyz));
       #endif
       #ifdef LEAD_CELL
+      sight=normalize(-eye.xyz);
+      discPoint=position;
       weight=1.;
       #else
       if (onRide>.5) {
@@ -109,12 +115,27 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     varying vec3 local;
     uniform float sectionCells,onRide;
     #ifdef LEAD_CELL
-    uniform float guide;
+    uniform float guide,aperture;
+    varying vec3 sight,discPoint;
     #endif
     ${throughBlood}
     uniform float keyId,left,cellAlpha;
     varying vec3 E,N;
     varying float edge;
+    #ifdef LEAD_CELL
+    float fleckAt(vec3 p){
+      p=fract(p*.1031);
+      p+=dot(p,p.yzx+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    float film(vec3 p){
+      vec3 i=floor(p),q=fract(p);
+      q=q*q*(3.-2.*q);
+      vec3 x=vec3(1,0,0),y=x.yxz,z=x.yzx;
+      return mix(mix(mix(fleckAt(i),fleckAt(i+x),q.x),mix(fleckAt(i+y),fleckAt(i+x+y),q.x),q.y),
+        mix(mix(fleckAt(i+z),fleckAt(i+x+z),q.x),mix(fleckAt(i+y+z),fleckAt(i+1.),q.x),q.y),q.z);
+    }
+    #endif
     void main(){
       // In section the cells move in the same clipped volume as the
       // leaflets. Leave the selectable tissue behind them accessible.
@@ -188,6 +209,30 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       c+=vec3(1.,.96,.87)*pow(glint,3.)*.43+vec3(.68,.53,.67)*reflection*.43;
       #endif
       #ifdef LEAD_CELL
+      if(aperture>.0){
+        // Subtle variations follow the membrane as it moves. Keep
+        // returning blood dark red even in this enlarged view.
+        float field=film(discPoint*10.);
+        float grain=film(discPoint*54.+field*1.6);
+        float sheen=film(discPoint*21.+field);
+        c*=mix(vec3(.78,.55,.81),vec3(1.,.95,.92),oxygen)
+           *(.84+.12*sheen+.14*grain+.09*field);
+        c+=vec3(.23,.115,.107)*smoothstep(.69,.91,grain)*(.24+.76*reflection);
+        float gap=length(cross(E,sight))-aperture;
+        // closeDisc is drawn from the upper pole. The near face
+        // winds clockwise. The far side lines the bottom of the cut.
+        if(!gl_FrontFacing){
+          if(gap<0.) discard;
+          c+=vec3(.57,.24,.10)*(1.-smoothstep(0.,.037,gap));
+          c+=vec3(.24,.088,.042)*(1.-smoothstep(0.,.128,gap));
+        }else {
+          float inner=1.-smoothstep(0.,.43,abs(gap));
+          c=c*vec3(.22,.145,.19)+vec3(.065,.005,.011);
+          c+=vec3(.25,.053,.033)*inner*(.66+.34*scatter);
+          c+=vec3(.16,.035,.018)*grazing;
+          c+=vec3(.073,.013,.029)*(.61*grain*grain+field*sheen);
+        }
+      }
       gl_FragColor=vec4(c,guide);
       #else
       // In a transparent disc the shallow edge stays easier to follow
@@ -352,10 +397,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const lead = cellPaint(shared, "lv");
   lead.defines.LEAD_CELL = 1;
   lead.uniforms.guide = { value: 1 };
+  const aperture = (lead.uniforms.aperture = { value: 0 });
+  let cargo: ReturnType<typeof heartCargo> | undefined;
   const ahead = new T.InstancedMesh(cells, sample, 62 * 4);
   ahead.name = "Flow into the arch";
   ahead.frustumCulled = false;
   ahead.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const faceOn = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0));
   const tracked = new T.InstancedMesh(closeDisc(), lead, 1);
   tracked.name = "One passing cell";
   tracked.frustumCulled = false;
@@ -365,7 +413,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const scattering = [...pools, ...layers.map((l) => l.mesh)].map(bloodLight);
   return {
     group,
-    picking: veins.picking,
+    pickProtein(camera: T.PerspectiveCamera, x: number, y: number) {
+      return aperture.value > 0 ? cargo?.hit(camera, x, y) : undefined;
+    },
+    picking(active: boolean) {
+      veins.picking(active);
+      if (cargo) cargo.group.visible = !active && aperture.value > 0;
+    },
     update(
       c: HeartCycle,
       t: number,
@@ -375,7 +429,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       ride?: T.Group,
       inSection = false,
       cutHeight = 0,
+      view?: HeartWindow,
     ) {
+      if (cargo) cargo.group.visible = false;
+      aperture.value = 0;
       sectionCells.value = +(inSection && !room);
       const trace = sectionCells.value ? traceSide(focus) : undefined;
       if (trace) focus = trace;
@@ -450,6 +507,9 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
           0.61 * Math.sin(0.13 * s),
           0.84 * Math.sin(0.136 * s) + 0.23,
         );
+        const window = ride && focus === side + "-cell" ? view : undefined;
+        const zoom = cellMagnification(window?.cut ?? 0);
+        if (zoom) scratch.quaternion.slerp(faceOn, zoom * 0.81);
         if (ride) scratch.quaternion.premultiply(ride.quaternion.clone().invert());
         else scratch.rotation.x += 1.07;
         // A subtle reversible flex follows the same two flow pulses as
@@ -459,6 +519,11 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         const flex = 1 + 0.093 * smooth(delivery + filling, 0, 800);
         scratch.scale.set(0.98 * flex, 0.86, 0.94 / flex);
         if (trace) scratch.scale.multiplyScalar(2.27);
+        if (window && zoom) {
+          scratch.scale.multiplyScalar(1 + 1.64 * zoom);
+          cargo ??= heartCargo(group, tracked);
+          aperture.value = cargo.show(scratch, c, t, window);
+        }
         scratch.updateMatrix();
         tracked.setMatrixAt(0, scratch.matrix);
         tracked.instanceMatrix.needsUpdate = true;
@@ -507,6 +572,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       fluid.lv.dispose();
       fluid.rv.dispose();
       ahead.dispose();
+      cargo?.dispose();
       tracked.dispose();
       tracked.geometry.dispose();
       lead.dispose();

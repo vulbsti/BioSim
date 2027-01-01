@@ -3636,7 +3636,10 @@
     & .sites button.cordAction:not([aria-pressed="true"]):not(:focus-visible) {
       background: #153134;
     }
-    & .sites .ridePlaces button.cordAction.onward:not([aria-pressed="true"]):not(:focus-visible) {
+    &
+      .sites
+      .ridePlaces
+      button.cordAction:is(.openHeartCell, .onward):not([aria-pressed="true"]):not(:focus-visible) {
       background: #9ee9db;
       color: #092027;
       text-shadow: none;
@@ -9766,7 +9769,7 @@ dialog.circuitList {
   }
   .lab.whole .bodyScene .depthTop:has(.turnByCell) > .depthBack {
     font-size: 11px;
-    padding-inline: 5px;
+    padding-inline: clamp(3px, calc(5vw - 13px), 5px);
   }
   .lab.whole .bodyScene .depthTop button.turnByCell {
     min-width: 72px;

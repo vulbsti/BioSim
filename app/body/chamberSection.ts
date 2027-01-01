@@ -3,6 +3,7 @@ import { cavalVeins, pulmonaryVeins } from "./veinSites";
 import * as T from "three";
 import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
+import { boundSites } from "./bloodStudy";
 import { bloodRoom, type Ventricle } from "./ventricularBlood";
 import type { MealBlood } from "./mealBlood";
 import { traceSide, rideClock } from "./ventricularPassage";
@@ -358,6 +359,8 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
     group,
     pick: () => undefined,
     pickPixel(renderer, scene, camera, x, y) {
+      const protein = blood.pickProtein(camera, x, y);
+      if (protein) return protein;
       deep.visible = false;
       blood.picking(true);
       try {
@@ -420,6 +423,9 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         info.withHeartCell ? group : undefined,
         info.kind === "chambers" && !signal && !info.inRoom && (opening > 0 || !!trace),
         height,
+        info.withHeartCell && info.cellWindow
+          ? { ...info.cellWindow, sites: boundSites(f, room === "rv" ? "venous" : "arterial") }
+          : undefined,
       );
       linings.update(info.pulse, phase, room ?? trace, target, info.kind === "chambers", journey?.x, rootCut);
       model.update(

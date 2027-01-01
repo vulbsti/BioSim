@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch one beat from the surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1211](https://github.com/vulbsti/BioSim/pull/1211). Drag the graph from full to nearly empty. Hold **Ejection** and slide **Closed** toward **Open**. Follow the same amount of blood inside. Press **Filling** and **Ejection** and watch where the valves move relative to the tip.
+**Current work.** [What is inside a passing red cell?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise~lv-cell&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv&cellCut=100) · [PR 1212](https://github.com/vulbsti/BioSim/pull/1212). Tap a protein and **Compare after tissues**. The heart changes sides without changing time. Close and reopen the cell, drag its membrane slider and choose **Ejection**. From the heart choose **Four chambers**, **Trace cell** and **Ride**. Tap the central disc to find **Open cell**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the view from a cell moving through each heart valve and compare with its path in the open section. Can you see where you entered, what moved around you and where the blood goes next?
+**Next visible work.** Enter one selected hemoglobin molecule. Show how its outer surface, folded chains, iron and oxygen fit together. Keep the precise cell, viewing angle and passage when going back.
 
-**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. The assembled body, ventricular motion and 21 Pulse tests passed. Reviewed exterior and interior phases and tapped the moving heart on desktop and narrow screens. The release checks cover volume continuity across the cut, chamber and valve selection, twelve viewpoints, the tip inset and both cell routes at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the membrane, 3D pick and occupancy at five positions on each side. The production browser exercised central cell and protein taps, sample changes, saved links, both valve crossings and recovery of the original ride at 320, 390 and 1366 px. Inspected both landscape and portrait layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Inspect oxygen on hemoglobin while riding through the heart · [PR 1212](https://github.com/vulbsti/BioSim/pull/1212)
+
+The moving cell has a membrane slider and a cut through 14 enlarged hemoglobin structures. Tap a protein to isolate it, then compare blood arriving from the lungs with blood returning from the body. Both samples use the same instant of the beat. The percentage is for the blood sample, and the occupied sites on one illustrative protein are rounded. The adjustable opening, sample and selected molecule travel with the cell and survive a shared view.
 
 ### 1 January · Follow one beat through the wall of a shortening heart · [PR 1211](https://github.com/vulbsti/BioSim/pull/1211)
 
