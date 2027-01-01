@@ -171,6 +171,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**Travel inside the lower esophagus.** In **Look down** slide from **Above** to the ring. The far label changes to **Juice** as the front blocks the path. The position is relative to the available space. The view stays on the air side of the rising pool and can pass the sensor when the column drops. Turn in place to check the lining. The section, tube, and enlarged patch each keep their own control during the visit. The linked view reopens the current position and event time.
+
 **Where the two linings meet.** The lower esophagus and stomach share a continuous moving edge. Follow the paler tube past the fine vessels to the deeper red folds. Compare the same phase with and without the separate endoscopy example. Only the example adds a local break. The [landmarks and limits](PHYSIOLOGY_MODEL.md) describe what the illustration can show.
 
 **Watch one squeeze.** In the live body choose Meal or Water and follow it into the stomach. The near wall opens and one contraction plays at the current experiment minute if the contents can travel. A frozen body or reduced motion starts still. Pause on the squeezing wall or at the ring. Select food in place, then follow the bite or open **Inspect parts** for the full set of controls. The motion uses the same local clock as the slider. The clock beneath the scene still refers to elapsed experiment time. First bite and First sip show the earlier swallow separately.

@@ -1,4 +1,5 @@
-import { tissue, sin, smooth } from "./tissue";
+import * as T from "three";
+import { tissue, sin } from "./tissue";
 
 // The junction sits at the upper ends of the gastric folds in this
 // example. Use the same margin for relief, shading and surface detail.
@@ -58,4 +59,78 @@ export function junctionLining(scope: { value: number }) {
         );
   };
   return lining;
+}
+
+// A clear film above the meniscus. A bright crescent and the shaded
+// underside follow the normal as a bubble moves. Let the liquid show
+// through the middle and keep the scene's focus opacity.
+export function foamSkin() {
+  const bubble = new T.MeshStandardMaterial({
+    color: 0xfff6e0,
+    transparent: true,
+    opacity: 0.95,
+    roughness: 0.12,
+    depthWrite: false,
+  });
+  bubble.customProgramCacheKey = () => "inlet-froth";
+  bubble.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec3 eyeDir=normalize(vViewPosition);
+      vec3 shiny=reflect(-eyeDir,normal);
+      float cosine=clamp(dot(eyeDir,normal),0.,1.);
+      float rim=1.-smoothstep(.015,.48,cosine);
+      float glint=pow(max(dot(shiny,normalize(vec3(-.42,.65,.81))),0.),67.);
+      float sheen=pow(max(dot(shiny,normalize(vec3(1.,-.64,.23))),0.),24.);
+      float band=1.-smoothstep(.026,.17,abs(shiny.y-.58));
+      float light=clamp(1.7*glint+.62*sheen+.53*band+.33*rim*max(0.,normal.y),0.,1.);
+      outgoingLight=mix(vec3(.239,.060,.006),vec3(2.,1.78,1.44),light);
+      diffuseColor.a*=clamp(.046+.20*(1.-cosine)+.44*rim+.88*light,0.,1.);
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  return bubble;
+}
+
+export function inletLiquid(clock: { value: number }) {
+  const juice = tissue(0xebb454, "fluid", 0.148, 0.74, 0.066);
+  juice.vertexColors = true;
+  juice.customProgramCacheKey = () => "inlet-fluid";
+  const base = juice.onBeforeCompile;
+  juice.onBeforeCompile = (shader, renderer) => {
+    base.call(juice, shader, renderer);
+    shader.uniforms.eventSecond = clock;
+    shader.fragmentShader =
+      "uniform float eventSecond;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+        #include <roughnessmap_fragment>
+        vec3 current=vec3(q.x,q.z,q.y*.07)+vec3(.18,-.16,.11)*eventSecond;
+        float eddy=tissueField(current*.61+medium*.24);
+        float fleck=tissueField(current*2.76+.66*eddy);
+        float wave=sin(3.*current.x+sin(current.y*2.1)+eddy*4.1);
+        bumpHeight=.186*bumpHeight+1.21*eddy+.164*wave+.26*fleck;
+        diffuseColor.rgb*=.679+.32*eddy+.073*wave+.17*fleck;
+        roughnessFactor=.171+.1*eddy;
+      `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+        vec3 reflected=reflect(-normalize(vViewPosition),normal);
+        float edgeGlow=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);
+        float lamp=pow(max(0.,dot(reflected,normalize(vec3(-.42,.65,.81)))),96.);
+        float lamp2=pow(max(0.,dot(reflected,normalize(vec3(.74,.16,.81)))),63.);
+        float tint=smoothstep(10.,38.,length(vViewPosition));
+        outgoingLight*=1.-.15*tint;
+        outgoingLight+=vec3(1.,.84,.65)*(.22*edgeGlow+.58*lamp+.32*lamp2);
+        #include <opaque_fragment>
+      `,
+        );
+  };
+  return juice;
 }

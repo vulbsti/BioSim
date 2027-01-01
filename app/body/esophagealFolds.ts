@@ -4,8 +4,20 @@ import type { EsophagealInput } from "../simulation/reflux";
 // y is measured up from the closing zone, in the same coordinates
 // in both views. a is the angle around that tube before spreading it.
 export function foldAt(y: number, a: number) {
-  const folds = 6 * a + 0.25 * sin(y * 0.19 + 2 * a) + 0.024 * y + 0.31 * sin(4 * a - 0.06 * y);
-  return (1 + cos(folds)) * 0.5;
+  // Uneven spacing and height. Smaller creases taper into the
+  // longitudinal folds rather than making six identical spokes.
+  const folds =
+    6 * a +
+    0.48 * sin(y * 0.13 + 2 * a) +
+    0.029 * y +
+    0.68 * sin(3 * a - 0.06 * y) +
+    0.46 * cos(2 * a - 0.025 * y);
+  const body = 0.5 + 0.5 * cos(folds);
+  const side = 0.5 + 0.5 * cos(2 * folds + 0.25 * y + 0.6 * sin(a * 4 + 0.27 * y));
+  return (
+    body * (0.82 + 0.13 * cos(2 * a + y * 0.063) + 0.05 * sin(3 * a - 0.11 * y)) +
+    0.32 * side * side * (1 - body)
+  );
 }
 export const backWall = pi - 0.29;
 export function mucosaAt(y: number, a: number, finding: EsophagealInput["finding"]) {

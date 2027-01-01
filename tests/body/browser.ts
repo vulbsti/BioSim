@@ -49820,4 +49820,76 @@ async function inspectBloodAndTissue(
     await clock.waitFor({ state: "attached" });
     assert.equal(await clock.inputValue(), "66");
   }
+  {
+    // Inspect the moving entrance without losing the held section.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      where = () => cv.getAttribute("data-camera");
+    const cut = p.getByLabel("Open lower esophagus"),
+      clock = p.getByLabel("Reflux event"),
+      ride = p.getByLabel("Travel toward the sphincter");
+    await cut.fill("76");
+    await clock.fill("13");
+    await p.waitForTimeout(360);
+    const saved = await where();
+    await click("Look down");
+    await ride.waitFor();
+    await p.waitForTimeout(410);
+    const from = await cv.screenshot();
+    await ride.fill("100");
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector('[aria-label="Travel toward the sphincter"]')
+          ?.getAttribute("aria-valuetext") === "Inside ring",
+    );
+    assert.ok(!from.equals(await cv.screenshot()));
+    const at = await where();
+    await click("Sphincter");
+    await p.locator("canvas[data-target=gate]").waitFor();
+    assert.equal(await where(), at);
+    assert.equal(await ride.inputValue(), "100");
+    await click("Sphincter");
+    await clock.fill("35");
+    await p.waitForFunction(
+      () =>
+        document.querySelector('[aria-label="Travel toward the sphincter"]')?.nextElementSibling
+          ?.textContent === "Juice",
+    );
+    assert.match((await ride.getAttribute("aria-valuetext"))!, /liquid/);
+    await ride.fill("68");
+    await click("Wall detail");
+    await p.getByLabel("Look beneath the liquid").fill("91");
+    await click("Tube");
+    assert.equal(await ride.inputValue(), "68");
+    await click("Section");
+    assert.equal(await cut.inputValue(), "76");
+    await p.waitForTimeout(500);
+    assert.equal(await where(), saved);
+    await click("Look down");
+    await clock.fill("60");
+    await p.waitForFunction(
+      () =>
+        document.querySelector('[aria-label="Travel toward the sphincter"]')?.nextElementSibling
+          ?.textContent === "Ring",
+    );
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(link).searchParams;
+    assert.equal(query.get("cut"), "68");
+    assert.equal(query.get("angle"), "down-inlet");
+    await p.goto(link);
+    await ready();
+    await ride.waitFor();
+    assert.equal(await ride.inputValue(), "68");
+    assert.equal(await clock.inputValue(), "60");
+    assert.equal(query.get("t"), "48");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
