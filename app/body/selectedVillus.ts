@@ -1,4 +1,6 @@
 import * as T from "three";
+import { villusAngle } from "./villusSite";
+import { villusStroma } from "./villusStroma";
 import { vesselEntry, milkRadius, loopRadius, lymphStart } from "./villusEntry";
 import type { CrossingPart } from "./absorptionStudy";
 import { type Section, biconcaveDisc, spot } from "./cells";
@@ -61,7 +63,7 @@ export function villusSleeve() {
     for (let i = 0; i <= grid.rows; i++) {
       const { x: r, y } = contour.getPointAt(i / grid.rows);
       const t = smooth(-0.11, 0.125, y);
-      const slit = 1.73 * amount * (drain ? 1 : smooth(-0.02, 0.205, y));
+      const slit = villusAngle(amount) * (drain ? 1 : smooth(-0.02, 0.205, y));
       const flesh = smooth(-0.1, 0.64, y);
       for (let j = 0; j <= grid.columns; j++) {
         const k = i * (grid.columns + 1) + j;
@@ -539,6 +541,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
   const bed = scene.add("selectedVillus", rootTissue(), core);
   bed.raycast = () => {};
   bed.renderOrder = 1;
+  let support: ReturnType<typeof villusStroma> | undefined;
   // Transparent neighbours are absent from local picking. The cut surface
   // still hides the vessels until the opening reaches them.
   function pick(ray: T.Raycaster, surface?: T.InstancedMesh, lining: T.InstancedMesh[] = []) {
@@ -546,6 +549,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     if (surface) T.InstancedMesh.prototype.raycast.call(surface, ray, hits);
     for (const part of lining) T.InstancedMesh.prototype.raycast.call(part, ray, hits);
     for (const tube of conduits) if (tube.visible) T.Mesh.prototype.raycast.call(tube, ray, hits);
+    if (support?.bed.visible) support.bed.raycast(ray, hits);
     pore?.hits(ray, hits);
     flaps?.hits(ray, hits);
     // The lip is visible through both the near side of its own thin
@@ -565,6 +569,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     if (front === surface) return lining.length ? "epithelium" : undefined;
     if (front.userData.lining) return front.userData.lining as "epithelium" | "goblet";
     if (front.userData.entry) return "entry";
+    if (front.userData.stroma) return "stroma";
     return front.material === milk || front.parent?.name === "lacteal-entry" ? "lymph" : "blood";
   }
   const stamp = new T.Object3D(),
@@ -642,7 +647,11 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     tracing = false,
     part?: CrossingPart,
     phase?: number,
+    section?: { opening: number; selected: boolean },
   ) {
+    const exposed = !!section && section.opening > 0 && !tracing;
+    if (exposed) support ??= villusStroma(scene, core, contour, inVillus);
+    support?.draw(exposed, !!section?.selected, !section?.selected && (!!flow || surfaceFocus));
     // Keep the pale lymph channel distinct against the warm back
     // wall as it fills the frame while following a particle.
     // Replace only the receiving vessel. Keep the feed, the drain and

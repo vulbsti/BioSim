@@ -633,7 +633,17 @@ export function intestinalWall(
     sleeve.cut(close ? opening : 0, !!material);
     showSite(index, close, atEdge, material, part);
     const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
-    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material, part, phase);
+    core.move(
+      m,
+      f,
+      material ? 3.2 * phase : time,
+      route,
+      !!cell,
+      !!material,
+      part,
+      phase,
+      close ? { opening, selected: cell === "stroma" } : undefined,
+    );
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);
