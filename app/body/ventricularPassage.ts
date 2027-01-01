@@ -115,7 +115,16 @@ function timeline(c: HeartCycle, side: Ventricle) {
                 : "pulmonaryArtery";
     return { x, s, site, location: places[site] };
   }
-  return { phase, at };
+  // The slider spaces out the fastest parts of the passage. Locate
+  // the actual seats on the same distance curve as the moving cell.
+  // A fixed slider fraction can stop beyond a valve at another rate.
+  function crossing(seat: number) {
+    const i = distance.findIndex((s) => s >= seat);
+    if (i < 1) return null;
+    const f = (seat - distance[i - 1]) / (distance[i] - distance[i - 1]);
+    return ((start + i - 1 + f) % n) / n;
+  }
+  return { phase, at, entry: crossing(p.enter), exit: crossing(p.exit) };
 }
 type Passage = ReturnType<typeof timeline>;
 const cache = new WeakMap<HeartCycle, Partial<Record<Ventricle, Passage>>>();

@@ -63,11 +63,14 @@ function position(from: Chamber, to: Valve | undefined, fov: number, eye: Vector
 // vertical angle keeps the near walls readable. The camera itself and
 // the valve pivot never move, even when the user hides the controls.
 export function chamberSpread(zone: string, aspect: number, fov: number) {
-  if (!zone.startsWith("in-") || aspect >= 1) return 1;
+  // A moving cell also needs room on both sides for the valve rim,
+  // especially after turning around to see the leaflets close.
+  const riding = zone === "cell-lv" || zone === "cell-rv";
+  if ((!riding && !zone.startsWith("in-")) || aspect >= 1) return 1;
   // From the right atrium the tricuspid ring is particularly close.
   const limit = zone === "in-ra-tricuspid" ? 63 : 59;
   const cap = Math.tan((limit * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360);
-  const width = zone.endsWith("-apex") ? 0.82 : 1;
+  const width = riding ? 0.947 : zone.endsWith("-apex") ? 0.82 : 1;
   return Math.max(1, Math.min(cap, width / aspect));
 }
 export const viewsInHeart = [

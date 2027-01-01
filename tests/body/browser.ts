@@ -49500,4 +49500,71 @@ async function inspectBloodAndTissue(
     await action("Follow blood into the aorta").waitFor();
     assert.equal(await camera(), restored);
   }
+  {
+    // Hold each real valve crossing and reverse the cell's viewpoint.
+    for (const [side, entry, exit, end] of [
+      ["lv", "Mitral valve", "Aortic valve", "Aorta"],
+      ["rv", "Tricuspid valve", "Pulmonary valve", "Pulmonary trunk"],
+    ] as const) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-" +
+          side,
+      );
+      await ready();
+      const scrub = p.getByLabel("Scrub one red cell passage"),
+        cv = p.locator(".bodyScene canvas[data-camera]"),
+        where = p.locator(".cellPlace"),
+        heading = (name: string) => p.getByRole("button", { name, exact: true }),
+        direction = async () => Number((await cv.getAttribute("data-camera"))!.split(",")[2]),
+        turn = async (name: string) => {
+          const btn = heading(name);
+          await btn.waitFor();
+          assert.ok(
+            await btn.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.left >= 0 &&
+                r.right <= innerWidth &&
+                el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              );
+            }),
+          );
+          if (p.viewportSize()!.width < 711) await btn.tap();
+          else await btn.click();
+        };
+      await scrub.waitFor();
+      await click("Filling");
+      await where.filter({ hasText: entry }).waitFor();
+      const held = await cv.getAttribute("data-beat"),
+        reading = await scrub.getAttribute("aria-valuetext");
+      assert.match(reading!, /Valve flow · Open · [1-9]/);
+      const z = await direction();
+      assert.ok(z > 0);
+      await turn("Look back");
+      await heading("Look ahead").waitFor();
+      assert.equal(await direction(), -z);
+      assert.equal(await cv.getAttribute("data-beat"), held);
+      assert.equal(await scrub.getAttribute("aria-valuetext"), reading);
+      await click("Ejection");
+      await where.filter({ hasText: exit }).waitFor();
+      assert.match((await scrub.getAttribute("aria-valuetext"))!, /Valve flow · Open · [1-9]/);
+      assert.equal(await direction(), -z);
+      await scrub.fill("1000");
+      await where.filter({ hasText: end }).waitFor();
+      const final = await cv.getAttribute("data-beat");
+      await click("Link to this view");
+      const link = await p.locator(".viewUrl input").inputValue();
+      await p.goto(link);
+      await ready();
+      await where.filter({ hasText: end }).waitFor();
+      await heading("Look ahead").waitFor();
+      assert.equal(await direction(), -z);
+      assert.equal(await scrub.inputValue(), "1000");
+      await turn("Look ahead");
+      await heading("Look back").waitFor();
+      assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - Number(final)) < 0.00001);
+      assert.equal(await direction(), z);
+    }
+  }
 }
