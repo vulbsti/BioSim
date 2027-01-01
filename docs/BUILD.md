@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow the portal route](http://localhost:3016/body/?case=meal&dose=75&food=mixed&still=1&t=48&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route) · [PR 1162](https://github.com/vulbsti/BioSim/pull/1162). Press Watch flow. A wave of colour gathers in the intestinal veins, runs up the portal vein and spreads through the liver branches. Hold or drag this local replay without changing the meal minute. Open the liver and use Previous stop to find that instant again.
+**Current work.** [Follow glucose into a liver cell](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&path=Carbs.9&trace=absorption&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521portal!portal&angle=with-solute&phase=.1) · [PR 1163](https://github.com/vulbsti/BioSim/pull/1163). Choose Follow into cell. Rewind across the cell surface to see when storage becomes available. Choose Store this sugar, Watch sugar attach and See stores to return to the selected cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the molecular handoff clear when a ring reaches the inside of a liver cell. Continue to a glycogen chain, see the stores and follow the rest into circulation. Keep the wide tissue view and skip controls available.
+**Next visible work.** At the muscle end of the same route, keep the membrane and time aligned when changing sensitivity. Make the change in a local sugar’s fate easy to connect to the amount stored across muscle.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. All 59 surface checks passed. The browser checks at 1366, 390 and 320 pixels follow the rendered colour from intestine to liver, pause, scrub and return. A 390 pixel walkthrough from Meal reached the receiving muscle without advancing the minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. All 21 targeted interior checks passed, including the fixed glucose ring scale. At 1366, 390 and 320 pixels the browser followed the wall crossing to storage, rewound across the cell, tapped the vein junction and returned to both preceding views. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow a glucose ring from sinusoid to liver stores · [PR 1163](https://github.com/vulbsti/BioSim/pull/1163)
+
+In the guided meal, the main action follows the crossing before offering storage. A reversible change of action marks arrival. Following the next reaction returns to the cell that received the glucose. The lobule play control leaves room for its inlet label. The intestinal vein ride keeps the ring at one scale as the vessels merge.
 
 ### 1 January · Watch the gut drain into the liver on the body · [PR 1162](https://github.com/vulbsti/BioSim/pull/1162)
 

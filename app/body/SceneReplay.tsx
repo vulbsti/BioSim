@@ -187,14 +187,59 @@ export function WatchEntry({ d, clock }: Clip) {
     </button>
   );
 }
+// Subscribe only when the available action changes, so the replay
+// does not re-render the body on every frame.
+export function SugarAction({
+  d,
+  clock,
+  proceed,
+  wide = false,
+}: Clip & { proceed: () => void; wide?: boolean }) {
+  const storing = !!(d.liverSugar || d.storeRing);
+  const steps = stepsOf(d);
+  const last = steps[steps.length - 1].start;
+  const state = useSyncExternalStore(clock.watch, () =>
+    clock.current >= last ? "arrived" : clock.playing ? "playing" : "ready",
+  );
+  const arrived = state === "arrived";
+  const label = arrived
+    ? storing
+      ? "See stores"
+      : "Store this sugar"
+    : state === "playing"
+      ? storing
+        ? "Pause storage"
+        : "Pause crossing"
+      : storing
+        ? "Watch sugar attach"
+        : "Follow into cell";
+  return (
+    <button
+      type="button"
+      className={wide ? "follow" : "launch"}
+      data-sugar-step={state}
+      onClick={arrived ? proceed : clock.toggle}
+    >
+      {label}
+      {arrived ? (
+        <ChevronRight size={15} />
+      ) : state === "playing" ? (
+        <Pause size={13} fill="currentColor" />
+      ) : (
+        <Play size={13} fill="currentColor" />
+      )}
+    </button>
+  );
+}
 export function ReplaySteps({
+  sugar,
   d,
   clock,
   next,
   follow,
   close,
   reading,
-}: Clip & { reading: string; next?: string; follow: () => void; close: () => void }) {
+}: Clip & { sugar?: () => void; reading: string; next?: string; follow: () => void; close: () => void }) {
   const events = stepsOf(d);
   const n = useSyncExternalStore(clock.watch, () => stepAt(events, clock.current));
   return (
@@ -223,10 +268,14 @@ export function ReplaySteps({
         ))}
       </ol>
       <p>{reading}</p>
-      {next && (
-        <button className="follow" onClick={follow}>
-          {next} <ChevronRight size={16} />
-        </button>
+      {sugar ? (
+        <SugarAction d={d} clock={clock} proceed={sugar} wide />
+      ) : (
+        next && (
+          <button className="follow" onClick={follow}>
+            {next} <ChevronRight size={16} />
+          </button>
+        )
       )}
     </section>
   );

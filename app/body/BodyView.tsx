@@ -726,6 +726,7 @@ type Props = {
   enterInside: Ref<InsideView>;
   bloodVisit?: BloodVisit;
   guidedPassage: boolean;
+  guidedSugar: boolean;
   reportRide: (value: RideState) => void;
   reportCup: (open: boolean) => void;
   breathStop: boolean;
@@ -12578,7 +12579,7 @@ export function BodyView(props: Props) {
           leaving = T.MathUtils.smoothstep(t, 0.397, 0.58);
         lensZoom = 1.32 + 0.46 * (entering - leaving) - 0.24 * (1 - T.MathUtils.smoothstep(t, 0.045, 0.17));
         // Reveal the second stream before the traveller reaches its mouth.
-        lensZoom -= 0.47 * T.MathUtils.smoothstep(t, 0.781, 0.913);
+        lensZoom -= 0.29 * T.MathUtils.smoothstep(t, 0.781, 0.913);
       }
       if (zone === "with-solute" && depth?.liverPass && replay)
         lensZoom = liverZoom(depth.liverPass, replay.current);
@@ -26643,20 +26644,29 @@ export function BodyView(props: Props) {
       {state === "ready" && !maximized && props.guidedPassage && atCrumb && !depth.byGel && props.clip && (
         <ScenePlay d={depth} clock={props.clip} label="Watch it tear" />
       )}
-      {state === "ready" && !maximized && props.guidedPassage && depth?.liverPass && props.clip && (
-        <ScenePlay
-          d={depth}
-          clock={props.clip}
-          label={depth.liverPass.direction > 0 ? "Watch entry" : "Watch release"}
-        />
-      )}
-      {state === "ready" && props.guidedPassage && !maximized && depth && storing && props.clip && (
-        <ScenePlay d={depth} clock={props.clip} label={storing} />
-      )}
+      {state === "ready" &&
+        !maximized &&
+        props.guidedPassage &&
+        !props.guidedSugar &&
+        depth?.liverPass &&
+        props.clip && (
+          <ScenePlay
+            d={depth}
+            clock={props.clip}
+            label={depth.liverPass.direction > 0 ? "Watch entry" : "Watch release"}
+          />
+        )}
+      {state === "ready" &&
+        props.guidedPassage &&
+        !props.guidedSugar &&
+        !maximized &&
+        depth &&
+        storing &&
+        props.clip && <ScenePlay d={depth} clock={props.clip} label={storing} />}
       {state === "ready" && (showHepaticFlow || activity) && (
         <button
           className="playMoment"
-          data-shot={depth?.kind === "sinusoids" ? "inlet" : "liver"}
+          data-shot={depth?.kind === "sinusoids" ? (atTract ? "inlet" : "lobule") : "liver"}
           type="button"
           aria-label={(props.moving ? "Pause" : "Play") + " this scene"}
           onClick={props.moving ? props.freeze : props.localMotion.start}

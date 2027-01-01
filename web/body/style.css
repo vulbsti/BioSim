@@ -20850,6 +20850,11 @@ body:has(.whereAtlas[open]) {
   top: calc(var(--moment-top, 0px) + 7px);
   bottom: auto;
 }
+.whole .bodyScene button.playMoment[data-shot="lobule"] {
+  /* The whole lobule has its incoming portal sample at top right. */
+  top: calc(var(--moment-top, 0px) + 7px);
+  bottom: auto;
+}
 .whole .bodyScene button.playMoment[data-shot="inlet"] {
   /* The labels for the two incoming vessels occupy the left edge. */
   top: calc(var(--moment-top, 0px) + 7px);
