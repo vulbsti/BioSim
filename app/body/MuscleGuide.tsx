@@ -1,4 +1,6 @@
 import * as T from "three";
+import { expressionCue } from "./expressionAtlas";
+import { muscleAction } from "./muscleActions";
 import { detailsFor, type Detail } from "./explore";
 
 // These are shortcuts to atlas parts. The action describes a capability,
@@ -28,7 +30,11 @@ const guides = [...front, ...back];
 export function muscleCue(part: Detail | null | undefined) {
   if (part?.key !== "muscle") return;
   const item = guides.find(([id]) => id.replace(/M$/, "") === part.id.replace(/M$/, ""));
-  return item ? { name: item[1], action: item[2] } : undefined;
+  if (item) return { name: item[1], action: item[2] };
+  const face = expressionCue(part.id);
+  if (face) return face;
+  const label = muscleAction(part.name);
+  return label ? { name: label[2], action: label[3] } : undefined;
 }
 
 export function MuscleGuide({
@@ -163,4 +169,36 @@ export function muscleGuide(host: HTMLDivElement, mesh: T.Mesh) {
     return found;
   }
   return { host, mesh, align, hit };
+}
+
+// The full explanation already has a column on a large monitor.
+// In compact layouts it floats from the toolbar. Keep the chosen
+// muscle visible when the viewer opens it or turns the body.
+export function placeMuscleNote(info: HTMLDetailsElement, canvas: HTMLCanvasElement, point: T.Vector3) {
+  const panel = info.querySelector("section");
+  const bar = info.parentElement;
+  if (!panel || !bar) return;
+  if (panel.offsetParent !== bar) {
+    panel.removeAttribute("data-muscle-note");
+    return;
+  }
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const side = w >= 536 || h < 260;
+  const edge = side ? (point.x < 0 ? "right" : "left") : point.y > 0 ? "bottom" : "top";
+  const frame = canvas.getBoundingClientRect(),
+    origin = bar.getBoundingClientRect();
+  const width = Math.round(Math.min(360, w * (side ? 0.415 : 0.96)));
+  const x = frame.left - origin.left + (edge === "right" ? w - width - 6 : side ? 6 : (w - width) / 2);
+  const y = frame.top - origin.top + (edge === "bottom" ? h - 8 : 8);
+  // Let the note use more space above a foot or below a shoulder.
+  // Keep a margin around the ring, including on the smallest screens.
+  const free = 0.5 + 0.05 * Math.floor(10 * Math.min(1, Math.abs(point.y)));
+  const maxHeight = side ? h - 16 : h * free - 28;
+  if (panel.dataset.muscleNote !== edge) panel.dataset.muscleNote = edge;
+  const box = [x, y, width, maxHeight].map((n) => Math.round(n) + "px");
+  const keys = ["--note-x", "--note-y", "--note-w", "--note-h"];
+  for (const [i, key] of keys.entries()) {
+    if (panel.style.getPropertyValue(key) !== box[i]) panel.style.setProperty(key, box[i]);
+  }
 }

@@ -51524,4 +51524,60 @@ async function inspectBloodAndTissue(
     );
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    // Inspect parts away from the usual 15 shortcuts, including a name
+    // that clips in the picker. The note belongs beside the muscle.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&view=FJ1447&still=1");
+    await ready();
+    const canvas = p.locator("canvas[data-part=FJ1447]");
+    const selector = p.getByLabel("Choose a muscle", { exact: true });
+    const about = p.locator(".spotInfo > summary.muscleTitle");
+    const card = p.locator(".spotInfo[open] section").first();
+    const marker = p.locator(".bodyScene .locator:visible").first();
+    const cue = about.locator(".whatMuscleDoes");
+    await canvas.waitFor();
+    await marker.waitFor();
+    await p.waitForTimeout(500);
+    const eye = await canvas.getAttribute("data-camera");
+    const surface = await canvas.boundingBox();
+    for (const [id, role] of [
+      ["FJ1447", "Draws arm across"],
+      ["FJ1434", "Bends hip and knee"],
+      ["ZA-right-zygomatic-major", "Lifts mouth corner"],
+    ]) {
+      if (id !== "FJ1447") await selector.selectOption(id);
+      const selected = p.locator("canvas[data-part='" + id + "']");
+      await selected.waitFor();
+      await cue.waitFor();
+      await p.waitForTimeout(390);
+      assert.equal(await cue.innerText(), role);
+      assert.ok(await cue.evaluate((el) => el.scrollWidth <= el.clientWidth + 2));
+      const picker = (await p.locator(".muscleChoice").boundingBox())!;
+      const close = (await p.locator(".spot > button").last().boundingBox())!;
+      assert.ok(
+        close.y + close.height <= picker.y + 1 || close.x + close.width <= picker.x + 1,
+        JSON.stringify({ picker, close }),
+      );
+      const name = (await selector.locator("option:checked").innerText()).trim();
+      await about.click();
+      await card.waitFor();
+      await p.waitForTimeout(420);
+      assert.equal((await card.locator("strong").first().innerText()).trim(), name);
+      const ring = (await marker.boundingBox())!,
+        note = (await card.boundingBox())!;
+      assert.ok(
+        note.y + note.height <= ring.y ||
+          note.y >= ring.y + ring.height ||
+          note.x + note.width <= ring.x ||
+          note.x >= ring.x + ring.width,
+        JSON.stringify({ id, ring, note }),
+      );
+      assert.ok(note.x >= 0 && note.x + note.width <= p.viewportSize()!.width + 1);
+      if (p.viewportSize()!.height >= 640 && p.viewportSize()!.width <= 390)
+        assert.ok(await card.evaluate((el) => el.scrollHeight <= el.clientHeight + 2), id + " note must fit");
+      assert.equal(await selected.getAttribute("data-camera"), eye);
+      assert.deepEqual(await selected.boundingBox(), surface);
+      await about.click();
+    }
+  }
 }

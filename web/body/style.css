@@ -21255,3 +21255,62 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+/* Keep the full atlas name and the reason for the movement off the
+   selected muscle. The projected marker stays in the opposite half. */
+.whole .bodyScene .spot .spotInfo[open] section[data-muscle-note] {
+  position: absolute;
+  inset: var(--note-y) auto auto var(--note-x);
+  transform: none;
+  width: var(--note-w);
+  max-width: none;
+  max-height: var(--note-h);
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+  padding: 10px 14px;
+  & p {
+    margin: 6px 0;
+    font-size: 14px;
+    line-height: 1.32;
+  }
+  & .toBody {
+    margin-top: 6px;
+  }
+  &:has(> strong + p + small + div + .toBody:last-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 6px;
+    & > :is(strong, p) {
+      grid-column: 1 / -1;
+    }
+    & > .toBody {
+      grid-area: 3 / 2 / 5 / 3;
+      margin-top: 0;
+      align-self: center;
+      padding-inline: 8px;
+    }
+  }
+  @media (max-width: 360px) {
+    padding: 8px 10px;
+    font-size: 12px;
+    & p {
+      font-size: 13px;
+    }
+    & .toBody {
+      font-size: 12px;
+    }
+  }
+  &[data-muscle-note="bottom"] {
+    transform: translateY(-100%);
+  }
+}
+@media (max-height: 559px) and (max-width: 1120px) {
+  .whole .bodyScene.maximized.mealStage:not(.study):has(.muscleTitle) > .muscleChoice {
+    max-width: 52%;
+    right: 0;
+    & select {
+      min-width: 0;
+    }
+  }
+}
