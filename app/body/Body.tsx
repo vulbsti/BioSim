@@ -109,7 +109,7 @@ import { carrierId } from "./fibreExchange";
 import { pocketId, ciliaSetting, breathDestination } from "./airwayStudy";
 import { branchCue } from "./LungGuide";
 import { useSmallAirway, UnitCompare } from "./Airway";
-import { regionalSac } from "./bronchialRoutes";
+import { airwayOrigin, regionalSac } from "./bronchialRoutes";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
@@ -4620,6 +4620,11 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "airway-tree" && focus === "lungs") {
+      if (view.startsWith("activity~") && view.split("~")[2] === "wall") return view;
+      const branch = airwayOrigin(view);
+      if (branch) return "activity~" + branch + "~wall";
+    }
     if (d.preset === "pituitary-release") {
       if (depth?.kind === "adh-release") return view;
       const chosen =

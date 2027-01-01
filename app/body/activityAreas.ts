@@ -55,7 +55,7 @@ export const areas = [
   area(
     "Lungs",
     ["lungs"],
-    "pleura pleural-film air-entry bronchi bronchiole airway-fork riding-dust alveoli air-duct pocket-rim air-sac",
+    "pleura pleural-film air-entry airway-tree bronchi bronchiole airway-fork riding-dust alveoli air-duct pocket-rim air-sac",
     "lung pulmonary breathing",
   ),
   area(

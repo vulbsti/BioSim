@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See a red cell moving past the lining](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&still=1&cellCut=95) · [PR 1243](https://github.com/vulbsti/BioSim/pull/1243). Select Inner lining and step through the replay. The part remains selected while its surroundings move.
+**Current work.** [Follow air through the lung branches](http://localhost:3016/body/?case=run&dose=60&t=48&phase=.165&organ=lungs&view=activity~~wall&cut=100) · [PR 1244](https://github.com/vulbsti/BioSim/pull/1244). Choose a lobe and a branch, then enter the airway. Keep the same breath on the way back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Use a fresh launch to reach an airway branch and trace it to a working air sac. Check the branch search, phone taps, orientation and the way back. Use an interior view when the visitor asks for the inside. Repeat with the small intestine.
+**Next visible work.** Start with a fresh search for the inside of the small intestine. Check what you can see moving, what you can select and what you can follow into blood. Keep it possible to return to the same fold and moment.
 
-**Verification so far.** Snapshot 1240 passed all 814 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Eight focused checks passed. Inspected five phone examples and compared wide, narrow and expanded layouts. Verified the caption changes while the part stays selected, including the fallback when the only panel closes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1240 passed all 814 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Sixteen focused checks passed. Compared the moving tree with Layers and followed a branch through the small airway to a sac and back. Checked selection, unchanging camera on a branch switch, breath and meal time at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Go from a question about lung branches to the moving tree · [PR 1244](https://github.com/vulbsti/BioSim/pull/1244)
+
+Open the five living lobes from Explore. Searching for the inside of the lungs reaches the moving tree, Step inside opens the airway fork and the separate Layers view maps neighbouring vessels. A visit within the same experiment keeps its time and any named bronchus.
 
 ### 1 January · Keep the motion visible in the replay caption · [PR 1243](https://github.com/vulbsti/BioSim/pull/1243)
 

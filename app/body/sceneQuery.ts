@@ -83,7 +83,11 @@ guide("insulin muscle|insulin blood muscle|insulin blood", "insulin-arrival cell
 guide("muscle sugar|muscle use sugar|muscle absorb sugar", "glucose-crossing uptake muscle-sugar");
 guide("store sugar|sugar", "villus-glucose lobule reserve muscle-sugar");
 guide("heart|beat heart|heartbeat|heart pump|heart pump blood", "heart-activity rhythm chambers cell-lv");
-guide("lung|breath|lung breath", "pleura bronchi air-sac lung-loop");
+guide("lung|breath|lung breath", "pleura airway-tree air-sac lung-loop");
+guide(
+  "inside lung|inside lung lobe|airway|airways|airway branch|airway branches|lung branch|lung branches|bronchial tree|bronchus|bronchi|lung lobes|lung lobe|airflow lung",
+  "airway-tree airway-fork air-duct air-sac bronchi",
+);
 guide("oxygen|oxygen blood|oxygen lung", "air-sac hemoglobin oxygen-loop delivery");
 guide("sweat|hot|cool down|sweat make", "heat-path sweat-coil sweat-duct sweat");
 guide("run|walk|walking", "stride oxygen-loop heart-activity delivery");
@@ -117,7 +121,14 @@ export function sceneQuery(value: string) {
   const terms = words.filter((w) => !framing.has(w));
   const asking = words.length !== terms.length || raw.endsWith("?");
   const key = [...new Set(terms.map((w) => (Object.hasOwn(language, w) ? language[w] : w)))].sort().join(" ");
-  const suggested = Object.hasOwn(examples, key) ? examples[key] : [];
+  // A request to go inside can have a different first stop from
+  // a general question about how the organ works.
+  const inside = words.includes("inside") ? ["inside", ...key.split(" ")].sort().join(" ") : "";
+  const suggested = Object.hasOwn(examples, inside)
+    ? examples[inside]
+    : Object.hasOwn(examples, key)
+      ? examples[key]
+      : [];
   return { raw, locating, asking, terms: terms.join(" "), suggested, key };
 }
 
