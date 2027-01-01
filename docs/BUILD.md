@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Two meals at 24 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&meals=carbs&trace=gut&mealSite=gut&angle=meal-pair&cut=100) · [PR 1217](https://github.com/vulbsti/BioSim/pull/1217). From Meal choose **Compare**. Tap either organ and open one meal. **Meals** brings the two back together. Try moving the experiment to 80 minutes.
+**Current work.** [A sample inside the lining](http://localhost:3016/body/?case=meal&dose=75&t=48&trace=absorption&organ=gut&live=1&back=body&still=1&view=villus~passage~uptake&phase=.34) · [PR 1218](https://github.com/vulbsti/BioSim/pull/1218). In a villus tap **Uptake**, open the cut fully and tap the outlined sample. Drag the replay into the vessel and choose **End replay** to find it again on the whole villus.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make Uptake inside a villus show what the lining and blood do. Isolating the sugar currently dims the surrounding tissue so heavily that the markers lose their context. Preserve one continuous crossing and a quiet control at zero transfer.
+**Next visible work.** Look at the starting screen on a phone and desktop, without a saved link. Reduce the competition between the body, readings, camera tools, experiment controls and the suggested next action. Keep depth available and preserve direct tissue links.
 
-**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked mass balance at every time for 15, 75 and 120 g, the rate reversal, link filtering and four related tests. Inspected the tissue join and controls in portrait, landscape and desktop. At 320, 390 and 1366 px the browser tapped both organs on each side, played and cut both, restored a link, entered all three studies, returned to the held view and checked the original recipe. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. The entry, vessel and replay share coordinates for all four materials. Checked 40 targeted tests, no uptake with the selected rate zero, several cut positions, and entry into all four replays. At 320, 390 and 1366 px, tapped the projected sample, scrubbed, returned to the held phase, reopened a link during motion, changed experiment time and checked the fat route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Stay with a sample across the villus wall · [PR 1218](https://github.com/vulbsti/BioSim/pull/1218)
+
+Uptake keeps the row of absorptive cells and the receiving vessel visible. Track one sample on the open villus and inspect that moment in the cell or vessel replay. Returning places it back at the new position. A stationary tag points to the projected sample. It disappears with the cut or the selected model flux. Bind body labels to their atlas regions once when the scene is created.
 
 ### 1 January · Follow equal carbohydrate doses through two meals · [PR 1217](https://github.com/vulbsti/BioSim/pull/1217)
 

@@ -68,6 +68,21 @@ export const outflowSpeed = 0.47;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
+
+// The detailed cell is one real column on the exposed edge. Keep the
+// rest of the crop on the ordinary exchange scene until it is uncovered.
+export function visibleCrossing(f: Frame, d: Study | null | undefined, opening: number) {
+  if (d?.kind !== "villus" || d.transfer || d.target !== "uptake" || opening < 1) return;
+  return tipCrossings(f, d)[0];
+}
+export function crossingPlace(k: Crossing, t: number) {
+  if (t < 0.16) return "In the fluid";
+  if (t < 0.24) return "At the brush";
+  if (t < (k === "fat" ? fatRelease : leaveCell)) return "Inside the cell";
+  if (t < 0.59) return "Outside the cell";
+  if (t < joinVessel) return k === "fat" ? "Lymph inlet" : "Vessel wall";
+  return k === "fat" ? "In lymph" : "In blood";
+}
 // A short look at the vessel opening uses the same time axis as the
 // full replay. The sample passes the lip and reaches the moving fluid.
 export const entryWindow = { start: 0.61, end: 0.688, speed: 0.145 } as const;

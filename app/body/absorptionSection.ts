@@ -114,6 +114,11 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     // keep the ports readable even while the marker is in a carrier.
     const zone = s.group.userData.zone;
     const close = zone === "at-enterocyte";
+    // At villus scale the vessel wall can cover the entire enlarged
+    // symbol. Keep it readable on that overview. The close lenses
+    // still show the wall passing in front as it enters the pore.
+    const overview = zone === "surface";
+    for (const piece of pieces) piece.renderOrder = overview ? 8 : 5;
     const travelling = zone === "with-nutrient",
       windowed = zone === "window";
     const contact = 1 - smooth(0.013, 0.105, Math.min(Math.abs(t - 0.21), Math.abs(t - leaveCell)));
@@ -130,9 +135,9 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
       // visible around the enlarged sample and keep the ring recognizable as it turns.
       // On the ride the lens follows a single enlarged molecule at
       // a fixed scale. It must fit between the coils on both faces.
-      const inPlasma = travelling ? smooth(0.654, 0.763, t) : 0;
-      glucose.material.emissiveIntensity = 0.28 + 0.85 * inPlasma;
-      put(glucose, travelling ? 0.255 : windowed ? w * (1 - 0.47 * contact) : w);
+      const inPlasma = travelling || overview ? smooth(0.59, 0.71, t) : 0;
+      glucose.material.emissiveIntensity = 0.28 + 0.85 * inPlasma + (overview ? 0.39 : 0);
+      put(glucose, travelling ? 0.255 : windowed ? w * (1 - 0.47 * contact) : overview ? 1.18 * w : w);
       // Hold the ring oblique to the section rather than turning it
       // edge-on at the exit. Orbit still reveals the three-dimensional shape.
       const angle = windowed || travelling ? 0.71 : close ? 0.266 : 0;

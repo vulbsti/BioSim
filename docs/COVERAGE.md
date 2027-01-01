@@ -338,6 +338,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+* **Which way through this villus?** [Uptake](TOURS.md#intestines-and-digestion) keeps the receiving vessel and exposed row of cells visible. A ring around one example follows the local path into blood or lymph. Select it to enter at the held step. The projection remains selectable without travelling. A closed cut hides the tag. So does an absent rate for the chosen material, even when other nutrients cross.
+
 * **If the gate stays shut, where does the pair end up?** Brush border and Inside PepT1 lead from a selected villus or wet fold to its carrier. Watch release holds at the enzyme. Hold closed puts the pair back in the carrier at that same moment. Back to cell restores the original crossing, including the selected projection and replay phase. The gate is a local illustration. It never recalculates the whole meal.
 
 * **What reaches the blood after a pair enters together?** In Amino acid at the lining or Amino acid into blood, the blue PepT1 carrier receives linked alanine and phenylalanine. The red link disappears inside the cell. Track the peach ring on phenylalanine through tissue fluid, into the vessel and between red cells. The smaller partner fades out of the example. Individual amino acids can enter by other routes.
