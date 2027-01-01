@@ -41,9 +41,11 @@ export function readView(params: URLSearchParams) {
   const wall = params.get("legWall"),
     pull = params.get("pull");
   const cut = bounded(params, "cut", 100);
-  // A link may ask to hold an event using the normal fitted camera.
+  // A moving scene may open expanded with the normal fitted camera.
+  const expanded = params.get("full") === "1";
   // Keep rejecting a pose that was supplied but cannot be restored.
-  if (!pose && (params.has("pose") || (!frozen && moment === undefined && cut === undefined))) return;
+  if (!pose && (params.has("pose") || (!expanded && !frozen && moment === undefined && cut === undefined)))
+    return;
   // Keep upstream travel separate from the local section slider. A
   // shared cell can be several levels below a named bronchial route.
   const kneeCut = bounded(params, "kneeCut", 100),
@@ -150,11 +152,11 @@ export function readView(params: URLSearchParams) {
     ...(params.get("csf") === "1" ? { csf: true } : {}),
     ...(params.get("pulseRate") === "heart" ? { normalCSF: true } : {}),
     wide: params.get("wide") === "1",
-    expanded: params.get("full") === "1",
+    expanded,
     ...(params.get("readings") === "brief" || params.get("readings") === "full"
       ? { showReadings: params.get("readings") === "full" }
       : {}),
-    ...(params.get("full") === "1" && params.get("windows") === "off" ? { noWindows: true } : {}),
+    ...(expanded && params.get("windows") === "off" ? { noWindows: true } : {}),
     frozen,
     ...(params.get("stance") === "stand" ? { stand: true } : {}),
   };

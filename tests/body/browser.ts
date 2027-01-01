@@ -31234,10 +31234,10 @@ async function followEventsFromBody(
     assert.equal(await low.getAttribute("aria-pressed"), "false");
     assert.equal(await travel.inputValue(), "47");
     assert.equal(await mix.inputValue(), "30");
-    assert.ok(!first.equals(await surface()));
+    assert.ok(await mealChanged(first, await surface()));
     await low.click();
     await p.waitForTimeout(480);
-    assert.ok(first.equals(await surface()));
+    assert.ok(!(await mealChanged(first, await surface())));
     await click("Link to this view");
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
     assert.equal(new URL(link).searchParams.get("waterline"), "1");
@@ -53365,5 +53365,59 @@ async function inspectLiveExperiments(
     assert.equal(link.searchParams.get("case"), "meal");
     assert.equal(link.searchParams.get("t"), "94");
     assert.equal(link.searchParams.get("view"), "activity~FJ2455~wall");
+  }
+  {
+    // Seek from a fresh body, then from the water level in the bend.
+    await p.goto(url);
+    await ready();
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("inside my intestines");
+    const first = p.locator(".explorer .destination:visible").first();
+    await first.locator('[data-scene="gut-tunnel"]').waitFor();
+    await first.click();
+    const cv = p.locator(".bodyScene.maximized canvas[data-extent=gut-passage]");
+    const mix = p.getByLabel("Scrub intestinal current");
+    const low = p.getByRole("button", { name: "Waterline", exact: true });
+    await cv.waitFor();
+    await p.getByRole("button", { name: "Pause intestinal current" }).waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "");
+    const before = await mix.inputValue();
+    await p.waitForFunction(
+      (t) =>
+        document.querySelector<HTMLInputElement>('input[aria-label="Scrub intestinal current"]')?.value !== t,
+      before,
+    );
+    await mix.fill("0");
+    await low.click();
+    await p.waitForTimeout(540);
+    const camera = await cv.getAttribute("data-camera");
+    await click("Find a wet villus");
+    const rise = p.getByRole("button", { name: "Find from above", exact: true }),
+      pin = p.locator("[data-contact-pin]");
+    await rise.or(pin).first().waitFor();
+    if (await rise.isVisible()) {
+      assert.equal(await low.getAttribute("aria-pressed"), "true");
+      assert.equal(await mix.inputValue(), "0");
+      await rise.click();
+      await pin.waitFor();
+      assert.equal(await low.getAttribute("aria-pressed"), "false");
+    } else {
+      assert.equal(await low.getAttribute("aria-pressed"), "true");
+    }
+    await pin.waitFor();
+    const key = await cv.getAttribute("data-target");
+    assert.match(key!, /^villus-\d+$/);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    const level = await low.getAttribute("aria-pressed");
+    assert.equal(await mix.inputValue(), "0");
+    await click("Follow uptake");
+    await p.locator('canvas[data-crossing="glucose"][data-target="' + key + '"]').waitFor();
+    await p.getByLabel("Scrub contact").fill("92");
+    await click("Back to selected villus");
+    await pin.waitFor();
+    assert.equal(await cv.getAttribute("data-target"), key);
+    assert.equal(await low.getAttribute("aria-pressed"), level);
+    assert.equal(await mix.inputValue(), "0");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }
