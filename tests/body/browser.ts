@@ -49333,4 +49333,58 @@ async function inspectBloodAndTissue(
     await click("Pause insulin route");
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // Follow can be pressed before the anatomy is ready. The fitted
+    // view must hold both ends of every leader, including the thigh
+    // above the route controls, at a single camera position.
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1");
+    await ready();
+    await click("Follow insulin");
+    const figure = p.locator("canvas[data-extent=insulin][data-camera]");
+    const bar = p.getByLabel("Follow insulin through blood");
+    const full = p.getByRole("button", { name: "Show full figure", exact: true });
+    await full.waitFor();
+    await figure.waitFor();
+    const fit = await figure.getAttribute("data-camera");
+    for (const n of [42, 148, 357, 438, 575, 722, 856, 975]) {
+      await bar.fill(String(n));
+      await p.locator('canvas[data-signal-at="' + (n / 1000).toFixed(3) + '"]').waitFor();
+      await p.waitForTimeout(245);
+      assert.equal(await figure.getAttribute("data-camera"), fit);
+      const pins = await p.locator("[data-loupe]:visible i").evaluateAll((ns) =>
+        ns.map((el) => {
+          const glass = el.parentElement!.getBoundingClientRect();
+          const line = getComputedStyle(el),
+            matrix = new DOMMatrix(line.transform);
+          const length = parseFloat(line.width) + glass.width * 0.5;
+          const x = glass.x + glass.width * 0.5 + matrix.a * length;
+          const y = glass.y + glass.height * 0.5 + matrix.b * length;
+          return {
+            visible: line.display !== "none",
+            key: el.parentElement?.dataset.loupe,
+            free:
+              !!document.elementFromPoint(x, y) &&
+              !document.elementFromPoint(x, y)?.closest("button, .camera, .signalReplay, .responseChoice"),
+          };
+        }),
+      );
+      assert.equal(pins.length, 2);
+      assert.ok(
+        pins.every((a) => a.visible && a.free),
+        JSON.stringify({ n, pins }),
+      );
+    }
+    await full.click();
+    await p.getByRole("button", { name: "Zoom to torso", exact: true }).waitFor();
+    assert.notEqual(await figure.getAttribute("data-camera"), fit);
+    await click("Zoom to torso");
+    await p.waitForFunction(
+      (saved) => document.querySelector("canvas[data-extent=insulin]")?.getAttribute("data-camera") === saved,
+      fit,
+    );
+    assert.equal(await bar.inputValue(), "975");
+    assert.equal(await p.getByLabel("Experiment time", { exact: true }).inputValue(), "48");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+  }
 }

@@ -700,6 +700,7 @@ export type InsideView = {
   carryFromProtein: () => string | undefined;
   rideAir: (to?: "right-main" | "left-main" | "tube") => void;
   showBody: (experiment: Case) => void;
+  frameInsulin: () => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
@@ -3213,6 +3214,9 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    frameInsulin: () => {
+      followInsulinRequest.current = true;
+    },
     watchOutlet,
     drainageView,
     restoreTip,
@@ -5403,7 +5407,8 @@ export function BodyView(props: Props) {
   const referenceLens = useRef<HTMLDivElement>(null);
   const referenceEntry = outside ? props.siteAction : props.nearbyEntry;
   const [nearTorso, showTorso] = useState(false);
-  const frameTorso = useRef(() => {});
+  const followInsulinRequest = useRef(false);
+  const frameTorso = useRef<(followInsulin?: boolean) => void>(() => {});
   const patchLens = useRef<HTMLDivElement>(null);
   const branchLens = useRef<HTMLElement>(null);
   const mountLens = (el: HTMLElement | null) => {
@@ -8668,20 +8673,24 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     };
-    frameTorso.current = () => {
+    frameTorso.current = (followInsulin = false) => {
       // Keep the current viewing direction. Only an explicit choice
       // moves the centre from the full figure to the torso and back.
-      const close = orbit.getDistance() < distance * 0.78;
+      const close = !followInsulin && orbit.getDistance() < distance * 0.78;
       const sight = camera.position.sub(orbit.target);
       // Leave both named endpoints in the closer frame. Oxygen travels
       // between lung and thigh, ADH between the pituitary and kidney.
       const oxygen = live.current.zone === "oxygen";
       const water = live.current.zone === "adh";
+      // Both muscle lenses point to the thigh. A tight abdominal
+      // framing drops their common endpoint behind the replay controls.
+      const insulin = followInsulin || (live.current.zone === "insulin" && live.current.signalReplay?.active);
+      const narrow = canvas.clientWidth <= 740 || camera.aspect < 0.9;
       if (close) orbit.target.copy(center);
-      else orbit.target.set(0, oxygen ? 1071 : water ? 1214 : 1120, 2);
+      else orbit.target.set(0, oxygen ? 1071 : water ? 1214 : insulin ? 925 : 1120, 2);
       const size = Math.max(
-        oxygen ? 1332 : water ? 1152 : 748,
-        (oxygen || water ? 780 : 590) / camera.aspect,
+        oxygen ? 1332 : water ? 1152 : insulin ? (narrow ? 1230 : 1080) : 748,
+        (oxygen || water ? 780 : insulin ? 638 : 590) / camera.aspect,
       );
       const range = close ? distance : size / (2 * Math.tan((camera.fov * Math.PI) / 360));
       sight.setLength(range).add(orbit.target);
@@ -11203,6 +11212,12 @@ export function BodyView(props: Props) {
         } else if (initialView && !["close", "urine-ride"].includes(initialView.zone))
           initialView = undefined;
         was = focus;
+      }
+      // A visitor can start the replay while the atlas is still loading.
+      // Wait for its measured canvas before fitting the two endpoints.
+      if (followInsulinRequest.current) {
+        if (routeInsulin && insulinLayer?.active) frameTorso.current(true);
+        followInsulinRequest.current = false;
       }
       // Preserve the viewer's pan, zoom and angle as the focus travels.
       if ((zone === "follow" || zone === "at-wall") && swallow) {

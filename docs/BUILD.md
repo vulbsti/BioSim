@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow insulin](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1165](https://github.com/vulbsti/BioSim/pull/1165). Choose Follow insulin. At any stop press Injected insulin, find the capillary and choose Compare paths. At the shared return choose Heart to muscle. Compare effect opens the extra signal beside the original meal.
+**Current work.** [Frame insulin from chest to thigh](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1166](https://github.com/vulbsti/BioSim/pull/1166). Choose Follow insulin. Keep both close-ups anchored through liver, heart, lung and muscle stops. Full shows the whole figure. Torso restores the framing on this replay.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep both endpoints on screen between pancreas and muscle. Currently the closer torso view crops the thigh, leaving both muscle windows disconnected. Check the vessel surfaces and links at the intervening heart and lung stops.
+**Next visible work.** Review the actual open heart and the view from inside. Check what a visitor can see of the valve, wall and moving blood at the same instant, then inspect a functional part without losing the view.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. The browser started from the Meal button, opened the under-skin example at a lung stop, followed the two routes to muscle, reopened the original stop and tried reduced motion. The original pancreatic release, tapping the tissue and following an insulin fold also passed at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1163 passed all 773 Body and 20 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser tested both ends of the close-up lines across eight held frames, restored the full figure and retraced the same view. Opening and leaving the liver retained the original camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the insulin source and the receiving thigh in one view · [PR 1166](https://github.com/vulbsti/BioSim/pull/1166)
+
+Follow insulin explicitly frames the route after the atlas loads. The pancreas becomes translucent after release, letting the veins, heart and muscle response come into view. A single fit holds through the entire replay. The unassisted overview retains its closer inspection of the abdominal vessels.
 
 ### 1 January · Make both insulin origins accessible from the live meal · [PR 1165](https://github.com/vulbsti/BioSim/pull/1165)
 
