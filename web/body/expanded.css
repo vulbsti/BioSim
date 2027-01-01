@@ -2234,6 +2234,19 @@
     padding: 8px 7px;
   }
 }
+/* Keep wall and beat under the same fingers while the side panel
+   switches from the outer heart to a chamber or a valve. */
+@media (max-width: 710px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection.heartWall:not(.maximized) {
+    height: clamp(466px, 100svh - 273px, 706px);
+    --stage-min: 238px;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) and (min-height: 521px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection.heartWall:not(.maximized) {
+    height: clamp(500px, 100svh - 272px, 640px);
+  }
+}
 /* A heartbeat stays below the heart even when the wall closes.
    The beat and cut sliders need their own touch rows on a phone. */
 .lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
@@ -2244,7 +2257,7 @@
 }
 @media (max-width: 1190px) {
   .lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
-    grid-template-rows: minmax(68px, auto) minmax(var(--stage-min, 0px), 1fr) 96px 35px 42px;
+    grid-template-rows: minmax(52px, auto) minmax(var(--stage-min, 0px), 1fr) 96px 35px 42px;
   }
   .lab.whole .bodyScene.study.fittedRows.dissection.heartWall > .sites {
     padding: 0 0 2px;

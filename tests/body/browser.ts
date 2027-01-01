@@ -6249,19 +6249,23 @@ try {
     // Aim at the exposed leaflets and chamber walls. The right
     // ventricle's papillary muscles are independently selectable.
     await heartHit(-0.22, 0.532, "tricuspid");
-    await heartHit(-0.211, 0.645, "rv");
+    await heartHit(-0.211, 0.645, "tricuspid-front");
+    await heartHit(-0.233, 0.64, "rv");
     await heartHit(-0.064, 0.66, "tricuspid-back");
     await heading("Posterior papillary muscle");
     await heartHit(0.1, 0.307, "la");
     await heartHit(0.04, 0.452, "mitral");
     await click("Ejection");
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
-    assert.equal(await open.inputValue(), "77");
+    assert.equal(await open.inputValue(), "93");
     for (const id of ["la", "ra"]) assert.equal(await action(id).textContent(), "Filling");
     for (const id of ["lv", "rv"]) assert.equal(await action(id).textContent(), "Ejecting");
     await menu.selectOption("lv");
     await p.locator('.chamberDial[data-stage="Ejection"]').waitFor();
     assert.ok(parseFloat(await dial.locator("output").innerText()) < filled);
+    // The chamber follows the path through its two different openings.
+    await click("Ejection");
+    assert.equal(await open.inputValue(), "77");
     await menu.selectOption("mitral");
     await open.fill("89");
     await bar.fill("300");
@@ -36351,12 +36355,17 @@ async function inspectLocalReplays(
       const pose = await scene.getAttribute("data-camera");
       if (!(await glass.evaluate((el) => el.classList.contains("focused"))))
         await click("Select in place · Intestinal villus");
+      const inside = lymph
+        ? "Pack inside a cell"
+        : name === "Amino acid"
+          ? "Separate inside"
+          : "Across the lining";
       for (const [n, stage] of [
         [0, lymph ? "Mixed micelle" : "At the surface"],
-        [35, lymph ? "Pack inside a cell" : "Across the lining"],
+        [35, inside],
         [57, "Into tissue fluid"],
         [79, lymph ? "Into lymph" : "Into blood"],
-        [27, lymph ? "Pack inside a cell" : "Across the lining"],
+        [27, inside],
       ] as const) {
         await bar.fill(String(n));
         await label.filter({ hasText: name + " · " + stage }).waitFor();
@@ -37188,7 +37197,7 @@ async function inspectLocalReplays(
       await lens.filter({ hasText: protein ? "Amino acid" : "Glucose" }).waitFor();
       await lens.filter({ hasText: "Into blood" }).waitFor();
       await route.fill("38");
-      await lens.filter({ hasText: "Across the lining" }).waitFor();
+      await lens.filter({ hasText: protein ? "Separate inside" : "Across the lining" }).waitFor();
       await route.fill("176");
       await lens.filter({ hasText: "Out of the villus" }).waitFor();
       await route.fill("125");
@@ -50170,5 +50179,83 @@ async function inspectBloodAndTissue(
     await ready();
     await heading("Waiting for transfer");
     assert.equal(await slider.count(), 0);
+  }
+  {
+    // Ordinary wall slider, with the experiment and the transport still on screen.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body");
+    await ready();
+    const wall = p.getByLabel("Open the heart wall"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      rooms = p.getByRole("group", { name: "Blood in the chambers" }),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      camera = () => cv.getAttribute("data-camera");
+    await wall.waitFor();
+    await p.waitForTimeout(360);
+    const area = (await cv.boundingBox())!,
+      bar = await wall.boundingBox(),
+      external = await camera();
+    if (p.viewportSize()!.width <= 710 && p.viewportSize()!.height >= 640)
+      assert.ok(area.height >= Math.min(330, p.viewportSize()!.height - 402), JSON.stringify(area));
+    await wall.fill("100");
+    await rooms.waitFor();
+    await p.waitForTimeout(430);
+    assert.deepEqual(await cv.boundingBox(), area);
+    assert.deepEqual(await wall.boundingBox(), bar);
+    assert.equal(await camera(), external);
+    await click("Four chambers");
+    await p.waitForFunction(
+      (v) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== v,
+      external,
+    );
+    await rooms.waitFor();
+    const inside = await camera();
+    for (const phase of [95, 312, 552, 715]) {
+      await beat.fill(String(phase));
+      await p.waitForFunction(
+        (n) =>
+          Math.abs(Number(document.querySelector<HTMLCanvasElement>(".bodyScene canvas")?.dataset.beat) - n) <
+          0.001,
+        phase / 1000,
+      );
+      assert.equal(await rooms.locator("button:visible").count(), 4);
+    }
+    for (const button of await rooms.locator("button").all()) {
+      assert.ok(
+        await button.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          return (
+            b.left >= 0 &&
+            b.right <= innerWidth &&
+            b.top >= 0 &&
+            b.bottom <= innerHeight &&
+            el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+          );
+        }),
+        await button.innerText(),
+      );
+    }
+    await rooms.locator('[data-room="lv"] button').click();
+    const mitral = p.getByRole("button", { name: "Inspect mitral valve" });
+    await mitral.waitFor();
+    await mitral.click();
+    await p.locator("canvas[data-target=mitral]").waitFor();
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    await mitral.waitFor();
+    assert.equal(await wall.inputValue(), "100");
+    await click("Filling");
+    await p.locator('.chamberDial[data-stage="Open"]').waitFor();
+    await mitral.waitFor();
+    assert.equal(await wall.inputValue(), "100");
+    await beat.fill("715");
+    assert.equal(await camera(), inside);
+    assert.deepEqual(await wall.boundingBox(), bar);
+    await click("Return angle");
+    await p.waitForFunction(
+      (v) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === v,
+      external,
+    );
+    assert.equal(await beat.inputValue(), "715");
+    assert.equal(await wall.inputValue(), "100");
   }
 }

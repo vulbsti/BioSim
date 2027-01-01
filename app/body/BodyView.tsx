@@ -308,6 +308,7 @@ import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
 import {
   ChamberLabels,
+  sectionValve,
   alignChambers,
   alignPartner,
   ValvePartner,
@@ -1928,7 +1929,13 @@ export function BodyView(props: Props) {
     const part = sectionAt(c, heartVisit?.from ?? chamberIn(depth.target), fill);
     if (part) {
       setHeartTime(part.phase);
-      if (!heartVisit && !arch) cut(part.opening);
+      if (!heartVisit && !arch) {
+        // With a valve or leaflet selected the question is what changes
+        // here. Only an unexposed valve needs a different section.
+        const selected = depth.kind === "chambers" && valveIn(depth.target);
+        if (!selected) cut(part.opening);
+        else if (!sectionValve(selected, opening)) cut(100 - viewForValve(selected));
+      }
     }
   }
   const turn = useRef(() => {});
@@ -8731,8 +8738,10 @@ export function BodyView(props: Props) {
       // The exterior and its wall share a fit. Save the visitor's
       // direction and distance, including any manual orbit and zoom.
       setHeartAngle(pose());
-      orbit.target.copy(heartOrigin).add(new T.Vector3(4, -16, 5));
-      const framed = Math.max(154, 150 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      // Centre on the section itself. The arch is now behind the cut,
+      // leaving enough space to see the valve cords above the apex.
+      orbit.target.copy(heartOrigin).add(new T.Vector3(9, -20, 10));
+      const framed = Math.max(132, 141 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
       camera.position.set(0.37, 0.88, 0.39).setLength(framed).add(orbit.target);
       orbit.update();
       dirty = true;

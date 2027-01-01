@@ -23626,7 +23626,8 @@ test("A blood replay starts at the villus and a link from inside a cell keeps it
     assert.ok(fromBloodMap(d.parent));
     const label = (at: number) => d.replay!.label(gutMoment(at)!);
     assert.equal(label(0), "At the surface");
-    assert.equal(label(45), "Across the lining");
+    assert.equal(label(20), kind === "amino" ? "Enter as a pair" : "Through the brush");
+    assert.equal(label(45), kind === "amino" ? "Separate inside" : "Across the lining");
     assert.equal(label(125), "Into blood");
     assert.equal(label(180), "Out of the villus");
     if (kind === "glucose") {

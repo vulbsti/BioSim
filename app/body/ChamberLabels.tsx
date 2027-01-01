@@ -192,7 +192,7 @@ function alignValve(
   if (
     (!fromFront && face < 0.92) ||
     h < 150 ||
-    size < 142 ||
+    size < 127 ||
     w < 240 ||
     Math.abs(point.y) > 0.78 ||
     (right ? edge - x : x - edge) < 24
@@ -426,7 +426,7 @@ export function alignChambers(
     (!fromSurface && face < 0.92) ||
     h < 135 ||
     edge < 65 ||
-    size < 142 ||
+    size < 127 ||
     (size > 232 && !corners)
   ) {
     panel.hidden = true;
