@@ -17240,6 +17240,13 @@ body:has(.whereAtlas[open]) {
   text-align: right;
 }
 
+.lungGuide[data-wall][data-size="small"] button:not([hidden]) {
+  font-size: 11.5px;
+  padding: 2px 4px;
+}
+.lungGuide[data-wall] button:not([hidden]) {
+  background: #081724aa;
+}
 .lungGuide[data-tree] button:not([hidden]) {
   color: #cef1ff;
 }

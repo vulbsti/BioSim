@@ -528,6 +528,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**Find an airway without a name** · At the end of Open the lungs the five lobe labels point to vertices of their own airway trees. Choose a lobe and the same space shows its branches. Check all five groups with touch, including the base of each lower lobe. Selecting one must leave the camera alone and make room for the local lens. Closing the cut partway removes these labels so they never point through the remaining wall. Use the list for offscreen structures.
+
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.
 
 **From the valve to the fibre** · From Pump the blood on this sample, ride to the thigh. Inspect the bifurcation or let it stop at working muscle. Compare the reading in the magnifier with the amount still in blood at Enter muscle fibre. Scrub forward and back on a phone. The vessel and strands should continue across the picture. Reload inside muscle and go back to the same point on the trip. Test Next and Previous as well.

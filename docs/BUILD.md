@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch a valve close behind a cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv) · [PR 1171](https://github.com/vulbsti/BioSim/pull/1171). Choose Ejection and Look back. Play the rest of the passage and then scrub backward. Look ahead restores the previous direction.
+**Current work.** [Choose a lung branch](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~~wall&cut=100) · [PR 1172](https://github.com/vulbsti/BioSim/pull/1172). Choose Right lower, then Base · side. Drag a breath, enter the branch and return to see the same part still highlighted.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Begin with the whole body. Select the lungs, open a wall and try several visible branches by touch. Check which of them actually carry an explanation, a visible change with the breath and an inspectable path downstream.
+**Next visible work.** Simplify the airway list and separate the dozens of tissue samples. Make the branch and its role legible on a small screen. Inspect the ride to its smaller airways and check that the wall tells the same story as the moving air.
 
-**Verification so far.** Snapshot 1167 passed all 774 Body and 20 Pulse checks. The long browser tour has been exercised in sections. Ten focused tests include both crossings on both sides at five heart rates. At 1366, 390 and 320 pixels the browser held the crossing, reversed the camera, scrubbed to each artery, restored the reverse view from a link and looked forward again. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser opened the lungs from the body, reached every lobe, checked the 20 branch labels, entered the right lateral basal branch and returned to the same angle, breath and wall position. Direct selection of tissue still works. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Pick a lung branch by its position · [PR 1172](https://github.com/vulbsti/BioSim/pull/1172)
+
+Five labels on the fully opened lung locate the lobes. Each one reveals the branches it serves, with a leader attached to the moving airway. Choosing a branch fades the rest and leaves the lens and the pink tips accessible. Travel still requires a separate action.
 
 ### 1 January · Hold a valve crossing and turn around with the cell · [PR 1171](https://github.com/vulbsti/BioSim/pull/1171)
 

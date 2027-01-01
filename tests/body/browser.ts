@@ -49567,4 +49567,79 @@ async function inspectBloodAndTissue(
       assert.equal(await direction(), z);
     }
   }
+  {
+    // Open the lung from the body and find a region without knowing a segment code.
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&phase=.165");
+    await ready();
+    await click("Lungs");
+    await click("Enter lungs");
+    const wall = p.getByLabel("Open the lungs", { exact: true }),
+      menu = p.getByLabel("Inspect breathing structure"),
+      phase = p.getByLabel("Scrub one breath"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      guide = p.locator(".lungGuide[data-wall]"),
+      label = (name: string) => guide.getByRole("button", { name, exact: true });
+    await wall.waitFor();
+    await p.locator('.bodyScene[data-state="ready"]').waitFor();
+    await p.waitForTimeout(670);
+    const camera = () => cv.getAttribute("data-camera"),
+      start = await camera();
+    await wall.fill("96");
+    await menu.waitFor();
+    assert.equal(await guide.count(), 0);
+    await wall.fill("100");
+    const aim = async (name: string) => {
+      const pin = label(name);
+      if (p.viewportSize()!.width < 711) await pin.tap();
+      else await pin.click();
+    };
+    for (const [name, count] of [
+      ["Right upper", 3],
+      ["Left lower", 5],
+      ["Right middle", 2],
+      ["Left upper", 5],
+      ["Right lower", 5],
+    ] as const) {
+      await aim(name + " branches");
+      await p
+        .getByRole("group", { name: name + " branches", exact: true })
+        .getByRole("button")
+        .first()
+        .waitFor();
+      assert.equal(await guide.locator("button:visible").count(), count, name);
+      assert.ok(
+        await guide.locator("button:visible").evaluateAll((buttons) =>
+          buttons.every((button) => {
+            const b = button.getBoundingClientRect();
+            return (
+              b.x >= 0 &&
+              b.right <= innerWidth &&
+              button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+            );
+          }),
+        ),
+        name,
+      );
+      assert.equal(await camera(), start);
+      if (name !== "Right lower") await menu.selectOption("");
+    }
+    assert.equal(await menu.inputValue(), "tree-7337");
+    await aim("Right lower · Lateral basal");
+    const enter = p.getByRole("button", { name: "Enter right lower branch · base · side" });
+    await enter.waitFor();
+    assert.equal(await menu.inputValue(), "FJ2455");
+    assert.equal(await guide.count(), 0);
+    assert.equal(await camera(), start);
+    await phase.fill("72");
+    await enter.click();
+    await p.locator('canvas[data-extent="air-inside"]').waitFor();
+    await heading("Right lower · lateral basal");
+    await click("Back to lungs");
+    await enter.waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await menu.inputValue(), "FJ2455");
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await phase.inputValue(), "72");
+    assert.equal(await camera(), start);
+  }
 }

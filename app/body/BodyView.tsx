@@ -15263,9 +15263,9 @@ export function BodyView(props: Props) {
         lungShell = meshes.get("lungs"),
         windpipe = meshes.get("airway"),
         treeMesh = meshes.get("bronchi");
-      if (lungPins && lungShell && windpipe && treeMesh) {
+      if (lungPins && lungShell && treeMesh && (windpipe || lungPins.dataset.tree)) {
         if (lungNames?.host !== lungPins || lungNames.shell !== lungShell)
-          lungNames = lungGuide(lungPins, lungShell, windpipe, treeMesh);
+          lungNames = lungGuide(lungPins, lungShell, windpipe ?? treeMesh, treeMesh);
         lungNames.align(camera, canvas, zone === "chest");
       } else lungNames = undefined;
       if (dirty || stepping) {
@@ -26250,6 +26250,21 @@ export function BodyView(props: Props) {
             inner={airwayWindow}
             selected={airwayWindow ? (selection?.id ?? "") : (outside?.id ?? "")}
             choose={(id) => study(airwayWindow ? breathingView(id) : id)}
+          />
+        )}
+      {lungWall &&
+        lungAt === 100 &&
+        !atPatches &&
+        !depth &&
+        !close &&
+        (!selection || branchId.startsWith("tree-")) &&
+        state === "ready" && (
+          <LungGuide
+            host={lungHost}
+            inner
+            wall
+            selected={branchId}
+            choose={(id) => study(lungView(view, id))}
           />
         )}
       {familyCue && state === "ready" && (
