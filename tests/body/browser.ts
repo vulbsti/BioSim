@@ -51688,4 +51688,73 @@ async function inspectBloodAndTissue(
     assert.equal(await at(), next);
     assert.equal(await cv.getAttribute("data-camera"), pose);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~exercise~rv-cell&beat=.7006193&still=1&cut=84&full=1&angle=cell-rv&cellCut=88&globin=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      dial = p.locator('.chamberDial[data-protein="1"]');
+    const camera = async () => (await cv.getAttribute("data-camera"))!.split(",").map(Number).join(",");
+    await dial.waitFor();
+    await click("Look back");
+    await p.locator(".turnByCell").filter({ hasText: "Look ahead" }).waitFor();
+    const origin = await camera(),
+      beat = await cv.getAttribute("data-beat");
+    await click("Inspect hemoglobin 1");
+    const section = p.locator("canvas[data-tissue=hemoglobin]");
+    await p.locator("canvas[data-tissue=hemoglobin][data-sample=venous]").waitFor();
+    const fade = p.getByLabel("Fade protein surface"),
+      load = p.locator(".globinCount");
+    const full = p.locator(".globinSites [data-loaded=true]");
+    assert.equal(await full.count(), 2);
+    assert.equal(await fade.inputValue(), "0");
+    assert.match(await load.innerText(), /49.5%/);
+    const shape = await camera(),
+      solid = await cv.screenshot();
+    await fade.fill("99");
+    await p.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.ok(await frameChanged(solid, await cv.screenshot(), 1, 0, 0.35));
+    const pocket = p.getByRole("button", { name: "Site 2 · Vacant" });
+    if (p.viewportSize()!.width < 711) await pocket.tap();
+    else await pocket.click();
+    await p.locator('canvas[data-target="site-2"]').waitFor();
+    assert.match(await load.innerText(), /Beta · Vacant/);
+    const empty = await section.screenshot();
+    await click("From lungs");
+    await p.locator('canvas[data-target="site-2"][data-sample=arterial]').waitFor();
+    assert.equal(await full.count(), 4);
+    assert.equal(await camera(), shape);
+    assert.match(await load.innerText(), /Beta · O₂ attached/);
+    assert.ok(await frameChanged(empty, await cv.screenshot(), 1));
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    const saved = new URL(link).searchParams;
+    assert.equal(saved.get("rideCut"), "84");
+    assert.ok(saved.get("ridePose"));
+    await click("Close view link");
+    await click("Back to red cell ride");
+    await dial.waitFor();
+    await p.locator(".turnByCell").filter({ hasText: "Look ahead" }).waitFor();
+    assert.equal(await camera(), origin);
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-target="site-2"][data-sample=arterial]').waitFor();
+    assert.equal(await fade.inputValue(), "99");
+    assert.equal(await camera(), shape);
+    assert.equal(await full.count(), 4);
+    await click("Iron");
+    await p.locator('canvas[data-target="iron"]').waitFor();
+    assert.equal(await camera(), shape);
+    await click("Back to red cell ride");
+    await p.locator('canvas[data-target="rv-cell"][data-extent="cell-rv"]').waitFor();
+    await dial.waitFor();
+    assert.equal(await camera(), origin);
+    assert.equal(await p.getByLabel("Open red cell membrane").inputValue(), "88");
+    assert.equal(await p.locator(".heldOxygen").innerText(), "2/4 O₂");
+    assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - Number(beat)) < 0.00001);
+  }
 }

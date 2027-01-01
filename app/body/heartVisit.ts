@@ -119,9 +119,13 @@ const rides = (["lv", "rv"] as const).map((side) => {
 export function heldRide(value: string) {
   if (!value.startsWith("chambers~")) return;
   const { sample, parent, target } = unpackStudy(value);
-  const match = /^(cell-(?:lv|rv))-at-(\d{1,7})$/.exec(sample ?? "");
+  const match = /^(cell-(?:lv|rv))-at-(\d{1,7})(-wall)?$/.exec(sample ?? "");
   if (!match || +match[2] > 1e6) return;
-  return { zone: match[1], phase: +match[2] / 1e6, view: address("chambers", parent, target) };
+  return {
+    zone: match[1],
+    phase: +match[2] / 1e6,
+    view: address("chambers", parent, target) + (match[3] && target ? "~wall" : ""),
+  };
 }
 // Turn from the valve toward the incoming blood without leaving the
 // atrium. Face both openings of a lung or a single large body vein.

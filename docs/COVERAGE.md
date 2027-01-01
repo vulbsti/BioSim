@@ -676,6 +676,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Find the occupied sites.** Inspect a protein from a travelling cell. Drag Surface toward Ribbons and tap a ring on one folded chain. The other three hemes stay in position and fade. Compare the selected site across both samples, then use **Cell** to resume on the original side of the heart. Test looking back through a valve before entering the protein and reopen a saved view inside it.
+
 **Compare two travelling red cells.** Ride through either side, tap the central disc and open it. Pick a protein and compare after tissues or from lungs. The heartbeat, window and selected protein should hold while the oxygen load and the surrounding valve change. Watch the percentage across the sample alongside the four sites of the example.
 
 **Where does a beat start to change shape?** On the surface, move through one beat. Use the large vessels and the tip for reference. The groove above the lower chambers travels toward the tip as the number beside the graph falls. Open the wall at that instant and watch the valve plane through another beat. The graph follows the left ventricle until you choose a different structure.

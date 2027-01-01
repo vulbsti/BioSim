@@ -15324,7 +15324,14 @@ import { readFileSync as readValveAtlas } from "node:fs";
 import { chamberParts, chamberPartId } from "../../app/pulse/section";
 import { valveParts } from "../../app/pulse/valveParts";
 import { chamberIn, valveIn } from "../../app/body/chamberSection";
-import { chamberSpread, seatFor, inSight, viewsInHeart, pairedValve } from "../../app/body/heartVisit";
+import {
+  heldRide,
+  chamberSpread,
+  seatFor,
+  inSight,
+  viewsInHeart,
+  pairedValve,
+} from "../../app/body/heartVisit";
 
 test("All eleven sheets keep their atlas identity on either side, with the pressure of the parent valve", () => {
   const atlas = JSON.parse(readValveAtlas("public/models/atlas.json", "utf8")).parts as {
@@ -27269,5 +27276,61 @@ test("a window into the riding cell holds the protein and its oxygen inside the 
     assert.equal(aperture(), 0);
   } finally {
     flow.dispose();
+  }
+});
+
+test("a site inside a riding red cell stays on its own chain across blood samples", () => {
+  const f = timeline("run", 60, false)[48];
+  for (const side of ["rv", "lv"]) {
+    const parent = "chambers~exercise~" + side + "-cell~cell-" + side + "-at-700619-wall";
+    const fromRide = address("hemoglobin", parent);
+    const arterial = studyFor("heart", fromRide, "run")!;
+    assert.equal(arterial.sample, "arterial");
+    const chosen = studyFor("heart", targetAddress(arterial, "site-2"), "run")!;
+    assert.equal(chosen.target, "site-2");
+    const after = studyFor("heart", sampleAddress(chosen, true), "run")!;
+    assert.equal(after.target, chosen.target);
+    assert.equal(after.sample, "venous");
+    const ride = heldRide(after.parent)!;
+    assert.equal(ride.zone, "cell-" + side);
+    assert.equal(ride.phase, 0.700619);
+    assert.equal(studyFor("heart", ride.view, "run")!.surfaceWall, true);
+    assert.equal(studyFor("heart", fromRide.replace("700619", "1000001"), "run"), null);
+    assert.equal(studyFor("heart", fromRide.replace(side + "-cell", "tricuspid"), "run"), null);
+    assert.equal(studyFor("heart", fromRide + "~~here", "run"), null);
+    assert.equal(studyFor("heart", "hemoglobin", "run"), null);
+    const scene = hemoglobinScene();
+    const chains = assembly();
+    const poses = scene.group.getObjectsByProperty("name", "iron") as T.Mesh<
+      T.BufferGeometry,
+      T.MeshStandardMaterial
+    >[];
+    const positions = poses.map((m) => m.position.clone());
+    try {
+      scene.update(f, 0, 0, after.target, 1, 0, false, after);
+      assert.deepEqual(
+        poses.map((m) => m.material.opacity > 0.5),
+        [false, true, false, false],
+      );
+      assert.equal(scene.oxygenSites!.length, 4);
+      assert.deepEqual(scene.oxygenSites![1], positions[1]);
+      scene.update(f, 0, 0, chosen.target, 1, 0, false, chosen);
+      assert.deepEqual(
+        poses.map((m) => m.position),
+        positions,
+      );
+      assert.deepEqual(
+        poses.map((m) => m.material.opacity > 0.5),
+        [false, true, false, false],
+      );
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = chains[i].oxygen;
+        assert.ok(scene.oxygenSites![i].distanceTo(a.clone().lerp(b, 0.5)) < 1e-6);
+      }
+      scene.update(f, 0, 0, "", 0, 0, false, arterial);
+      assert.ok(poses.every((m) => m.material.opacity === 1));
+    } finally {
+      scene.dispose();
+    }
   }
 });

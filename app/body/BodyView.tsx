@@ -352,7 +352,7 @@ import { heartLinks } from "./heartLinks";
 import { heartHit, heartNetwork, pumpLink, surfaceReading, heartChoices, surfaceInlet } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { mealHeart } from "./mealPump";
-import { pumpKey, pumpSteps, routeBeat } from "./beat";
+import { pumpKey, pumpSteps, routeBeat, cameraOrbit } from "./beat";
 import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip, BoreTravel, AirwaySection, alignFork, type useSmallAirway } from "./Airway";
@@ -572,6 +572,7 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
+import { GlobinSites, placeGlobinSites } from "./GlobinSites";
 import { bloodSaturation, boundSites, lungProtein } from "./bloodStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
 import { advanceGas, crossingAt, gasProgress, gasMoment, oxygenRecipient, type Gas } from "./gasPassage";
@@ -1106,6 +1107,7 @@ export function BodyView(props: Props) {
     () => (colonClock?.current ?? 0) > 0.812,
   );
   const mark = props.share.mark;
+  const ridePose = useRef(mark?.ridePose);
   // The hemoglobin lens can inspect a named cell or the whole blood
   // sample. Both have the same way back to this airway.
   const fromAirSac = props.depth?.kind === "hemoglobin" && props.depth.parent.startsWith("air-sac~");
@@ -1143,6 +1145,9 @@ export function BodyView(props: Props) {
       props.depth && mark
         ? {
             ...(props.depth.refill && mark.kneeCut !== undefined ? { joint: mark.kneeCut } : {}),
+            ...(props.focus === "heart" && props.depth.kind === "hemoglobin" && mark.rideCut !== undefined
+              ? { chambers: mark.rideCut }
+              : {}),
             ...(fromAirSac && mark.sacCut !== undefined ? { "air-sac": mark.sacCut } : {}),
             ...(mark.branchAt !== undefined ? { "branch-travel": mark.branchAt } : {}),
             ...(mark.airwayAt !== undefined ? { bronchiole: mark.airwayAt } : {}),
@@ -1548,7 +1553,20 @@ export function BodyView(props: Props) {
         ? heads[depth.target].valve
         : (valveIn(depth.target) ?? heartVisit.to)
       : undefined;
-  const fromCell = arch || outlet ? heldRide(depth.parent) : undefined;
+  const fromHeartCell = depth?.kind === "hemoglobin" && props.focus === "heart";
+  const fromCell = arch || outlet || fromHeartCell ? heldRide(depth.parent) : undefined;
+  function enterHeartProtein() {
+    if (!riding || !depth || !heartVisit || !activeGlobin) return;
+    const phase = beatPhase.current;
+    setHeartTime(phase);
+    ridePose.current = cameraOrbit(new URLSearchParams(props.bookmark.current?.()).get("orbit"));
+    const parent = variant(
+      depth,
+      heartVisit.zone + "-at-" + Math.round(phase * 1e6) + (depth.surfaceWall ? "-wall" : ""),
+      depth.target,
+    );
+    study(address("hemoglobin", parent) + (riding === "rv" ? "~~return" : ""));
+  }
   function followIntoArtery() {
     if (!riding || !depth || !heartVisit) return;
     const phase = beatPhase.current;
@@ -1766,7 +1784,8 @@ export function BodyView(props: Props) {
                                   ? 3
                                   : depth?.kind === "chambers"
                                     ? 93
-                                    : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+                                    : depth?.kind === "hemoglobin" &&
+                                        (depth.parent.startsWith("capacity~") || fromHeartCell)
                                       ? 0
                                       : 100;
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
@@ -3933,14 +3952,15 @@ export function BodyView(props: Props) {
   const inRedCell = aboard || !!heldHeartCell;
   // A second tap or Step off returns to an ordinary ride. Do not
   // open the next traveller with this protein already selected.
-  const lastHeartCell = useRef(!!heldHeartCell);
+  const followingCell = !!heldHeartCell || fromHeartCell;
+  const lastHeartCell = useRef(followingCell);
   useLayoutEffect(() => {
-    if (lastHeartCell.current && !heldHeartCell) {
+    if (lastHeartCell.current && !followingCell) {
       openCell(0);
       lightGlobin(0);
     }
-    lastHeartCell.current = !!heldHeartCell;
-  }, [heldHeartCell]);
+    lastHeartCell.current = followingCell;
+  }, [followingCell]);
   const ridingWindow = useMemo(
     () => (inRedCell && cellCut ? { cut: cellCut, protein: activeGlobin } : undefined),
     [inRedCell, cellCut, activeGlobin],
@@ -8231,6 +8251,8 @@ export function BodyView(props: Props) {
       }
       orbit.target.copy(center);
       if (relative) restore(relative);
+      else if (focus === "heart" && mode === "hemoglobin")
+        camera.position.set(-0.104, 0.105, 0.989).setLength(distance).add(center);
       else if (focus === "heart" && live.current.zone === "surface") {
         // One view for the closed heart and the oblique window below the arch.
         // The slider peels back the wall without steering the visitor's camera.
@@ -11466,7 +11488,18 @@ export function BodyView(props: Props) {
               .multiplyScalar(0.46 / distance);
           restore({ position: branchDirection.add(tipAim), target: tipAim });
         } else if (back) restore(back);
-        else if (reframe && zone === "gut-passage" && depth?.washPosition)
+        else if (
+          reframe &&
+          mode === "chambers" &&
+          rideRoom(zone) &&
+          ridePose.current &&
+          props.depth?.kind === "hemoglobin" &&
+          heldRide(props.depth.parent)?.zone === zone
+        ) {
+          const v = ridePose.current;
+          restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
+          ridePose.current = undefined;
+        } else if (reframe && zone === "gut-passage" && depth?.washPosition)
           restore({ position: new T.Vector3().fromArray(depth.washPosition), target: new T.Vector3() });
         else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
           travelTo.current(78);
@@ -14236,6 +14269,8 @@ export function BodyView(props: Props) {
         trackTract(board, canvas, camera, tractNumber(zone));
       else if (mode === "sinusoids" && zone === "lobule-map" && depth?.portalCargo)
         trackLobuleSamples(board, canvas, camera);
+      if (mode === "hemoglobin" && focus === "heart")
+        placeGlobinSites(board, canvas, camera, details.get(mode)?.oxygenSites);
       if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
       if (mode === "principal" && zone === "principal-cell") {
         for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
@@ -27806,22 +27841,38 @@ export function BodyView(props: Props) {
       )}
       {heartVisit && !quietRoom && <ValvePartner zone={heartVisit.zone} turn={turnInHeart} />}
       {riding && !quietRoom && <CellSection select={locateCell} />}
+      {fromHeartCell && !quietRoom && (
+        <GlobinSites study={depth} frame={props.frame} protein={activeGlobin} change={study} />
+      )}
       {onCell && !quietRoom && (
-        <button
-          type="button"
-          className="heldSample"
-          data-sample={cellSample}
-          aria-label={
-            heldHeartCell === "lv" ? "Compare blood returning from the body" : "Compare blood from the lungs"
-          }
-          onClick={() => turnInHeart(heldHeartCell === "lv" ? "cell-rv" : "cell-lv")}
-        >
-          <span>{activeGlobin ? "Hemoglobin " + activeGlobin : "Tap hemoglobin"}</span>
-          <b>
-            {heldHeartCell === "lv" ? "From lungs" : "After tissues"} · {cellLoad} filled
-          </b>
-          <em>{heldHeartCell === "lv" ? "Compare after tissues" : "Compare from lungs"} ›</em>
-        </button>
+        <div className="heldSample" data-sample={cellSample}>
+          {activeGlobin ? (
+            <button
+              type="button"
+              className="enterGlobin"
+              onClick={enterHeartProtein}
+              aria-label={"Inspect hemoglobin " + activeGlobin}
+            >
+              Hemoglobin {activeGlobin} ›
+            </button>
+          ) : (
+            <span>{cellCut < 38 ? "Open further" : "Tap hemoglobin"}</span>
+          )}
+          <button
+            type="button"
+            aria-label={
+              heldHeartCell === "lv"
+                ? "Compare blood returning from the body"
+                : "Compare blood from the lungs"
+            }
+            onClick={() => turnInHeart(heldHeartCell === "lv" ? "cell-rv" : "cell-lv")}
+          >
+            <b>
+              {heldHeartCell === "lv" ? "From lungs" : "After tissues"} · {cellLoad} filled
+            </b>
+            <em>{heldHeartCell === "lv" ? "Compare after tissues" : "Compare from lungs"} ›</em>
+          </button>
+        </div>
       )}
       {ridgeSide && !quietRoom && (
         <CellSection
@@ -30211,8 +30262,14 @@ export function BodyView(props: Props) {
                           : undefined
                     : undefined,
                   sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
-                  cellCut: (inRedCell || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
-                  globin: (inRedCell || (fromAirSac && seat)) && activeGlobin ? activeGlobin : undefined,
+                  ridePose: fromHeartCell ? ridePose.current : undefined,
+                  rideCut: fromHeartCell ? (openings.chambers ?? 93) : undefined,
+                  cellCut:
+                    (inRedCell || fromHeartCell || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
+                  globin:
+                    (inRedCell || fromHeartCell || (fromAirSac && seat)) && activeGlobin
+                      ? activeGlobin
+                      : undefined,
                   branchAt: airway || airDuct || atSac || fromAirSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     airway && !downTube
