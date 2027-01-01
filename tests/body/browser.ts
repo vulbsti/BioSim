@@ -48107,6 +48107,40 @@ async function inspectBloodAndTissue(
     await p.waitForTimeout(420);
     assert.equal(await slider.inputValue(), held);
     await slider.fill("100");
+    await p.waitForTimeout(350);
+    const panes = p.locator(".matchedMuscle .glass");
+    await p.locator(".oxygenKey").filter({ hasText: "staying in blood" }).waitFor();
+    const leaving = await panes.first().screenshot();
+    const less = await panes.last().screenshot();
+    // Count blue oxygen in the glass itself. Exclude the border and
+    // guide line, which also use cyan. A label-only change must fail.
+    const blue = async (png: Buffer) =>
+      p.evaluate(async (src) => {
+        const bitmap = new Image();
+        bitmap.src = "data:image/png;base64," + src;
+        await bitmap.decode();
+        const canvas = document.createElement("canvas");
+        const w = (canvas.width = bitmap.width),
+          h = (canvas.height = bitmap.height);
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(bitmap, 0, 0);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let area = 0;
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++) {
+            if (Math.hypot(x / w - 0.5, y / h - 0.5) > 0.415) continue;
+            const j = 4 * (w * y + x);
+            if (data[j + 2] > 192 && data[j + 1] > 180 && data[j + 2] > data[j] + 21) area++;
+          }
+        return area / (w * h);
+      }, png.toString("base64"));
+    const full = await blue(leaving),
+      low = await blue(less);
+    assert.ok(low > 0.001 && full > 1.35 * low, JSON.stringify({ full, low }));
+    await slider.fill("63");
+    await p.waitForTimeout(350);
+    assert.ok(await frameChanged(leaving, await panes.first().screenshot(), 1, 0, 4));
+    await slider.fill("100");
     await click("Select lower hemoglobin sample");
     assert.deepEqual(await amounts(), ["78 mL/L left", "20 mL/L left"]);
     assert.equal(await body.getAttribute("data-camera"), original);
@@ -48127,7 +48161,7 @@ async function inspectBloodAndTissue(
       await p.locator("canvas[data-extent=along-wall][data-target=carrier-1]").waitFor();
       await ready();
       await p.getByLabel("Oxygen still in blood").filter({ hasText: left }).waitFor();
-      assert.equal(await p.getByLabel("Slide red cell along the muscle").inputValue(), "64");
+      assert.equal(await p.getByLabel("Slide red cell along the muscle").inputValue(), "74");
       await click("Back to comparison");
       await ready();
       await slider.waitFor();

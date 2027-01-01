@@ -10328,3 +10328,23 @@ dialog.biteSheet {
     }
   }
 }
+
+.muscleMatch .oxygenKey {
+  display: flex;
+  gap: 14px;
+  color: #9ceefa;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.muscleMatch .oxygenKey span + span {
+  color: #ffda8e;
+}
+.muscleMatch .oxygenKey span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 5px;
+}

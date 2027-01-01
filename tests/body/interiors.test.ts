@@ -27046,3 +27046,39 @@ test("A gastric granule leaves its pocket while the selected cell and acid pulse
     scene.dispose();
   }
 });
+
+test("Both oxygen lens hold the same cell and include the receiving fold as oxygen reaches it", async () => {
+  const { aimAtOxygen } = await import("../../app/body/mealWindows");
+  const { comparisonAt } = await import("../../app/body/MuscleCompare");
+  const { phaseAtCell } = await import("../../app/body/fibreExchange");
+  const scene = fibreScene(),
+    lens = new T.PerspectiveCamera(27, 1, 0.01, 1000),
+    aim = new T.Vector3();
+  const frames = [timeline("run", 60)[48], timeline("run", 60, false, "hemoglobin")[48]];
+  const distance = (v: T.Vector3) => {
+    const { x, y } = v.clone().project(lens);
+    return Math.hypot(x, y);
+  };
+  try {
+    for (let i = 0; i <= 100; i += 2) {
+      let previous;
+      for (const f of frames) {
+        scene.update(f, 0, 0, "carrier-1", 1, phaseAtCell(1, comparisonAt(i / 100)));
+        const sample = scene.oxygenSample!;
+        aimAtOxygen(lens, aim, sample);
+        lens.updateMatrixWorld();
+        if (previous) assert.deepEqual(lens.matrixWorld.elements, previous);
+        previous = lens.matrixWorld.elements.slice();
+        assert.ok(distance(sample.center) < 0.7);
+        if (i === 0 || i === 100) {
+          assert.ok(distance(sample.center) < 0.015);
+          assert.ok(lens.position.distanceTo(sample.center) < 2.6);
+        }
+        if (sample.transit >= 0.84 && sample.transit <= 1.21) assert.ok(distance(sample.receiver) < 0.9);
+      }
+    }
+    assert.ok(scene.oxygenSample!.transit > 1.5);
+  } finally {
+    scene.dispose();
+  }
+});

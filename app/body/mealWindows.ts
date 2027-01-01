@@ -26,6 +26,27 @@ export function crossingSpan(t: number, fat: boolean) {
   return lerp(fat ? 33 : 31, 16.7, enter * (1 - smoothstep(t, fat ? fatRelease : leaveCell, 0.665)));
 }
 
+// Both lenses use the same pose, even if the blood loads differ. Widen
+// towards the receiving fold while oxygen is crossing the wall. Look
+// into the moving cell from upstream at entry and exit.
+export function aimAtOxygen(
+  lens: T.PerspectiveCamera,
+  out: T.Vector3,
+  sample: NonNullable<InteriorScene["oxygenSample"]>,
+) {
+  const { smoothstep, lerp } = T.MathUtils;
+  const q = sample.transit;
+  const open = smoothstep(q, 0.08, 0.69) * (1 - smoothstep(q, 1.13, 1.57));
+  const span = lerp(1.17, 1.05 + sample.center.distanceTo(sample.receiver), open);
+  const range = span / (2 * Math.tan((lens.fov * Math.PI) / 360));
+  out.lerpVectors(sample.center, sample.receiver, 0.425 * open);
+  lens.position
+    .set(lerp(lerp(-1.48, -0.93, smoothstep(q, 0.8, 1.54)), -0.65, open), 0.065, 1)
+    .setLength(range)
+    .add(out);
+  lens.lookAt(out);
+}
+
 // Same live tissue objects as the corresponding detail views. Draw them
 // into one reusable buffer with the existing GL context, then composite
 // above the atlas. The buttons use exactly the same centre and diameter.
@@ -1127,7 +1148,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         context?: (draw: () => void) => void;
         saveLens?: T.PerspectiveCamera;
       }[],
-      get: (key: Key, index: number) => Pick<InteriorScene, "group" | "update" | "follow">,
+      get: (key: Key, index: number) => Pick<InteriorScene, "group" | "update" | "follow" | "oxygenSample">,
       blood = false,
       breath = 0,
       highlight?: Metric,
@@ -1479,8 +1500,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                                         : h * 0.306,
           );
         // The right-hand sample and its leader share one screen position.
-        const cx =
-          mealPump || item.key === "portal-unit"
+        const cx = matched
+          ? i
+            ? Math.min(wanted, w - Math.ceil(side / 2) - panelInset(canvas, "right"))
+            : Math.max(wanted, Math.ceil(side / 2) + panelInset(canvas, "left"))
+          : mealPump || item.key === "portal-unit"
             ? Math.min(wanted, w - Math.ceil(side / 2) - panelInset(canvas, "right"))
             : wanted;
         const x = Math.round(cx - side / 2),
@@ -1554,7 +1578,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   ? frameAbsorption(spot, detail.follow)
                   : detail.follow
                 : spot.set(x, y, z);
-            if (item.direction) {
+            if (matched && detail.oxygenSample) {
+              aimAtOxygen(lens, spot, detail.oxygenSample);
+            } else if (item.direction) {
               lens.position.fromArray(item.direction).setLength(range).add(at);
               lens.lookAt(at);
             } else {
