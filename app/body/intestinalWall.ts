@@ -11,9 +11,10 @@ import {
   visibleWash,
   portalPoint,
 } from "./villusContact";
-import type { Crossing, CrossingPart } from "./absorptionStudy";
+import { inTransit, type Crossing, type CrossingPart } from "./absorptionStudy";
+import type { Study } from "./depth";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
-import { passageGrid, type TipCell } from "./villusSite";
+import { passageGrid } from "./villusSite";
 import * as T from "three";
 import { scatter, spot, type Section } from "./cells";
 import type { Frame } from "./model";
@@ -579,14 +580,15 @@ export function intestinalWall(
     time: number,
     close: boolean,
     opening: number,
-    flow?: "blood" | "lymph",
+    study?: Study,
     material?: Crossing,
     phase = 0,
-    cell?: TipCell,
     anchored = false,
     atPool = false,
-    part?: CrossingPart,
   ) {
+    const flow = study?.tipFlow,
+      cell = study?.tipCell,
+      part = material ? study?.crossingPart : undefined;
     if (!core) {
       scene.group.userData.visibleContact = false;
       scene.group.userData.siteVisible = selected.visible = false;
@@ -633,6 +635,13 @@ export function intestinalWall(
     sleeve.cut(close ? opening : 0, !!material);
     showSite(index, close, atEdge, material, part);
     const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
+    // Preview the receiving vessel on an open villus. A deliberate part
+    // selection takes precedence. A quiet meal has no highlighted route.
+    const sample = study?.mealSample;
+    const intake =
+      close && !material && !flow && !cell && opening > 0 && sample && inTransit(f, sample)
+        ? sample
+        : undefined;
     core.move(
       m,
       f,
@@ -642,7 +651,7 @@ export function intestinalWall(
       !!material,
       part,
       phase,
-      close ? { opening, selected: cell === "stroma" } : undefined,
+      close ? { opening, selected: cell === "stroma", intake } : undefined,
     );
     if (close) {
       layer ??= surfaceCells(scene, body);

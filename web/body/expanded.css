@@ -3874,6 +3874,23 @@
     0 0 12px 3px currentColor;
 }
 
+.bodyScene.study .villusSample {
+  font: inherit;
+  font-weight: 600;
+  color: #9feade;
+  background: #122432;
+  border: 1px solid #9feade84;
+  border-radius: 16px;
+  padding: 0 5px;
+  height: 32px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.bodyScene.study .depthTop .villusSample {
+  font-size: 12px;
+  width: 95px;
+  flex: none;
+}
 /* In the passage the chosen villus stays where it was tapped. Keep a
    single explanation with its two actions on the other side of the view. */
 .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed:has(> .villusPick) {
@@ -3921,6 +3938,7 @@
     }
     & .uptakeHere {
       display: flex;
+      align-items: center;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 2px 6px;

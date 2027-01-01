@@ -2,7 +2,7 @@ import * as T from "three";
 import { villusAngle } from "./villusSite";
 import { villusStroma } from "./villusStroma";
 import { vesselEntry, milkRadius, loopRadius, lymphStart } from "./villusEntry";
-import type { CrossingPart } from "./absorptionStudy";
+import type { Crossing, CrossingPart } from "./absorptionStudy";
 import { type Section, biconcaveDisc, spot } from "./cells";
 import { type Frame } from "./model";
 import { v3, sin, cos, pi, sat, noise, sheet, smooth, tissue } from "./tissue";
@@ -647,7 +647,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     tracing = false,
     part?: CrossingPart,
     phase?: number,
-    section?: { opening: number; selected: boolean },
+    section?: { opening: number; selected: boolean; intake?: Crossing },
   ) {
     const exposed = !!section && section.opening > 0 && !tracing;
     if (exposed) support ??= villusStroma(scene, core, contour, inVillus);
@@ -667,9 +667,13 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     flaps?.draw(throughLymph ? phase : undefined, part);
     pore?.draw(throughBlood ? phase : undefined, part);
     if (part === "blood" || part === "lymph") flow = part;
+    const preview = section?.intake;
+    const towardFat = preview === "fat";
+    const towardBlood = !!preview && !towardFat;
     const inLymph = tracing && flow === "lymph";
     milk.color.setHex(inLymph ? 0x38e4c1 : 0x72dbb5);
-    milk.emissiveIntensity = inLymph ? 0.295 : atWall ? 0.32 : 0.085;
+    milk.emissiveIntensity = towardFat ? 0.43 : inLymph ? 0.295 : atWall ? 0.32 : 0.085;
+    lipid.emissiveIntensity = atWall ? 0.55 : towardFat ? 0.42 : 0.19;
     const receiving = tracing && flow === "blood" && phase !== undefined ? smooth(0.49, 0.68, phase) : 0;
     // Let the receiving column show through vessels on this side
     // of the fold. Keep nearby branches faint until the sample has
@@ -681,15 +685,19 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     red.material.color.copy(redPaint).lerp(bloodCell, receiving);
     red.material.emissive.copy(red.material.color);
     receiver.color.setHex(0xc83146).lerp(artery.color, receiving * 0.58);
-    receiver.emissiveIntensity = 0.085 + 0.2 * receiving;
+    receiver.emissiveIntensity = towardBlood ? 0.41 : 0.085 + 0.2 * receiving;
     vein.emissiveIntensity = 0.085 + 0.105 * receiving;
     materials.forEach((paint, i) => {
       const dim =
         surfaceFocus || (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.material));
       const moving = paint === red.material || paint === droplets.material;
-      const fade = dim || tracing;
+      const behind = preview && towardFat !== (paint === milk || paint === droplets.material);
+      const fade = dim || tracing || !!behind;
       paint.opacity =
         (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
+      if (behind) paint.opacity *= towardFat ? 0.42 : 0.72;
+      if (towardFat && paint === milk) paint.opacity = 0.77;
+      if (towardBlood && paint === receiver) paint.opacity = 0.79;
       if (paint === red.material && throughBlood && !dim) paint.opacity += 0.21 * receiving;
       if (paint === cap || paint === artery) paint.opacity *= 1 - 0.57 * receiving;
       // Red cells show which side of the capillary wall is blood.

@@ -11177,6 +11177,46 @@ test("Inspecting a villus at the waterline keeps the contact sample and the part
     assert.equal(crossing.transfer, "fat");
   }
 });
+test("One open villus previews its receiving vessel without displacing cells or adding transfer", () => {
+  const gut = intestineScene(true),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const d = studyFor("gut", "tunnel~passage~villus-5680", "meal", true)!;
+  const apply = (sample: "fat" | "glucose" | "amino", index = 48) => {
+    gut.update(meal[index], 0, 0, d.target, 1, 0, false, { ...d, atTip: true, mealSample: sample });
+    gut.group.updateMatrixWorld(true);
+  };
+  try {
+    apply("glucose");
+    const core = gut.group.getObjectByName("villus-core")!;
+    const vessel = (name: string) =>
+      core.children.find((mesh) => mesh.userData.form === name) as T.InstancedMesh<
+        T.BufferGeometry,
+        T.MeshStandardMaterial
+      >;
+    const red = vessel("erythrocyte"),
+      fat = vessel("lipid");
+    assert.ok(red.count && fat.count);
+    const pose = core.matrixWorld.clone(),
+      matrix = red.instanceMatrix.array.slice(),
+      lipid = fat.instanceMatrix.array.slice();
+    const bloodOpacity = red.material.opacity,
+      lymphOpacity = fat.material.opacity;
+    apply("fat");
+    assert.ok(red.material.opacity < bloodOpacity && fat.material.opacity > lymphOpacity);
+    assert.deepEqual(pose, core.matrixWorld);
+    assert.deepEqual(matrix, red.instanceMatrix.array);
+    assert.deepEqual(lipid, fat.instanceMatrix.array);
+    apply("amino");
+    assert.equal(red.material.opacity, bloodOpacity);
+    assert.equal(fat.material.opacity, lymphOpacity);
+    apply("fat", 0);
+    assert.equal(fat.count, 0);
+    assert.ok(red.count > 0);
+    assert.equal(red.material.opacity, bloodOpacity);
+  } finally {
+    gut.dispose();
+  }
+});
 test("A villus opens at its fold with separate pickable blood and lymph paths and reversible context", () => {
   const v = intestineScene(true);
   const meal = timeline("meal", 75, false, null, "mixed"),
