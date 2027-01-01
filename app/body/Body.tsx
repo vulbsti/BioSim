@@ -5724,6 +5724,13 @@ export default function Body() {
     if (key === "runoff") study("sweat");
     setWatch(bloodInput(key) || key === "sensitivity");
     setPaired(key === "sensitivity");
+    if (arteryInput(key)) {
+      // Finding and blood supply share the current exercise instant.
+      setShowHome(true);
+      maximize(false);
+      showWindows(true);
+      enterInside.current?.showBody("run");
+    }
     pick(target.result);
     saveMetric(target.result);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);

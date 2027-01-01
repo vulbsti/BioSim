@@ -640,6 +640,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**From an input to the heart** · With Exercise held, choose Artery under Body inputs, then See on body. LDL alone should offer an open reference and no artery image. Only the scan example supplies a narrowing. Compare artery and muscle at effort and at rest. A different experiment should announce a separate Exercise run. Vary narrowing in Pulse still opens the adjustable model. Short phones should keep the primary action reachable as the evidence scrolls.
+
 **Turn around during a red cell ride.** Filling and Ejection hold the cell at the two valve seats on its own path. The times come from the integrated volumes at the current heart rate. Look back views the same point from the opposite direction. Watch the outlet close behind the cell and then switch to Look ahead. The enlarged sample still follows one illustrative direct route.
 
 **Trace from the wall slider.** With the wall open, choose a side by picking a chamber. Trace cell starts one passage from its atrium. The visitor's cut and camera stay in place. Ride inside changes the view at the held instant. Back to section finds the same cell, and End trace leaves the ventricle selected. The blood colour and route are illustrative.

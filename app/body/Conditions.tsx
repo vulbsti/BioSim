@@ -126,7 +126,7 @@ export function Conditions({
   const [key, show] = useState<Condition>(record.shown ? "sensitivity" : (active ?? suggested(series.id)));
   const pics = usePreviews(true, false),
     q = investigation(key);
-  const { same, exp, seconds, recipe, dose, href } = sceneFor(series, index, key);
+  const { same, exp, seconds, recipe, dose, href, pulse } = sceneFor(series, index, key);
   const now = key === active && !pending,
     reference = series.reference[index],
     frame = series.frames[index];
@@ -331,12 +331,21 @@ export function Conditions({
                   )}
                 </div>
                 <small className="inputHint">
-                  {same
+                  {pulse && same
                     ? now
-                      ? "This example is active. Remove it to restore the reference."
-                      : "Apply here keeps this view and replaces the comparison."
-                    : "This starts a separate experiment. Use Back to return to your current view."}
+                      ? "See the artery and heart muscle together, or remove this example."
+                      : "Apply here keeps your view. See on body shows the artery and heart muscle together."
+                    : same
+                      ? now
+                        ? "This example is active. Remove it to restore the reference."
+                        : "Apply here keeps this view and replaces the comparison."
+                      : "This starts a separate experiment. Use Back to return to your current view."}
                 </small>
+                {pulse && (
+                  <a className="inputSource" href={pulse}>
+                    Vary narrowing in Pulse <ArrowUpRight size={13} aria-hidden />
+                  </a>
+                )}
               </>
             )}
           </div>

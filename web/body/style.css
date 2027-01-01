@@ -21051,3 +21051,20 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .wetEdge section button span svg {
   color: #87ead2;
 }
+
+/* The evidence can grow past the bottom of a short phone, particularly
+   after a finding is added. Leave its action accessible while scrolling. */
+@media (max-height: 820px), (max-width: 640px) {
+  .whole .inputsPanel {
+    scroll-padding-bottom: 72px;
+  }
+  .whole .inputsPanel .inputFocus > .inputApply {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: #18232f;
+    padding-block: 8px;
+    margin-block: -4px;
+    box-shadow: 0 -6px 8px #18232f;
+  }
+}

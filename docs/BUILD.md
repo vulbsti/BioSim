@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Check the same airway at the same moment](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=bronchiole~activity!FJ2455!wall!spot-20!tips-20&pose=-0.1381004,0.0887788,0.9864312,0,0,0&angle=section&phase=0.475&still=1) · [PR 1175](https://github.com/vulbsti/BioSim/pull/1175). The two bars show the current level in a patch and in the open comparison. The arrows show whether each is rising or falling. Reopen the airway with Diameter loss.
+**Current work.** [See a fictional artery scan on the body](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1) · [PR 1176](https://github.com/vulbsti/BioSim/pull/1176). Open Body inputs → Artery. Start with LDL alone, choose See on body, then add the example scan. Compare the artery and the muscle it feeds at rest and during effort.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow Body inputs to the artery and to the lower esophagus from a fresh visit. Keep the person and time in view, preserve the distinction between the observation and the illustrated tissue, and offer the separate narrowing controls where useful.
+**Next visible work.** Review the esophageal junction in section and through the lumen. Make folds, the change in lining and the movement of liquid legible. Check the same frame with and without the endoscopy finding. Keep a symptom, a pH record and structural evidence separate.
 
-**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser followed a patch at 82% into its airway, compared it with the open level at 98%, restored the open shape, checked both levels at the turn of the breath, and exercised travel inside a narrowed branch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Three model checks cover prepared examples, input searches and the coronary comparison. At 1366, 390 and 320 pixels the browser started inside the lung, applied a scan, compared rest with effort, removed and restored the finding, returned from a separate exercise run to the held meal, and checked neighbouring input journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the artery and the heart muscle together when starting from inputs · [PR 1176](https://github.com/vulbsti/BioSim/pull/1176)
+
+See on body opens the paired windows on the same exercising person at the held minute. From another experiment it explicitly offers a new Exercise run with browser Back to return. The separate Vary narrowing in Pulse link keeps the adjustable study available. In short input panels the main actions stay in reach as evidence scrolls.
 
 ### 1 January · Distinguish the air present now from air moved over a breath · [PR 1175](https://github.com/vulbsti/BioSim/pull/1175)
 
