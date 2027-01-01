@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Where is the oxygen attached?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=hemoglobin~chambers!exercise!rv-cell!cell-rv-at-700619~~return&angle=surface&still=1&full=1&cut=0&cellCut=88&globin=1) · [PR 1213](https://github.com/vulbsti/BioSim/pull/1213). Tap the empty ring on the left, then choose **From lungs**. Compare one iron site with the fraction across the whole blood sample. Deselect the site and drag Surface toward Ribbons. Press **Cell** to ride through the right side of the heart.
+**Current work.** [Compare two exercise conditions](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&efforts=flow) · [PR 1214](https://github.com/vulbsti/BioSim/pull/1214). On the Exercise overview choose **Compare**, switch to **O₂ used**, then choose **30%**. Tap a thigh, inspect the named muscle and return with **Compare**. Clear the selection, choose **Recovery** and switch back to **Blood flow**. Watch which values have caught up.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the first visit across all four experiments. Make it easier to see what an input changes in the body, how to follow the effect and how to hold one moment while inspecting local motion.
+**Next visible work.** Carry the comparison into Heat. Hold the air temperature and time still, compare sweat evaporating with sweat running down the skin and follow one site on both figures.
 
-**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Seven targeted model and geometry checks passed. Verified the surface slider, individual site isolation, sample changes, reversed ride camera, link restoration and return through the valve at 320, 390 and 1366 px. Inspected a mobile orbit through the protein. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked scale limits through 90% effort, displayed differences and link fields. Inspected five layouts from a 320 px phone to a wide desktop. At 320, 390 and 1366 px the browser exercised both readings, the same muscle on both figures, a saved view, entry into the muscle, return, recovery and exit. Rechecked the single-body oxygen windows and muscle cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See two whole muscle layers at the same exercise minute · [PR 1214](https://github.com/vulbsti/BioSim/pull/1214)
+
+The new comparison holds one pose, minute and camera across resting and working muscles, or across two exercise levels. A shared lighting scale distinguishes total blood flow from total oxygen use. Tap the same surface on either side to pick one muscle in both figures. Inspect its action, then go back to the matched selection. A link preserves the reading, part and angle. The numbers represent the full muscle compartment.
 
 ### 1 January · Follow one red cell into the iron sites of hemoglobin · [PR 1213](https://github.com/vulbsti/BioSim/pull/1213)
 

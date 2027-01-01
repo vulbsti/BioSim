@@ -51757,4 +51757,78 @@ async function inspectBloodAndTissue(
     assert.equal(await p.locator(".heldOxygen").innerText(), "2/4 O₂");
     assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - Number(beat)) < 0.00001);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const camera = () => cv.getAttribute("data-camera");
+    const pair = p.locator(".effortPair"),
+      clock = p.getByLabel("Experiment time");
+    const values = () => pair.locator(".effortAmounts b").allTextContents();
+    await p.getByRole("button", { name: "Compare bodies" }).waitFor();
+    const held = await camera();
+    await click("Compare bodies");
+    await p.locator('canvas[data-together="muscleFlow."]').waitFor();
+    assert.deepEqual(await values(), ["0.96 L/min", "7.68 L/min"]);
+    const arms = await cv.screenshot();
+    await click("O₂ used");
+    await p.locator('canvas[data-together="muscleUse."]').waitFor();
+    assert.deepEqual(await values(), ["50 mL/min", "880 mL/min"]);
+    assert.ok(await frameChanged(arms, await cv.screenshot(), 1, 0, 0.5));
+    await click("Effort · 30%");
+    await ready();
+    await pair.getByText("446 mL/min", { exact: true }).waitFor();
+    assert.deepEqual(await values(), ["880 mL/min", "446 mL/min"]);
+    assert.match(await pair.innerText(), /434 mL\/min less/);
+    assert.equal(await camera(), held);
+    assert.equal(await clock.inputValue(), "48");
+    const touch = async (side: number) => {
+      const box = (await cv.boundingBox())!,
+        x = box.x + side * box.width - box.height * 0.042,
+        y = box.y + box.height * 0.52;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    const choose = pair.locator(".partOfPair");
+    const all = await cv.screenshot();
+    await touch(0.75);
+    await choose.waitFor();
+    const id = await pair.getAttribute("data-muscle");
+    assert.match(id!, /^FJ/);
+    assert.equal(await camera(), held);
+    const chosen = await cv.screenshot();
+    assert.ok(await frameChanged(all, chosen, 1, 0, 0.3));
+    await click("Clear matched muscle");
+    await choose.waitFor({ state: "hidden" });
+    await touch(0.25);
+    await choose.waitFor();
+    assert.equal(await pair.getAttribute("data-muscle"), id);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("matched"), id);
+    await p.goto(link);
+    await ready();
+    await choose.waitFor();
+    assert.equal(await pair.getAttribute("data-muscle"), id);
+    assert.deepEqual(await values(), ["880 mL/min", "446 mL/min"]);
+    await choose.click();
+    await p.locator(".muscleChoice select").waitFor();
+    assert.equal(await p.locator(".muscleChoice select").inputValue(), id);
+    await p.locator(".muscleChoice").getByRole("button", { name: "Compare", exact: true }).click();
+    await choose.waitFor();
+    assert.equal(await pair.getAttribute("data-muscle"), id);
+    await click("Clear matched muscle");
+    await click("See recovery · 20:30");
+    await pair.getByText(/Same at this minute/).waitFor();
+    assert.deepEqual(await values(), ["50 mL/min", "50 mL/min"]);
+    await click("Blood flow");
+    await p.locator('canvas[data-together="muscleFlow."]').waitFor();
+    assert.deepEqual(await values(), ["4.69 L/min", "2.83 L/min"]);
+    assert.equal(await clock.inputValue(), "123");
+    await click("Back to exercise overview");
+    await p.getByRole("button", { name: "Ride a cell", exact: true }).waitFor();
+    assert.equal(await pair.count(), 0);
+    assert.equal(await clock.inputValue(), "123");
+    assert.equal(await camera(), held);
+  }
 }

@@ -10401,3 +10401,231 @@ dialog.biteSheet {
     }
   }
 }
+
+.whole .bodyScene.maximized .mealSwitch .startEfforts {
+  color: #99f7df;
+  background: #183734;
+}
+.whole .bodyScene.pairedEfforts > .tag {
+  display: none !important;
+}
+.whole .effortPair {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  container-type: size;
+  color: #edf7fd;
+  --tone: #ff977c;
+  font-variant-numeric: tabular-nums;
+}
+.whole .effortPair[data-reading="muscleUse"] {
+  --tone: #feda87;
+}
+.whole .effortPair:before {
+  position: absolute;
+  content: "";
+  top: 13%;
+  bottom: 20%;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(transparent, #4163758e, transparent);
+}
+.whole .effortHeading,
+.whole .effortResult {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
+  text-align: center;
+  display: grid;
+  line-height: 1.22;
+  gap: 3px;
+  font-size: 16px;
+  top: 8px;
+}
+.whole .effortPair b {
+  font-weight: 540;
+  color: #f4f9fe;
+}
+.whole .effortPair span {
+  color: #b4d2d9;
+  font-size: 13px;
+}
+.whole .effortResult {
+  top: auto;
+  bottom: 6px;
+  align-items: center;
+}
+.whole .effortResult > button {
+  pointer-events: auto;
+  border: 1px solid #415360;
+  border-radius: 24px;
+  background: #122330;
+  min-height: 36px;
+  min-width: 36px;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  white-space: normal;
+  color: #a4efe0;
+}
+.whole .effortResult > button.partOfPair {
+  border-radius: 12px;
+  padding: 6px 12px;
+  text-align: left;
+  gap: 2px;
+}
+.whole .effortResult > button.partOfPair b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #98f5df;
+}
+.whole .effortResult[data-picked],
+.whole .effortResult:has(button) {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  justify-content: center;
+  gap: 8px;
+}
+.whole .effortAmounts {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  bottom: 53px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  align-items: end;
+}
+.whole .effortAmounts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: auto;
+  width: min(268px, 92%);
+  font-size: 18px;
+}
+.whole .effortAmounts > div > i {
+  background: #293c46;
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.whole .effortAmounts > div > i i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tone);
+}
+.whole .effortAmounts > div[data-current="true"] span {
+  color: #8eeed4;
+}
+@container (width < 710px) {
+  .whole .effortPair span {
+    font-size: 11px;
+  }
+  .whole .effortHeading,
+  .whole .effortResult {
+    font-size: 13px;
+    top: 4px;
+    gap: 2px;
+  }
+  .whole .effortResult {
+    top: auto;
+    bottom: 3px;
+  }
+  .whole .effortAmounts > div {
+    display: grid;
+    width: 77%;
+    font-size: 14px;
+    gap: 2px;
+    grid-template-columns: 1fr;
+  }
+  .whole .effortResult > button.partOfPair {
+    font-size: 12px;
+    gap: 1px;
+    padding: 4px 8px;
+  }
+  .whole .effortResult > button.partOfPair span {
+    font-size: 10px;
+  }
+}
+
+.whole .effortResult {
+  max-width: min(98%, 355px);
+}
+.whole .effortAmounts > div > i {
+  height: 4px;
+}
+.whole .effortResult .partOfPair b {
+  white-space: nowrap;
+  max-width: min(64cqw, 318px);
+}
+.whole .effortResult .partOfPair b span {
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.whole .effortResult .partOfPair b svg {
+  flex: none;
+}
+.whole .effortResult button.partOfPair > span {
+  max-width: min(64cqw, 318px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.whole .effortResult button:is(:hover, :focus-visible) {
+  border-color: #a4efe0;
+}
+.whole .effortResult button:focus-visible {
+  outline: 2px solid #a4efe0;
+}
+@container (width < 710px) {
+  .whole .effortAmounts {
+    bottom: 49px;
+  }
+}
+@container (width >= 710px) and (height < 345px) {
+  .whole .effortHeading,
+  .whole .effortResult {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .whole .effortPair span {
+    font-size: 11px;
+  }
+  .whole .effortAmounts {
+    width: 32%;
+    left: 34%;
+    bottom: 49%;
+    transform: translateY(50%);
+    gap: 10px;
+  }
+  .whole .effortAmounts > div {
+    font-size: 14px;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .whole .effortPair:before {
+    display: none;
+  }
+  .whole .effortResult {
+    max-width: 40%;
+    bottom: 10px;
+  }
+  .whole .effortResult > button.partOfPair {
+    font-size: 12px;
+  }
+  .whole .effortResult .partOfPair b {
+    max-width: 26cqw;
+  }
+}

@@ -51,6 +51,8 @@ export function readView(params: URLSearchParams) {
     rimAt = bounded(params, "rimAt", 48);
   const sacView = params.get("sacView");
   const sacCut = bounded(params, "sacCut", 100);
+  const effort = params.get("efforts");
+  const muscleAt = params.get("matched");
   const ridePose = cameraOrbit(params.get("ridePose"));
   const rideCut = bounded(params, "rideCut", 100);
   const cellCut = bounded(params, "cellCut", 100);
@@ -88,6 +90,12 @@ export function readView(params: URLSearchParams) {
       ? { sacView }
       : {}),
     ...(sacCut !== undefined ? { sacCut } : {}),
+    ...(effort === "flow" || effort === "use"
+      ? {
+          effort: effort as "flow" | "use",
+          ...(muscleAt && /^FJ\d{4}M?$/.test(muscleAt) ? { matched: muscleAt } : {}),
+        }
+      : {}),
     ...(ridePose ? { ridePose } : {}),
     ...(rideCut !== undefined ? { rideCut } : {}),
     ...(cellCut
@@ -129,6 +137,10 @@ export function viewLink(url: string, mark: ViewMark) {
     q.delete("arm");
     q.delete("armAt");
   }
+  if (mark.effort) q.set("efforts", mark.effort);
+  else q.delete("efforts");
+  if (mark.effort && mark.matched) q.set("matched", mark.matched);
+  else q.delete("matched");
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.ridePose) q.set("ridePose", mark.ridePose.map((x) => Number(x.toFixed(7))).join(","));
   else q.delete("ridePose");
