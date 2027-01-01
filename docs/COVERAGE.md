@@ -483,6 +483,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**Amino acids at the liver.** During the Protein guide, select a portal branch. Open one lobule, then Track amino acid. The peach ring follows one incoming example to the fluid beside a liver cell. Beyond the liver continues the guide. Previous stop should restore the crossing, and Back to lobule → Back to section should restore the branch. At minute zero the channel is there without a meal transfer to play.
+
 **Two sources of insulin.** Open Meal → Insulin response → Follow insulin. The pancreas replay runs while the meal clock holds. Reduced motion waits for play. Injected insulin stays available through the entire route. Compare paths leads from the tissue under the skin to the two venous routes. Heart to muscle makes a separate comparison of an added signal available. The body still shows the original meal. Return through Paths and Insulin to recover both held moments.
 
 **From the sinusoid to glycogen.** Track glucose in a lobule on the Carbs route. Follow into cell plays the crossing. Only when the ring arrives inside a cell with a modeled storage flux can Store this sugar take it onto a glycogen branch. Rewind and the action returns to the crossing. Watch sugar attach, then see that cell in context. A different fraction of the meal remains in circulation. The replay illustrates that split and cannot identify the fate of a measured molecule.

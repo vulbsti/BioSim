@@ -76,7 +76,7 @@ export function passageSteps({ kind, direction }: LiverPass): Moment[] {
       at: 0.11,
       name: "In blood",
       what: amino
-        ? "The coral symbol stands for one dissolved amino acid from the meal."
+        ? "Find the peach ring. It belongs to phenylalanine, one example among the dissolved amino acids from this meal."
         : "The ring represents a glucose molecule in the fluid around the red cells.",
     },
     {
@@ -103,7 +103,7 @@ export function passageSteps({ kind, direction }: LiverPass): Moment[] {
       start: 0.79,
       at: 0.958,
       name: "Beside a cell",
-      what: "This example ends in the fluid beside a liver cell. Entering the cell would require another transport step.",
+      what: "This example stops in fluid beside a liver cell. Other amino acids remain in the blood leaving the liver.",
     });
   else
     way.push(
@@ -167,7 +167,7 @@ export function crossingStudy(parent: string, target: string, state: LiverPass):
       color,
       trace: leaving,
       note: amino
-        ? "Watch one amino acid reach the fluid outside the blood vessel."
+        ? "The peach ring is part of phenylalanine. This enlarged example ends in the fluid outside the vessel."
         : out
           ? "The violet ring represents glucose leaving liver tissue. The net exchange includes glucose from all sources."
           : "Follow one gold ring through the lining to a carrier in a liver cell. The example follows net glucose exchange from all sources.",
@@ -235,7 +235,7 @@ export function crossingStudy(parent: string, target: string, state: LiverPass):
       ? waiting
       : (site?.note ??
         (amino
-          ? "Follow a coral amino acid through the vessel wall into the gap beside a liver cell."
+          ? "Follow the peach ring through a pore into the gap beside a liver cell. The readings cover all amino acids from this meal."
           : out
             ? "A violet ring travels out through GLUT2, across the gap and back into blood."
             : "A gold ring crosses a pore and the fluid gap. It enters a liver cell through the blue transporter.")),

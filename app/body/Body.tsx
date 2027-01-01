@@ -3615,6 +3615,12 @@ export default function Body() {
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   // Inside PepT1 returns to its own cell. The independent carrier
   // on the protein guide has a separate onward step.
+  const proteinLiver =
+    position?.path.label === "Protein" &&
+    !position.detour &&
+    position.path.stops[position.index].key === "liver";
+  const beyondLiver =
+    proteinLiver && depth?.liverPass?.kind === "amino" ? position.path.stops[position.index + 1] : undefined;
   const pairedCell = depth?.kind === "pept1" && heldBrush(depth.parent)?.pair;
   const fromCarrier =
     depth?.kind === "pept1" &&
@@ -3633,6 +3639,8 @@ export default function Body() {
       ? position.path.stops[position.index + 1]
       : undefined;
   function follow() {
+    if (beyondLiver && position)
+      return takeStop({ path: position.path, index: position.index + 1 }, false, true);
     if (afterProtein && position)
       return takeStop({ path: position.path, index: position.index + 1 }, false, true);
     if (startProtein) {
@@ -3753,6 +3761,13 @@ export default function Body() {
       return;
     }
     if (inGland) {
+      // The prominent action and the in-scene control should enter
+      // the same selected portal branch at the same phase.
+      if (
+        proteinLiver &&
+        (inGland.view.startsWith("sinusoids~") || inGland.view.startsWith("sinusoid-wall~"))
+      )
+        return navigateStudy(inGland.view);
       if (position?.path.label === "Cooling" && !position.detour) {
         const index = position.index + 1;
         const next = position.path.stops[index];
@@ -5735,7 +5750,7 @@ export default function Body() {
         ? "See in cell"
         : startProtein
           ? "Follow protein"
-          : (afterProtein?.name ?? localAction);
+          : (afterProtein?.name ?? beyondLiver?.name ?? localAction);
   const offer =
     step || clip || locateAction || fatAction || next || coronary
       ? undefined

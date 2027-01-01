@@ -47,7 +47,7 @@ export function mealLungStudy(parent: string, target: string): Study | null {
   const food = amino ? "Amino acid" : "Glucose";
   const color = amino ? "#ff9376" : "#ffcd48";
   const label = amino
-    ? "The coral cluster represents one amino acid."
+    ? "The peach ring marks an example of phenylalanine among the meal’s amino acids."
     : "The gold ring represents one glucose molecule.";
   const metric = amino ? "proteinPulmonary" : "taggedPulmonary";
   const sites: Site[] = [

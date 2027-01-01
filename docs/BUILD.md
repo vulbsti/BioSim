@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Visit a carrier at the brush border](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient) · [PR 1184](https://github.com/vulbsti/BioSim/pull/1184). Choose Brush border → Inside PepT1 → Watch release. Let it stop and try Hold closed. Back to cell restores your view.
+**Current work.** [Track a meal amino acid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.liver&compare=acidity&trace=proteinUptake&organ=liver&view=liver-cut~protein-body~portal&still=1) · [PR 1185](https://github.com/vulbsti/BioSim/pull/1185). Choose One lobule → Track amino acid → Watch entry. Beyond the liver continues the path. Previous stop brings back the pore.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the amino-acid example from the portal map into the liver. Keep lobule and blood-channel selection on its guide and check how clearly the sample can be recognized in blood and tissue fluid.
+**Next visible work.** Make the heart easier to read from the ordinary slider. Check the size of the open chambers and whether someone can get from the section to a moving valve without a saved view.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Six targeted checks cover the linked pair, its return address and the glucose controls. At 1366, 390 and 320 pixels the browser compared held and released positions, verified the action cleared the labels, opened the shared link and returned to the cell. The ordinary trypsin and villus route was also exercised. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five targeted checks passed. At 1366, 390 and 320 pixels the browser followed a chosen portal branch through the lobule, selected the amino acid without a camera jump, went beyond the liver and returned to the crossing and branch. At minute zero no crossing played. The direct journey to muscle still worked. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow an amino acid across a liver channel wall · [PR 1185](https://github.com/vulbsti/BioSim/pull/1185)
+
+The protein guide now stays on the liver while you explore a portal branch, lobule or sinusoid. Track amino acid brings the crossing into view. The same peach ring from the intestinal carrier illustrates a free amino acid on the blood route and at a liver pore. The model tracks the group. The example stops in the fluid beside a liver cell. The dedicated Beyond the liver step and its return preserve where you left off.
 
 ### 1 January · Move from a selected cell into a working PepT1 carrier and back · [PR 1184](https://github.com/vulbsti/BioSim/pull/1184)
 

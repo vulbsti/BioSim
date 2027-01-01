@@ -26595,3 +26595,48 @@ test("PepT1 keeps the chosen cell, selected branch of the fold and clock on a re
   assert.equal(pairPhase(0.293), 0.83);
   for (let i = 0; i <= 100; i++) assert.ok(Math.abs(pairPhase(pairPhase(i / 100), true) - i / 100) < 1e-7);
 });
+
+test("The liver stop keeps the selected amino-acid inlet through its channel and leaves a blood-map visit separate", async () => {
+  const mark = readPath("meal", true, "Protein.liver")!;
+  const f = timeline("meal", 75, false, null, "mixed");
+  const { crossingStudy, cargoAt } = await import("../../app/body/sinusoidCargo");
+  const s = sinusoidScene();
+  try {
+    for (const [site, source] of [
+      ["FJ3074", "portal"],
+      ["FJ3075", "artery"],
+    ]) {
+      const portal = address("liver-cut", "protein-body", site);
+      const lobule = address("sinusoids", portal, source);
+      const channel = address("sinusoid-wall", lobule);
+      for (const view of [portal, lobule, channel]) {
+        const held = onPath(mark, "liver", view, false)!;
+        assert.equal(held.detour, false);
+        assert.equal(pathAt(held), "Protein.liver");
+      }
+      assert.equal(studyFor("liver", channel, "meal", true)?.liverPass?.kind, "amino");
+      for (const i of [48, 0, 48]) {
+        const d = crossingStudy(lobule, "", cargoAt("amino", f[i]));
+        s.update(f[i], 0, 0, "", 1, 0.49, false, d);
+        s.group.updateMatrixWorld();
+        const live = s.group.children.filter((m) => m.name === "cargo" && m.visible) as T.Mesh[];
+        assert.equal(live.length, i === 0 ? 0 : 1);
+        if (!i) continue;
+        const m = live[0],
+          center = new T.Vector3().fromArray(m.geometry.userData.ringCenter).applyMatrix4(m.matrixWorld);
+        assert.ok(m.position.distanceTo(s.follow!) < 1e-5);
+        const ray = new T.Raycaster(center.clone().add(new T.Vector3(0, 0, 1.7)), new T.Vector3(0, 0, -1));
+        assert.equal(ray.intersectObject(m)[0]?.object, m);
+      }
+    }
+    for (const other of [
+      "blood-trip~amino",
+      "sinusoids~portal-amino~blood",
+      "sinusoids~liver-cut!sugar-body!portal~portal",
+    ]) {
+      assert.ok(onPath(mark, "liver", address("sinusoid-wall", other), false)?.detour);
+    }
+  } finally {
+    s.dispose();
+  }
+});
