@@ -1,6 +1,7 @@
 import * as T from "three";
 import { incomingJuice } from "./acidCurrent";
 import { fragment } from "./mealBreak";
+import { mucinRelease } from "./mucinRelease";
 import { juiceCell } from "./juiceStudy";
 import { exposedLining, surfaceHit } from "./juiceWall";
 import { juiceFlow, gelLevel } from "./juiceFlow";
@@ -169,17 +170,32 @@ export function juiceScene(): InteriorScene {
     if (lamp instanceof T.Light && lamp !== key) lamp.intensity *= 0.78;
   }
   let inspectCells = false;
+  let release: ReturnType<typeof mucinRelease> | undefined;
   return {
     ...s,
     follow,
     visibleCell: lining.nearest,
     pick(ray) {
+      if (release?.group.visible) {
+        const h = s.hits(ray).find((h) => h.object.parent === release!.group);
+        if (!h) return;
+        if (h.object.name === "packet" || h.object.name === "strands") {
+          return h.point.y > follow.y ? "strands" : "packet";
+        }
+        return h.object.name;
+      }
       const hit = s.firstHit(ray);
       if (!hit) return;
       const n = inspectCells ? surfaceHit(hit) : 0;
       return n ? "surface-cell-" + n : hit.object.name;
     },
     update(f, dt, breath, target, opening, t = 0.39, _, study) {
+      const replay = t;
+      if (study?.mucin) {
+        t = study.mucin.at;
+        release ??= mucinRelease(s);
+      }
+      release?.show(!!study?.mucin);
       const low = !!study?.blocked,
         byGel = !!study?.byGel,
         withFood = s.group.userData.zone === "with-flake",
@@ -200,7 +216,11 @@ export function juiceScene(): InteriorScene {
       lining(t, edge, opening > 0, low, byGel || withPair, selected);
       const drifter = cells(t),
         piece = food(state, t);
-      if (byGel) {
+      if (release && study?.mucin) {
+        lining.releaseSite(study.mucin.cell, edge, release.group.position);
+        release.draw(replay);
+        follow.copy(release.group.position).add(s.group.position);
+      } else if (byGel) {
         // Follow acid uses the wall as the reference. Keep the cell fixed
         // while juice moves overhead. Follow pair still rides the passengers.
         follow.set(-7, -6.4, 5);

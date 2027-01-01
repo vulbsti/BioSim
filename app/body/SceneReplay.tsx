@@ -94,14 +94,15 @@ export class SceneClock {
   tick = () => (this.run ? 1 : -1) * (Math.round(this.at * 1000) + 1);
 }
 export function clockFor(
-  cache: Map<StudyKind | "bile-path" | "insulin-inflow" | "portal-insulin", SceneClock>,
+  cache: Map<StudyKind | "bile-path" | "insulin-inflow" | "portal-insulin" | "mucus-release", SceneClock>,
   d: Study | null,
   auto: boolean,
 ) {
   if (!d?.replay) return;
   // One replay can be viewed at two scales or from adjacent sites.
-  const key =
-    d.musclePower !== undefined
+  const key = d.mucin
+    ? "mucus-release"
+    : d.musclePower !== undefined
       ? "mitochondrion"
       : d.portalSignal
         ? "portal-insulin"

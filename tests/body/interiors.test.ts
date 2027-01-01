@@ -26976,3 +26976,69 @@ test("A mucus packet, its nucleus and the same cell across a moving acid challen
     scene.dispose();
   }
 });
+
+test("A gastric granule leaves its pocket while the selected cell and acid pulse are held", async () => {
+  const { releaseAt } = await import("../../app/body/mucinRelease");
+  const { mucinAddress } = await import("../../app/body/juiceStudy");
+  const scene = juiceScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const read = (q: string) => studyFor("stomach", q, "meal", true)!;
+  const start = { pool: "gastric-fluid~antrum!cutaway!juice", at: 0.98, cell: 13 };
+  const near = read(mucinAddress(start, "", false));
+  const weak = read(mucinAddress(start, "", true));
+  const cross = read(targetAddress(weak, "rim"));
+  assert.equal(near.title, "One mucus release");
+  assert.equal(cross.title, "Cell membrane");
+  assert.deepEqual(cross.mucin, start);
+  assert.ok(cross.blocked);
+  assert.equal(read(cross.parent).target, "surface-cell-13");
+  assert.ok(read(cross.parent).blocked);
+  for (const cell of [0, 28]) assert.equal(read(mucinAddress({ ...start, cell }, "", true)).mucin, undefined);
+  const draw = (t: number, d = near) => {
+    scene.update(f, 0, 0, d.target, 0, t, false, d);
+    scene.group.updateMatrixWorld(true);
+  };
+  try {
+    const before = releaseAt(0.11),
+      mid = releaseAt(0.54),
+      after = releaseAt(0.98);
+    assert.ok(before.top < 0 && before.pore === 0);
+    assert.ok(mid.top > 0 && mid.floor < 0 && mid.pore > 0.38);
+    assert.ok(after.floor > 0 && after.pore === 0);
+    draw(0.11);
+    const origin = scene.follow!.clone();
+    const release = scene.group.getObjectByName("mucin-release")!;
+    const packet = release.children.find((m) => m.userData.mucinEnvelope) as T.Mesh;
+    const strand = release.children.find((m) => m.userData.fibre === 1) as T.Mesh;
+    function volume() {
+      const p = packet.geometry.getAttribute("position");
+      const box = new T.Box3().setFromBufferAttribute(p as T.BufferAttribute);
+      return { y: box.min.y, top: box.max.y, width: box.max.x - box.min.x };
+    }
+    const begin = volume();
+    const skin = packet.geometry.attributes.position.array.slice();
+    const loop = strand.geometry.attributes.position.array.slice();
+    draw(0.54);
+    const half = volume(),
+      rope = strand.geometry.attributes.position.array.slice();
+    assert.ok(half.top > 0 && half.y < 0);
+    draw(0.54, weak);
+    assert.deepEqual(strand.geometry.attributes.position.array, rope);
+    assert.deepEqual(scene.follow, origin);
+    draw(0.98);
+    const end = volume();
+    assert.ok(end.y > 0 && end.width > 3 * begin.width);
+    assert.ok(end.width < 6.2);
+    draw(0.11);
+    assert.deepEqual(volume(), begin);
+    assert.deepEqual(packet.geometry.attributes.position.array, skin);
+    assert.deepEqual(strand.geometry.attributes.position.array, loop);
+    draw(0.11, read(mucinAddress({ ...start, cell: 15 }, "", false)));
+    assert.ok(scene.follow!.distanceTo(origin) > 8);
+    draw(0.98, read(near.parent));
+    assert.equal(release.visible, false);
+    assert.ok(release.children.every((m) => !m.visible));
+  } finally {
+    scene.dispose();
+  }
+});

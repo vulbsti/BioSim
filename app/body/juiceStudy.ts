@@ -195,7 +195,111 @@ export function juiceCell(id: string) {
   const i = /^surface-cell-([1-9]\d?)$/.exec(id);
   return i && Number(i[1]) <= juiceCellCount ? Number(i[1]) : 0;
 }
+// A separate replay enlarges one release. Its address holds the acid
+// pulse so leaving the replay restores the exact selected cell and time.
+export const gastricMucinSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.105,
+    name: "A packed granule",
+    what: "The pale granule carries tightly packed mucins to the cell surface. The acid pulse is held still.",
+  },
+  {
+    start: 0.26,
+    at: 0.38,
+    name: "A pore opens",
+    what: "The granule membrane joins the cell membrane. Watch the narrow opening widen.",
+  },
+  {
+    start: 0.45,
+    at: 0.585,
+    name: "Mucins expand",
+    what: "The contents meet water outside the cell. Look for the strands uncoiling as the pocket empties.",
+  },
+  {
+    start: 0.76,
+    at: 0.935,
+    name: "Into the gel",
+    what: "Hydrated mucins spread over the lining. Bicarbonate in this layer helps neutralize incoming acid.",
+  },
+];
+export function mucinAddress(place: NonNullable<Study["mucin"]>, target: string, low: boolean) {
+  return (
+    address("gastric-fluid", place.pool, target) +
+    (target ? "~" : "~~") +
+    "release-" +
+    place.cell +
+    "-" +
+    Math.round(place.at * 1e6) +
+    (low ? "-low" : "")
+  );
+}
+function releaseStudy(pool: string, target: string, sample: string): Study | undefined {
+  const m = /^release-([1-9]\d?)-(\d{1,7})(-low)?$/.exec(sample);
+  if (!m || Number(m[1]) > juiceCellCount || Number(m[2]) > 1e6) return;
+  const cell = Number(m[1]),
+    at = Number(m[2]) / 1e6,
+    low = !!m[3];
+  const sites: Site[] = [
+    {
+      id: "packet",
+      name: "Mucin granule",
+      color: "#ffe9ae",
+      note: "A tiny membrane surrounds a supply of packed, water-loving proteins. Watch them slip out through the opening.",
+    },
+    {
+      id: "rim",
+      name: "Cell membrane",
+      color: "#f59f89",
+      note: "The granule joins the cell surface here. The opening connects its contents to the fluid outside.",
+    },
+    {
+      id: "strands",
+      name: "Hydrated mucus",
+      color: "#b9f5df",
+      note: "Mucins take up water and expand into an interwoven gel. Its bicarbonate helps keep acid away from the cells.",
+    },
+    {
+      id: "stores",
+      name: "Stored granules",
+      color: "#edbb87",
+      note: "More packets sit beneath the surface of this cell. Only the central release is playing.",
+    },
+  ];
+  const hit = sites.find((s) => s.id === target);
+  return {
+    kind: "gastric-fluid",
+    byGel: true,
+    blocked: low,
+    mucin: { cell, at, pool },
+    parent: address("gastric-fluid", pool, "surface-cell-" + cell) + (low ? "~gel-low" : "~gel"),
+    target: hit?.id ?? "",
+    sites,
+    back: "Cell " + cell,
+    title: hit?.name ?? "One mucus release",
+    scope: "Surface cell " + cell + " · slowed illustration",
+    note:
+      hit?.note ??
+      "Follow a pale granule up to the surface. Watch its contents unfurl into mucus above the cell.",
+    metrics: [],
+    reading: () =>
+      "The acid pulse is held at " +
+      Math.round(at * 100) +
+      "%. This enlarged example slows the release. Changing the assumed buffer supply leaves the mucus motion alone.",
+    replay: {
+      name: "Scrub one mucus release",
+      span: 8.4,
+      start: 0.105,
+      label: (t) =>
+        gastricMucinSteps.reduce((s, step) => (t >= step.start ? step.name : s), gastricMucinSteps[0].name),
+    },
+  };
+}
 export function juiceStudy(id: Case, parent: string, target: string, sample?: string): Study {
+  if (parent.startsWith("gastric-fluid~") && sample?.startsWith("release-")) {
+    const held = releaseStudy(parent, target, sample);
+    if (held) return held;
+  }
   const byGel = parent.startsWith("gastric-fluid~") && (sample === "gel" || sample === "gel-low"),
     blocked = byGel && sample === "gel-low";
   const sites: Site[] = [

@@ -660,7 +660,10 @@ export default function Body() {
           ) ?? launchMetric),
     );
   const [replays] = useState(() => {
-    const cache = new Map<StudyKind | "bile-path" | "insulin-inflow" | "portal-insulin", SceneClock>();
+    const cache = new Map<
+      StudyKind | "bile-path" | "insulin-inflow" | "portal-insulin" | "mucus-release",
+      SceneClock
+    >();
     const sectionTime = params.get("veinPhase");
     if (
       !initialFocus &&
@@ -2779,6 +2782,15 @@ export default function Body() {
       contactAt !== undefined
     )
       clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(contactAt);
+    if (depth?.byGel && next.startsWith("gastric-fluid~")) {
+      const destination = studyFor("stomach", next, id, mixed);
+      if (depth.mucin || destination?.mucin) {
+        clip?.pause();
+        const local = clockFor(replays, destination, false);
+        if (!depth.mucin && destination?.mucin) local?.replay();
+        if (depth.mucin && next === depth.parent) local?.seek(depth.mucin.at);
+      }
+    }
     if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {
       clip.pause();
       clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(clip.current);
