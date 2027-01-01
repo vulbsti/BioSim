@@ -49394,4 +49394,110 @@ async function inspectBloodAndTissue(
     assert.equal(await p.getByLabel("Experiment time", { exact: true }).inputValue(), "48");
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // Come through the exterior wall, not the separate chamber study.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      wall = p.getByLabel("Open the heart wall"),
+      menu = p.getByLabel("Inspect a heart structure"),
+      scrub = p.getByLabel("Scrub one red cell passage"),
+      pin = p.locator(".heartCellPin button"),
+      camera = () => cv.getAttribute("data-camera"),
+      phase = () => cv.getAttribute("data-beat"),
+      part = (id: string) => p.locator('canvas[data-target="' + id + '"]').waitFor(),
+      action = (name: string) => p.getByRole("button", { name, exact: true });
+    await wall.waitFor();
+    await p.waitForTimeout(480);
+    const slider = await wall.boundingBox(),
+      outside = await camera();
+    await wall.fill("88");
+    await menu.waitFor();
+    await ready();
+    await p.waitForTimeout(460);
+    assert.equal(await camera(), outside);
+    assert.deepEqual(await wall.boundingBox(), slider);
+    await click("Four chambers");
+    await p.waitForFunction(
+      (then) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== then,
+      outside,
+    );
+    await menu.selectOption("rv");
+    await part("rv");
+    await p.waitForTimeout(400);
+    const angled = await camera(),
+      cut = await wall.inputValue();
+    assert.equal(cut, "88");
+    const tap = async (name: string) => {
+      const button = action(name);
+      assert.ok(
+        await button.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          return (
+            b.left >= 0 &&
+            b.right <= innerWidth &&
+            b.top >= 0 &&
+            b.bottom <= innerHeight &&
+            el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+          );
+        }),
+        name,
+      );
+      if (p.viewportSize()!.width < 711) await button.tap();
+      else await button.click();
+    };
+    await tap("Trace cell");
+    await pin.waitFor();
+    await scrub.fill("829");
+    await pin.locator("span").filter({ hasText: "Pulmonary valve" }).waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await camera(), angled);
+    assert.deepEqual(await wall.boundingBox(), slider);
+    const held = await phase();
+    await tap("Ride beside the marked cell");
+    await p.locator('canvas[data-extent="cell-rv"]').waitFor();
+    await p.locator(".cellPlace").filter({ hasText: "Pulmonary valve" }).waitFor();
+    assert.equal(await phase(), held);
+    await click("Back to section");
+    await pin.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await camera(), angled);
+    assert.equal(await phase(), held);
+    assert.equal(await scrub.inputValue(), "829");
+    assert.equal(await wall.inputValue(), cut);
+    await action("Follow the pulmonary circulation").waitFor();
+    await click("Link to this view");
+    const saved = await p.locator(".viewUrl input").inputValue();
+    await p.keyboard.press("Escape");
+    await tap("End trace");
+    await part("rv");
+    assert.equal(await phase(), held);
+    await click("Return angle");
+    await p.waitForTimeout(420);
+    assert.equal(await camera(), outside);
+    await click("Close heart wall");
+    await menu.waitFor({ state: "hidden" });
+    assert.equal(await wall.inputValue(), "0");
+    assert.equal(await camera(), outside);
+    await p.goto(saved);
+    await ready();
+    await pin.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await wall.inputValue(), cut);
+    // A shared link rounds its normalized orbit. The projected camera
+    // can land one unit apart in the last displayed decimal.
+    const restored = await camera();
+    assert.ok(restored && angled);
+    const xyz = angled.split(",").map(Number);
+    assert.ok(restored.split(",").every((v, i) => Math.abs(Number(v) - xyz[i]) < 0.00101));
+    assert.equal(await scrub.inputValue(), "829");
+    assert.ok(Math.abs(Number(await phase()) - Number(held)) < 1e-5);
+    await click("End trace");
+    await menu.selectOption("lv");
+    await click("Trace cell");
+    await scrub.fill("150");
+    await pin.locator("span").filter({ hasText: "Mitral valve" }).waitFor();
+    await action("Follow blood into the aorta").waitFor();
+    assert.equal(await camera(), restored);
+  }
 }
