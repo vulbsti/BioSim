@@ -1,13 +1,13 @@
 import * as T from "three";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { brushMembrane, carrierTrace } from "./cotransport";
-import { strut, sphereAt, combined } from "./starch";
+import { strut } from "./starch";
+import { residues, residue } from "./aminoSample";
 import { spot } from "./cells";
 import { diorama, v3, smooth, sin, cos, pi, noise, type InteriorScene } from "./tissue";
 import states from "./pept1.json" with { type: "json" };
 
 const point = (p: number[]) => v3().fromArray(p).multiplyScalar(0.01);
-const residues = states.pair.map((r) => r.map(point));
 const tip = residues[0][2],
   other = residues[1][0];
 
@@ -40,16 +40,6 @@ export function crossingAt(t: number, held = false) {
     split: release,
     disengage: clear,
   };
-}
-function residue(i: number) {
-  const row = residues[i],
-    pieces: T.BufferGeometry[] = row.map((p, j) => sphereAt(p, j === 1 ? 0.086 : 0.066));
-  for (let j = 1; j < row.length; j++) {
-    const from = j === 4 ? 1 : j - 1;
-    pieces.push(strut(row[from], row[j], 0.042));
-  }
-  if (i === 1) pieces.push(strut(row[10], row[5], 0.042));
-  return combined(pieces);
 }
 // A schematic peptidase below the brush border. The bowl is a visual
 // landmark for the second cut, distinct from the surface transporter.
@@ -86,7 +76,7 @@ export function pept1Scene(): InteriorScene {
     }),
   );
   const pair = residues.map((_, i) =>
-    s.add(i ? "phe" : "ala", new T.Mesh(residue(i), spot(i ? 0xffc568 : 0xffedab, 0.3))),
+    s.add(i ? "phe" : "ala", new T.Mesh(residue(i), spot(i ? 0xff7864 : 0xffe783, 0.3))),
   );
   const bond = s.add("link", new T.Mesh(strut(tip, other, 0.079), spot(0xff503c, 0.62)));
   const ends = s.add("ala", new T.Mesh(new T.SphereGeometry(0.068, 16, 14), spot(0xff7a51, 0.34)));

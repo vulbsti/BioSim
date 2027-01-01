@@ -1,3 +1,4 @@
+import { aminoSample } from "./aminoSample";
 import { vesicleRadius, dockingPhase } from "./fatAssembly";
 import { fatParcel } from "./fatParcel";
 import { glucose as glucoseMolecule } from "./glucoseMolecule";
@@ -92,7 +93,7 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
   const drop = new T.SphereGeometry(1, 16, 10);
   const packet = fatParcel(s, s.group, "uptake", true),
     release = position("fat", 0.165).p;
-  const amino = [particle(drop, 0xff7048), particle(drop, 0xffad8f)];
+  const amino = aminoSample(particle);
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
   return (k: Crossing | undefined, t: number, target = "") => {
     for (const object of pieces) object.visible = false;
@@ -137,11 +138,12 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
       const angle = windowed || travelling ? 0.71 : close ? 0.266 : 0;
       glucose.rotation.set(0.165 * sin(17 * t) - 0.11, angle + 0.18 * sin(9 * t), t * 4);
     } else if (k === "amino") {
-      amino.forEach((m, j) => {
-        put(m, (1.55 - 0.21 * j) * w);
-        m.position.x += (j - 0.5) * 1.85 * spread;
-        m.position.y += (j - 0.5) * 1.42 * spread;
-      });
+      const radius = travelling
+        ? 1.1 - 0.44 * smooth(0.46, 0.64, t)
+        : close
+          ? 1.04 - 0.16 * contact
+          : 3.21 * w;
+      amino.draw(t, p, radius);
     } else if (k === "water") {
       water.forEach((m, j) => {
         const a = t * 2 + j * pi * 0.5;

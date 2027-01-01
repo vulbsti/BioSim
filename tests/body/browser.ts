@@ -50018,4 +50018,40 @@ async function inspectBloodAndTissue(
     await p.locator("canvas[data-tissue=pept1]").waitFor();
     await bar.getByText("Cross as a pair").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-tissue=villus]");
+    const flow = p.getByLabel("Scrub absorption", { exact: true });
+    await p.locator("canvas[data-extent=with-nutrient][data-crossing=amino]").waitFor();
+    await flow.fill("21");
+    await p.waitForTimeout(480);
+    const at = await cv.getAttribute("data-camera"),
+      joined = await cv.screenshot();
+    assert.equal(await flow.getAttribute("aria-valuetext"), "Enter as a pair");
+    await click("Brush border");
+    await p.locator("canvas[data-target=brush]").waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await cv.getAttribute("data-camera"), at);
+    assert.equal(await flow.inputValue(), "21");
+    assert.ok(await frameChanged(joined, await cv.screenshot()));
+    await click("Brush border");
+    await flow.fill("34");
+    await p.waitForTimeout(370);
+    assert.equal(await flow.getAttribute("aria-valuetext"), "Separate inside");
+    const material = p.getByLabel("Material to follow");
+    await material.selectOption("glucose");
+    await p.locator("canvas[data-crossing=glucose]").waitFor();
+    await material.selectOption("amino");
+    await p.locator("canvas[data-crossing=amino]").waitFor();
+    assert.equal(await flow.inputValue(), "34");
+    await flow.fill("21");
+    await p.waitForTimeout(430);
+    assert.equal(await cv.getAttribute("data-camera"), at);
+    await flow.fill("76");
+    assert.equal(await flow.getAttribute("aria-valuetext"), "Into blood");
+  }
 }
