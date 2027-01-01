@@ -168,7 +168,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.entryMm = entryMm;
     wall.material.uniforms.cavaEntry = { value: cavaEntry };
     wall.material.needsUpdate = true;
-    return [{ part, traffic, channel, material: wall.material }];
+    return [{ part, traffic, channel, material: wall.material, geometry: g }];
   });
   const levels = new Float32Array(valid.length);
   const onPath = new Float32Array(valid.length),
@@ -222,6 +222,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           if (sharedPath.value && (sections[segment] === 6 || sections[segment] === 1)) continue;
           if (overview && signalChannel(sections[segment]) !== cue) continue;
           const link = graph.segments[segment];
+          if (
+            (portalDetail.value === 1 && link.circuit !== "portal") ||
+            (portalDetail.value === 2 && link.circuit !== "venous")
+          )
+            continue;
           const start = sign * base;
           const finish = sign * (base + span);
           if (source && segment === source.segment && Math.max(start, finish) < source.mm) continue;
@@ -233,9 +238,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           if (ray) {
             end.copy(from).addScaledVector(dir, span);
             const r = Math.sqrt(ray.distanceSqToSegment(from, end, onRay, onWall));
-            const extra = wide
-              ? 1.32 + 1.28 * (1 - T.MathUtils.smoothstep(radius, 1, 5))
-              : 0.6 + 0.72 * (1 - T.MathUtils.smoothstep(onWall.y, 742, 1220));
+            const extra = portalDetail.value
+              ? 0
+              : wide
+                ? 1.32 + 1.28 * (1 - T.MathUtils.smoothstep(radius, 1, 5))
+                : 0.6 + 0.72 * (1 - T.MathUtils.smoothstep(onWall.y, 742, 1220));
             const gap = (r - radius - extra) / Math.max(1, onRay.distanceTo(ray.origin));
             if (gap > tolerance) continue;
             mm = start + sign * from.distanceTo(onWall);
@@ -382,7 +389,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       joined = false,
       portalScene?: T.Scene,
     ) {
-      portalDetail.value = +(!!portalScene && mode === 3 && !joined);
+      portalDetail.value = portalScene && mode === 3 && !joined ? (cursor >= 0.301 ? 2 : 1) : 0;
       if (portal) portal.group.visible = !!portalDetail.value;
       // In food mode the cursor covers gut to muscle only. The same
       // registered walls continue through to 0.85 in signalStation.
@@ -539,10 +546,22 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
                 : 1;
       if (portalDetail.value && portalScene) {
         if (!portal) {
-          portal = portalBlood(graph, paths);
+          const surfaces = new Map(
+            walls.flatMap(({ geometry }) =>
+              detailsFor(geometry).map(({ id, start, count }) => [id, { geometry, start, count }] as const),
+            ),
+          );
+          portal = portalBlood(graph, paths, surfaces);
           portalScene.add(portal.group);
         }
-        portal.draw(cursor, sections, levels, f.portalInsulin, via, chosen);
+        portal.draw(
+          cursor,
+          sections,
+          levels,
+          portalDetail.value === 2 ? { leaving: f.liverInsulin, mixed: f.venousInsulin } : f.portalInsulin,
+          via,
+          chosen,
+        );
       }
       return count;
     },

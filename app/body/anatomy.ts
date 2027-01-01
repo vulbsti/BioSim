@@ -149,6 +149,7 @@ ${tubeVertex}
 #endif
 #ifdef CIRCULATION
  uniform vec4 transit;
+ uniform float portalDetail;
  attribute vec4 channel;
  varying float signalPosition;
  attribute vec4 traffic;
@@ -320,7 +321,9 @@ mainSupply=coronaryPath;
        float small=1.-smoothstep(1.,5.,traffic.z);
        float portal=1.-smoothstep(1.,1.49,traffic.y);
        float hepatic=smoothstep(5.3,6.,traffic.y);
-       p+=normal*mix(.6+.72*(1.-smoothstep(742.,1220.,p.y)),1.32+1.28*small,max(portal,hepatic));
+       // Split normals can separate coincident vertices if displaced.
+       // Keep the atlas wall intact when it is already large enough.
+       if(portalDetail==0.)p+=normal*mix(.6+.72*(1.-smoothstep(742.,1220.,p.y)),1.32+1.28*small,max(portal,hepatic));
     } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
