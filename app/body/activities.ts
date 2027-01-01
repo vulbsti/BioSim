@@ -86,6 +86,7 @@ const examples = {
     "Mixed meal · 1 h",
     "case=meal&dose=75&food=mixed&t=120&watch=insulin&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0&still=1",
   ],
+  "heart-section": ["Exercise · 8 min", run + "&full=1&angle=four-chambers&cut=93"],
   "chamber-tip": [
     "Left ventricle · effort",
     "case=run&dose=60&t=48&beat=.775&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&still=1",
@@ -312,6 +313,16 @@ export type Destination = {
 // Lead with a mix of systems. Each example is a complete, shareable experiment.
 // A jump within the current body only changes the site of inspection.
 export const destinations: Destination[] = [
+  {
+    subject: "Blood",
+    title: "Inside the heart’s four chambers",
+    region: "heart",
+    view: "chambers",
+    preset: "heart-section",
+    viewpoint: true,
+    words:
+      "heart chambers cavity atria ventricles working filling pump ejection blood flow wall section cutaway heartbeat",
+  },
   {
     subject: "Blood",
     title: "Look up at the mitral valve",

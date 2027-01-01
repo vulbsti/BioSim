@@ -1555,6 +1555,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Inside the heart’s four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&full=1&angle=four-chambers&cut=93&organ=heart&view=chambers).** Where is the blood going while the lower chambers squeeze? Choose **Filling**, then **Ejection**. Watch the openings between the upper and lower chambers. Tap **Aortic valve** as the outlet comes into view. **Enter** takes you to the same instant inside the left ventricle. To try this during a meal, open **Explore**, choose **This experiment**, and type “inside my heart”.
+
 **[One cell, two kinds of information](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&still=1&cellCut=95).** Select the lining. Advance one replay step. The explanation of the lining stays put while the caption follows the red cell. On a phone tap the arrow beside the selected part to read the full note.
 
 [Look for oxygen on one protein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside-media&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1&cut=64) · Choose **Sites**. The four rings mark the four places where oxygen can bind. Tap site 2, then switch to **From lungs**. Look at that same ring again. You can switch back, inspect the folded chains with **Ribbons**, then go back to your red cell at the same point in its ride.

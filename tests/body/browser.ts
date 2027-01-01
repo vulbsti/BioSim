@@ -8105,7 +8105,7 @@ try {
     const hero = p.locator(".sceneShelf .sceneStill");
     assert.deepEqual(
       (await hero.evaluateAll((ns) => ns.map((n) => n.getAttribute("data-scene")))).slice(0, 5),
-      ["cutaway", "heart-chambers", "stomach-swallow", "air-sac", "gut-bend"],
+      ["cutaway", "heart-section", "stomach-swallow", "air-sac", "gut-bend"],
     );
     await click("Close explorer");
     await locate("vocal cords");
@@ -53751,5 +53751,73 @@ async function inspectLiveExperiments(
     await pick.selectOption("together");
     await p.waitForTimeout(380);
     assert.equal(await pick.inputValue(), "bite-7");
+  }
+  {
+    // A fresh example shows the two pumps together. A local lookup
+    // preserves the held beat, the current minute and the comparison.
+    await p.goto(url);
+    await ready();
+    const first = p.locator(".explorer .destination:visible").first();
+    const search = p.getByLabel("Search activities");
+    const body = p.locator("canvas[data-extent=four-chambers][data-tissue=chambers]");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const wall = p.getByLabel("Open the heart wall");
+    const clock = p.getByLabel("Experiment time");
+    await click("Explore");
+    const card = p.locator('.sceneShelf [data-scene="heart-section"]');
+    await card.waitFor();
+    await search.fill("inside my heart");
+    await first.locator('[data-scene="heart-section"]').waitFor();
+    await first.click();
+    await body.waitFor();
+    await p.getByRole("button", { name: "Pause beat", exact: true }).waitFor();
+    assert.equal(await wall.inputValue(), "93");
+    assert.equal(await body.getAttribute("data-target"), "");
+    assert.equal(await p.locator(".chamberLabels [data-room] button:visible").count(), 4);
+    await p.waitForFunction(
+      (value) =>
+        document.querySelector<HTMLInputElement>('[aria-label="Scrub one heartbeat"]')?.value !== value,
+      await beat.inputValue(),
+    );
+    await click("Filling");
+    await p.getByRole("button", { name: "Play beat", exact: true }).waitFor();
+    const filling = await beat.inputValue();
+    const pose = await body.getAttribute("data-camera");
+    await click("Ejection");
+    await p.getByRole("button", { name: "Inspect aortic valve", exact: true }).waitFor();
+    assert.notEqual(await beat.inputValue(), filling);
+    assert.equal(await wall.inputValue(), "77");
+    await click("Inspect aortic valve");
+    await body.and(p.locator("canvas[data-target=aortic]")).waitFor();
+    assert.equal(await body.getAttribute("data-camera"), pose);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Enter");
+    await p.locator("canvas[data-extent=in-lv-aortic]").waitFor();
+    await p.goto(url + "?case=meal&food=mixed&dose=60&compare=sensitivity&t=63&still=1");
+    await ready();
+    await click("Explore");
+    await click("This experiment");
+    await search.fill("I want to look inside my heart");
+    await first.locator('[data-scene="heart-section"]').waitFor();
+    await search.press("Enter");
+    await body.waitFor();
+    await ready();
+    const query = new URL(p.url()).searchParams;
+    for (const [key, value] of new URLSearchParams("case=meal&food=mixed&dose=60&compare=sensitivity&t=63"))
+      assert.equal(query.get(key), value, key);
+    await beat.fill("312");
+    await click("Explore Heart activities");
+    await p.locator('.explorer .destination[aria-current=location] [data-scene="heart-section"]').waitFor();
+    const here = (id: string) =>
+      p.locator(".explorer button.destination").filter({ has: p.locator('[data-scene="' + id + '"]') });
+    await here("heart-chambers").click();
+    await p.locator("canvas[data-extent=in-lv-mitral]").waitFor();
+    assert.equal(await beat.inputValue(), "312");
+    await click("Explore Heart activities");
+    await here("heart-section").click();
+    await body.waitFor();
+    assert.equal(await wall.inputValue(), "93");
+    assert.equal(await beat.inputValue(), "312");
+    assert.equal(await clock.inputValue(), "63");
   }
 }

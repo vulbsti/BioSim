@@ -2,7 +2,7 @@
 // the subject from conversational words. Keep unknown qualifiers so a
 // more specific question cannot silently become an unrelated broad one.
 const framing = new Set(
-  "a an the how why what whats am is are where do does did can could would my me i im we you our your to in into of on with from for when while as after it this these see show watch tell please find locate located happens happen happening gets get goes go work works inside through there body".split(
+  "a an the how why what whats am is are where do does did can could would my me i im we you our your to in into of on with from for when while as after it this these see show watch look want tell please find locate located happens happen happening gets get goes go work works inside through there body".split(
     " ",
   ),
 );
@@ -97,7 +97,14 @@ guide(
 guide("insulin muscle|insulin blood muscle|insulin blood", "insulin-arrival cell-signal uptake");
 guide("muscle sugar|muscle use sugar|muscle absorb sugar", "glucose-crossing uptake muscle-sugar");
 guide("store sugar|sugar", "villus-glucose lobule reserve muscle-sugar");
-guide("heart|beat heart|heartbeat|heart pump|heart pump blood", "heart-activity rhythm chambers cell-lv");
+guide(
+  "heart|beat heart|heartbeat|heart pump|heart pump blood",
+  "heart-activity heart-section rhythm chambers cell-lv",
+);
+guide(
+  "inside heart|inside heart beat|heart chambers|chambers|heart four chambers|four chambers|inside heart chambers|heart cutaway|heart section|blood heart|blood flow heart",
+  "heart-section chambers chamber-tip cell-lv cell-rv",
+);
 guide("lung|breath|lung breath", "pleura airway-tree air-sac lung-loop");
 guide(
   "inside lung|inside lung lobe|airway|airways|airway branch|airway branches|lung branch|lung branches|bronchial tree|bronchus|bronchi|lung lobes|lung lobe|airflow lung",

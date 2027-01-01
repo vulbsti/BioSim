@@ -29,7 +29,7 @@ const signals = {
   heat: saving,
 };
 const blood = [inside("vessels-capacity", "O₂ capacity"), inside("lungs-hemoglobin", "Red cell")];
-const coronary = [inside("heart-chambers", "Chambers"), inside("heart-aorta", "Aorta")];
+const coronary = [inside("heart-section", "Chambers"), inside("heart-aorta", "Aorta")];
 const comparisons = {
   ldl: coronary,
   scan: coronary,

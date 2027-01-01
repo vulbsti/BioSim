@@ -6074,6 +6074,10 @@ test("questions lead to the relevant process without dropping an unknown qualifi
     ["Where does water go?", "water-crossing"],
     ["How do lungs work?", "pleura"],
     ["How does my heart beat?", "heart-activity"],
+    ["Inside my heart", "heart-section"],
+    ["I want to look inside my heart", "heart-section"],
+    ["Four chambers of the heart", "heart-section"],
+    ["How does blood flow through my heart?", "heart-section"],
   ])
     assert.equal(find(q)[0], first, q);
   assert.deepEqual(findLocations("Where is my liver?"), ["liver"]);
@@ -6087,6 +6091,16 @@ test("questions lead to the relevant process without dropping an unknown qualifi
     assert.equal(studyFor("muscle", arrival.view, "meal", mixed)?.kind, "insulin-arrival");
   }
   assert.equal(findScenes("Why do heart valves close?", null, "run")[0]?.view, "chambers~~mitral");
+  assert.deepEqual(find("inside my heart with chest pain"), []);
+  for (const id of ["run", "meal", "heat", "drink"] as const) {
+    const local = findScenes("heart chambers", null, id)[0];
+    assert.equal(previewId(local), "heart-section");
+    assert.equal(local.view, "chambers");
+    const q = new URL(sampleFor(local).href, "https://example.com").searchParams;
+    assert.equal(q.get("angle"), "four-chambers");
+    assert.equal(q.get("cut"), "93");
+    assert.equal(q.has("still") || q.has("beat"), false);
+  }
   assert.deepEqual(findScenes("What happens to the fat in my stomach?", null, "run"), []);
   assert.ok(findScenes("Where does water go?", null, "drink").every((d) => d.preset !== "crossing"));
   assert.deepEqual(findScenes("What happens to food in my stomach?", "Senses"), []);
