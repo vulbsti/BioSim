@@ -658,6 +658,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Keep a single valve in view.** On the heart surface, open the wall and try Four chambers. Select a ventricle, then select its inlet valve. Alternate Filling and Ejection. The same valve should open and close at a fixed cut. Select the ventricle again to compare two different openings. Changing a selection leaves the view still. The four chamber names and both sliders should remain reachable with the Experiment panel present.
+
 **From an input to the heart** · With Exercise held, choose Artery under Body inputs, then See on body. LDL alone should offer an open reference and no artery image. Only the scan example supplies a narrowing. Compare artery and muscle at effort and at rest. A different experiment should announce a separate Exercise run. Vary narrowing in Pulse still opens the adjustable model. Short phones should keep the primary action reachable as the evidence scrolls.
 
 **Turn around during a red cell ride.** Filling and Ejection hold the cell at the two valve seats on its own path. The times come from the integrated volumes at the current heart rate. Look back views the same point from the opposite direction. Watch the outlet close behind the cell and then switch to Look ahead. The enlarged sample still follows one illustrative direct route.

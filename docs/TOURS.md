@@ -1483,6 +1483,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Watch the same valve close](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Choose **Open** beside the wall slider, then **Four chambers**. Pick **Left ventricle** on your right. Select **Mitral** between its two chamber labels. Alternate **Filling** and **Ejection** to see the flaps part and meet. Select **Left ventricle** again and choose **Ejection** to see the outlet instead. **Return angle** restores the previous view.
+
 **[What changes when the scan is added?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1)** · Choose **Body inputs → Artery → See on body**. First look at the LDL-only reference. Select **Add example scan**. Watch the artery and the heart muscle it supplies at **Check at rest** and **Check effort**. Choose **Heart artery** to compare both sections, then **Heart muscle** to see the consequence. The separate **Vary narrowing in Pulse** link lets you vary the example by hand.
 
 **[See the aortic valve close behind you](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv)**. Choose **Ejection**, then **Look back**. You are facing the open valve from ahead of the enlarged red cell. Play the rest of the ride. Watch the three leaflets meet. Drag backward to see them open, then use **Look ahead**. Try it again on the [way to the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-rv).

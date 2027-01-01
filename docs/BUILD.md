@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Track a meal amino acid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.liver&compare=acidity&trace=proteinUptake&organ=liver&view=liver-cut~protein-body~portal&still=1) · [PR 1185](https://github.com/vulbsti/BioSim/pull/1185). Choose One lobule → Track amino acid → Watch entry. Beyond the liver continues the path. Previous stop brings back the pore.
+**Current work.** [Compare one valve during a heartbeat](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1186](https://github.com/vulbsti/BioSim/pull/1186). Choose Open → Four chambers → Left ventricle → Mitral. Switch between Filling and Ejection. Choose the chamber again for the outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the heart easier to read from the ordinary slider. Check the size of the open chambers and whether someone can get from the section to a moving valve without a saved view.
+**Next visible work.** Make the moving liquid easier to read in the ordinary four-chamber view. Check incoming flow, the turn below the valve and what remains when the valve shuts. Compare unselected, selected and tracer views.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five targeted checks passed. At 1366, 390 and 320 pixels the browser followed a chosen portal branch through the lobule, selected the amino acid without a camera jump, went beyond the liver and returned to the crossing and branch. At minute zero no crossing played. The direct journey to muscle still worked. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Snapshot 1184 found one older shared protein/glucose caption expectation. The corrected replay and glucose control now pass. A full rerun is pending. The ordinary slider and fixed valve comparison passed at 1366, 768, 390 and 320 pixels. Each of four valves was compared at the same depth in both phases at 1366, 390 and 320. Heart surface, trace, muscle selection, pulse return and protein and glucose return routes were exercised. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Compare both parts of a beat at the same valve · [PR 1186](https://github.com/vulbsti/BioSim/pull/1186)
+
+On small screens more of the scene is reserved for the heart. The tablet wall control stays put when the explanation changes. Four chambers centres the section between the valves and apex. Once a valve is visible, Filling and Ejection keep the selected seat at the same cut so its motion and pressure are comparable. With a chamber selected, they still show the two different openings. The regression tour now also checks a papillary muscle separately from the wall behind it and distinguishes a linked peptide from glucose.
 
 ### 1 January · Follow an amino acid across a liver channel wall · [PR 1185](https://github.com/vulbsti/BioSim/pull/1185)
 
