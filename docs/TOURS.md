@@ -1535,6 +1535,9 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Open a section of the left radial artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242&beat=0.32&cut=84&phase=0.46&full=1&still=1) · Close the wall, slide it open and follow the gold rim. Select **Muscle layer**, then **Ride inside**. Drag to the side to see the lining pass. **Back to cut** returns to the layer. **Body** brings you back to that stretch of forearm. Choose **Open wall** on a return vein to compare.
+
+
 [Find a pulse at the wrist](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242) · The ring sits on the left radial artery. Press **From** to go up the arm. You can also tap any bright arm or leg vessel on the body. Drag the beat slider, turn the body and follow a neighbour. Now try a [return vein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2272). Choose the axillary vein under **To** and continue toward the heart. The small reading is for a heart chamber. Use × to see the rest of the vessels again.
 
 [See where a beat goes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32) · Drag the small beat slider. Follow the brightening down an arm and back up the adjoining vein. Watch the branches near the kidneys and in the neck. Use **Flow** to see both pumps and the lungs. Go back to **Surface**, open **Chambers**, stop at another instant and return to **Body**. The experiment time stays still. The moving light shows direction on representative vessels. It does not track a single cell.

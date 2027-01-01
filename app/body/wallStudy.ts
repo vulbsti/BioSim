@@ -104,10 +104,17 @@ export function viaPortalVein(view: string) {
   return false;
 }
 
+// Keep the original body selection as the parent of the wall and
+// its ride so either one can return to that vessel.
+export function heartWallId(view: string) {
+  return /^(?:surface|activity)~route~(FJ\d{1,5}M?)$/.exec(view)?.[1];
+}
+
 export function wallStudy(parent: string, target: string, sample = ""): Study | null {
+  const bodyWall = heartWallId(parent);
   const back = heldCircuit(parent);
   const portal = parent === portalParent;
-  if (!portal && (!back || !branchKey(unpackStudy(back.view).target))) return null;
+  if (!portal && !bodyWall && (!back || !branchKey(unpackStudy(back.view).target))) return null;
   const lumen = sample === "inside" || sample.startsWith("inside-");
   const options = portal ? portalSites : sites;
   const visible = lumen ? options.slice(2) : options;
@@ -126,7 +133,7 @@ export function wallStudy(parent: string, target: string, sample = ""): Study | 
     note:
       picked?.note ??
       "Open the near wall. Tap a coat or a passing cell to see it in place. The selected stretch runs across the screen in the direction of the atlas route.",
-    back: portal ? "Back to insulin route" : "Back to vessel",
+    back: bodyWall ? "Back to body" : portal ? "Back to insulin route" : "Back to vessel",
     opening: lumen ? undefined : "Open vessel wall",
     metrics: portal ? ["portalInsulin", "liverInsulin", "insulin"] : ["output", "heartRate", "delivery"],
     reading: portal
@@ -153,7 +160,7 @@ export function wallStudy(parent: string, target: string, sample = ""): Study | 
 
 export function showWall(d: Study, atlas: CircuitAtlas) {
   const id = d.portalSignal ? portalVeinId : unpackStudy(d.parent).target;
-  const window = atlas.get(id)?.section?.(d.portalSignal);
+  const window = heartWallId(d.parent) ? atlas.bodySection?.(id) : atlas.get(id)?.section?.(d.portalSignal);
   if (!window) return false;
   d.wallSample = window;
   d.title = d.target ? d.title : window.name;

@@ -5613,6 +5613,44 @@ async function inspectWorkingSurfaces(
         scene.dispose();
       }
     });
+    await t.test("Tap a vessel beside the beating heart and open that same fitted wall", async () => {
+      const { heartPaths } = await import("../../app/body/heartPaths");
+      const { showWall } = await import("../../app/body/wallStudy");
+      const { variant } = await import("../../app/body/depth");
+      const { circuitWalls } = await import("../../app/body/oxygenCircuit");
+      const map = circuitWalls(body, graph);
+      const routes = heartPaths(graph, JSON.parse(readFileSync("public/models/atlas.json", "utf8")).parts);
+      const fitted = new Set<string>();
+      for (const [id, path] of routes) {
+        const parent = (path.returning ? "activity" : "surface") + "~route~" + id;
+        const link = address("vessel-wall", parent);
+        assert.equal(studyFor("vessels", link, "run"), null);
+        const wall = studyFor("heart", link, "run")!;
+        assert.equal(wall.parent, parent);
+        assert.equal(wall.back, "Back to body");
+        if (!showWall(wall, map)) {
+          assert.equal(wall.wallSample, undefined);
+          continue;
+        }
+        fitted.add(id);
+        const sample = wall.wallSample!;
+        assert.equal(wall.title, path.name);
+        assert.equal(sample.id, id);
+        assert.equal(sample.vein, path.returning);
+        assert.equal(sample.rich, !path.returning);
+        assert.ok(sample.center.distanceTo(sample.centers[Math.floor(sample.centers.length / 2)]) < 0.001);
+        const ride = studyFor("heart", variant(wall, "inside-media", "lining"), "run")!;
+        assert.ok(ride.lumen && showWall(ride, map));
+        assert.equal(ride.wallSample!.center, sample.center);
+        assert.equal(ride.wallReturn, "media");
+        assert.equal(ride.target, "lining");
+        assert.equal(ride.parent, parent);
+      }
+      for (const id of ["FJ2242", "FJ2272", "FJ2074", "FJ3477"]) assert.ok(fitted.has(id), id);
+      assert.equal(fitted.size, 44);
+      assert.ok(!fitted.has("FJ1932"));
+      assert.equal(map.bodySection?.("FJ5222"), undefined);
+    });
     await t.test("the same named branch supplies the window, opening and replay", async () => {
       const { wallWindow } = await import("../../app/body/wallWindow");
       const { showWall } = await import("../../app/body/wallStudy");

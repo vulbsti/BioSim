@@ -127,7 +127,7 @@ import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { portalParent } from "./insulinRoute";
-import { wallStudy } from "./wallStudy";
+import { wallStudy, heartWallId } from "./wallStudy";
 import { insulinParent, iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy, rideStudy } from "./circuitStudy";
 import { mealLungStudy } from "./mealLung";
@@ -1031,9 +1031,10 @@ export function studyFor(
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
   if (
-    focus === "vessels" &&
     name === "vessel-wall" &&
-    (parent === portalParent ? id === "meal" : id === "run")
+    (heartWallId(parent)
+      ? focus === "heart"
+      : focus === "vessels" && (parent === portalParent ? id === "meal" : id === "run"))
   )
     return wallStudy(parent, target, sample);
   if (focus === "vessels" && name === "iliac") {

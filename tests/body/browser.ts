@@ -52905,4 +52905,69 @@ async function inspectLiveExperiments(
     await p.locator(".workingOrgan[data-rect]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      opening = p.getByLabel("Open vessel wall"),
+      phase = p.getByLabel("Blood in the section"),
+      dial = p.getByLabel("Scrub one heartbeat"),
+      branch = p.getByRole("group", { name: "Selected vessel" });
+    const wall = async (id: string) => {
+      await branch.and(p.locator('[data-wall="' + id + '"]')).waitFor();
+      await p.getByRole("button", { name: "Open wall", exact: true }).waitFor();
+      await p.locator(".pulsePhase[data-phase]").waitFor();
+      await p.waitForTimeout(340);
+      assert.equal(await dial.inputValue(), "32");
+    };
+    await wall("FJ2242");
+    await click("Open wall");
+    await cv.and(p.locator("[data-tissue=vessel-wall]")).waitFor();
+    await p.getByText("Left radial arteryⓘ").filter({ visible: true }).first().waitFor();
+    await opening.fill("0");
+    await cv.and(p.locator('[data-opened="0"]')).waitFor();
+    await p.waitForTimeout(350);
+    const shut = await cv.screenshot();
+    await opening.fill("84");
+    await cv.and(p.locator('[data-opened="84"]')).waitFor();
+    await p.waitForTimeout(350);
+    const exposed = await cv.screenshot();
+    assert.ok(await frameChanged(shut, exposed, 1, 0, 0.65), "cut reveals cells on screen");
+    await phase.fill("72");
+    await cv.and(p.locator('[data-replay-at="0.72"]')).waitFor();
+    await p.waitForTimeout(350);
+    assert.ok(await frameChanged(exposed, await cv.screenshot(), 1, 0, 0.12), "blood travels inside the cut");
+    await click("Muscle layer");
+    await click("Ride inside");
+    await cv.and(p.locator('[data-extent="wall-current"]')).waitFor();
+    await click("Inner lining");
+    await cv.and(p.locator('[data-target="lining"]')).waitFor();
+    await click("Back to cut");
+    await cv.and(p.locator('[data-extent="surface"][data-target="media"]')).waitFor();
+    assert.equal(await opening.inputValue(), "84");
+    assert.equal(await phase.inputValue(), "72");
+    await click("Back to body");
+    await wall("FJ2242");
+    await click("Flow");
+    await p.getByLabel("Inspect circulation").selectOption("FJ2272");
+    await wall("FJ2272");
+    await click("Open wall");
+    await p.getByText("Right cephalic veinⓘ").filter({ visible: true }).first().waitFor();
+    await click("Ride inside");
+    await cv.and(p.locator('[data-extent="wall-current"]')).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.and(p.locator('[data-extent="wall-current"]')).waitFor();
+    await p.getByText("Right cephalic veinⓘ").filter({ visible: true }).first().waitFor();
+    await click("Back to body");
+    await wall("FJ2272");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.getByLabel("Inspect circulation").selectOption("FJ1932");
+    await branch.and(p.locator("[data-wall=FJ1932]")).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Open wall", exact: true }).count(), 0);
+  }
 }

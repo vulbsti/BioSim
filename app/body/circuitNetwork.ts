@@ -12,7 +12,9 @@ export type CircuitBranch = Neighbor & {
   from: Neighbor[];
   to: Neighbor[];
 };
-export type CircuitAtlas = Map<string, CircuitBranch>;
+export type CircuitAtlas = Map<string, CircuitBranch> & {
+  bodySection?: (id: string) => import("./wallSample").WallSample | undefined;
+};
 
 export function branchKey(id: string) {
   return /^FJ\d{1,5}M?$/.test(id);

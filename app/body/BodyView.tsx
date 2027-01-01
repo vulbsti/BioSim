@@ -245,7 +245,7 @@ import { liverCellNumber, liverCells, sectionCell, sectionOrigin } from "./liver
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber, betaPerBank } from "./isletSites";
-import { intoLiver } from "./wallStudy";
+import { intoLiver, heartWallId } from "./wallStudy";
 import { portalVeinId } from "./insulinRoute";
 import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
@@ -8551,7 +8551,7 @@ export function BodyView(props: Props) {
         camera.position.copy(patch.normal).addScaledVector(side, 0.19).setLength(distance).add(center);
       } else if (focus === "heart" && mode === "hemoglobin")
         camera.position.set(-0.104, 0.105, 0.989).setLength(distance).add(center);
-      else if (focus === "heart" && live.current.zone === "surface") {
+      else if (!mode && focus === "heart" && live.current.zone === "surface") {
         // One view for the closed heart and the oblique window below the arch.
         // The slider peels back the wall without steering the visitor's camera.
         // In the desktop panel the beat sits above the arch. Narrow screens
@@ -11186,7 +11186,7 @@ export function BodyView(props: Props) {
       const journeyAt = insulinLayer?.advance(dt) ?? -1;
       const heldVein =
         insulinLayer?.wall?.id === portalVeinId && routeClock?.stage.metric === "portalInsulin";
-      if (heldVein && !details.has("vessel-wall")) {
+      if ((heldVein || live.current.namedWall) && !details.has("vessel-wall")) {
         const wall = responseSection("vessel-wall");
         if (wall.branches) live.current.onBranches(wall.branches);
       }
@@ -16143,12 +16143,14 @@ export function BodyView(props: Props) {
         if (selection?.key === "muscle" && selectionNote.current?.open)
           placeMuscleNote(selectionNote.current, canvas, p);
       }
-      if (dirty && wallNote.current && live.current.namedWall)
-        placeVesselNote(
-          wallNote.current,
-          canvas,
-          anchor.fromArray(live.current.namedWall.position).project(camera),
-        );
+      if (dirty && wallNote.current && live.current.namedWall) {
+        const wall = live.current.namedWall;
+        // If the wall opens, point to the exact stretch that it will enlarge.
+        const cut = details.get("vessel-wall")?.branches?.bodySection?.(wall.id);
+        if (cut) anchor.copy(cut.center);
+        else anchor.fromArray(wall.position);
+        placeVesselNote(wallNote.current, canvas, anchor.project(camera));
+      }
       if (dirty && trace) projectFlow(board, canvas, camera);
       const lungPins = lungHost.current,
         lungShell = meshes.get("lungs"),
@@ -17507,6 +17509,7 @@ export function BodyView(props: Props) {
             }
           >
             {!depth.bladderView &&
+              !(props.returnToBody && depth.kind === "vessel-wall" && heartWallId(depth.parent)) &&
               !(
                 props.returnToBody &&
                 props.visits.here.entered === "liver" &&
@@ -30898,6 +30901,7 @@ export function BodyView(props: Props) {
                   heartWindow ||
                   pumping ||
                   conduction ||
+                  (depth?.kind === "vessel-wall" && heartWallId(depth.parent)) ||
                   heartSurface ||
                   cardiac
                 )

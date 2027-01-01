@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow a forearm vessel](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242) · [PR 1235](https://github.com/vulbsti/BioSim/pull/1235). Choose From to trace the supply toward the shoulder. Drag the beat, turn the body or try a return vein. A copied link keeps the selected branch.
+**Current work.** [From the wrist into blood](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242) · [PR 1236](https://github.com/vulbsti/BioSim/pull/1236). Open wall, slide the cut and choose Ride inside. Inspect the lining. Back to cut keeps the layer and opening. Body returns to the selected branch at the held beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Use that selected vessel as the way into the wall itself. Carry the held beat and body selection into a fitted section, distinguish local flow from a measured value, and return from inside to the exact branch. Only offer this where the model can fit the section.
+**Next visible work.** Improve the blood view at ride distance. The marked cell currently looks like a smooth sphere, nearby red cells overlap and the lining looks tiled. Make the disc profile, turning and flow direction legible. Keep the section clock illustrative and inspect the insulin route that uses this wall too.
 
-**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 14 focused checks passed. Used real pointer and touch picks and checked the saved view, connected steps, labels, clock and camera at three widths. Inspected turned views and the calf on a 320 pixel screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 46 focused checks passed. Reviewed the opening and return in a turned body, and checked an artery and a vein, shared ride, layer and beat at three browser widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Open a real stretch of the vessel under the pointer · [PR 1236](https://github.com/vulbsti/BioSim/pull/1236)
+
+Fit the wall section directly beneath the body pointer for 44 named vessels. Keep the others selectable with their connected steps. The oxygen tour still draws its own trunks. Give the enlarged cut its own camera and preserve the body selection and held beat through the ride and its shared link.
 
 ### 1 January · Select a systemic vessel in place and follow its neighbours · [PR 1235](https://github.com/vulbsti/BioSim/pull/1235)
 

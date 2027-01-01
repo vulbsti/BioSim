@@ -1,6 +1,6 @@
 import { tissueSites } from "./branchTissue";
 import { selectedPatch, pinnedPatch } from "./BranchEnds";
-import { viaPortalVein, wallStudy, showWall } from "./wallStudy";
+import { viaPortalVein, wallStudy, showWall, heartWallId } from "./wallStudy";
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
@@ -331,6 +331,7 @@ const resumeBeat =
         "vein-mouths",
         "caval-mouths",
         "lung-outlet",
+        "vessel-wall",
       ].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
     : undefined;
@@ -806,18 +807,23 @@ export default function Body() {
     (/^swallow~surface!esophagus!body(?:~|$)/.test(view) || overFillingPool(view, true));
   // A replay launched from the balance strip starts with no organ selected.
   // Preserve that return point through the outlet and deeper views.
+  const wallParent =
+    focus === "heart" && !preview && view.startsWith("vessel-wall~") ? unpackStudy(view).parent : "";
+  const fromBranch = !!heartWallId(wallParent);
   const [entered, rememberEntry] = useState<Region | "body" | null>(
-    fromIntake
-      ? "stomach"
-      : initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
-        ? params.get("back") === initialFocus
-          ? initialFocus
-          : params.get("back") === "body"
-            ? "body"
-            : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
-              ? "stomach"
-              : null
-        : null,
+    fromBranch
+      ? "heart"
+      : fromIntake
+        ? "stomach"
+        : initialFocus && !preview && initialStage < 0 && params.get("live") === "1"
+          ? params.get("back") === initialFocus
+            ? initialFocus
+            : params.get("back") === "body"
+              ? "body"
+              : params.get("back") === "stomach" && initialFocus === "gut" && view.startsWith("bend~cutaway")
+                ? "stomach"
+                : null
+          : null,
   );
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
@@ -869,7 +875,7 @@ export default function Body() {
     entered: Region | "body" | null;
     view: string;
   }>();
-  const enteredPatch = useRef(fromIntake ? "surface~esophagus" : "");
+  const enteredPatch = useRef(fromBranch ? wallParent : fromIntake ? "surface~esophagus" : "");
   const fromSupply = useRef("");
   useEffect(() => {
     if (focus !== "brain") fromSupply.current = "";
@@ -1547,13 +1553,15 @@ export default function Body() {
       ? "&live=1"
       : liveStage && entered === "stomach" && focus === "gut" && view.startsWith("bend~cutaway")
         ? "&live=1&back=stomach" + (pin === "mix" ? "&sampleAt=mix" : "")
-        : returnSample
-          ? "&live=1&back=" +
-            focus +
-            (returnSample.pin ? "&sampleAt=" + encodeURIComponent(returnSample.pin) : "")
-          : liveStage && entered === "body"
-            ? "&live=1&back=body"
-            : "") +
+        : liveStage && fromBranch
+          ? "&live=1&back=heart"
+          : returnSample
+            ? "&live=1&back=" +
+              focus +
+              (returnSample.pin ? "&sampleAt=" + encodeURIComponent(returnSample.pin) : "")
+            : liveStage && entered === "body"
+              ? "&live=1&back=body"
+              : "") +
     (selectedSection
       ? "&sampleAt=" + selectedSection.key
       : sample?.pin
@@ -1715,7 +1723,7 @@ export default function Body() {
   // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
     requestedDepth?.kind === "vessel-wall" && branches && !showWall(requestedDepth, branches)
-      ? requestedDepth.portalSignal
+      ? fromBranch || requestedDepth.portalSignal
         ? null
         : studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
       : requestedDepth?.cellFuel &&
@@ -5143,85 +5151,97 @@ export default function Body() {
     pinSection(pin);
   }
   const emission = preview && focus === "skin" ? chosenSkin(view) : undefined;
+  const onVessel = preview && focus === "heart" && !watch ? heartWallId(view) : undefined;
   const siteAction =
-    emission?.source !== undefined && emission.point
+    onVessel && branches?.bodySection?.(onVessel)
       ? {
-          label: "Follow bead",
+          label: "Open wall",
           open: () => {
+            pauseClocks();
+            animate(false);
             enter();
-            study(atEmission(emission.point!, emission.source!, true));
+            enteredPatch.current = view;
+            study(address("vessel-wall", view));
           },
         }
-      : emission?.point && onForehead(emission.point) && id === "run"
+      : emission?.source !== undefined && emission.point
         ? {
-            label: "See beads",
+            label: "Follow bead",
             open: () => {
               enter();
-              study(showSkin(view, emission.point, emission.point));
+              study(atEmission(emission.point!, emission.source!, true));
             },
           }
-        : swallowSample
+        : emission?.point && onForehead(emission.point) && id === "run"
           ? {
-              label: replay.filling ? "Watch inside" : "Follow swallow",
+              label: "See beads",
               open: () => {
-                run(false);
-                replay.seek(replay.frame);
-                if (replay.filling) replay.seeInside(true);
-                else replay.lookAt(replay.inspection?.part?.view ?? "route");
-                enteredPatch.current = view;
-                rememberEntry("stomach");
-                previewAt(false);
-                study(address("swallow", view + "~body", replay.inspection?.part?.id ?? replay.held));
+                enter();
+                study(showSkin(view, emission.point, emission.point));
               },
             }
-          : preview &&
-              id === "drink" &&
-              focus === "kidneys" &&
-              currentPart?.key === "ureters" &&
-              frame.urine > 0
+          : swallowSample
             ? {
-                label: "Ride wave",
+                label: replay.filling ? "Watch inside" : "Follow swallow",
                 open: () => {
-                  const destination = view + "~activity";
                   run(false);
-                  animate(false);
-                  enter();
-                  enterInside.current?.prepare(destination, false, "urine-ride");
-                  study(destination);
+                  replay.seek(replay.frame);
+                  if (replay.filling) replay.seeInside(true);
+                  else replay.lookAt(replay.inspection?.part?.view ?? "route");
+                  enteredPatch.current = view;
+                  rememberEntry("stomach");
+                  previewAt(false);
+                  study(address("swallow", view + "~body", replay.inspection?.part?.id ?? replay.held));
                 },
               }
-            : direct
+            : preview &&
+                id === "drink" &&
+                focus === "kidneys" &&
+                currentPart?.key === "ureters" &&
+                frame.urine > 0
               ? {
-                  label: direct.label,
+                  label: "Ride wave",
                   open: () => {
+                    const destination = view + "~activity";
+                    run(false);
+                    animate(false);
                     enter();
-                    navigateStudy(direct.destination);
+                    enterInside.current?.prepare(destination, false, "urine-ride");
+                    study(destination);
                   },
                 }
-              : currentPart && facial
-                ? { label: facial.label, open: enterActivity }
-                : currentPart &&
-                    focus === "muscle" &&
-                    !watch &&
-                    (foodAt === "glycogen" || foodAt === "proteinStore")
-                  ? {
-                      label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
-                      open: () => {
-                        enter();
-                        study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
-                        pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
-                      },
-                    }
-                  : currentPart && focus === "muscle" && id === "run"
+              : direct
+                ? {
+                    label: direct.label,
+                    open: () => {
+                      enter();
+                      navigateStudy(direct.destination);
+                    },
+                  }
+                : currentPart && facial
+                  ? { label: facial.label, open: enterActivity }
+                  : currentPart &&
+                      focus === "muscle" &&
+                      !watch &&
+                      (foodAt === "glycogen" || foodAt === "proteinStore")
                     ? {
-                        label: "See oxygen",
+                        label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
                         open: () => {
                           enter();
-                          study(address("fibres", view));
-                          pick("muscleUse");
+                          study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
+                          pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
                         },
                       }
-                    : undefined;
+                    : currentPart && focus === "muscle" && id === "run"
+                      ? {
+                          label: "See oxygen",
+                          open: () => {
+                            enter();
+                            study(address("fibres", view));
+                            pick("muscleUse");
+                          },
+                        }
+                      : undefined;
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
