@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [From brush to blood](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1) · [PR 1159](https://github.com/vulbsti/BioSim/pull/1159). Watch the gold glucose ring leaving this cell. Choose Through a pore and select Pore to inspect the vessel wall. Return to a held position to see the red cells beyond it.
+**Current work.** [Watch the pore](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.64&waterline=1) · [PR 1160](https://github.com/vulbsti/BioSim/pull/1160). Choose Inspect → Pore → Watch pore slowly. The view stays on the wall while glucose crosses. In [the lymph example](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.625&still=1&full=1), select Flaps and watch the two pale edges open and rejoin behind the package.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch a single opening at reduced speed. See dissolved material pass into the blood loop and compare a package passing between the edges of the lymph vessel without losing the selected fold.
+**Next visible work.** Replace the repeat crossing between Sugar uptake and the portal route. Show material leaving the villus in blood and where it joins the larger vessels. Keep the cell example available and test the route to muscle from the front page.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 48 focused checks passed. Browser checks at 1366, 390 and 320 pixels covered fitting, saved poses, red cell and glucose visibility, lymph, rotation, two types of entry, selection and sharing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 50 focused checks passed. Browser tests at 1366, 390 and 320 pixels covered both sections, entry selection, holding the aperture, pausing, resuming, scrubbing, replay endpoints and blood versus lymph. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Hold the opening in view while material crosses · [PR 1160](https://github.com/vulbsti/BioSim/pull/1160)
+
+Selecting Pore or Flaps in the moving lining offers a short slow replay in that same view. The camera tracks the opening on the selected villus, including the first bend. Pause and resume keep the slow interval. Scrubbing or replaying the whole crossing restores normal speed. The meal time stays fixed.
 
 ### 1 January · Face the open cell on each selected fold · [PR 1159](https://github.com/vulbsti/BioSim/pull/1159)
 

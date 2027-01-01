@@ -3,7 +3,14 @@ import { fatParcel } from "./fatParcel";
 import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
-import { type Crossing, type CrossingPart, fatRelease, leaveCell, joinVessel } from "./absorptionStudy";
+import {
+  type Crossing,
+  type CrossingPart,
+  fatRelease,
+  leaveCell,
+  joinVessel,
+  atVesselEntry,
+} from "./absorptionStudy";
 import { glucose } from "./glucoseMolecule";
 import { entryCell } from "./villusPatch";
 import { columnFrame, exchangeLens } from "./absorbingCell";
@@ -358,6 +365,7 @@ export function washContact(
   const center = v3(),
     sample = v3(),
     cursor = v3(),
+    entry = v3(),
     tint = new T.Color();
   let close: ReturnType<typeof exchangeLens> | undefined;
   function draw(m: T.Matrix4, k: Crossing, t: number, part?: CrossingPart) {
@@ -474,6 +482,12 @@ export function washContact(
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
     close ??= exchangeLens(scene, active, entryCell().pose);
     close.draw(m, t, k, cursor, part);
+    // Use this specimen's own path and scale, even on a sloping fold.
+    // The open column has just updated the parent's world transform.
+    scene.group.userData.entryAim = entry
+      .copy(onward(paths, k, atVesselEntry(k)))
+      .applyMatrix4(m)
+      .applyMatrix4(body.matrixWorld);
     const faded = !!part && part !== "cargo" && part !== "entry" && part !== "packing";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
     // The selected carrier and its cargo tell the same story. Keep
