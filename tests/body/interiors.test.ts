@@ -14006,6 +14006,7 @@ test("A held duodenal projection supplies one cell and two different exits durin
   }
 });
 import {
+  cutJuiceSource,
   foldPit,
   stomachLift,
   juiceContact,
@@ -26436,4 +26437,43 @@ test("Inside the esophagus the eye stays above the moving front, stops at a clos
   assert.equal(organ.position.lengthSq(), 0);
   assert.equal(organ.rotation.x, 0);
   scene.dispose();
+});
+
+test("The first juice marker identifies one visible opening on the moving stomach, then retires behind the lip", () => {
+  const s = stomachScene(),
+    ray = new T.Raycaster(),
+    camera = new T.PerspectiveCamera(27, 1.6, 0.05, 1500);
+  try {
+    for (const frame of [timeline("meal", 75, false, null, "mixed")[1], timeline("drink", 600)[48]]) {
+      for (const [phase, cut] of [
+        [0.08, 1],
+        [0.41, 0.9],
+        [0.91, 1],
+      ]) {
+        s.update(frame, 0, 0, "", cut, phase * squeezeSeconds);
+        s.group.updateMatrixWorld(true);
+        for (const [yaw, tilt] of [
+          [0, 0],
+          [0.13, -0.08],
+          [-0.12, 0.06],
+          [-0.5, 0],
+          [Math.PI, 0],
+        ]) {
+          camera.position.set(Math.sin(yaw), tilt, Math.cos(yaw)).setLength(356);
+          camera.lookAt(0, 0, 0);
+          camera.updateMatrixWorld(true);
+          const p = cutJuiceSource(s.group, camera, cut * 100);
+          if (Math.abs(yaw) > 0.4) assert.equal(p, undefined);
+          else {
+            assert.ok(p);
+            ray.setFromCamera(new T.Vector2(p.x, p.y), camera);
+            assert.equal(s.pick(ray), "pit-" + foldPit);
+            assert.equal(cutJuiceSource(s.group, camera, 65), undefined);
+          }
+        }
+      }
+    }
+  } finally {
+    s.dispose();
+  }
 });

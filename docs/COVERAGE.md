@@ -171,6 +171,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**From the open wall to the food.** In the first guided cutaway, **Gastric juice** points to the opening you can also see halfway through the descent. The cue is available in a front view with the wall well open. Pick it, inspect the gland or follow the stream down the same fold. During a meal, look for **Food edge** just where the film spreads. A drink has no food edge. These examples enlarge the pits and trace the liquid. They cannot establish acidity or measure gland output.
+
 **Go from a first swallow into the moving stomach.** In Meal or Water, open the first bite or sip. At the end of filling the new time on the button is the first sampled outflow for that meal or drink. It keeps the selected dose and recipe. A person can instead start the body clock at zero, return to the original minute, or inspect the filling stomach. The portions illustrate the intake once. The model does not measure or track each swallowed particle after it has mixed.
 
 **Travel inside the lower esophagus.** In **Look down** slide from **Above** to the ring. The far label changes to **Juice** as the front blocks the path. The position is relative to the available space. The view stays on the air side of the rising pool and can pass the sensor when the column drops. Turn in place to check the lining. The section, tube, and enlarged patch each keep their own control during the visit. The linked view reopens the current position and event time.

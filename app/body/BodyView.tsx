@@ -215,6 +215,7 @@ import {
   glandWindow,
   juiceContact,
   juiceSource,
+  cutJuiceSource,
   pitWindow,
   releaseWindow,
 } from "./glandJuice";
@@ -2892,6 +2893,12 @@ export function BodyView(props: Props) {
   // A crossing is a close-up of this very fold. Keep the compact rail
   // and the held frames available for either return button.
   const crossingFromWave = firstWave && depth?.kind === "tunnel" && !!depth.transfer;
+  // Following a release continues the contraction clock. Preserve
+  // the original cutaway layout on return without rewinding that clock.
+  const onStream =
+    !!depth?.followPit ||
+    !!depth?.gastricPit ||
+    (depth?.kind === "gastric-fluid" && depth.parent.includes("along-"));
   useLayoutEffect(() => {
     const held = heldWaves.current;
     if (!leadingWave) {
@@ -2913,9 +2920,9 @@ export function BodyView(props: Props) {
     };
   }, [leadingWave, crossingFromWave]);
   useEffect(() => {
-    if (firstWave && !leadingWave && !crossingFromWave) introduceWave(false);
+    if (firstWave && !leadingWave && !crossingFromWave && !onStream) introduceWave(false);
     if (!leadingWave || finishedWave.current !== mealScene || props.moving) finishedWave.current = undefined;
-  }, [firstWave, leadingWave, mealScene, props.moving, crossingFromWave]);
+  }, [firstWave, leadingWave, mealScene, props.moving, crossingFromWave, onStream]);
   function carryWave(from: MealScene, to: MealScene) {
     if (
       !leadingWave ||
@@ -2933,6 +2940,8 @@ export function BodyView(props: Props) {
   const [wetLanding, offerLanding] = useState("");
   const landingPin = useRef<HTMLButtonElement>(null);
   const sourcePin = useRef<HTMLButtonElement>(null);
+  const onJuiceBank =
+    leadingWave === "cutaway" && !depth?.target && opening >= 88 && gastricState(props.frame).amountVisible;
   const [edgeSite, markEdgeSite] = useState("");
   const contactPin = useRef<HTMLDivElement>(null);
   const [missedEdge, offerExample] = useState(false);
@@ -13982,10 +13991,11 @@ export function BodyView(props: Props) {
       }
       if (sourcePin.current) {
         const pin = sourcePin.current;
-        const cut = zone === "gastric-cavity" ? details.get("cutaway") : undefined;
+        const outside = pin.hasAttribute("data-juice-pit");
+        const cut = outside || zone === "gastric-cavity" ? details.get("cutaway") : undefined;
         const p =
           cut &&
-          (atGastricPool(live.current.opening) ? juiceContact : juiceSource)(
+          (outside ? cutJuiceSource : atGastricPool(live.current.opening) ? juiceContact : juiceSource)(
             cut.group,
             camera,
             live.current.opening,
@@ -13994,7 +14004,7 @@ export function BodyView(props: Props) {
         if (p) {
           pin.style.left = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5 + "px";
           pin.style.top = canvas.offsetTop + (1 - p.y) * canvas.clientHeight * 0.5 + "px";
-          pin.dataset.side = p.x > 0.16 ? "left" : "right";
+          pin.dataset.side = p.x > (outside ? 0 : 0.16) ? "left" : "right";
         }
       }
       // At the end of either ride, offer a real contact only when it is
@@ -15792,27 +15802,38 @@ export function BodyView(props: Props) {
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
-      {inStomach &&
-        !receivingView &&
-        !travelPit &&
-        (!depth.target || (depth.target === "juice" && !atGastricPool(opening))) && (
+      {depth &&
+        (onJuiceBank ||
+          (inStomach &&
+            !receivingView &&
+            !travelPit &&
+            (!depth.target || (depth.target === "juice" && !atGastricPool(opening))))) && (
           <button
             ref={sourcePin}
+            data-juice-pit={onJuiceBank ? foldPit : undefined}
             className="wetVillus juiceSource"
             type="button"
             hidden
             aria-label={
-              atGastricPool(opening)
-                ? "Inspect where gastric juice mixes"
-                : "Inspect the source of gastric juice"
+              onJuiceBank
+                ? "Inspect gastric juice at Pit " + foldPit
+                : atGastricPool(opening)
+                  ? "Inspect where gastric juice mixes"
+                  : "Inspect the source of gastric juice"
             }
             onClick={() => {
               live.current.moving = false;
               props.freeze();
-              study(variant(depth, "inside", "pit-" + foldPit));
+              study(
+                onJuiceBank
+                  ? targetAddress(depth, "pit-" + foldPit)
+                  : variant(depth, "inside", "pit-" + foldPit),
+              );
             }}
           >
-            <span>{atGastricPool(opening) ? "Juice mixes" : "Juice source"}</span>
+            <span>
+              {onJuiceBank ? "Gastric juice" : atGastricPool(opening) ? "Juice mixes" : "Juice source"}
+            </span>
           </button>
         )}
       {depth &&
@@ -21667,10 +21688,16 @@ export function BodyView(props: Props) {
                 )}
                 {!!cutPit(depth.target) && pit !== travelPit && (
                   <button
+                    data-first-action=""
                     className="depthBack primaryVisit"
                     onClick={() => {
-                      props.freeze();
-                      live.current.moving = false;
+                      const follow =
+                        leadingWave === "cutaway" &&
+                        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      if (!follow) {
+                        props.freeze();
+                        live.current.moving = false;
+                      }
                       study(
                         variant(
                           { ...depth, kind: "cutaway", parent: travelPit ? depth.parent : props.view },
@@ -21678,6 +21705,7 @@ export function BodyView(props: Props) {
                           depth.target,
                         ),
                       );
+                      if (follow) props.localMotion.start();
                     }}
                   >
                     Follow juice
