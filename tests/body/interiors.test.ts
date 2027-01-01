@@ -21964,7 +21964,7 @@ test("The travelling lens uses the live entry cell when a wet villus switches be
   try {
     for (const view of [wet, film, wet]) {
       let initial = 0;
-      for (const t of [0.21, 0.33, 0.45, 0.61]) {
+      for (const t of [0.21, 0.33, 0.45, 0.61, 0.76, 0.33]) {
         gut.update(f, 0, 0, view.target, 1, t, false, view);
         gut.group.updateMatrixWorld(true);
         const column = gut.group.userData.absorbingFrame;
@@ -21985,6 +21985,15 @@ test("The travelling lens uses the live entry cell when a wet villus switches be
         >;
         if (t === 0.21) initial = skin.material.opacity;
         if (t === 0.61) assert.ok(initial > 0 && skin.material.opacity > initial * 3);
+        const red = vessel.parent!.children.find((o) => o.userData.form === "erythrocyte") as T.InstancedMesh<
+          T.BufferGeometry,
+          T.MeshStandardMaterial
+        >;
+        // Neighbours fade while the material crosses the cell and
+        // recover after the pore. Scrubbing either way must work.
+        assert.ok(red.count > 0);
+        if (t === 0.33 || t === 0.61) assert.ok(red.material.opacity > 0 && red.material.opacity < 0.38);
+        if (t === 0.76) assert.ok(red.material.opacity > 0.85);
       }
     }
   } finally {
