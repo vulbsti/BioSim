@@ -3580,6 +3580,7 @@ export function BodyView(props: Props) {
       if (depth?.papilla) return "cheek-opening";
       if (riding) return "cell-" + riding;
       if (depth?.kind === "chambers" && whereInHeart === "in-lv-apex") return "chamber-tip";
+      if (depth?.kind === "chambers" && !heartVisit && !riding) return "heart-section";
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
@@ -3769,7 +3770,11 @@ export function BodyView(props: Props) {
         goInHeart("in-lv-mitral");
         setOpenings((prev) => ({ ...prev, chambers: 93 }));
       } else if (destination === "chambers") {
-        if (viewpoint === "cell-lv" || viewpoint === "cell-rv") {
+        if (viewpoint === "heart-section") {
+          // Open both pumps at this body's current beat and effort.
+          goInHeart("four-chambers");
+          setOpenings((prev) => ({ ...prev, chambers: 93 }));
+        } else if (viewpoint === "cell-lv" || viewpoint === "cell-rv") {
           beforeCell.current = "";
           goInHeart(viewpoint);
           setOpenings((prev) => ({ ...prev, chambers: 93 }));

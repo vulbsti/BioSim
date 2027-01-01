@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow a bite as it softens](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=18&organ=stomach&view=antrum~cutaway!cutaway!bite-7!inside~bite-7&angle=at-bite-7&full=1&phase=0&still=1) · [PR 1251](https://github.com/vulbsti/BioSim/pull/1251). Tap a piece or choose Piece 3 from the list. Look through the liquid at its wet edge. Use **Watch breakup** with the squeeze held still, then **One wave** at the same meal minute. **Ride flake** follows a representative example at the outlet.
+**Current work.** [Inside the heart’s four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&full=1&angle=four-chambers&cut=93&organ=heart&view=chambers) · [PR 1252](https://github.com/vulbsti/BioSim/pull/1252). In Explore, ask “inside my heart”. Switch between **Filling** and **Ejection**. Tap the aortic valve, then choose **Enter** to look up at it from the ventricle. Use **This experiment** to keep a comparison.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the heart through Explore with a request to look inside. Start in a working section that shows both pumps and makes the changing blood and valve action legible. Keep separate visits for the surface vessels, circulation and the electrical rhythm.
+**Next visible work.** Follow the blood across the moving valves in the four-chamber section. Check whether the inflow actually reads as liquid and whether a tap lands on the structure you see.
 
-**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 76 focused checks passed. Inspected all 19 pieces of Bite 7 and checked overlapping wet faces. Direct selection, change, clear, saved view, motion and the trip through the outlet passed at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 38 focused checks passed. Inspected the working example, a paused meal with an insulin comparison, aortic valve selection and entry. Tested the route and held beat on desktop and two phone sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Open the beating heart in section from Explore · [PR 1252](https://github.com/vulbsti/BioSim/pull/1252)
+
+A request to see inside the heart opens both pumps at once. The four-chamber view has its own live example and a matching preview. The heart’s own list keeps the held beat between visits. Specific valve, surface and electrical requests remain separate.
 
 ### 1 January · Keep individual fragments inspectable as a bite comes apart · [PR 1251](https://github.com/vulbsti/BioSim/pull/1251)
 

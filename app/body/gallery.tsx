@@ -24,11 +24,12 @@ export const featured = [
 // preview ids also work in the list even without offscreen rendering.
 export const firstLook = [
   "cutaway",
-  "heart-chambers",
+  "heart-section",
   "stomach-swallow",
   "air-sac",
   "gut-bend",
   "airway-tree",
+  "heart-chambers",
   "villus-glucose",
   "artery-current",
   "juice-ride",

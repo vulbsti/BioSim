@@ -61,7 +61,7 @@ export const areas = [
   area(
     "Heart",
     ["heart"],
-    "heart-activity chambers chamber-tip cell-lv cell-rv aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
+    "heart-activity heart-section chambers chamber-tip cell-lv cell-rv aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
     "heartbeat cardiac pulse",
   ),
   area(
