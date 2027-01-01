@@ -439,10 +439,14 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   await t.test("the muscle layer explains its visible entries without confusing similar labels", async () => {
     const { muscleActions } = await import("../../app/body/muscleActions");
+    const { muscleCue } = await import("../../app/body/MuscleGuide");
     const layer = detailsFor(body.get("muscle")!.geometry);
     assert.ok(layer.length >= 461);
     for (const m of layer) {
       assert.doesNotMatch(functionOf(m), /not mapped|Part of the muscular system/i, m.name);
+      const cue = muscleCue(m);
+      assert.ok(cue?.name && cue.action, m.name);
+      assert.ok(cue.name.length <= 13 && cue.action.length <= 19, m.name);
       assert.ok(muscleActions.filter(([match]) => match.test(m.name)).length <= 1, m.name);
     }
     for (const [id, pattern] of [

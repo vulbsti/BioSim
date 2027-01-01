@@ -1,4 +1,4 @@
-import { muscleActions } from "./muscleActions";
+import { muscleAction } from "./muscleActions";
 import { expressionAction } from "./expressionAtlas";
 import { interior, type Detail, type Interior } from "./explore";
 import type { Region } from "./organs";
@@ -10,7 +10,6 @@ export const isMusclePart = (id: string) => /^FJ(1409|1410|1411|1438|1439|1440|1
 
 // Keep these short enough for touch. Sources and scope are listed in the Guide.
 const functions: [RegExp, string][] = [
-  ...muscleActions,
   [
     /papillary muscle/i,
     "Inside a ventricle, this muscle tensions cords attached to a heart valve as the chamber squeezes.",
@@ -65,7 +64,7 @@ export function functionOf(p: Detail) {
       return "This main airway leads from the windpipe into one lung. It divides into branches that serve the lobes.";
     return "This airway supplies one region of the lung. Smaller tubes beyond it lead to air sacs where oxygen enters the blood.";
   }
-  const match = functions.find(([pattern]) => pattern.test(p.name));
+  const match = muscleAction(p.name) ?? functions.find(([pattern]) => pattern.test(p.name));
   if (match) return match[1];
   if (p.key === "vessels")
     return "This artery carries blood away from the heart. Follow its course toward smaller branches and the tissue they supply.";

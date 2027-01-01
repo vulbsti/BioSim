@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare evaporation and runoff](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) · [PR 1209](https://github.com/vulbsti/BioSim/pull/1209). Switch from **75%** to **25%**. Watch the right window for the wet trail spreading downhill. Enter **Skin surface** and choose **One bead**. Hold the slider three quarters across. Switch between **Evaporate** and **Run off** without changing the whole-body percentage.
+**Current work.** [Read a muscle in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&view=FJ1447&still=1) · [PR 1210](https://github.com/vulbsti/BioSim/pull/1210). Select **Pectoral** for the exact name and explanation. Choose **Right sartorius** from the list and open its name. On a phone, watch the note switch sides of the selection as you move between chest and thigh.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the first minute with a fresh browser and no saved link. Check whether a visitor can find and enter a living part from the whole body, understand how to change it and get back to the event they started with.
+**Next visible work.** Go back to the start and enter the heart. Hold the same camera through filling, ejection and relaxation. Check whether the exterior, cutaway, valves and blood tell the same story as the beat slider.
 
-**Verification so far.** Snapshot 1206 passed all 793 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 20 focused checks passed. At 320, 390 and 1366 px compared the images of the wet patch and bead, held a phase, picked the liquid, followed the coil to the surface and restored a view. Checked a dry example and direct vapor selection separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 41 focused anatomy checks passed, covering the action cues on the assembled atlas. Checked the chest, thigh and cheek in-place at six viewport sizes, including two landscape phones. Production checks also covered the original front and back shortcuts at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Give every selectable muscle a visible action · [PR 1210](https://github.com/vulbsti/BioSim/pull/1210)
+
+The selected muscle shows a short region or name and a plain description of what it can do. It uses the existing anatomy descriptions across 461 atlas entries. Open the label to get the precise name and scope. The compact panel moves to clear the projected ring. The view, stride and experiment time stay where they were. The explanation describes an action a muscle can contribute to, independent of activity in the pose.
 
 ### 1 January · See which part of the sweat leaves as vapor · [PR 1209](https://github.com/vulbsti/BioSim/pull/1209)
 

@@ -17,7 +17,7 @@ import {
 } from "./BranchEnds";
 import { tissueSites, pickPatch, centreOfPatch, examplePatch } from "./branchTissue";
 import { LungGuide, lungGuide, branchCue, lobeWindow, followAirway, suppliedLobe } from "./LungGuide";
-import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
+import { MuscleGuide, muscleGuide, muscleCue, placeMuscleNote } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { PassageTravel } from "./PassageTravel";
@@ -5515,6 +5515,7 @@ export function BodyView(props: Props) {
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
+  const selectionNote = useRef<HTMLDetailsElement>(null);
   const neckView = useRef<HTMLSpanElement>(null);
   const referenceLens = useRef<HTMLDivElement>(null);
   const referenceEntry = outside ? props.siteAction : props.nearbyEntry;
@@ -15560,6 +15561,8 @@ export function BodyView(props: Props) {
         marker.current.hidden = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
         marker.current.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
         marker.current.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+        if (selection?.key === "muscle" && selectionNote.current?.open)
+          placeMuscleNote(selectionNote.current, canvas, p);
       }
       if (dirty && trace) projectFlow(board, canvas, camera);
       const lungPins = lungHost.current,
@@ -16241,6 +16244,7 @@ export function BodyView(props: Props) {
                 (props.swallow?.inspection?.part?.id ?? "")
               }
               className="spotInfo"
+              ref={selectionNote}
               data-ridges={ridgeSide}
               data-support={supportingHead}
               open={
