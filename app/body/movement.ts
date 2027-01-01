@@ -150,6 +150,24 @@ const structures: Site[] = [
     note: "This band connects the lower kneecap to the bump at the top of the tibia. It carries the pull of the quadriceps to the shin.",
   },
   {
+    id: "quad-pad",
+    name: "Quadriceps fat pad",
+    color: "#eab86a",
+    note: "This small wedge sits behind the quadriceps tendon, just above the kneecap. A narrow pocket of the joint separates it from the pad on the thigh bone.",
+  },
+  {
+    id: "prefemoral",
+    name: "Prefemoral fat pad",
+    color: "#dca85d",
+    note: "This pad rests on the front of the thigh bone. Follow the narrow space between it and the pad behind the tendon as the knee bends.",
+  },
+  {
+    id: "hoffa",
+    name: "Fat below kneecap",
+    color: "#e6ab5c",
+    note: "The infrapatellar fat pad sits behind the band running from the kneecap to the shin. When the knee bends that space narrows and soft tissue shifts up and back.",
+  },
+  {
     id: "side",
     name: "Outer ligament",
     color: "#c5a472",
@@ -159,7 +177,7 @@ const structures: Site[] = [
     id: "meniscus",
     name: "Menisci",
     color: "#c9cca7",
-    note: "Two pads spread the load over the shin. Bend the knee and watch them slide toward the back. The outer pad travels farther.",
+    note: "The two menisci are wedges of fibrocartilage that spread the load over the shin. Watch them slide back as the knee bends. The outer meniscus travels farther.",
   },
   {
     id: "cartilage",
@@ -246,7 +264,7 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
           "Slide through the dense rim. Choose Bone tissue to follow one of the fine struts between marrow spaces as it renews."
         : s?.note) ??
       (zoom
-        ? "Slide from Outside toward the inner pad, then bend the knee. The faint outline shows what was cut away. The bone interior is illustrated."
+        ? "Cut at pads shows the golden tissue above and below the kneecap. Select a pad and bend the knee. The pale outline shows what was cut away. The bone interior is illustrated."
         : "Watch the right thigh pull the lower leg forward. Add an ankle weight, then stop at two angles. Where is the weight hardest to hold?"),
     metrics: ["muscleFlow", "muscleUse", "glucose"],
     scope: "All skeletal muscles",

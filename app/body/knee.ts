@@ -17,6 +17,7 @@ import {
 } from "./tissue";
 import { legMuscles, movementFocus } from "./legMuscles";
 import { kneeSection, capLayer, loopGrid } from "./jointSection";
+import { jointPads } from "./jointPads";
 import { menisci } from "./menisci";
 import type { KneePose } from "../simulation/knee";
 
@@ -90,7 +91,7 @@ function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene 
   }
   bone("fibula", 3366, lower);
   const cap = bone("patella", 3381, patella);
-  if (cap) cartilage(d, cap, false, true);
+  const capCoat = cap && cartilage(d, cap, false, true);
   for (const id of foot) bone("foot", id, lower);
   const stack = legMuscles(d, raw, seated, rotateHip, lower);
   const cuff = weight(d, lower),
@@ -107,12 +108,22 @@ function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene 
     medial = strap(d, "medial", 12),
     anterior = strap(d, "acl", 10),
     posterior = strap(d, "pcl", 11);
+  // The cartilage and its bone share their vertices. Restore the
+  // complete outline for sampling where the coating tapers off.
+  const envelope = (bone: T.Mesh, coat: T.Mesh) =>
+    new T.BufferGeometry()
+      .setAttribute("position", coat.geometry.getAttribute("position"))
+      .setIndex(bone.geometry.index);
+  const pads =
+    femur && shin && cap && thigh && tibia && capCoat
+      ? jointPads(d, envelope(femur, thigh), envelope(shin, tibia), envelope(cap, capCoat), lower)
+      : undefined;
   const slice = kneeSection(d);
   const { focus, pick } = movementFocus(d);
   const upper = v3(),
     lowerTip = v3(),
     tubercle = v3();
-  const under = v3(-71, 47, 8),
+  const under = v3(-84, 53.5, 6),
     condyle = v3(-6, 2, 28);
   return {
     ...d,
@@ -137,7 +148,9 @@ function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene 
       upper.set(k.px - 14 * cos(k.rotation), k.py - 14 * sin(k.rotation) + 2, 1);
       lowerTip.set(k.px + 12 * cos(k.rotation), k.py + 12 * sin(k.rotation) - 1, 1);
       tubercle.set(k.tx - 4 * sin(k.angle), k.ty - 4 * cos(k.angle), 1);
-      lift(under, upper, 3 + 21 * (1 - k.extension), 3, 26);
+      const bow = 3 + 17 * (1 - k.extension);
+      pads?.(k, under, upper, lowerTip, bow);
+      lift(under, upper, bow, 3, 26);
       pull(lowerTip, tubercle, 3.5, 0.7, 19, (study?.reflex?.stretch ?? 0) * -3);
       const angle = k.angle;
       lateral(
@@ -267,7 +280,7 @@ function muscle(d: Section, source: T.BufferGeometry | undefined, name: string, 
 // cross sections between moving endpoints; keep the ends buried in bone.
 function strap(d: Section, name: string, width: number) {
   const band = sheet(40, 60);
-  const material = tissue(name === "side" ? 0xbfa183 : 0xf4ddbd, "edge", 0.38, 0.42, 0.1);
+  const material = tissue(name === "side" ? 0xe2c69f : 0xf4ddbd, "edge", 0.38, 0.42, 0.1);
   d.add(name, new T.Mesh(band.g, material)).userData.sectionGeometry = loopGrid(
     band.g,
     band.rows,
@@ -283,18 +296,26 @@ function strap(d: Section, name: string, width: number) {
     b.crossVectors(axis, a).normalize();
     for (let i = 0, k = 0; i <= band.rows; i++) {
       const u = i / band.rows;
+      // Broader attachments, with the proximal tendon tapering into the muscle.
+      const blend = name === "tendon" ? smooth(0, 0.29, u) : 1;
+      const edge = name === "side" ? 1 + 0.33 * (1 - smooth(0, 0.16, u) + smooth(0.79, 1, u)) : 1;
       const cx = from.x + axis.x * u + indent * sin(pi * u),
         cy = from.y + axis.y * u + bow * sin(pi * u),
         cz = from.z + axis.z * u + rise * sin(pi * u);
       for (let j = 0; j <= band.columns; j++, k++) {
         const angle = (pi * 2 * j) / band.columns;
         const wave = sin(41 * sin(angle) + 0.66 * sin(pi * u));
-        const w = (proximal + (width - proximal) * u) * 0.57;
-        const sx = (1.7 + width * 0.096 + 0.21 * wave) * cos(angle),
+        const w = (proximal + (width - proximal) * u) * 0.57 * edge;
+        const sx = (1.7 + width * 0.096 + 0.21 * wave) * cos(angle) * (0.51 + 0.49 * blend) * edge,
           sz = w * sin(angle);
         band.points.setXYZ(k, cx + a.x * sx + b.x * sz, cy + a.y * sx + b.y * sz, cz + a.z * sx + b.z * sz);
         const shade = (0.87 + 0.095 * wave + 0.03 * cos(angle * 17)) * (0.84 + 0.16 * sin(pi * u));
-        band.color.setXYZ(k, shade, shade, shade);
+        band.color.setXYZ(
+          k,
+          shade * (0.68 + 0.32 * blend),
+          shade * (0.24 + 0.76 * blend),
+          shade * (0.18 + 0.82 * blend),
+        );
       }
     }
     band.finish();

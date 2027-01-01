@@ -100,6 +100,29 @@ function shellGhost(d: Section, source: T.Mesh, plane: T.Plane) {
   };
 }
 
+const fatPads = new Set(["prefemoral", "quad-pad", "hoffa"]);
+export function padTissue(cut: boolean) {
+  const paint = tissue(cut ? 0xe4b654 : 0xdca954, "vessel", cut ? 0.43 : 0.32, 0.81, 0.19);
+  const compile = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => (cut ? "pad-cut" : "pad-lobules");
+  paint.onBeforeCompile = (sh, r) => {
+    compile.call(paint, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+      vec3 fatPos=${cut ? "posLocal" : "vec3(surfaceUV.x*39.,7.*sin(surfaceUV.y*6.283185),13.*cos(surfaceUV.y*6.283185))"};
+      float lobule=tissueField(fatPos*.43+.15*medium);
+      float wall=1.-smoothstep(.014,.067,abs(lobule-.52));
+      float roundness=smoothstep(.04,.21,abs(lobule-.52));
+      diffuseColor.rgb*=.55+roundness*.28+.38*medium;
+      diffuseColor.rgb+=vec3(.28,.19,.092)*wall;
+      diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.38,.043,.016),.46*vein);
+      bumpHeight+=.61*roundness-.14*wall;
+      `,
+    );
+  };
+  return paint;
+}
 const bones = new Set(["femur", "patella", "tibia", "fibula"]);
 const quads = new Set(["outer", "inner", "deep", "rectus"]);
 const bands = new Set(["ligament", "tendon", "medial", "side", "pcl", "acl"]);
@@ -117,10 +140,11 @@ export function kneeSection(d: Section) {
     const { name } = source;
     const bone = bones.has(name);
     const muscle = quads.has(name);
-    if (!(bone || muscle || bands.has(name) || name === "meniscus" || name === "cartilage")) return;
+    const fat = fatPads.has(name);
+    if (!(bone || muscle || fat || bands.has(name) || name === "meniscus" || name === "cartilage")) return;
     if (Array.isArray(source.material)) return;
     source.material.clippingPlanes = [plane];
-    if (name !== "cartilage" && !muscle) ghosts.push(shellGhost(d, source, plane));
+    if (name !== "cartilage" && !muscle && !fat) ghosts.push(shellGhost(d, source, plane));
     const hit = source.raycast;
     source.raycast = (ray, result) => {
       const first = result.length;
@@ -131,23 +155,24 @@ export function kneeSection(d: Section) {
     const g = source.geometry;
     const solid: T.BufferGeometry = source.userData.sectionGeometry ?? g;
     const cross = bone ? boneSection(name) : undefined;
-    const paint =
-      cross?.paint ??
-      tissue(
-        muscle
-          ? 0xa4342a
-          : name === "cartilage"
-            ? 0xa5cfd1
-            : name === "meniscus"
-              ? source.userData.compartment === "lateral"
-                ? 0x609eb3
-                : 0xe2a578
-              : 0xecd2b1,
-        "vessel",
-        0.39,
-        0.84,
-        0.087,
-      );
+    const paint = fat
+      ? padTissue(true)
+      : (cross?.paint ??
+        tissue(
+          muscle
+            ? 0xa4342a
+            : name === "cartilage"
+              ? 0xa5cfd1
+              : name === "meniscus"
+                ? source.userData.compartment === "lateral"
+                  ? 0x609eb3
+                  : 0xe2a578
+                : 0xecd2b1,
+          "vessel",
+          0.39,
+          0.84,
+          0.087,
+        ));
     if (muscle) {
       const compile = paint.onBeforeCompile;
       paint.customProgramCacheKey = () => "knee-fascicles";
@@ -174,7 +199,7 @@ export function kneeSection(d: Section) {
     let last = Infinity;
     return (z: number, moved: boolean) => {
       const at = z - source.parent!.position.z;
-      if (last === at && !(moved && (bands.has(name) || muscle || name === "meniscus"))) return;
+      if (last === at && !(moved && (bands.has(name) || muscle || fat || name === "meniscus"))) return;
       last = at;
       face.visible = false;
       if (z > 100) return;

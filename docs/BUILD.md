@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See the knee in the same step](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1442&live=1&angle=surface&phase=.08&still=1) · [PR 1190](https://github.com/vulbsti/BioSim/pull/1190). Choose the Right knee angle. Compare Load and Swing, open the knee, and select the kneecap. Use ← Body to find that moment on the walking figure.
+**Current work.** [See the soft tissue around the kneecap](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=joint~inside&live=1&back=body&still=1&bend=13&cut=0&angle=surface&pose=0,0,1,0,0,0) · [PR 1191](https://github.com/vulbsti/BioSim/pull/1191). Choose **Cut at pads**. Select the gold wedge below the kneecap, then bend the knee. Clear it to see the gap narrow beside the shin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the opened knee as living anatomy. Check whether the tissue connections between the front of the thigh, kneecap and shin are readable through a bend. Then revisit the other whole-body experiments.
+**Next visible work.** Revisit the first minutes of a meal from a fresh whole body. Check which tissues draw the eye, what visibly moves inside the body and whether the route to the stomach and intestine feels continuous.
 
-**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Compared the directions of both segments at eight steps. Five movement checks passed. At 1366, 390 and 320 pixels tapped the femur, selected the patella, opened the cut, returned to the same body and reopened a saved selection. Checked the seated, muscle oxygen and calf routes separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels tapped both sides of the patella, changed the angle, chose the third pad by name, cleared and closed the cut. Checked walking, seated and saved selections. Sampled cross sections and hit tests through 82°. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Open the knee through its soft tissues · [PR 1191](https://github.com/vulbsti/BioSim/pull/1191)
+
+The quadriceps tendon now meets the cut muscle. Three separate pads deform in the space between tendon, cartilage and bone. The same cut, direct selection and movement readout work in a walking step and a seated bend. The shapes approximate the available space and have small edge overlaps. They do not model pressure or conserve tissue volume.
 
 ### 1 January · Inspect the joint while the body takes a step · [PR 1190](https://github.com/vulbsti/BioSim/pull/1190)
 

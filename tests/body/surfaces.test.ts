@@ -6230,6 +6230,33 @@ async function inspectWorkingSurfaces(
       assert.ok(ray.intersectObject(mesh("femur"), false).some((hit) => hit.point.z > kneePlane(0.43)));
     },
   );
+  await t.test(
+    "Opening at the fat pads exposes all three and the lower one deforms under the turning patella",
+    () => {
+      const lower = mesh("hoffa").geometry.getAttribute("position");
+      const shapes = [];
+      for (const [a, x, y] of [
+        [13, 24, 27],
+        [65, 20.7, -4.9],
+        [82, 17.9, -13.4],
+      ]) {
+        movement.knee = kneeAt(a);
+        leg.update(rest, 0, 0, "", 0.64, 0, false, movement);
+        leg.group.updateMatrixWorld(true);
+        const faces = leg.group.getObjectsByProperty("visible", true).filter((o) => o.userData.kneeFace);
+        for (const name of ["hoffa", "quad-pad", "prefemoral"])
+          assert.ok(
+            faces.some((o) => o.name === name),
+            name,
+          );
+        const ray = new T.Raycaster(new T.Vector3(x, y, 180), new T.Vector3(0, 0, -1));
+        assert.equal(leg.pick(ray), "hoffa");
+        shapes.push(Array.from(lower.array));
+      }
+      assert.notDeepEqual(shapes[0], shapes[1]);
+      assert.notDeepEqual(shapes[1], shapes[2]);
+    },
+  );
   await t.test("The two menisci move on their supporting cartilage with their roots fixed", () => {
     const pads = leg.group
       .getObjectsByProperty("name", "meniscus")
