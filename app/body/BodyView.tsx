@@ -202,6 +202,7 @@ import {
   fragmentOrigin,
   currentDestination,
   juiceCell,
+  mucinAddress,
 } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
 import { foldNumber } from "./gastricFolds";
@@ -4381,7 +4382,9 @@ export function BodyView(props: Props) {
                                     : depth?.kind === "brain-barrier" && capillary
                                       ? capillary
                                       : depth?.byGel
-                                        ? "beside-gel"
+                                        ? depth.mucin
+                                          ? "at-mucin"
+                                          : "beside-gel"
                                         : depth?.kind === "gastric-fluid" && inCurrent
                                           ? inCurrent
                                           : depth?.kind === "villus" && depth.transfer && ride
@@ -7090,15 +7093,17 @@ export function BodyView(props: Props) {
         camera.near = 0.13;
       } else if (mode === "gastric-fluid") {
         size =
-          live.current.zone === "beside-gel"
-            ? Math.max(50, 46 / camera.aspect)
-            : live.current.zone === "with-pair"
-              ? pairWindow(0, camera.aspect).span
-              : live.current.zone === "with-flake"
-                ? Math.max(27, 31 / camera.aspect)
-                : live.current.zone === "with-current"
-                  ? Math.max(21, 31 / camera.aspect)
-                  : Math.max(85, 116 / camera.aspect);
+          live.current.zone === "at-mucin"
+            ? Math.max(5.8, 6.2 / camera.aspect)
+            : live.current.zone === "beside-gel"
+              ? Math.max(50, 46 / camera.aspect)
+              : live.current.zone === "with-pair"
+                ? pairWindow(0, camera.aspect).span
+                : live.current.zone === "with-flake"
+                  ? Math.max(27, 31 / camera.aspect)
+                  : live.current.zone === "with-current"
+                    ? Math.max(21, 31 / camera.aspect)
+                    : Math.max(85, 116 / camera.aspect);
         orbit.enablePan = false;
         orbit.zoomToCursor = false;
         orbit.minAzimuthAngle = -0.42;
@@ -9502,10 +9507,11 @@ export function BodyView(props: Props) {
             variant(d, d.kind === "bend" ? "open" : "", inspectTip(d.target, target)),
           );
         }
-        if (d.byGel && target && juiceCell(target)) {
+        if (d.mucin || (d.byGel && target && juiceCell(target))) {
+          if (!target && !d.target) return;
           return choice(tissueName(d, target), () => {
             live.current.clip?.pause();
-            study(targetAddress(d, target));
+            study(targetAddress(d, target ?? ""));
           });
         }
         if (d.kind === "barrier" && target?.startsWith("gel-")) {
@@ -12714,7 +12720,8 @@ export function BodyView(props: Props) {
         }
         const follow = kidneyFrame
           ? kidneyAnchor.set(kidneyFrame.x, kidneyFrame.y, 0)
-          : zone === "beside-gel" ||
+          : zone === "at-mucin" ||
+              zone === "beside-gel" ||
               zone === "with-pair" ||
               zone === "with-butyrate" ||
               zone === "with-flake" ||
@@ -18606,28 +18613,40 @@ export function BodyView(props: Props) {
                     className="depthBack"
                     onClick={() => {
                       props.clip?.pause();
-                      study(variant(depth, depth.blocked ? "gel" : "gel-low", depth.target));
+                      study(
+                        depth.mucin
+                          ? mucinAddress(depth.mucin, depth.target, !depth.blocked)
+                          : variant(depth, depth.blocked ? "gel" : "gel-low", depth.target),
+                      );
                     }}
                   >
                     {depth.blocked ? "Restore buffer" : "Less bicarbonate"}
                   </button>
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      props.freeze();
-                      study(
-                        variant(
-                          { ...depth, kind: "barrier", parent: props.view },
-                          depth.blocked ? "low" : "",
-                          "",
-                        ),
-                      );
-                    }}
-                  >
-                    Probe mucus
-                  </button>
+                  {!depth.mucin && (
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        props.freeze();
+                        study(
+                          variant(
+                            { ...depth, kind: "barrier", parent: props.view },
+                            depth.blocked ? "low" : "",
+                            "",
+                          ),
+                        );
+                      }}
+                    >
+                      Probe mucus
+                    </button>
+                  )}
                   {props.clip && (
-                    <BarrierProbe clock={props.clip} depth={100} label="At cells" low={!!depth.blocked} />
+                    <BarrierProbe
+                      clock={props.clip}
+                      at={depth.mucin?.at}
+                      depth={100}
+                      label="At cells"
+                      low={!!depth.blocked}
+                    />
                   )}
                 </>
               ) : (
@@ -24102,7 +24121,25 @@ export function BodyView(props: Props) {
             ref={alongMucus ? juiceSites : undefined}
             data-juice-sites={alongMucus || undefined}
           >
-            {depth.byGel && (
+            {depth.byGel && !depth.mucin && !!juiceCell(depth.target) && (
+              <button
+                type="button"
+                className="primaryVisit"
+                onClick={() => {
+                  props.clip?.pause();
+                  study(
+                    mucinAddress(
+                      { cell: juiceCell(depth.target), pool: depth.parent, at: props.clip?.current ?? 0.39 },
+                      "",
+                      !!depth.blocked,
+                    ),
+                  );
+                }}
+              >
+                One release <ChevronRight size={13} aria-hidden />
+              </button>
+            )}
+            {depth.byGel && !depth.mucin && (
               <button
                 type="button"
                 className="primaryVisit"

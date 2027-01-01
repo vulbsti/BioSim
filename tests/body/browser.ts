@@ -51126,4 +51126,98 @@ async function inspectBloodAndTissue(
     await p.getByRole("button", { name: "Pick a cell" }).waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~surface-cell-13~gel&angle=beside-gel&cut=0&phase=.98&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      local = p.getByLabel("Scrub one mucus release");
+    await heading("Surface cell 13");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    await p.waitForTimeout(410);
+    const home = await cv.getAttribute("data-camera");
+    await click("One release");
+    await local.waitFor();
+    await heading("One mucus release");
+    await p.waitForFunction(
+      () =>
+        +(document.querySelector('input[aria-label="Scrub one mucus release"]') as HTMLInputElement).value >
+        2,
+    );
+    await local.fill("0");
+    await local.fill("11");
+    await p.waitForTimeout(420);
+    const pose = await cv.getAttribute("data-camera"),
+      start = await cv.screenshot();
+    assert.notEqual(pose, home);
+    await local.fill("54");
+    await p.waitForTimeout(430);
+    const open = await cv.screenshot();
+    assert.ok(await frameChanged(start, open, 1, 0, 0.024));
+    await local.fill("11");
+    await p.waitForTimeout(460);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await local.inputValue(), "11");
+    // At translucent edges GPU coverage can differ by a few pixels.
+    // Positions of the pocket and strands are checked exactly in interiors.
+    assert.ok(
+      !(await frameChanged(start, await cv.screenshot(), 1, 0, 0.024)),
+      "One release rewinds to the same granule",
+    );
+    await local.fill("54");
+    await p.waitForTimeout(360);
+    const box = (await cv.boundingBox())!,
+      scale = Math.min(box.width / 6.2, box.height / 5.8);
+    const sample = async (x: number, y: number, key: string) => {
+      const tx = box.x + box.width / 2 + x * scale,
+        ty = box.y + box.height / 2 - y * scale;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(tx, ty);
+      else await p.mouse.click(tx, ty);
+      await p.locator("canvas[data-target=" + key + "]").waitFor();
+      await p.waitForTimeout(330);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await sample(0, 1.05, "strands");
+    await sample(0, -0.5, "packet");
+    await sample(0.78, -0.05, "rim");
+    await click("Cell membrane");
+    await heading("One mucus release");
+    assert.equal(await local.inputValue(), "54");
+    await click("Less bicarbonate");
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await local.inputValue(), "54");
+    await click("Cell membrane");
+    await heading("Cell membrane");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")?.endsWith("~rim~release-13-980000-low"));
+    await p.goto(link);
+    await ready();
+    await heading("Cell membrane");
+    await local.waitFor();
+    assert.equal(await local.inputValue(), "54");
+    await click("Cell membrane");
+    await heading("One mucus release");
+    await click("Restore buffer");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    await local.fill("98");
+    await p.waitForTimeout(490);
+    assert.ok(await frameChanged(open, await cv.screenshot(), 1, 0, 0.024));
+    await local.fill("11");
+    await p.waitForTimeout(520);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    // The URL rounds the orbit direction. Check the whole regenerated image.
+    assert.ok(
+      !(await frameChanged(start, await cv.screenshot(), 1, 0, 0.026)),
+      "The saved release restores the same packet",
+    );
+    await click("Cell 13");
+    await heading("Surface cell 13");
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    assert.equal(await p.getByLabel("Scrub the current").inputValue(), "98");
+  }
 }

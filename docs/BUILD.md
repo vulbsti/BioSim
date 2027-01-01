@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Inspect cell 13](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~surface-cell-13~gel&angle=beside-gel&cut=0&phase=.98&still=1) · [PR 1202](https://github.com/vulbsti/BioSim/pull/1202). Tap a nucleus, a pale packet or a wisp on a neighbouring cell. Keep the wall in view while you scrub. At 98% choose **Less bicarbonate**. What changes at the cell surface while mucus still spreads?
+**Current work.** [Watch one packet open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~~release-13-980000&angle=at-mucin&cut=0&phase=.54&still=1) · [PR 1203](https://github.com/vulbsti/BioSim/pull/1203). Drag back to the start. Watch the pocket open and tap the strands above the cell. Switch the buffer supply at the same instant. **Cell 13** takes you back to the original pulse.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a release at the selected surface cell. Show a store joining the surface and its contents expanding into mucus. Keep the held meal and acid comparison, then follow food onward to the intestine.
+**Next visible work.** Follow the route from the stomach through the bend and into one working villus from an ordinary start. Check the visible contact between meal, liquid and absorbing surface and whether a new visitor can follow the same material into the cell and onward to blood.
 
-**Verification so far.** Snapshot 1198 passed all 789 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five focused tests passed. Checked direct taps, cell selection at three aspect ratios, a fixed camera through the pulse, both buffer states, probe return and saved cell links at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Two focused checks passed for cell identity, held acid and packet geometry. At 320, 390 and 1366 px tested live playback, rewind, direct taps, the buffer switch, link reload, return to the original cell and the previous gel and probe journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See a single granule join the mucus layer · [PR 1203](https://github.com/vulbsti/BioSim/pull/1203)
+
+One release enlarges the tip of the chosen stomach cell and holds the acid pulse. A separate replay carries a packed granule to an opening, spreads its contents and relaxes the pocket. The membrane, stores, granule and hydrated strands can be selected. Back and shared links restore the cell, comparison and pulse.
 
 ### 1 January · Hold a cell in view beneath moving gastric juice · [PR 1202](https://github.com/vulbsti/BioSim/pull/1202)
 

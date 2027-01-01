@@ -227,6 +227,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **[Where does this squeeze lead?](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=stomach&scope=body&angle=surface&cut=100&phase=.68&sampleAt=mix&pose=0,.064,.53,0,.064,.024)** In the selected stomach use **Follow food**, then **Step inside**. The longer passage begins at the current point in the contraction. Try [the same with water](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=stomach&scope=body&trace=water&angle=surface&cut=100&phase=.68&sampleAt=mix). At the beginning, before anything can leave, the action is absent.
 
+**[Watch one mucus release](TOURS.md#mouth-and-stomach)** · Open **One release** at a selected cell. Check that the packet reaches the surface, the opening widens and the strands spread along the wall. Pick the packet and membrane separately. Back at the wall, the cell and pulse should match the point of entry.
+
 **[Pick a surface cell](TOURS.md#mouth-and-stomach)** · Open **Follow acid** and tap the pale stores, a nucleus or a wisp leaving the surface. Follow its own cell as the pulse goes by. On the same frame compare the colour at the wall with **Less bicarbonate**. The readout describes a section of the gel shared by this row.
 
 **[Explore around a bite](TOURS.md#mouth-and-stomach)** · At the tracked bite check **Explore here**. Selecting nearby tissue should keep the frame and the angle. Enter the juice from the thumbnail, then return. Opening the choices during breakup holds the meal at this moment. The list changes with the meal. Check that there is no sorting at minute zero and no protein study with carbohydrates alone.

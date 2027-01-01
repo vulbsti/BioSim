@@ -126,6 +126,11 @@ export function exposedLining(s: Section) {
     );
   };
   return Object.assign(draw, {
+    releaseSite(cell: number, edge: number, out: T.Vector3) {
+      const site = surface.pores[cell - 1];
+      const x = site.x + 0.74 * cos(site.x);
+      return out.set(x, seat + scale * top(x), edge + 2.14);
+    },
     nearest(camera: T.PerspectiveCamera) {
       let score = Infinity,
         best: string | undefined;

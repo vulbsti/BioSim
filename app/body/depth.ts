@@ -43,7 +43,7 @@ import { glomerulusStudy } from "./glomerulusStudy";
 import { proximalStudy } from "./proximalStudy";
 import { filterStudy } from "./filterStudy";
 import { brainBarrierStudy } from "./brainBarrierStudy";
-import { juiceStudy } from "./juiceStudy";
+import { juiceStudy, mucinAddress } from "./juiceStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
 import { chiefStudy } from "./chiefStudy";
@@ -636,6 +636,7 @@ export type Study = {
   waterStep?: boolean;
   mucusStep?: number;
   byGel?: boolean;
+  mucin?: { cell: number; at: number; pool: string };
   fuelStep?: boolean;
   cellFuel?: { source: string; at: number; cell?: ReturnType<typeof heldFold> };
   followBite?: number;
@@ -959,6 +960,7 @@ export function targetAddress(d: Study, target: string) {
     d.kind === "ureter"
   )
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
+  if (d.mucin) return mucinAddress(d.mucin, d.target === target ? "" : target, !!d.blocked);
   if (d.byGel) return variant(d, d.blocked ? "gel-low" : "gel", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (

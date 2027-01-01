@@ -5,15 +5,17 @@ export function BarrierProbe({
   clock,
   depth,
   low,
+  at,
   label = "Probe",
 }: {
   clock: SceneClock;
   depth: number;
   low: boolean;
   label?: string;
+  at?: number;
 }) {
   const value = useSyncExternalStore(clock.watch, () =>
-    bufferReading(barrierAt(clock.current, low), depth / 100),
+    bufferReading(barrierAt(at ?? clock.current, low), depth / 100),
   );
   return (
     <span
