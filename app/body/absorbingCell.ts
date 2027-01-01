@@ -30,12 +30,17 @@ export function columnFrame(out: T.Matrix4, villus: T.Matrix4, cell: T.Matrix4) 
 
 // Finer geometry only for the one open column. Preserve the original
 // brush and basal centres so that entry and exit still meet the cell.
-export function sectionedColumn() {
+export function sectionedColumn(adjacent = false) {
   const s = sheet(44, 44);
   for (let i = 0; i <= s.rows; i++) {
     const u = i / s.rows,
       y = 2 * u - 1;
-    const taper = (0.775 + 0.21 * smooth(0.04, 0.58, u)) * Math.pow(Math.max(0, sin(pi * u)), 0.155);
+    // Cells along the rest of the section share nearly straight sides.
+    // A softer taper leaves the isolated cell's entry and exit exposed.
+    const edge = Math.max(0, sin(pi * u));
+    const taper = adjacent
+      ? (0.952 + 0.05 * u) * Math.pow(edge, 0.052)
+      : (0.775 + 0.21 * smooth(0.04, 0.58, u)) * Math.pow(edge, 0.155);
     for (let j = 0; j <= s.columns; j++) {
       const a = (j * 2 * pi) / s.columns,
         k = i * (s.columns + 1) + j;

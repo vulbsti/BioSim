@@ -1,6 +1,8 @@
 import * as T from "three";
 import { type Section, scatter } from "./cells";
 import { v3, sheet, pi, sin, cos, noise, smooth, tissue } from "./tissue";
+import { absorbingRow } from "./absorbingRow";
+import { sectionedColumn, cellSectionPaint } from "./absorbingCell";
 import { instancedEnd } from "./intestine";
 
 const rows = 27;
@@ -120,14 +122,11 @@ export function epithelium(s: Section) {
   const rimMesh = s.add("epithelium", new T.Mesh(rim.g, lamina));
   const col = new T.Color();
   const selected = absorptionCell();
-  // Keep one translucent row on the exposed side of the same lining.
-  // Without it the detailed cell can look suspended in the lumen.
-  const adjacentPaint = tissue(0xe58162, "mucosa", 0.31, 2.7, 0.027);
-  adjacentPaint.transparent = true;
-  adjacentPaint.depthWrite = false;
-  adjacentPaint.opacity = 0.42;
-  adjacentPaint.side = T.FrontSide;
-  const neighbours = s.add("epithelium", new T.InstancedMesh(column(true), adjacentPaint, rows));
+  const rowDetail = absorbingRow(s, selected);
+  const adjacentPaint = cellSectionPaint();
+  adjacentPaint.opacity = 0.78;
+  adjacentPaint.emissiveIntensity = 0.06;
+  const neighbours = s.add("epithelium", new T.InstancedMesh(sectionedColumn(true), adjacentPaint, rows));
   neighbours.userData.enterocyte = true;
   neighbours.renderOrder = 1;
   let old = -1,
@@ -136,6 +135,7 @@ export function epithelium(s: Section) {
     if (old === cut && wasOpen === open) return;
     old = cut;
     wasOpen = open;
+    rowDetail.reset();
     rimMesh.visible = cut > 0.01;
     for (let i = 0; i <= base.rows; i++)
       for (let j = 0; j <= base.columns; j++) {
@@ -184,15 +184,23 @@ export function epithelium(s: Section) {
       const len = columnHeight(key);
       const tangent = v3(cos(theta), 0, -sin(theta));
       const across = v3().crossVectors(tangent, n).normalize();
-      scale.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tangent, n, across));
+      scale.quaternion.setFromRotationMatrix(
+        near
+          ? new T.Matrix4().makeBasis(tangent.clone().negate(), n, across.clone().negate())
+          : new T.Matrix4().makeBasis(tangent, n, across),
+      );
       scale.position.copy(p);
-      scale.scale.set(0.622 * width, len, 2.84);
+      scale.scale.set(0.622 * width, len, near ? 2.53 : 2.84);
       scale.updateMatrix();
       const dest = secretory ? goblet : near ? neighbours : lining;
       const k = secretory ? gobs++ : near ? nearby++ : active++;
       dest.setMatrixAt(k, scale.matrix);
       const tone = 0.83 + 0.155 * noise(key * 0.71 + 0.93);
       dest.setColorAt(k, col.setRGB(tone, tone * (0.81 + 0.19 * noise(key + 0.13)), tone * 0.89));
+      if (near) {
+        rowDetail.add(p, n, tangent, across, len, key);
+        continue;
+      }
       if (secretory) {
         for (let i = 0; i < 14; i++) {
           const q = p
@@ -232,6 +240,7 @@ export function epithelium(s: Section) {
         nuclei.put(q.x, q.y, q.z, 0.89, 1.47, 0.86, rot.z, rot.x, rot.y);
       }
     }
+    rowDetail.finish();
     instancedEnd(neighbours, nearby);
     neighbours.visible = nearby > 0;
     if (neighbours.instanceColor) neighbours.instanceColor.needsUpdate = true;
@@ -242,5 +251,8 @@ export function epithelium(s: Section) {
     tuft.end();
     nuclei.end();
   }
-  return rebuild;
+  return (cut: number, open = false, glucose = 0, phase = 0) => {
+    rebuild(cut, open);
+    rowDetail.exchange(open ? glucose : 0, phase);
+  };
 }

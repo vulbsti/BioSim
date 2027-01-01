@@ -20,10 +20,14 @@ export function frameAbsorption(out: T.Vector3, sample: T.Vector3) {
 
 // Keep the incoming micelle in view until its contents separate. Hold
 // the framing through the cell, then widen to include the right vessel.
-export function crossingSpan(t: number, fat: boolean) {
+export function crossingSpan(t: number, fat: boolean, showRow = false) {
   const { smoothstep, lerp } = T.MathUtils;
   const enter = fat ? smoothstep(t, 0.13, 0.315) : smoothstep(t, 0.045, 0.21);
-  return lerp(fat ? 33 : 31, 16.7, enter * (1 - smoothstep(t, fat ? fatRelease : leaveCell, 0.665)));
+  return lerp(
+    fat ? 33 : 31,
+    showRow ? 23.7 : 16.7,
+    enter * (1 - smoothstep(t, fat ? fatRelease : leaveCell, 0.665)),
+  );
 }
 
 // Both lenses use the same pose, even if the blood loads differ. Widen

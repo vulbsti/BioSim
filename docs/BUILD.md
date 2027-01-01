@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the first 24 minutes](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief) · [PR 1220](https://github.com/vulbsti/BioSim/pull/1220). Tap **Replay** below 24:00 and follow the meal until the green mark. **Pause timeline** holds the experiment. **Resume motion** lets contractions repeat even at a held minute.
+**Current work.** [One glucose, many crossings](http://localhost:3016/body/?case=meal&dose=75&t=94&live=1&still=1&readings=brief) · [PR 1221](https://github.com/vulbsti/BioSim/pull/1221). Choose **Replay** and look in the intestinal window. The larger glucose stays at the same stage. The small rings respond as the whole intestine absorbs more or less each minute. Tap the window and enter to inspect the main sample.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look across the same meal at the start, midway and two hours. Does the change read in the anatomy itself at all three scales, even with the readings hidden? Improve the weakest transition from material in the stomach to transfer through the intestine.
+**Next visible work.** Follow the large ring into blood. Inspect where the smaller vessels meet the collecting vessel. Review the junctions on the ride, with a rotated camera and in the whole villus. A tube ending against a transparent wall can look detached.
 
-**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Replayed a meal at phone and desktop sizes. Checked the exact stop, pause and restart, early return, manual seek, change to Water, ordinary playback, plot position and independent motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Compared the same glucose phase at 3, 24, 52 and 120 minutes and inspected the brush, tissue and vessel frames. Checked the geometry and the rate response, then tested the window, switching material, zero uptake and returning from inside on phones and desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the rate of absorption across a row of intestinal cells · [PR 1221](https://github.com/vulbsti/BioSim/pull/1221)
+
+Expose the cells around a tracked glucose in the same cut. Keep a continuous lining, microvilli, nuclei and mitochondria in view. Use the carbohydrate absorption rate to vary the smaller crossings and keep one example large enough to follow into blood. The visual count illustrates an aggregate rate. Split the long browser tour into another function at its existing experiment boundary to keep the TypeScript checker within its stack.
 
 ### 1 January · Replay an experiment from the start to any chosen minute · [PR 1220](https://github.com/vulbsti/BioSim/pull/1220)
 

@@ -7690,7 +7690,7 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
     (o) =>
       o instanceof T.Mesh &&
       !(o instanceof T.InstancedMesh) &&
-      o.userData.enterocyte &&
+      o.userData.cellPart === "cell" &&
       o.geometry.type === "BufferGeometry",
   )!;
   const route = studyFor("gut", "villus~~~glucose", "meal", true)!;
@@ -27504,4 +27504,50 @@ test("Compact readings refer to one experiment minute and keep the right denomin
     const link = new URL(viewLink(here, { ...mark, showReadings }));
     assert.equal(readView(link.searchParams)?.showReadings, showReadings);
   }
+});
+
+test("The window shows glucose crossing a row of real neighbours at a held phase", () => {
+  const scene = villusScene(),
+    f = timeline("meal", 75)[48];
+  scene.group.userData.zone = "window";
+  const neighbours = scene.group.children.find((o) => o.userData.mealGlucose) as T.InstancedMesh;
+  const draw = (rate: number, phase = 0.34, k = "glucose") => {
+    const study = studyFor("gut", "villus~~~" + k, "meal", true)!;
+    scene.update({ ...f, absorption: rate }, 0, 0, "", 1, phase, false, study);
+    return Array.from({ length: neighbours.count }, (_, j) => {
+      const m = new T.Matrix4();
+      neighbours.getMatrixAt(j, m);
+      return new T.Vector3().setFromMatrixPosition(m);
+    });
+  };
+  const slow = draw(0.06);
+  const primary = scene.follow!.clone();
+  const fast = draw(0.68);
+  assert.ok(slow.length > 0 && fast.length > slow.length);
+  assert.deepEqual(fast.slice(0, slow.length), slow);
+  assert.ok(scene.follow!.distanceTo(primary) < 1e-5);
+  const lining = scene.group.children.find(
+    (o) =>
+      o.userData.enterocyte && o instanceof T.InstancedMesh && o.instanceColor && o.name === "epithelium",
+  ) as T.InstancedMesh;
+  assert.ok(lining.count >= 4);
+  for (let i = 0; i < lining.count; i++) {
+    const local = new T.Matrix4();
+    lining.getMatrixAt(i, local);
+    local.invert();
+    // Compare the same column on the two sides of its actual cut membrane.
+    const turn = (i * 0.382) % 1;
+    const entry = draw(1, (1.06 - turn) % 1)[i].applyMatrix4(local);
+    const exit = draw(1, (1.92 - turn) % 1)[i].applyMatrix4(local);
+    assert.ok(entry.y > 1 && exit.y < -1);
+    const inside = draw(1, (1.54 - turn) % 1)[i].applyMatrix4(local);
+    assert.ok(Math.max(Math.abs(inside.y), Math.abs(inside.x), Math.abs(inside.z)) < 1);
+  }
+  assert.equal(draw(0).length, 0);
+  assert.equal(neighbours.visible, false);
+  assert.equal(draw(0.68, 0.38, "amino").length, 0);
+  assert.deepEqual(draw(0.68), fast);
+  scene.group.userData.zone = "with-nutrient";
+  assert.equal(draw(0.68).length, 0);
+  scene.dispose();
 });

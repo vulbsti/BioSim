@@ -29,7 +29,7 @@ function thread(
 }
 // An oblique cut through two membranes. Each crista starts on the
 // inner wall and folds in towards the opposite side of the matrix.
-function mitochondrion() {
+export function mitochondrion() {
   const pieces: Pieces = [];
   const arch = (x: number) => 0.087 * cos(x * 3.25) - 0.025 * sin(x * 5.8);
   const radius = (x: number) =>
