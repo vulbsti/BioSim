@@ -9614,3 +9614,17 @@ dialog.circuitList {
     }
   }
 }
+
+/* Leave the muscle head and the first split in the cords visible.
+   Its name and the beat readings already sit beside the view. */
+.whole .bodyScene.maximized > .spot .spotInfo[data-support] section {
+  padding: 9px 13px;
+  background: #0c1826de;
+  & strong {
+    display: none;
+  }
+  & p {
+    margin: 0;
+    color: #e0eaf5;
+  }
+}

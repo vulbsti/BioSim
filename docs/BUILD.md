@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Frame insulin from chest to thigh](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1166](https://github.com/vulbsti/BioSim/pull/1166). Choose Follow insulin. Keep both close-ups anchored through liver, heart, lung and muscle stops. Full shows the whole figure. Torso restores the framing on this replay.
+**Current work.** [Look across the mitral cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.765&still=1&angle=cord-mitral-outer&cut=93&full=1) · [PR 1167](https://github.com/vulbsti/BioSim/pull/1167). Compare Filling with Ejection. Pick a flap to see which cords move with it. Prior view returns you to the same muscle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the actual open heart and the view from inside. Check what a visitor can see of the valve, wall and moving blood at the same instant, then inspect a functional part without losing the view.
+**Next visible work.** Inspect all four chambers while the blood moves. Check depth, whether nearby cells hide the entrance and the change from filling to ejection on a held frame.
 
-**Verification so far.** Snapshot 1163 passed all 773 Body and 20 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser tested both ends of the close-up lines across eight held frames, restored the full figure and retraced the same view. Opening and leaving the liver retained the original camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1163 passed all 773 Body and 20 Pulse checks. The long browser tour has been exercised in sections. All 20 Pulse and 16 focused Body checks passed. At 1366, 390 and 320 pixels the browser tapped the two mitral supports, checked all three on the right, followed the moving flaps and restored a shared view. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow the branches from a muscle head to both moving flaps · [PR 1167](https://github.com/vulbsti/BioSim/pull/1167)
+
+Two mitral and three tricuspid muscle heads now carry uneven fans of branching cords, including the thicker struts of the front mitral flap. Split ends stay attached to the moving leaflets. See both ends keeps the surrounding blood visible, including inside the ventricle when the inlet closes. A shorter caption frees the view across each attachment.
 
 ### 1 January · Keep the insulin source and the receiving thigh in one view · [PR 1166](https://github.com/vulbsti/BioSim/pull/1166)
 

@@ -357,12 +357,20 @@ function support(
   // moving sheet, including some nearer its base than the free edge.
   for (let j = 0; j < 6; j++) {
     const seed = i * 13 + j * 7.23;
-    const s = (j + 0.5 + 0.12 * Math.cos(seed)) / 6;
+    // Each head supplies a broad fan with staggered divisions.
+    // A heavier strut reaches farther onto the anterior mitral body.
     const side = +(j >= 3);
+    const strut = k === "mitral" && i === 0 && (j === 1 || j === 4);
+    const centre = [6, 14, 26, 37, 48, 58][j] + Math.round(1.45 * Math.sin(seed));
+    const spread = [4, 6, 5, 6, 4, 4][j];
     const start = new V().fromArray(muscles[(i + side) % muscles.length][j]);
     const destination = (m: number) => {
-      const x = Math.round((s + 0.054 * m) * segments),
-        y = m === 0 ? 17 + (j % 3) : 23;
+      const x = T.MathUtils.clamp(
+          centre + m * (spread + Math.round(1.38 * Math.cos(seed + m))),
+          1,
+          segments - 1,
+        ),
+        y = m === 0 ? (strut ? 13 : 16 + ((i + 2 * j) % 5)) : 22 + ((j + i + (m > 0 ? 1 : 0)) % 2);
       insert(x, y, side);
       return point(x / segments, y / rows);
     };
@@ -375,8 +383,8 @@ function support(
       .add(tip)
       .setZ(0)
       .normalize()
-      .multiplyScalar(open ? 3.32 + 1.45 * Math.sin(seed) : 0.32);
-    const skew = new V(-bend.y, bend.x, 0).multiplyScalar(0.51 * Math.cos(2 * seed));
+      .multiplyScalar(open ? (strut ? 2.31 : 4.1 + 1.72 * Math.sin(seed)) : 0.39);
+    const skew = new V(-bend.y, bend.x, 0).multiplyScalar(0.54 * Math.cos(2 * seed));
     const approach = (a: T.Vector3, b: T.Vector3, w: number) => {
       const c = a.clone().lerp(b, 0.67).addScaledVector(bend, w);
       if (!open) c.z += k === "mitral" ? 2.44 : 1.64;
@@ -388,19 +396,25 @@ function support(
       approach(start, tip, 0.87).sub(skew),
       tip,
     );
-    const width = 0.247 + 0.067 * Math.cos(3 * seed + 0.27);
+    const width = strut ? 0.353 : 0.222 + 0.067 * Math.cos(3 * seed + 0.27);
     cord(stem, width, side);
     // The finer marginal strands peel away at different heights. Bury
     // their roots within the stem and leave along its local tangent.
     for (const direction of [-1, 1]) {
-      const ring = 13 + (j % 4) + direction * (j % 2 ? -2 : 2);
+      const ring = 12 + ((3 * j + 2 * i) % 6) + direction * (j % 2 ? -4 : 4);
       const t = sample(ring / trunkSteps);
       const a = stem.getPoint(t),
         b = destination(direction);
-      const guide = a.clone().addScaledVector(stem.getTangent(t), 0.32 * a.distanceTo(b));
+      const forward = stem
+        .getPoint(sample((ring + 1) / trunkSteps))
+        .sub(a)
+        .normalize();
+      const guide = a.clone().addScaledVector(forward, 0.357 * a.distanceTo(b));
+      const terminal = approach(a, b, open ? 0.43 : 0.26);
+      terminal.addScaledVector(skew, direction * (open ? 0.38 : 0.21));
       cord(
-        new T.CubicBezierCurve3(a, guide, approach(a, b, 0.23), b),
-        width * (0.52 + 0.051 * direction * Math.sin(seed)),
+        new T.CubicBezierCurve3(a, guide, terminal, b),
+        (strut ? 0.29 : width) * (0.59 + 0.065 * direction * Math.sin(seed)),
         side,
         t,
       );
