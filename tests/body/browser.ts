@@ -10337,16 +10337,21 @@ try {
       assert.equal(await phase.inputValue(), "52");
       return cv.screenshot();
     };
+    // The translucent meal rounds more channels on the small phone
+    // render target. Keep the same one-level limit for motion and rewind
+    // as other wet surfaces, and check the exact pose independently.
     const soft = await show(24);
+    const heldEye = await cv.getAttribute("data-camera");
     assert.match(await p.locator(".intro p").first().innerText(), /Flakes/);
-    assert.ok(await mealChanged(soft, await show(2)));
+    assert.ok(await surfaceChanged(soft, await show(2)));
     const smaller = await show(36);
-    assert.ok(await mealChanged(smaller, soft));
+    assert.ok(await surfaceChanged(smaller, soft));
     const again = await show(24);
-    assert.ok(!(await mealChanged(again, soft)), "Rewinding restores the same material");
+    assert.ok(!(await surfaceChanged(again, soft)), "Rewinding restores the same material");
+    assert.equal(await cv.getAttribute("data-camera"), heldEye);
     await phase.fill("72");
     await p.waitForTimeout(440);
-    assert.ok(await mealChanged(soft, await cv.screenshot()));
+    assert.ok(await surfaceChanged(soft, await cv.screenshot()));
     assert.equal(await time.inputValue(), "24");
     await click("Face outlet");
     await click("Back to cutaway");

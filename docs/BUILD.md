@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Choose a moment in the insulin route](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1199](https://github.com/vulbsti/BioSim/pull/1199). Open **9 stops**. Jump to **Portal vein**, then **See portal flow**. Use **Stops** to reach **Glucose entry** at the same meal minute. Change to **Half sensitivity** and watch the ring.
+**Current work.** [Travel with Bite 4](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=antrum~cutaway!!bite-4~bite-4&angle=at-bite-4&phase=0&full=1&still=1) · [PR 1200](https://github.com/vulbsti/BioSim/pull/1200). Watch breakup, move back to minute 24, then pull the contraction slider. Compare the wet edges at the surface with a bite nearer the outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter via Meal and follow a bite from the stomach. Check how the visitor finds the material itself, how it changes in gastric juice and whether it can be followed to the outlet. Keep a direct path back to the held view.
+**Next visible work.** Make space for the moving food in the ordinary phone layout. Following the selected bite in the guided meal puts three rows of shortcuts above the food and three under it. Keep breakup, meal protein and the flake journey in reach. Preserve the same instant and view while looking at other options.
 
-**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Portal and muscle jumps, dismiss, continued playback, shared stops and return to the original meal passed at 320, 390 and 1366 px. Checked the camera controls after a cell visit across 22 viewport sizes, including short landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1198 passed all 789 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 17 focused interior checks passed, including the liquid and lining extent. Examined eight held combinations of phase, meal size, time and bite. Rewind, contraction, selection and outlet journeys passed on a desktop and two phone layouts. The pulp and reflected light are visual illustrations. The original and updated renders both produced one-level differences in a few hundred channels on phone rewind. This check uses the existing translucent surface tolerance of 0.5% for one-level differences, rejects any larger channel change and compares the camera separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep a tracked bite in liquid across the stomach · [PR 1200](https://github.com/vulbsti/BioSim/pull/1200)
+
+The moving pool used to end across the camera as the bite returned toward the body of the stomach. Extend the surface to the final fold and keep its axial resolution at the gate. In close view a fine layer of meal pulp moves with the current. Reflections no longer wash the soaked edges to white.
 
 ### 1 January · Pick a moment in the insulin route · [PR 1199](https://github.com/vulbsti/BioSim/pull/1199)
 
