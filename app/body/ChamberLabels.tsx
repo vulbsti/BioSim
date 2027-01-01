@@ -4,7 +4,13 @@ import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } 
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { tipCentre, type Ventricle } from "./ventricularBlood";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
-import { chamberCenters, fourChamberNormal, outletNormal, viewForValve } from "../pulse/section";
+import {
+  chamberCenters,
+  fourChamberNormal,
+  outletNormal,
+  sectionDistance,
+  viewForValve,
+} from "../pulse/section";
 import { pairedValve, viewsInHeart } from "./heartVisit";
 import { pumpSteps, transport } from "./beat";
 import { localHeartReading, chamberCut, valvePressure } from "./chamberSection";
@@ -441,7 +447,7 @@ export function alignChambers(
       vent = id.endsWith("v");
     // Use the same shortening and twist as the exposed blood.
     inMovingHeart(anchor.copy(chamberCenters[id]), cycle, t);
-    anchor.addScaledVector(fourChamberNormal, height - anchor.dot(plane));
+    anchor.addScaledVector(fourChamberNormal, -sectionDistance(anchor, plane, height));
     if (offset) anchor.add(offset);
     anchor.project(camera);
     const x = (1 + anchor.x) * w * 0.5,

@@ -104,10 +104,10 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
        float thread=smoothstep(.495,.77,.45*tail+.32*fine+.23*broad);
        float tint=mix(oxygenShade.x,oxygenShade.y,left);
        vec3 c=mix(vec3(.53,.012,.093),vec3(.89,.044,.039),tint);
-       c*=.46+1.21*wet;
-       c+=mix(vec3(.71,.14,.21),vec3(1.,.35,.11),tint)*(.99*thread+.37*wet*wet);
+       c*=.48+.68*wet;
+       c+=mix(vec3(.71,.14,.21),vec3(1.,.35,.11),tint)*(.44*thread*thread+.16*wet*wet);
        float end=smoothstep(0.,.28,u)*(1.-smoothstep(.73,1.,u));
-       float alpha=(.062+.43*wet+.52*thread)*.55*end;
+       float alpha=(.029+.17*wet+.39*thread)*.51*end;
        if(sectionCells<.5) {
          vec3 shade=mix(vec3(.26,.004,.035),vec3(.455,.014,.02),tint);
          vec3 glow=mix(vec3(.73,.094,.163),vec3(.99,.38,.157),tint);

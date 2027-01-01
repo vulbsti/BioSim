@@ -97,9 +97,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #else
       // Leave room for the moving cross-section around the cells.
       #ifdef ATRIUM
-        delta*=weight*mix(.78,1.41,sectionCells);
+        delta*=weight*mix(.78,1.84,sectionCells);
       #else
-        delta*=weight*mix(.78,1.69,sectionCells);
+        delta*=weight*mix(.78,2.18,sectionCells);
       #endif
       #endif
       local=centre+delta;

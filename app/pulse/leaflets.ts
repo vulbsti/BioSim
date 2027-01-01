@@ -11,6 +11,7 @@ import { swing } from "./valveTiming";
 export function leaflets(
   grain: T.Texture,
   shared: {
+    cutBack: T.IUniform;
     atrialDraw: T.IUniform;
     focus: T.IUniform;
     picking: T.IUniform;
@@ -23,6 +24,7 @@ export function leaflets(
   const openings = new Map<Valve, { value: number }>(VALVES.map((k) => [k, { value: 0 }]));
   const pose = {
     closeView: { value: 0 },
+    cutBack: shared.cutBack,
     roomKey: shared.roomKey,
     atrialDraw: shared.atrialDraw,
     oxygenShade: shared.oxygenShade,
