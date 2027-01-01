@@ -67,10 +67,15 @@ export const areas = [
   area(
     "Blood vessels",
     ["vessels"],
-    "inside vessels-activity #artery/60/cross oxygen-loop iliac delivery body-water",
+    "inside vessels-activity artery-current vein-current #artery/60/cross oxygen-loop iliac delivery body-water",
     "artery vein circulation",
   ),
-  area("Red cells", [], "hemoglobin capacity island heme", "red blood cell iron haemoglobin hemoglobin"),
+  area(
+    "Red cells",
+    [],
+    "red-cell-window hemoglobin capacity island heme",
+    "red blood cell iron haemoglobin hemoglobin",
+  ),
   area("Spleen", ["spleen"], "splenic slit clearance iron-export", "splenic"),
   area("Lymph & fat", ["vessels", "gut"], "lymph lymph-valve adipose", "lacteal"),
   area("Lymph nodes & ducts", ["vessels"], "drainage collector node", "lymphatic"),
@@ -135,8 +140,8 @@ const related: Partial<Record<Region, string[]>> = {
   spleen: ["heme"],
   bones: ["island", "heme"],
   lungs: ["hemoglobin", "capacity", "cell-rv", "oxygen-loop"],
-  heart: ["#artery/60/cross", "oxygen-loop"],
-  vessels: ["coronary-slice", "coronary-bed", "duplex", "calf-section"],
+  heart: ["#artery/60/cross", "oxygen-loop", "artery-current", "vein-current", "red-cell-window"],
+  vessels: ["coronary-slice", "coronary-bed", "duplex", "calf-section", "red-cell-window"],
 };
 // Some inspections share a simulation region but sit in a different
 // place on the body. Keep the menus oriented to what is on screen.

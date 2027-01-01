@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Same meal, two muscle responses](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=muscle&view=insulin-effect~insulin-route&watch=insulin&signalFrom=902&live=1&still=1&phase=0.96&full=1) · [PR 1241](https://github.com/vulbsti/BioSim/pull/1241). The same glucose can stay outside one cell and enter the other. Tap the body to compare the rest of the responding muscle. Look at the cyan difference in Stores.
+**Current work.** [A cell in an artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) · [PR 1242](https://github.com/vulbsti/BioSim/pull/1242). From a fresh launch use Explore → red blood cell. Or choose Step inside and search inside a vein. This experiment holds onto a meal, water or heat example.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first minute of a fresh launch. Use Explore, a direct tap or a question in ordinary language to reach one of the new experiences. Check what a visitor can discover about the real working parts inside a vessel, lung or gut and how they come back to the body.
+**Next visible work.** Fix the doubled reading seen on a phone when a structure is selected while its replay is paused. Keep a single explanation of the structure and let the time control describe what is moving. Then check unprompted discovery of lung branches and the passage through the intestine from Explore.
 
-**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Ten focused checks passed. Inspected shared gold and extra cyan on the paired figures. Tested muscle selection, idle and peak input, the crossing, stores and a return at a fixed camera and time on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 15 focused checks passed. Inspected rendered previews and the opened cell. Verified the current meal at 47 min on a live visit, a vein from an example, the protein, cut and return to the held beat on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Make blood vessel interiors discoverable from Explore · [PR 1242](https://github.com/vulbsti/BioSim/pull/1242)
+
+Add the radial artery ride, cephalic vein return and a moving red cell with visible hemoglobin to Explore. Promote the relevant scene for a specific search and preserve the experiment on a local visit.
 
 ### 1 January · See what the extra insulin changes in muscle · [PR 1241](https://github.com/vulbsti/BioSim/pull/1241)
 

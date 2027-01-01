@@ -801,6 +801,8 @@ The chest joins 28 atlas vessel parts to the heart in place, including the arch 
 
 ## Vessels and blood
 
+**[Ride with a red cell](TOURS.md#how-to-explore).** Explore and **Step inside** include the left radial artery, right cephalic vein and the opened cell. The selected route uses an enlarged example moving through a local wall section. **This experiment** carries the current state, including a meal or drink. No blood test is added by this trip.
+
 **[Select the vessel before starting a route](TOURS.md#insulin-and-storage)** On the insulin overview the three blood readings let you pick highlighted, named, flowing walls. The pulse travels in the same blood pool. A selection distinguishes its walls and immediate connected branches. The held marker is a replay position. It carries neither a local concentration nor measured travel time.
 
 **[Trace a meal through the body](TOURS.md#how-to-explore).** The vessel walls stay visible between the gut, liver, chest and limbs. Follow the brighter front through the named stops. Gold shows meal glucose and coral shows amino acids. At minute zero the vessel walls remain, while the active marker, moving light and close-up disappear. Moving the meal clock forward returns to the held stop. A very small positive reading is distinguished from zero on the pins, replay and organ description.

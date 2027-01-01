@@ -20882,6 +20882,34 @@ test("The full figure opens the matching pelvic branch for either circulation di
   }
 });
 
+test("Search reaches the vessel interior and opens the passing cell separately from its protein", () => {
+  for (const [query, preset] of [
+    ["inside a blood vessel", "artery-current"],
+    ["inside a vein", "vein-current"],
+    ["red blood cell", "red-cell-window"],
+    ["How does blood carry oxygen?", "red-cell-window"],
+    ["hemoglobin", "hemoglobin"],
+  ]) {
+    const d = findScenes(query, null)[0];
+    assert.equal(sceneKey(d), preset, query);
+    if (preset === "hemoglobin") continue;
+    assert.ok(insideViews.includes(previewId(d)));
+    assert.ok(nearOrgan(d, "heart") && nearOrgan(d, "vessels"));
+    const u = new URL(sampleFor(d).href, "http://localhost");
+    const sample = readView(u.searchParams);
+    assert.equal(sample?.zone, "wall-current");
+    assert.equal(sample?.cellCut, preset === "red-cell-window" ? 95 : undefined);
+    assert.equal(u.searchParams.get("compare"), null);
+    for (const id of ids) {
+      assert.equal(findScenes(query, "Blood", id)[0].preset, preset);
+      const s = studyFor(d.region, d.view, id);
+      assert.ok(s?.lumen);
+      assert.equal(s.target === "traveller", preset === "red-cell-window");
+      assert.equal(s.parent, preset === "vein-current" ? "surface~route~FJ2272" : "surface~route~FJ2242");
+    }
+  }
+  assert.deepEqual(findScenes("inside a blocked vein due to a clot", null), []);
+});
 test("Step inside finds the pelvic junctions on exercise with a working trip back", () => {
   const d = findScenes("common iliac", null, "run").find((s) => s.preset === "iliac")!;
   assert.ok(d);
