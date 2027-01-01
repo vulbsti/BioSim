@@ -1,17 +1,4 @@
-// Shared heart deformation for the Body and Pulse cameras. All coordinates
-// in this function are millimetres relative to the same chest landmark.
-export const motion = `
-void contract(inout vec3 p,inout vec3 n,float squeeze,float atrium){
- float lower=1.-smoothstep(-47.,22.,p.y);
- float lift=squeeze*lower;
- float a=.115*lift;
- mat2 twist=mat2(cos(a),sin(a),-sin(a),cos(a));
- float shrink=1.-.092*lift-.035*atrium*(1.-lower)*(1.-smoothstep(-8.,45.,p.y));
- p.xz=twist*((p.xz-vec2(4.,7.))*shrink)+vec2(4.,7.);
- p.y+=9.*lift;
- n.xz=twist*n.xz;
-}
-`;
+export { motion } from "./heartMotion";
 
 // Object-space pigment stays fixed to moving tissue. The two broad area
 // highlights and grazing reflection approximate a thin moist coating.

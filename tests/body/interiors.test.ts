@@ -27166,3 +27166,35 @@ test("A wet pore separates what rises from what remains liquid", async () => {
     scene.dispose();
   }
 });
+
+import { poseHeart } from "../../app/surfaces/heartMotion";
+import { onHeart } from "../../app/body/heartSurface";
+
+test("the valve plane descends as the ventricular base and apex turn in opposite directions", () => {
+  const ring = [valveOrigin("mitral"), valveOrigin("tricuspid")];
+  const base = ring[0].clone().lerp(ring[1], 0.5);
+  const tip = new T.Vector3(47.06, -65.36, 40.36);
+  const axis = new T.Vector3(0.536, -0.431, 0.738).normalize();
+  const offset = new T.Vector3(20, 1332, 22);
+  const apex = poseHeart(tip.clone(), 1, 0);
+  for (const site of ring) {
+    const contracted = poseHeart(site.clone(), 1, 0);
+    const descent = contracted.clone().sub(site).dot(axis);
+    assert.ok(descent > 10);
+    assert.ok(apex.distanceTo(tip) < 0.25 * descent);
+    assert.ok(contracted.y < site.y && contracted.distanceTo(apex) < site.distanceTo(tip));
+    for (const t of [0, 0.4, 1])
+      assert.ok(
+        onHeart(site.clone().add(offset), t).distanceTo(poseHeart(site.clone(), t, 1 - t).add(offset)) < 1e-6,
+      );
+  }
+  const radial = new T.Vector3(0, 1, 0).cross(axis).setLength(15);
+  const turn = (position: number) => {
+    const p = base.clone().addScaledVector(axis, position).add(radial);
+    const before = p.clone().sub(base);
+    return before.cross(poseHeart(p, 1, 0).sub(base)).dot(axis);
+  };
+  assert.ok(turn(0) < 0 && turn(70) > 0);
+  const arch = new T.Vector3(-25, 67, -10);
+  assert.ok(poseHeart(arch.clone(), 1, 0).distanceTo(arch) < 1e-6);
+});

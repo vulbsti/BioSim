@@ -3658,6 +3658,14 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(joins.group.children.length, 34);
       const cast = (x: number, y: number) =>
         joins.pick(new T.Raycaster(new T.Vector3(x, y, 180), new T.Vector3(0, 0, -1)));
+      const member = (name: string) =>
+        joins.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const cava = member("FJ3441"),
+        other = member("FJ3427");
+      // Both endpoints move. Compare to the atlas before atrial shortening.
+      const p = cava.geometry.getAttribute("position"),
+        q = p.clone(),
+        alpha = cava.geometry.getAttribute("uv");
       joins.update(0);
       assert.equal(cast(-16, 1238)?.tag, "surface~ivc");
       assert.equal(cast(12, 1235)?.name, "Descending aorta");
@@ -3666,13 +3674,6 @@ test("the assembled body retains every selectable range, group and connection", 
       // The same viewing line meets the artery once the front vein fades.
       assert.equal(cast(16, 1421)?.tag, "surface~aortic");
       assert.equal(cast(-11, 1388)?.tag, "surface~svc");
-      const member = (name: string) =>
-        joins.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
-      const cava = member("FJ3441"),
-        other = member("FJ3427");
-      const p = cava.geometry.getAttribute("position"),
-        q = p.clone(),
-        alpha = cava.geometry.getAttribute("uv");
       joins.update(1, "surface~ivc");
       let bound = 0,
         fixed = 0;
@@ -5431,7 +5432,8 @@ async function inspectWorkingSurfaces(
         y = av.geometry.getAttribute("position").getY(4);
       at(0.28, "network");
       assert.equal(pick(-48, 15), "sinus");
-      assert.ok(av.geometry.getAttribute("position").getY(4) > y);
+      // The atrioventricular junction descends toward the apex.
+      assert.ok(av.geometry.getAttribute("position").getY(4) < y);
       assert.ok(part("network").material.uniforms.alpha.value > av.material.uniforms.alpha.value);
       at(0, "", true);
       assert.ok(!part("atria").material.transparent);

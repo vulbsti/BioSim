@@ -1509,6 +1509,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Watch the heart shorten](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Drag the little curve from its high end toward the bottom. Watch the groove below the great vessels move toward the tip. Stop at **Ejection** and read how much blood is left in the left ventricle. Pull **Closed** toward **Open**. The time, curve and amount stay put. Play the beat again to see the inlet valves move with the chamber walls.
+
 **[Follow the inflow beneath the cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Choose **Four chambers** → **Filling**. Drag the little beat graph to the right. Watch the light move beneath each inlet, then disappear at the valve as its flaps meet. **Trace cell** follows one illustrated passage. Use **End trace** to return to the surrounding blood.
 
 **[Watch the same valve close](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Choose **Open** beside the wall slider, then **Four chambers**. Pick **Left ventricle** on your right. Select **Mitral** between its two chamber labels. Alternate **Filling** and **Ejection** to see the flaps part and meet. Select **Left ventricle** again and choose **Ejection** to see the outlet instead. **Return angle** restores the previous view.

@@ -6239,22 +6239,23 @@ try {
     for (const id of ["la", "ra"]) assert.equal(await action(id).textContent(), "Emptying");
     for (const id of ["lv", "rv"]) assert.equal(await action(id).textContent(), "Filling");
     if (p.viewportSize()!.width >= 1191) assert.ok(await action("lv").isVisible());
-    await heartHit(0.06, 0.455, "mitral");
+    // Aim inside the moving surfaces, clear of the four chamber markers.
+    await heartHit(0.08, 0.465, "mitral");
     await heading("Mitral valve");
     assert.equal(await dial.getAttribute("data-stage"), "Open");
-    await heartHit(0.136, 0.605, "ridges");
-    await heartHit(0.127, 0.62, "lv");
+    await heartHit(0.18, 0.7175, "ridges");
+    await heartHit(0.125, 0.5675, "lv");
     await heading("Left ventricle");
     const filled = parseFloat(await dial.locator("output").innerText());
     // Aim at the exposed leaflets and chamber walls. The right
     // ventricle's papillary muscles are independently selectable.
-    await heartHit(-0.22, 0.532, "tricuspid");
-    await heartHit(-0.211, 0.645, "tricuspid-front");
-    await heartHit(-0.233, 0.64, "rv");
-    await heartHit(-0.064, 0.66, "tricuspid-back");
+    await heartHit(-0.2125, 0.5925, "tricuspid");
+    await heartHit(-0.1675, 0.685, "tricuspid-front");
+    await heartHit(-0.22, 0.725, "rv");
+    await heartHit(-0.04, 0.7275, "tricuspid-back");
     await heading("Posterior papillary muscle");
     await heartHit(0.1, 0.307, "la");
-    await heartHit(0.04, 0.452, "mitral");
+    await heartHit(0.08, 0.465, "mitral");
     await click("Ejection");
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
     assert.equal(await open.inputValue(), "93");
@@ -41306,10 +41307,10 @@ async function inspectTissueConnections(
     await click("When the ventricle is full");
     await p.waitForTimeout(400);
     const filled = await where();
-    // The section looks obliquely along the tip. The projected
-    // movement on screen combines both axes.
+    // The inset looks obliquely along the tip. With basal descent
+    // the marker moves down and inward as this chamber empties.
     assert.ok(filled[0] > leftTip[0] && leftTip[0] > empty[0]);
-    assert.ok(filled[1] > empty[1]);
+    assert.ok(filled[1] < leftTip[1] && leftTip[1] < empty[1]);
     assert.equal(await pos(), start);
     await click("To valve");
     await map.waitFor({ state: "hidden" });
@@ -49667,7 +49668,11 @@ async function inspectBloodAndTissue(
           if (p.viewportSize()!.width < 711) await btn.tap();
           else await btn.click();
         };
+      // Start upstream. The original address can already be in this
+      // valve, before Filling moves to the exact crossing.
       await scrub.waitFor();
+      await scrub.fill("0");
+      await where.filter({ hasText: /atrium/ }).waitFor();
       await click("Filling");
       await where.filter({ hasText: entry }).waitFor();
       const held = await cv.getAttribute("data-beat"),
@@ -51578,6 +51583,41 @@ async function inspectBloodAndTissue(
       assert.equal(await selected.getAttribute("data-camera"), eye);
       assert.deepEqual(await selected.boundingBox(), surface);
       await about.click();
+    }
+  }
+  {
+    // Open the wall mid-ejection. The waveform and amount belong to the
+    // same ventricle on either side of the first notch of the cut.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const graph = p.locator('.supplyVolume .beatTrace[data-reading="volume-lv"]');
+    const bar = p.getByLabel("Scrub one heartbeat");
+    const open = p.getByLabel("Open the heart wall");
+    const volume = p.locator(".supplyDial b");
+    await graph.waitFor();
+    await bar.fill("0");
+    await p.locator('.supplyMarks[data-stage="Tensing"]').waitFor();
+    const filled = parseFloat(await volume.innerText());
+    const rest = await cv.screenshot();
+    const camera = await cv.getAttribute("data-camera");
+    await bar.fill("350");
+    await p.locator('.supplyMarks[data-stage="Ejection"]').waitFor();
+    const amount = await volume.innerText();
+    assert.ok(parseFloat(amount) < filled / 2);
+    assert.ok(await frameChanged(rest, await cv.screenshot(), 1, 0, 0.5));
+    const curve = await graph.locator(".beatLine").getAttribute("d");
+    const reading = await bar.getAttribute("aria-valuetext");
+    assert.ok(curve && reading?.includes("Left ventricle · Ejection · " + amount));
+    for (const cut of [1, 100]) {
+      await open.fill(String(cut));
+      const inside = p.locator('.chamberDial[data-stage="Ejection"]');
+      await inside.waitFor();
+      assert.equal(await inside.locator("output").textContent(), amount);
+      assert.equal(await inside.locator(".beatLine").getAttribute("d"), curve);
+      assert.equal(await bar.getAttribute("aria-valuetext"), reading);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await open.inputValue(), String(cut));
     }
   }
 }
