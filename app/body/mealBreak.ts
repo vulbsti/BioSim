@@ -3,6 +3,7 @@ import { sin, cos, pi, v3, noise, smooth, sheet, tissue } from "./tissue";
 import type { Section } from "./cells";
 import type { gastricState } from "./gastric";
 import { gelLevel } from "./juiceFlow";
+import { wetCrumb } from "./wetCrumb";
 
 // A soft, porous example. The peel and the core meet on a shared, ragged
 // surface. Breaking this piece changes neither the stomach inventory nor
@@ -65,8 +66,11 @@ function tornPiece(side: number, surface: boolean) {
   skin.customProgramCacheKey = () => "porous-food";
   skin.onBeforeCompile = (sh, renderer) => {
     compile.call(skin, sh, renderer);
+    sh.vertexShader =
+      "attribute vec3 dryPoint; attribute float absorbed; varying float wetSkin;\n" +
+      sh.vertexShader.replace("posLocal=position;", "posLocal=dryPoint;wetSkin=absorbed;");
     sh.uniforms.filmAndGap = wet;
-    sh.fragmentShader = "uniform vec2 filmAndGap;\n" + sh.fragmentShader;
+    sh.fragmentShader = "uniform vec2 filmAndGap; varying float wetSkin;\n" + sh.fragmentShader;
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `
@@ -81,7 +85,7 @@ function tornPiece(side: number, surface: boolean) {
     diffuseColor.rgb*=1.+.21*network-.7*lumen;
     bumpHeight+=.24*network-1.3*lumen;
     float lip=smoothstep(.33,.56,voids)*(1.-smoothstep(.56,.79,voids));
-    diffuseColor.rgb*=(.86+.48*speck+.25*lip)*(1.-.85*voids);
+    diffuseColor.rgb*=(.88+.34*speck+.18*lip)*(1.-.71*voids);
     bumpHeight+=.49*lip-1.04*voids;
 // The fresh face is in shadow while the gap is narrow. As liquid
 // passes it the same rippled light travels from the crust across it.
@@ -91,22 +95,24 @@ diffuseColor.rgb*=1.-.73*crevice*contact;
 vec3 poolLight=posLocal*vec3(.13,.29,.24)+vec3(-2.4*filmAndGap.x,.54*filmAndGap.x,.34*filmAndGap.x);
 float caustic=1.-smoothstep(.017,.113,abs(tissueField(poolLight+.093*medium)-.53));
 diffuseColor.rgb*=(.68+.46*caustic);
-// Liquid first catches in pores along the join, then spreads over
-// both halves. Leave the newly exposed centre pale.
+// Use the same field for the swollen outline and the reflective
+// outer film. The darker liquid wicks along irregular pore margins.
 float seam=surfaceUV.x-${(rows / (rows + cap)).toFixed(7)};
-float reach=2.16*abs(seam)+.023*posLocal.y+.12*(medium-.5)+.07*(pores-.5);
-float advance=smoothstep(.035,.73,filmAndGap.x)*.79-.108;
-float wetted=(1.-smoothstep(advance-.07,advance+.06,reach))*(1.-smoothstep(.02,.18,seam));
-float leading=(1.-smoothstep(.0,.08,abs(reach-advance)))*wetted;
-diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.49,.42),wetted);
-diffuseColor.rgb+=vec3(.43,.33,.21)*leading*(.4+caustic);
-bumpHeight*=1.-.38*wetted;
+float inner=smoothstep(.0,.19,seam);
+float wetted=smoothstep(.04,.94,wetSkin+.22*(pores-.5));
+float leading=1.-smoothstep(.08,.4,abs(.58-wetSkin+.11*(medium-.5)));
+diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.395,.28),wetted);
+diffuseColor.rgb+=vec3(.29,.232,.165)*inner*(1.-.86*contact)*(1.-.47*wetted);
+diffuseColor.rgb+=vec3(.37,.261,.13)*leading*(.32+caustic);
+float gloss=tissueField(q*.19+vec3(.26*medium,0.,-.37*filmAndGap.x));
+float film=smoothstep(.18,.58,gloss)*wetted;
+bumpHeight=bumpHeight*(1.-.67*film)+.38*gloss+.09*leading;
 #include <roughnessmap_fragment>
-roughnessFactor=mix(roughnessFactor,.135,.91*wetted);
+roughnessFactor=mix(roughnessFactor,.124,.95*film);
    `,
     );
   };
-  return { shape: new T.Mesh(shell.g, skin), midpoint, wet };
+  return { shape: new T.Mesh(shell.g, skin), midpoint, wet, soften: wetCrumb(shell, midpoint, rows) };
 }
 export function chipMesh(detail = 2) {
   const g = new T.IcosahedronGeometry(1, detail),
@@ -210,11 +216,11 @@ export function fragment(s: Section, surface?: T.Group) {
       ? rows + Math.floor((0.05 + 0.78 * noise(i + 21.46)) * cap)
       : Math.floor((0.13 + 0.85 * noise(i + 15.13)) * rows);
     const j = ring * (sides + 1) + Math.floor(noise(i + 2.93) * sides);
-    const point = v3().fromBufferAttribute(parent.geometry.attributes.position, j);
+    const point = v3();
     const r = face ? 0.14 + 0.39 * noise(i + 1.17) ** 2 : 0.18 + 0.73 * noise(i + 6.4) ** 2;
     const c = 0.59 + 0.57 * noise(i + 4.17);
     crumbs.setColorAt(i, new T.Color(c, c * (0.8 + 0.49 * noise(i + 0.38)), c));
-    return { parent, point, r, face };
+    return { parent, point, j, r, face };
   });
   const delta = v3();
   function draw(state: ReturnType<typeof gastricState>, t: number, enabled = true) {
@@ -252,8 +258,11 @@ export function fragment(s: Section, surface?: T.Group) {
       o.position.y = Math.max(o.position.y, gelLevel(o.position.x, o.position.z, t) + 9.8 * size + 1);
       o.updateMatrix();
     }
+    core.soften(t, state.broken, tear, core.shape, flake.shape, flake.midpoint);
+    flake.soften(t, state.broken, tear, flake.shape, core.shape, core.midpoint);
     for (let i = 0; i < chips.length; i++) {
-      const { parent, point, r, face } = chips[i];
+      const { parent, point, j, r, face } = chips[i];
+      point.fromBufferAttribute(parent.geometry.attributes.position, j);
       const start = face ? 0.307 + 0.135 * noise(i + 5.17) : 0.035 + 0.76 * noise(i + 9.24);
       const drift = smooth(start, start + 0.33 + 0.35 * noise(i + 2.3), stage);
       m.position.copy(point).applyMatrix4(parent.matrix);
@@ -262,7 +271,10 @@ export function fragment(s: Section, surface?: T.Group) {
         // fast half, leaving a short wake inside the opening seam.
         const pull = parent === flake.shape ? core.shape : flake.shape;
         const amount = smooth(0.12, 0.53, tear);
-        m.position.lerp(delta.copy(point).applyMatrix4(pull.matrix), amount * (0.07 + 0.69 * noise(i + 9.3)));
+        m.position.lerp(
+          delta.fromBufferAttribute(pull.geometry.attributes.position, j).applyMatrix4(pull.matrix),
+          amount * (0.07 + 0.69 * noise(i + 9.3)),
+        );
         m.position.x += 4.7 * drift * (0.21 + 0.88 * noise(i + 4.6));
       } else m.position.x += drift * (6 + 28 * noise(i + 4.6));
       m.position.y += drift * (10 + 9 * cos(i + t * 4)) * sin(i + 3 * t);

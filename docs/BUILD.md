@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow gastric juice from the open stomach](http://localhost:3016/body/) · [PR 1180](https://github.com/vulbsti/BioSim/pull/1180). From Meal choose Follow this meal. Tap Gastric juice on the fold. The gland window and the stream share Pit 8. Choose Follow juice to travel down the wall. When it reaches the meal, tap Food edge.
+**Current work.** [See a wet crumb](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0) · [PR 1181](https://github.com/vulbsti/BioSim/pull/1181). Rewind to One piece. The outer layer wets, the seam bends, then the two matching faces pull apart. Choose One protein cut to compare the much smaller event.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the food edge at contact and during the tear. Show how the outside wets and a softer crumb gives way. Preserve the separate pepsin view and the food balance. Check how much of this can be read from the cutaway.
+**Next visible work.** Check the handoff from the wet edge to a protein in the meal. Keep the visitor oriented when a carbohydrate guide meets a protein example, and let them continue through the stomach outlet or return to the crumb.
 
-**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five targeted geometry checks cover the moving opening and its stream. At 1366, 390 and 320 pixels the browser selected the source, followed its release, returned at the held frame and tried the interior route through the gland, food edge and outlet. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Six focused tests cover surface motion, attachment and rewind. At 1366, 390 and 320 pixels the browser tried the filling and mixing routes through the moving current, the food edge and one protein cut, including a shared close-up and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Wetting, bending and partial tears in a porous meal fragment · [PR 1181](https://github.com/vulbsti/BioSim/pull/1181)
+
+The moving food and the enlarged edge share a deforming surface. Liquid spreads irregularly over the outer layer, the wet edge swells and bends, and small regions stay attached as the tear opens. Exposed crumb darkens more slowly. Detached flakes start on the deformed face. This is an illustrative piece with an unchanged meal balance.
 
 ### 1 January · Find one source of gastric juice in the first cutaway · [PR 1180](https://github.com/vulbsti/BioSim/pull/1180)
 

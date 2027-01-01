@@ -283,6 +283,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+* [Wet food edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0). Drag from One piece through The edge loosens and The piece tears. A patch of the seam holds as both sides bend. Bring the faces back together, then choose One protein cut to investigate a much smaller event.
+
 **[Follow a drop to the food](http://localhost:3016/body/).** Choose **Meal → Follow this meal → Gastric juice**. The ring and the window above the fold mark Pit 8. **Follow juice** takes you down the wall. Let it stop where the stream meets the pool. Tap **Food edge** to pick the piece. **Follow edge** takes you closer. **Back to cutaway** from the stream returns to the same pit.
 
 **[From the first bite into digestion](http://localhost:3016/body/).** Open **Meal → First bite**. Let the mouthfuls arrive or use **Filling → Full meal**. Choose **Mix at 0:30** to see the first sampled squeeze with outflow. Hold that squeeze and choose **Watch the outlet**. The cutaway and the inside view use the same moment. Try **Water → First sip** for the liquid version. **Play from 0:00** runs the body clock from intake instead.
