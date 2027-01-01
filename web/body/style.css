@@ -16051,6 +16051,71 @@ body:has(.whereAtlas[open]) {
 }
 
 /* A small replay takes the place of the budget beneath the body. */
+.whole .bodyScene .balance .sum .portalTrace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  margin-right: 10px;
+  color: #ffe0a1;
+  white-space: nowrap;
+  & strong {
+    font-weight: 600;
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #172738;
+  }
+  & input[type="range"] {
+    min-width: 0;
+    flex: 1;
+    width: 0;
+    height: 26px;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  & input::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ffd88c var(--at), #405563 var(--at));
+  }
+  & input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: #ffd88c;
+    border: 1px solid #fff1be;
+    border-radius: 50%;
+    margin-top: -4.5px;
+  }
+  & input::-moz-range-track {
+    height: 5px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ffd88c var(--at), #405563 var(--at));
+  }
+  & input::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    background: #ffd88c;
+    border: 1px solid #fff1be;
+    border-radius: 50%;
+  }
+  & input:focus-visible {
+    outline: 2px solid #f9e1ae;
+    outline-offset: 1px;
+  }
+}
 .whole .bodyScene .balance .sum button.toBlood,
 .whole .bodyScene .mealPeek button.inspectStop {
   display: inline-flex;
@@ -16212,6 +16277,7 @@ body:has(.whereAtlas[open]) {
   cursor: pointer;
 }
 .whole .bodyScene .tag[data-trip-stop="active"] {
+  border-radius: 10px;
   background: rgba(74, 50, 21, 0.94);
   box-shadow: inset 0 0 0 1px #ffd67e;
   color: white;

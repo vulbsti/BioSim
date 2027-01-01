@@ -68,7 +68,7 @@ import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
-import { absorptionField } from "../../app/body/absorbed";
+import { absorptionField, portalStation, portalRegion } from "../../app/body/absorbed";
 import { mealSeats } from "../../app/body/mealInterior";
 import { mouthfuls } from "../../app/body/bolus";
 import { gastricState } from "../../app/body/gastric";
@@ -4582,6 +4582,26 @@ async function inspectWorkingSurfaces(
         );
       const smv = stations(graph).get("FJ3647")!;
       for (const [i, mesh] of twigs.entries()) {
+        // The guided front must start inside each set of tributaries
+        // and finish on the actual liver fan in the same station field.
+        const site = mesh.geometry.userData.territory as "jejunum" | "ileum";
+        const start = 350 * ((0.85 * portalStation(0, site)) / 0.161 - 1);
+        const end = (180 * (0.85 * portalStation(1, site) - 0.161)) / 0.083;
+        assert.ok(mesh.geometry.attributes.station.array.some((mm) => Math.abs(mm - start) < 2));
+        assert.ok(path.array.some((mm) => Math.abs(mm - end) < 2));
+        let at = -1;
+        for (let j = 0; j <= 1000; j++) {
+          const next = portalStation(j / 1000, site);
+          assert.ok(next > at && next <= 0.285);
+          at = next;
+        }
+        assert.deepEqual([-0.1, 0.2, 0.65, 0.9, 1].map(portalRegion), [
+          undefined,
+          "gut",
+          "vessels",
+          "liver",
+          "arrived",
+        ]);
         const { contacts, hubs } = mesh.geometry.userData as { contacts: T.Vector3[]; hubs: T.Vector3[] };
         assert.ok(contacts.length >= 40 && hubs.length >= 6);
         assert.ok(contacts.every((p) => coords.get(p.toArray().join(",")) === 15 + i));

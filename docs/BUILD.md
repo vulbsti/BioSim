@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Ride with blood](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1) · [PR 1161](https://github.com/vulbsti/BioSim/pull/1161). Choose Ride with blood. Watch the ring cross the pore, then look for a second vessel joining from the side. Tap the incoming stream before choosing See portal route. Step back twice to compare the junction with the cell.
+**Current work.** [Follow the portal route](http://localhost:3016/body/?case=meal&dose=75&food=mixed&still=1&t=48&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route) · [PR 1162](https://github.com/vulbsti/BioSim/pull/1162). Press Watch flow. A wave of colour gathers in the intestinal veins, runs up the portal vein and spreads through the liver branches. Hold or drag this local replay without changing the meal minute. Open the liver and use Previous stop to find that instant again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect this outflow with a readable sweep on the digestive map and into the liver. Make the difference between uptake and meal material already in the blood visible. Continue through liver, heart and muscle.
+**Next visible work.** Make the molecular handoff clear when a ring reaches the inside of a liver cell. Continue to a glycogen chain, see the stores and follow the rest into circulation. Keep the wide tissue view and skip controls available.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 122 targeted checks passed, then six focused checks passed with the corrected end time including the failing case from the 1160 suite. Browser passes at 1366, 390 and 320 pixels cover the opening, venous ride, picking, reduced motion, route and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. All 59 surface checks passed. The browser checks at 1366, 390 and 320 pixels follow the rendered colour from intestine to liver, pause, scrub and return. A 390 pixel walkthrough from Meal reached the receiving muscle without advancing the minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Watch the gut drain into the liver on the body · [PR 1162](https://github.com/vulbsti/BioSim/pull/1162)
+
+The Carbs and Protein guides use the same vessel distances as the trip to muscle. The moving front, highlighted organ and local scrubber show the sequence. See portal route starts a single sweep when there is uptake, with a manual start for reduced motion. Pausing, opening the liver and returning retain the local phase. A held arrival keeps the branches visible. A zero uptake frame cannot launch a new transfer.
 
 ### 1 January · Follow blood out of the villus · [PR 1161](https://github.com/vulbsti/BioSim/pull/1161)
 

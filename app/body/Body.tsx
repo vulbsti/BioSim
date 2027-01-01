@@ -3648,7 +3648,17 @@ export default function Body() {
       if (depth.transfer === "fat") enterInside.current?.prepare("duct-route");
       setWatch(false);
       inspect("vessels", true);
-      if (position?.path.label === (id === "drink" ? "Water" : following)) setPathTag(pathAt(position));
+      if (position?.path.label === (id === "drink" ? "Water" : following)) {
+        setPathTag(pathAt(position));
+        if (
+          id === "meal" &&
+          depth.transfer !== "fat" &&
+          !position.detour &&
+          inTransit(frame, depth.transfer)
+        ) {
+          animate(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+        }
+      }
       saveMetric(route.trace);
       pick(route.trace);
       study(branchView(uptakeSource(view)));
