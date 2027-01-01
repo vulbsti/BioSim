@@ -533,7 +533,7 @@ On wide stages the two pancreatic and muscle samples now sit side by side. On ph
 
 **What to check next**
 
-At the same minute, switch from digestion to the muscle samples by applying the sensitivity example. Identify the gold glucose on both sides, the additional purple carrier where it appears and the selected muscle under the connectors. Compare both runs with the onset of the meal. Can a visitor explain how insulin and glucose differ?
+At the eighth insulin stop, tap the circled gold sugar and change sensitivity. **Follow glucose** opens the same membrane site. Check a minute when the outcomes agree as well as one when they differ. Return to the same replay position. Then switch from digestion to the muscle samples by applying the sensitivity example. Identify the gold glucose on both sides, the additional purple carrier where it appears and the selected muscle under the connectors. Compare both runs with the onset of the meal. Can a visitor explain how insulin and glucose differ?
 
 In a lobule at 30 minutes, keep the clock and motion paused. Switch **Model** to **Scan**. The gold in the channels should recede without moving the red cells. Follow a channel inward with motion on. Colour represents the tagged concentration, never the speed of blood. Check time zero for uncoloured blood.
 

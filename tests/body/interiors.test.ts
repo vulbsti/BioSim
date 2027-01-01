@@ -26859,3 +26859,41 @@ test("Insulin remaining after the liver enters the return without crossing a fic
   }
   view.dispose();
 });
+
+test("The insulin route frames the same glucose with or without its additional carrier", async () => {
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const { pairedRing } = await import("../../app/body/pairedMeal");
+  const { glucoseSamples, sampleStage } = await import("../../app/body/recruitment");
+  const a = timeline("meal", 75),
+    b = timeline("meal", 75, false, "sensitivity");
+  assert.equal(pairedRing(a[0], b[0]), undefined);
+  const sample = pairedRing(a[48], b[48])!;
+  assert.equal(sample.id, "ring-4");
+  const phase = (902 - 816) / (911 - 816);
+  assert.equal(sampleStage(a[48], phase, sample.id), "Crossing");
+  assert.equal(sampleStage(b[48], phase, sample.id), "Stays outside");
+  assert.equal(sampleStage(b[66], phase, sample.id), "Crossing");
+  const room = uptakeScene();
+  try {
+    for (const s of glucoseSamples)
+      for (const u of [0.813, 0.855, 0.9, 0.955, 0.999]) {
+        const shots = [a[48], b[48]].map((f) => {
+          const item = insulinWindows(undefined, undefined, "action", f, undefined, s, u)[1];
+          assert.ok("offset" in item && item.offset);
+          const [x, y, z] = item.offset;
+          const lens = new T.PerspectiveCamera(27, 1, 0.01, 500);
+          lens.position.set(x, y, z + item.scale / (2 * Math.tan((27 * Math.PI) / 360)));
+          lens.updateMatrixWorld(true);
+          room.update(f, 0, 0, s.id, 1, u * deliverySeconds);
+          const sugar = room.group.children.find((c) => c.name === "glucose" && c.userData.sample === s.id)!;
+          assert.ok(sugar.visible);
+          const p = sugar.getWorldPosition(new T.Vector3()).project(lens);
+          assert.ok(p.x * p.x + p.y * p.y < 0.93, s.id + " left its circular window at " + u);
+          return [item.scale, ...item.offset];
+        });
+        assert.deepEqual(shots[0], shots[1]);
+      }
+  } finally {
+    room.dispose();
+  }
+});

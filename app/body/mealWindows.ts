@@ -367,7 +367,21 @@ export function insulinWindows(
     ] as const;
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
-  if (stop === "action") return muscleWindows;
+  if (stop === "action") {
+    if (!ring) return muscleWindows;
+    // Stay with the vesicle as it rises, then show the same membrane
+    // site in both runs, including when its carrier never arrives.
+    const u = T.MathUtils.smoothstep(phase, 0.47, 0.811);
+    const { x, z } = finalSite(ring);
+    return [
+      muscleWindows[0],
+      {
+        ...muscleWindows[1],
+        scale: 53 - 24 * u,
+        offset: [T.MathUtils.lerp(12, x - 5, u), -9.25 * (1 - u), z * u],
+      },
+    ] as const;
+  }
   if (stop === "response") {
     if (!ring) return uptakeWindows;
     // Begin with the rising vesicle and move in on the same

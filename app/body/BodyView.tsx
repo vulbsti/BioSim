@@ -15144,12 +15144,17 @@ export function BodyView(props: Props) {
                 f,
                 0,
                 breath,
-                kind === "uptake" && routeClock.site ? "pair-" + routeClock.site : "",
+                kind === "uptake" && routeClock.site
+                  ? (sampleAtSite(routeClock.site)?.id ?? "pair-" + routeClock.site)
+                  : "",
                 1,
                 kind === "uptake" ? u * deliverySeconds : u,
               );
             if (kind === "uptake") {
-              const [left, right] = membraneSteps(f, u);
+              const [left, group] = membraneSteps(f, u);
+              const ring = live.current.watch?.glucose?.sample;
+              const step = ring && u >= 0.81 ? sampleStage(f, u, ring.id) : undefined;
+              const right = step ?? group;
               const receptor = board.querySelector('[data-muscle-step="receptor"]');
               const entry = board.querySelector('[data-muscle-step="entry"]');
               if (receptor && receptor.textContent !== left) receptor.textContent = left;
@@ -15267,7 +15272,9 @@ export function BodyView(props: Props) {
                     f,
                     routeClock?.source,
                     live.current.watch?.glucose?.sample,
-                    deliveryAt.current,
+                    routeClock?.stage.metric === "action"
+                      ? signalProgress(routeClock.index, routeClock.clock.current)
+                      : deliveryAt.current,
                     vein?.study.wallSample
                       ? { point: vein.study.wallSample.center.toArray(), lens: portalLens }
                       : undefined,
@@ -28644,6 +28651,11 @@ export function BodyView(props: Props) {
                     )
                   }
                   atMuscle={(binding) => {
+                    const sugar = props.watch?.glucose;
+                    if (!binding && sugar?.picked && sugar.follow && recruitment(props.frame, 1).sugar) {
+                      setSampleZoom("track-" + sugar.sample.id);
+                      return sugar.follow();
+                    }
                     setSampleZoom(binding ? "binding" : "cycle");
                     props.watch!.open("muscle", undefined, true);
                   }}
@@ -28690,6 +28702,12 @@ export function BodyView(props: Props) {
                 </div>
               ) : props.signalReplay?.active ? (
                 <RoutePlayer
+                  followSugar={() => {
+                    const ring = props.watch?.glucose?.sample;
+                    if (!ring) return;
+                    setSampleZoom("track-" + ring.id);
+                    props.watch?.glucose?.follow?.();
+                  }}
                   nearPortal={nearPortal}
                   portalFit={() => framePortal.current()}
                   liveHeader={props.watchingHome}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [What stays in the blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=insulin-capture~sinusoids!body!tissue&phase=.95&still=1&angle=whole-bud&pose=0,0,1,0,0,0&signalFrom=255&live=1) · [PR 1197](https://github.com/vulbsti/BioSim/pull/1197). Choose **Follow blood out** and **See blood leaving liver**. Move towards the heart. Tap a hepatic vein and the wide vein just under the heart. Compare the reading leaving the liver with the mixed return.
+**Current work.** [Follow one sugar in muscle](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=902&live=1&still=1) · [PR 1198](https://github.com/vulbsti/BioSim/pull/1198). Tap the circled sugar. Toggle **Half sensitivity**. The same sugar is now outside the membrane. **Follow glucose** brings it into close view. Return, keep it selected and move the meal clock to minute 33. **Compare both** now shows it crossing in both runs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make changing sensitivity visible in the body’s muscle window. Compare usual and half sensitivity at the same meal minute and the same replay position. At minute 24, stop eight, the current crop and caption conceal most of the difference that Compare both already shows. Make it possible to follow one sugar and distinguish the signal, carrier and outcome. Check early and unchanged cases.
+**Next visible work.** Visit the meal screen without a saved link. Make the stops of the insulin replay discoverable from the body itself. At present the top action and Play route are similar and a visitor has to guess where to drag. Let them find the vein, muscle and stores, with the earlier origin omitted on a shared return. Test dismissing, seeking and returning on mobile.
 
-**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the liver outlet and return separately, inspected the original mesh edges and compared both sides of the liver at close range. Replayed the handoff from the closed sac and tapped the vena cava at widths 320, 390 and 1366, including saved views and the exit to the heart. Particle clearance between surface samples is approximate. This illustrates a pooled level, not a measurement at the tap. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Both trial outcomes, arrival and the selected return passed at widths 320, 390 and 1366, as did earlier binding and carrier selections. All ten sites fit the circular view at five crossing phases in both examples. The highlighted spot is chosen to teach a contrast when available. It does not report a measured transport probability. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the muscle respond at the same glucose site · [PR 1198](https://github.com/vulbsti/BioSim/pull/1198)
+
+The insulin route frames the same glucose site in both runs as the vesicle flattens. A gold circle and a local caption follow the available example. Pick it in place, travel with that glucose, return and compare both at the same meal minute. The route retains the visitor's choice even if the automatic example would change.
 
 ### 1 January · See the insulin that stays in circulation · [PR 1197](https://github.com/vulbsti/BioSim/pull/1197)
 

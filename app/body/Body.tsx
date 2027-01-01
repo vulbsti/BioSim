@@ -4394,6 +4394,12 @@ export default function Body() {
       ? data.peripheral.frames
       : undefined;
   const muscleRing = onMuscle && !pairMode ? pairedRing(normal, reduced, heldGlucose) : undefined;
+  // At the muscle stop compare the same address in the two membrane
+  // patches. Preserve a deliberately picked ring across meal minutes.
+  const routeSugar =
+    signalReplay.active && signalReplay.stage.metric === "action" && compareInsulin
+      ? (sampleAtSite(signalReplay.site ?? "") ?? pairedRing(normal, reduced))
+      : undefined;
   const ringHere = !!muscleRing && heldGlucose?.id === muscleRing.id;
   const urineCharts =
     waterBalance === "kidneys" && data.trial === "filtration" && (k === "urine" || k === "bladder");
@@ -7531,18 +7537,28 @@ export default function Body() {
                   replay: signalReplay.active ? signalReplay : undefined,
                   vein,
                   effect: showingEffect,
-                  glucose: muscleRing
+                  glucose: routeSugar
                     ? {
-                        sample: muscleRing,
-                        picked: ringHere,
-                        pick() {
-                          animate(false);
-                          run(false);
-                          if (!ringHere) inspect("muscle", true);
-                          selectPair(ringHere ? "" : "uptake." + muscleRing.id);
+                        sample: routeSugar,
+                        picked: signalReplay.site === routeSugar.id,
+                        pick: () => signalReplay.chooseSite(routeSugar.id),
+                        follow() {
+                          openSignalStudy();
+                          study(address("uptake", "reserve~inside", routeSugar.id));
                         },
                       }
-                    : undefined,
+                    : muscleRing
+                      ? {
+                          sample: muscleRing,
+                          picked: ringHere,
+                          pick() {
+                            animate(false);
+                            run(false);
+                            if (!ringHere) inspect("muscle", true);
+                            selectPair(ringHere ? "" : "uptake." + muscleRing.id);
+                          },
+                        }
+                      : undefined,
                   liver:
                     id !== "meal"
                       ? undefined
@@ -7967,8 +7983,11 @@ export default function Body() {
                     if (preview) choose(null);
                     setPaired(true);
                     run(false);
-                    if (signalReplay.active) signalReplay.seek(signalReplay.clock.current);
-                    else
+                    if (signalReplay.active) {
+                      if (routeSugar && signalReplay.site === routeSugar.id)
+                        selectPair("uptake." + routeSugar.id);
+                      signalReplay.seek(signalReplay.clock.current);
+                    } else
                       trace(
                         showingEffect
                           ? "action"

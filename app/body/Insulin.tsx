@@ -26,7 +26,12 @@ export type WatchResponse = {
   active: boolean;
   liver?: "in" | "out";
   effect?: boolean;
-  glucose?: { sample: import("./recruitment").GlucoseSample; picked: boolean; pick: () => void };
+  glucose?: {
+    sample: import("./recruitment").GlucoseSample;
+    picked: boolean;
+    pick: () => void;
+    follow?: () => void;
+  };
   replay?: import("./InsulinJourney").SignalReplay;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
@@ -141,7 +146,7 @@ export function ResponseWindows({
         const selected = joined
           ? watch.replay?.wall?.id === "FJ3441"
           : onMembrane
-            ? watch.replay?.site === site
+            ? watch.replay?.site === site || (!binding && !!watch.glucose?.picked)
             : undefined;
         const backToSac =
           id === "pancreas" && watch.replay?.stage.metric === "portalInsulin" && watch.replay.release;
@@ -172,7 +177,7 @@ export function ResponseWindows({
           >
             <i />
             {kind === "uptake" && crossing}
-            {kind === "uptake" && watch.glucose && (
+            {kind === "uptake" && !binding && watch.glucose && (
               <button
                 type="button"
                 className="windowRing"

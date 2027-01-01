@@ -38054,7 +38054,10 @@ async function inspectTissueConnections(
     await rail.fill("852");
     await sugar.filter({ hasText: "Sac rises" }).waitFor();
     await rail.fill("902");
-    await sugar.filter({ hasText: "Sugar crosses" }).waitFor();
+    // This mixed meal shows ring 5. At this stop it has already
+    // crossed, even though some of the other rings are still in transit.
+    await p.locator('[data-window-ring="ring-5"]').waitFor();
+    await sugar.filter({ hasText: "Inside cell" }).waitFor();
     await click("Enter glucose uptake");
     await local.waitFor();
     assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "cycle");
@@ -50853,5 +50856,55 @@ async function inspectBloodAndTissue(
     await cv.and(p.locator('[data-signal-at="0.393"]')).waitFor();
     assert.notEqual(await camera(), focus);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    // Follow one actual ring from the route into its own carrier study.
+    // Hold it as the meal changes and keep an agreement between runs.
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=902&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    const pose = () => cv.getAttribute("data-camera");
+    const marker = p.locator('button[data-window-ring="ring-4"]');
+    const sugar = p.locator('[data-muscle-step="entry"]');
+    const rail = p.getByLabel("Follow insulin through blood");
+    const time = p.getByLabel("Experiment time");
+    const picked = cv.and(p.locator('canvas[data-signal-site="ring-4"]'));
+    await marker.waitFor();
+    await sugar.filter({ hasText: "Crossing" }).waitFor();
+    const home = await pose();
+    const here = (await marker.boundingBox())!;
+    if (p.viewportSize()!.width < 711)
+      await p.touchscreen.tap(here.x + here.width / 2, here.y + here.height / 2);
+    else await marker.click();
+    await picked.waitFor();
+    assert.equal(await pose(), home);
+    await click("Half sensitivity");
+    await sugar.filter({ hasText: "Stays outside" }).waitFor();
+    assert.equal(await pose(), home);
+    assert.equal(await rail.inputValue(), "902");
+    assert.equal(await marker.getAttribute("aria-pressed"), "true");
+    const outside = (await marker.boundingBox())!;
+    assert.ok(here.y > outside.y + 5, "the ring stays above the membrane when its extra carrier is absent");
+    await click("Follow glucose");
+    await cv.and(p.locator('canvas[data-extent="track-ring-4"][data-target="ring-4"]')).waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "91");
+    await click("Back to insulin route");
+    await picked.waitFor();
+    assert.equal(await pose(), home);
+    await time.fill("0");
+    await marker.waitFor({ state: "hidden" });
+    await sugar.filter({ hasText: "No sample" }).waitFor();
+    await time.fill("66");
+    await marker.waitFor();
+    await sugar.filter({ hasText: "Crossing" }).waitFor();
+    await click("Compare both");
+    await cv.and(p.locator('canvas[data-paired=true][data-match="uptake.ring-4"]')).waitFor();
+    assert.equal(await time.inputValue(), "66");
+    await p
+      .locator(".tissueTrial")
+      .filter({ hasText: "Glucose 4" })
+      .filter({ hasText: "Crossing" })
+      .nth(1)
+      .waitFor();
   }
 }
