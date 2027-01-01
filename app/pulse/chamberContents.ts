@@ -1,7 +1,7 @@
 import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
 import { atPhase, crossed, type Valve, type HeartCycle, type Chamber } from "../simulation/heart";
-import { valveFor } from "./chambers";
+import { chamberMotion, valveFor } from "./chambers";
 import { valveOrigin } from "./valveSeat";
 import { valveFlow } from "./streams";
 import { refine } from "./refine";
@@ -35,6 +35,7 @@ export function chamberState(c: HeartCycle, chamber: Chamber, phase: number) {
   const inlet = valveFlow(c, av, phase);
   const outlet = ventricular ? valveFlow(c, out, phase) : null;
   return {
+    roll: chamberMotion(c, chamber, phase).roll,
     fraction: atPhase(c.volume[chamber], phase) / c.summary.endDiastolic[chamber],
     inlet,
     outlet,
@@ -106,7 +107,7 @@ void main(){
  // actual lining, cords and valve tissue visible through it.
  if(picking>.5||!gl_FrontFacing){gl_FragColor=vec4(0.);return;}
  float left=side.x,ventricle=side.y;
- float theta=cycle.x*6.2831853;
+ float theta=cycle.x;
  float fill=through.x,openIn=through.y,outflow=through.z,openOut=through.w;
  vec3 pos=samplePos;
  pos.y-=cycle.z*9.*(1.-smoothstep(-47.,22.,pos.y));
@@ -144,10 +145,14 @@ void main(){
  float lateralPos=dot(spot,lateral);
  float jet=exp(-lateralPos*lateralPos/58.)*smoothstep(-13.,10.,advance);
  float drive=jet*max(openIn,openOut*ventricle);
- // Positive advance points toward the valve. Inflow travels away
- // from that seat and ejection travels toward it.
- vec2 p=vec2(lateralPos,advance+fill*30.-ventricle*outflow*27.);
- vec3 st=vec3(p*vec2(.975,.131),layer*.145)+large*1.68;
+ // In an atrium, filling draws blood toward the valve.
+ // In a ventricle it travels away from that same seat.
+ // Wrap the sampling coordinates through one stroke even
+ // when an open interval crosses beat zero.
+ float towards=(1.-2.*ventricle)*fill+ventricle*outflow;
+ float path=advance*.164-6.2831853*towards;
+ vec2 sweepDir=vec2(cos(path),sin(path));
+ vec3 st=vec3(lateralPos*.58+layer*.12,sweepDir*1.57)+large*.89;
  float streak=field(st);
  float spark=field(st*2.72+.88*streak);
  float drift=mix(curl,.69*streak+.31*spark,drive);
@@ -159,21 +164,28 @@ void main(){
   float d=length(sweep);
   vec2 across=sweep/max(d,1.);
   vec2 orbit=turn(theta*(2.*left-1.))*across;
-  float sheen=field(vec3(d*.79,orbit*1.9)+large*.64);
-  float band=field(vec3(d*1.44,orbit*4.)+sheen*.84);
-  float motion=smoothstep(.54,.84,.62*sheen+.38*band)*(smoothstep(1.,6.,d)-smoothstep(13.,24.,d));
+  // Carry the turn beyond the sampled cells with long, bending
+ // crests across the exposed liquid.
+ float slope=d+.92*(large-.5)+1.7*(churn-.5);
+ float sheen=field(vec3(slope*.42,orbit*1.72)+large*.58);
+  float band=field(vec3(slope*1.12,orbit*3.72)+sheen*.53);
+  float rim=smoothstep(1.,6.,d)*(1.-smoothstep(16.,31.,d));
+ float motion=smoothstep(.46,.82,.65*sheen+.35*band)*rim;
+ float fibre=smoothstep(.52,.81,.58*band+.22*curl+.2*sheen)*rim;
  float thread=smoothstep(.66,.89,.58*streak+.42*spark);
  float tint=mix(oxygenShade.x,oxygenShade.y,left);
  vec3 wine=mix(vec3(.057,.001,.038),vec3(.16,.005,.022),tint);
  vec3 rose=mix(vec3(.342,.035,.139),vec3(.706,.052,.072),tint);
  vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
- vec3 blood=mix(wine,rose,velvet);
- blood+=glint*(.29*gloss+.39*motion+.042*curl+(.38*thread+.20*streak)*drive);
+ vec3 blood=mix(wine,rose,.09+.86*velvet);
+ blood+=mix(rose,glint,.32)*(.41*motion+.21*fibre);
+ blood*=.74+.47*sheen;
+ blood+=glint*(.22*gloss+.38*motion*fibre+.032*curl+(.59*thread+.24*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  // Leave a window onto the moving current where the section crosses
  // an open valve. The cords behind it are still visible.
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
- float strength=(.47+.13*drift)*(1.-.37*roots)*(1.-.34*drive*passage);
+ float strength=(.56+.13*drift+.09*motion)*(1.-.4*roots)*(1.-.33*drive*passage);
  // Project from the actual inlet, including during early ejection.
  // The valve closes immediately. Fluid already downstream keeps turning.
  if (ventricle>.5 && wake.x+wake.y>0.) {
@@ -193,8 +205,9 @@ void main(){
    vec2 plume=(towards+.78*back)*exposure*smoothstep(3.,10.,fromInlet.y);
    // Continuous mixing between the free edges and the widening turn.
    float pastTip=smoothstep(2.,17.,fromInlet.y);
-   vec2 course=fromInlet+vec2(2.2*(large-.5),-fill*38.);
-   float head=field(vec3(course*vec2(.32,.094),layer*.13)+.68*large);
+   vec2 course=fromInlet+vec2(2.2*(large-.5),0.);
+   float arrival=course.y*.163-6.2831853*fill;
+   float head=field(vec3(course.x*.32+layer*.13,vec2(cos(arrival),sin(arrival)))+.68*large);
    float reach=(1.-smoothstep(rollAt-3.,rollAt+8.,fromInlet.y));
    float channel=exp(-course.x*course.x/(30.+66.*pastTip)) * reach*openIn*nearInlet;
    blood*=1.-.47*plume.x;
@@ -362,8 +375,8 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
     update(c: HeartCycle, phase: number, height: number) {
       for (const [id, { face }] of fields) {
         const u = face.material.uniforms;
-        const { fraction, inlet, outlet } = chamberState(c, id, phase);
-        u.cycle.value.set(phase, fraction, shared.squeeze.value);
+        const { fraction, inlet, outlet, roll } = chamberState(c, id, phase);
+        u.cycle.value.set(roll, fraction, shared.squeeze.value);
         if (id === "lv" || id === "rv") {
           const { fresh, older, turn } = inletWake(c, valveFor(id)[0], phase);
           u.wake.value.set(fresh, older, turn);

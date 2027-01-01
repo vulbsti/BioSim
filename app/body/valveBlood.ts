@@ -89,7 +89,12 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #ifdef LEAD_CELL
       delta*=weight*(1.+sectionCells*.49);
       #else
-      delta*=weight*mix(.78,2.28,sectionCells);
+      // Leave room for the moving cross-section around the cells.
+      #ifdef ATRIUM
+        delta*=weight*mix(.78,1.41,sectionCells);
+      #else
+        delta*=weight*mix(.78,1.69,sectionCells);
+      #endif
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -160,13 +165,13 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         float nearCut=1.-smoothstep(3.,24.,-acrossCut(local));
         vec3 edgeLight=mix(vec3(.96,.246,.345),vec3(1.,.34,.183),oxygen);
         vec3 medium=mix(vec3(.11,.003,.036),vec3(.226,.013,.013),oxygen);
-        float lit=.41+.56*nearCut;
+        float lit=.29+.62*nearCut;
         c=mix(medium,c*(1.07+.30*nearCut),lit);
         c+=edgeLight*(.23*grazing+.26*glint+.29*glint*glint+.14*soft)*lit;
         // In a shallow cut the larger arteries can be very close to
         // the plane. Keep the dimple and the red pigment in the highlights.
         float centre=1.-smoothstep(.14,.79,edge);
-        c*=vec3(.98,.86,.91)*(1.-.32*centre);
+        c*=vec3(.98,.86,.91)*(1.-.15*centre);
         c/=1.+.38*max(c.r-1.,0.);
       }
       #ifdef LEAD_CELL
@@ -356,7 +361,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   tracked.frustumCulled = false;
   tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
   group.add(pool, current, returning, atrial, rightAtrial, tracked, ahead);
-  const scattering = [pool, current, atrial, ahead, ...layers.map((l) => l.mesh)].map(bloodLight);
+  const pools = [pool, current, atrial, ahead];
+  const scattering = [...pools, ...layers.map((l) => l.mesh)].map(bloodLight);
   return {
     group,
     picking: veins.picking,
@@ -484,7 +490,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       }
       group.visible = !!room || !!sectionCells.value;
       if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, height, bloodId);
-      for (const light of scattering) light.update(!!room && (!focus || focus === room));
+      scattering.forEach((light, i) => {
+        const crossing = !!sectionCells.value && i >= pools.length;
+        light.update(crossing || (!!room && (!focus || focus === room)));
+      });
     },
     dispose() {
       for (const { mesh, paint } of layers) {

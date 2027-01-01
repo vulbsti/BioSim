@@ -2,7 +2,7 @@ import * as T from "three";
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { pulmonaryTurn } from "../pulse/pulmonaryPath";
 import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
-import { transport } from "./beat";
+import { chamberMotion } from "../pulse/chambers";
 import { noise } from "./tissue";
 
 export type Ventricle = "lv" | "rv";
@@ -56,9 +56,7 @@ export function retainedBlood(
 ) {
   const left = side === "lv",
     { centre, along, across, normal } = layout[left ? 0 : 1];
-  const incoming = transport(c, left ? "mitral" : "tricuspid", t).progress;
-  const outgoing = transport(c, left ? "aortic" : "pulmonary", t).progress;
-  const roll = 2 * Math.PI * (0.18 * t + 0.44 * incoming + 0.38 * outgoing);
+  const { roll } = chamberMotion(c, side, t);
   const spread = c.summary.endDiastolic[side] - c.summary.endSystolic[side];
   const empty = Math.max(
     0,
@@ -146,9 +144,8 @@ export function ventricularCurrent(
 ) {
   const left = side === "lv",
     t = phase === 1 ? 0 : phase;
-  const incoming = transport(c, left ? "mitral" : "tricuspid", t).progress;
+  const { incoming, outgoing, roll } = chamberMotion(c, side, t);
   const outlet = left ? "aortic" : "pulmonary";
-  const outgoing = transport(c, outlet, t).progress;
   const stroke = Math.max(1, c.passed[outlet][c.samples]);
   const { arc, normals, binormals } = turns[side];
   // Measure along the stream in stroke volumes. Inflow pushes on the
@@ -161,7 +158,6 @@ export function ventricularCurrent(
     1,
     Math.min(Math.round(1.12 * stroke), Math.floor((currentCapacity - 2) / full)),
   );
-  const roll = 2 * Math.PI * (0.18 * t + 0.44 * incoming + 0.38 * outgoing);
   let n = 0;
   for (
     let i = Math.floor(-incoming * perStroke);

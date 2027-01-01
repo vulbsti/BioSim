@@ -175,6 +175,39 @@ test("artery sections keep visible cells in their lumen and remove the deposit w
 });
 
 import { chamberState, inletWake } from "../../app/pulse/chamberContents";
+import { chamberMotion } from "../../app/pulse/chambers";
+test("Each cut follows its own incoming and outgoing blood through the beat seam", () => {
+  for (const effort of activities.keys()) {
+    const c = heartCycle(circulation({ effort, narrowing: 0 }).point);
+    for (const [room, source, exit] of [
+      ["ra", "toRight", "tricuspid"],
+      ["rv", "tricuspid", "pulmonary"],
+      ["la", "toLeft", "mitral"],
+      ["lv", "mitral", "aortic"],
+    ] as const) {
+      const start = chamberMotion(c, room, 0);
+      assert.deepEqual(chamberMotion(c, room, 1), start);
+      let previous = start;
+      let returningWhileShut = false;
+      const incoming = c.passed[source],
+        outgoing = c.passed[exit];
+      for (let i = 1; i < c.samples; i += 3) {
+        const phase = i / c.samples;
+        const next = chamberMotion(c, room, phase);
+        assert.ok(Math.abs(next.incoming - incoming[i] / incoming[c.samples]) < 1e-8);
+        assert.ok(Math.abs(next.outgoing - outgoing[i] / outgoing[c.samples]) < 1e-8);
+        assert.ok(next.roll > previous.roll && next.roll < 2 * Math.PI);
+        if (next.incoming > previous.incoming && next.outgoing === previous.outgoing)
+          returningWhileShut = true;
+        assert.equal(chamberState(c, room, phase).roll, next.roll);
+        previous = next;
+      }
+      assert.ok(returningWhileShut);
+      const end = chamberMotion(c, room, 1 - 1e-7);
+      assert.ok(Math.abs(end.roll - 2 * Math.PI) < 1e-4);
+    }
+  }
+});
 test("blood keeps turning after the filling valve shuts and its two recent samples conserve the passed stroke", () => {
   for (const effort of activities.keys()) {
     const c = heartCycle(circulation({ effort, narrowing: 0 }).point);
