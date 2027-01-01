@@ -2948,6 +2948,9 @@ export function BodyView(props: Props) {
   const atExit = depth?.transfer === "glucose" && depth.crossingPart === "base";
   const pumpFromMotor = depth?.cellFuel?.cell?.pump;
   const atMitochondria = depth?.kind === "villus" && depth.crossingPart === "mitochondria";
+  // The side panel (or mobile rail) already leads to the route. Keep the
+  // in-scene exit in full screen and for the separate carrier views.
+  const wetInspect = depth?.wetOrigin && !maximized && !atBrush && !atExit && !props.guidedCrossing;
   const onwardRoute = depth?.transfer && (props.id === "meal" || props.id === "drink") && (
     <button
       className="onwardRoute"
@@ -17654,8 +17657,13 @@ export function BodyView(props: Props) {
                     {props.moving ? "Pause here" : rideNext.name}
                   </button>
                 ) : inspectingBend && tipNutrients.length > 0 ? (
-                  <button className="depthBack membraneEntry" onClick={() => followNutrient(tipNutrients[0])}>
-                    Follow uptake
+                  <button
+                    className="depthBack membraneEntry"
+                    onClick={() => followNutrient(tipNutrients[0])}
+                    title="Open an example using uptake across the whole intestine at this minute"
+                  >
+                    <span className="followTip">Follow uptake</span>
+                    <span className="dryTip">Uptake example</span>
                   </button>
                 ) : (
                   !depth.parent.startsWith("biliary") &&
@@ -23981,7 +23989,9 @@ export function BodyView(props: Props) {
                     study(inspectCrossing(depth, crossingPart(e.currentTarget.value)), passed?.current);
                   }}
                 >
-                  <option value="">{depth.crossingPart ? "Clear" : "Inspect"}</option>
+                  <option value="">
+                    {depth.crossingPart ? "Clear" : wetInspect ? "Inspect a part" : "Inspect"}
+                  </option>
                   {Object.entries(liningChoices)
                     .filter(
                       ([id]) =>
@@ -23995,7 +24005,7 @@ export function BodyView(props: Props) {
                       </option>
                     ))}
                 </select>
-                <span className="crossingExit">{onwardRoute}</span>
+                {!wetInspect && <span className="crossingExit">{onwardRoute}</span>}
               </>
             ) : wallVillus ? (
               <>
@@ -26476,7 +26486,7 @@ export function BodyView(props: Props) {
       </div>
       {state === "ready" &&
         !maximized &&
-        props.guidedCrossing &&
+        (props.guidedCrossing || depth?.wetOrigin) &&
         depth?.transfer &&
         !depth.crossingPart &&
         props.clip && <ScenePlay d={depth} clock={props.clip} label="Watch crossing" />}

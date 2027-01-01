@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import { useRef } from "react";
 import { Mesh, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { gutUptake, type Crossing } from "./absorptionStudy";
@@ -57,7 +58,7 @@ export function WetEdge({
             ? "Water crosses the lining into blood."
             : "The flake stays in the gut. Smaller molecules can cross the lining."}
         </p>
-        <small>Whole intestine · follow an example</small>
+        <small>Whole intestine · choose a crossing</small>
         {available.map((k) => (
           <button
             key={k}
@@ -66,7 +67,8 @@ export function WetEdge({
             aria-label={"Follow " + samples[k].toLowerCase() + " into " + (k === "fat" ? "lymph" : "blood")}
           >
             <span>
-              {samples[k]} → {k === "fat" ? "lymph" : "blood"}
+              <Play size={11} fill="currentColor" aria-hidden /> {samples[k]} →{" "}
+              {k === "fat" ? "lymph" : "blood"}
             </span>
             <strong>{gutUptake(frame, k)}</strong>
           </button>
@@ -130,7 +132,7 @@ export function alignWetEdge(
   const point = wetEdgePoint(group, camera);
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  if (!point || w < 230 || h < 215) {
+  if (!point || w < 230 || h < 124) {
     menu.hidden = true;
     menu.open = false;
     return;
@@ -149,7 +151,12 @@ export function alignWetEdge(
       ? Math.min(h * 0.79, bottom.top - area.top - 23)
       : h * 0.76;
   const short = ceiling < 333;
-  const cy = Math.min(ceiling, Math.max(short ? 282 : 0, y + Math.min(0.117 * h, 64)));
+  // Short non-immersed views can borrow the space over the header
+  // for the open options, while the pin stays on the true wet edge.
+  const cy =
+    h < 215
+      ? Math.min(h - 19, ceiling + 16)
+      : Math.min(ceiling, Math.max(short ? 282 : 0, y + Math.min(0.117 * h, 64)));
   const shift = cy - y < 34 ? Math.min(w - 65, Math.max(65, x + (x > w * 0.5 ? -90 : 90))) - cx : 0;
   menu.dataset.short = String(short);
   menu.style.setProperty("--edge-side", shift + "px");

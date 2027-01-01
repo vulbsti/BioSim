@@ -41449,7 +41449,7 @@ async function inspectMovingTissue(
     const following = p.locator('canvas[data-extent="gut-contact-track-bend"]');
     await following.waitFor();
     assert.equal(await p.getByLabel("Follow at the lining").inputValue(), "fat");
-    await p.getByRole("button", { name: "To lymph", exact: true }).waitFor();
+    await p.getByRole("button", { name: /^(To lymph|See lymph route)$/ }).waitFor();
     await click("Link to this view");
     const share = await p.getByLabel("View link", { exact: true }).inputValue();
     await p.goto(share);
@@ -41467,7 +41467,7 @@ async function inspectMovingTissue(
     await click("Follow amino acids into blood");
     await following.waitFor();
     assert.equal(await p.getByLabel("Follow at the lining").inputValue(), "amino");
-    await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
+    await p.getByRole("button", { name: /^(To portal vein|See portal route)$/ }).waitFor();
     await p.goto(
       url +
         "?case=drink&dose=600&t=24&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
@@ -48760,5 +48760,66 @@ async function inspectBloodAndTissue(
     await click("Inspect parts");
     await p.getByLabel("Magnify duodenum").waitFor();
     assert.equal(await clock.inputValue(), w);
+  }
+  {
+    // Touch the actual liquid boundary in a short view, then compare it
+    // with a separate uptake example when this villus is above the liquid.
+    const wet =
+      url +
+      "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&phase=1&still=1&pose=0,0,1,0,0,0&cut=0";
+    const edge = p.locator("details.wetEdge summary");
+    const tip = p.locator('canvas[data-extent="beside-leaf-27321"][data-camera]');
+    const phase = p.getByLabel("Scrub contact");
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const play = p.getByRole("button", { name: "Play this scene", exact: true });
+    const cross = async () => {
+      await p.goto(wet);
+      await ready();
+      await tip.waitFor();
+      await edge.waitFor();
+      const camera = await tip.getAttribute("data-camera");
+      if (p.viewportSize()!.width < 711) await edge.tap();
+      else await edge.click();
+      await click("Follow glucose into blood");
+      await phase.waitFor();
+      return camera;
+    };
+    const camera = await cross();
+    await p.getByRole("button", { name: "Pause this scene", exact: true }).waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub contact"]')?.value) > 12,
+    );
+    await click("Pause this scene");
+    const held = Number(await phase.inputValue());
+    assert.ok(held > 7 && held < 100);
+    await p.waitForTimeout(340);
+    assert.equal(Number(await phase.inputValue()), held);
+    assert.equal(await p.getByRole("button", { name: /^(To portal vein|See portal route)$/ }).count(), 1);
+    await click("Play this scene");
+    await play.waitFor();
+    assert.equal(await phase.inputValue(), "100");
+    await click("Back to wet edge");
+    await tip.waitFor();
+    assert.equal(await time.inputValue(), "48");
+    await edge.waitFor();
+    assert.equal(await tip.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Follow one portion", { exact: true }).inputValue(), "1000");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&phase=1&still=1&pose=0,0,1,0,0,0&cut=0&full=0",
+    );
+    await ready();
+    await tip.waitFor();
+    await p.locator('[data-liquid-line="above"]').first().waitFor();
+    assert.ok(!(await edge.isVisible()));
+    await click("Uptake example");
+    await p.getByRole("button", { name: "Play replay", exact: true }).waitFor();
+    assert.ok(Number(await phase.inputValue()) <= 8);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await cross();
+    await play.waitFor();
+    await p.waitForTimeout(420);
+    assert.ok(Number(await phase.inputValue()) <= 8);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
   }
 }

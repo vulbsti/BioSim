@@ -158,11 +158,11 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         ? "Tap the liquid at the edge or choose Follow uptake. Slide toward Surface to close the lining. This film illustrates how a nutrient or water can reach the cell."
         : single
           ? (water
-              ? "Water crosses the lining here and enters small blood vessels."
+              ? "Water can cross this lining into small blood vessels."
               : mixed
-                ? "Sugar and amino acids reach small blood vessels here. Much of the fat takes a different route, through lymph."
-                : "Sugar crosses the lining here into small blood vessels on its way to the liver.") +
-            " Open this villus to inspect the cells in section."
+                ? "Sugar and amino acids can enter blood here. Much of the fat takes a different route through lymph."
+                : "Sugar can cross this lining into small blood vessels on its way to the liver.") +
+            " Watch the wave reach the villus. Uptake is for the whole intestine."
           : (site?.note ??
             (water
               ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."

@@ -17598,6 +17598,9 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .sites:has(.crossingPick) {
   gap: 5px;
 }
+.whole .bodyScene .sites .crossingPick:last-child {
+  width: 126px;
+}
 .whole .bodyScene .sites:has(.crossingPick) button {
   white-space: nowrap;
 }
@@ -20894,4 +20897,22 @@ body:has(.whereAtlas[open]) {
   .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave="bend"] > canvas {
     height: calc(100% - 124px);
   }
+}
+
+/* The tip can rise above the current while uptake continues in
+   the intestine as a whole. Only the menu at the wet line starts here. */
+.whole .bodyScene .dryTip,
+.whole .bodyScene:has([data-liquid-line="above"]) .followTip {
+  display: none;
+}
+.whole .bodyScene:has([data-liquid-line="above"]) .dryTip {
+  display: inline;
+}
+.whole .bodyScene .wetEdge section button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.whole .bodyScene .wetEdge section button span svg {
+  color: #87ead2;
 }
