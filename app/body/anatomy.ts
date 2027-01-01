@@ -2546,7 +2546,9 @@ export function paint(
         ghost = 1;
         shell = k === "heart" ? 0.73 : 0.32;
         obj.renderOrder = 1;
-      } else if (k === "pancreas" && source && !preview) {
+      } else if (k === "pancreas" && (source || signalAt >= 0) && !preview) {
+        // Respect the replay's upstream fade even without a picked
+        // islet. An opaque gland occludes the veins after release.
         ghost = 1;
         shell = 0.91;
         obj.renderOrder = 1;
@@ -3056,6 +3058,7 @@ export function paint(
         u.transfer.value.z *= strength;
       }
       if (k === "liver") strength = near(0.222, 0.156);
+      if (k === "gut" || k === "stomach" || k === "kidneys" || k === "bladder") cue.x = 0.47;
       if (k === "heart") strength = near(0.39, 0.065) + near(0.584, 0.065);
       if (k === "lungs") strength = near(0.49, 0.084);
       if (k === "muscle") cue.x = 0.095 + 0.905 * T.MathUtils.smoothstep(signalAt, 0.738, 0.84);

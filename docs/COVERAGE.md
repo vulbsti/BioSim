@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**Keep the insulin route in frame.** Follow insulin holds one view from the chest to the thigh. Turn around the vessels or return to the full figure. The pancreas is brightest on release. It becomes translucent over the veins as the replay moves on, even without a selected beta cell. Inspect the location at either end of each close-up line during lung transit, muscle uptake and storage.
+
 **Into the portal vein.** The guided sugar and amino acid routes sweep once over the small intestinal veins, up the trunk and out into the liver. Pause or drag the short gold timeline. The arrival stays visible. The experiment time, meal amount and body camera stay fixed. Show meal amounts returns to the regular display. A minute with no new uptake still allows inspection of any solute remaining in blood.
 
 **Start from the living body.** The primary action next to the four live experiments starts a guided investigation at the current time. It opens the breathing airways, a meal in the stomach, water at the outlet or the response to warmth. Whole body returns to the starting overview, including the previously open comparison and the current minute. Free organ selection, **First bite**, **First sip** and the close-ups remain separate. On narrow screens the sliders icon opens **All controls**.

@@ -6493,9 +6493,11 @@ export default function Body() {
                     navigateStudy(
                       signalReplay.paths ? "insulin-effect~insulin-route" : "insulin-depot~insulin-route",
                     );
-                  } else if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                    signalReplay.seek(0);
-                  } else signalReplay.toggle();
+                  } else {
+                    enterInside.current?.frameInsulin();
+                    if (matchMedia("(prefers-reduced-motion: reduce)").matches) signalReplay.seek(0);
+                    else signalReplay.toggle();
+                  }
                 }}
               >
                 {!signalReplay.active
