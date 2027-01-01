@@ -102,8 +102,11 @@ function innerFold(paint: T.MeshStandardMaterial, work: T.Vector3) {
       float along=surfaceUV.x;
       float edge=pow(abs(cos(surfaceUV.y*6.283)),3.);
       float ridge=.67+.23*edge+.21*cos(along*8.+pores+crest.x*5.);
-      float activeFold=smoothstep(.33,.93,foldWork.x);
-      float golden=activeFold*(.38+.55*ridge+.23*crest.y);
+      // Keep dim crests at low demand and reveal more of each fold
+      // before the whole field reaches full gold.
+      float activeFold=smoothstep(.27,1.,foldWork.x);
+      float lit=smoothstep(.03,.72,activeFold+.32*(crest.y-.5));
+      float golden=activeFold*(.16+.84*lit)*(.25+.77*ridge+.25*crest.y);
       float arrival=foldWork.y-abs(crest.x-.5)*1.41-.19*along;
       float flash=(1.-smoothstep(.015,.34,abs(arrival)))*foldWork.z;
       diffuseColor.rgb=mix(vec3(.177,.038,.021),vec3(.97,.44,.064),min(1.,.15+golden+.61*flash));

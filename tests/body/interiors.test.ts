@@ -27082,3 +27082,22 @@ test("Both oxygen lens hold the same cell and include the receiving fold as oxyg
     scene.dispose();
   }
 });
+
+test("The muscle window distinguishes early recovery from rest and active work", () => {
+  const site = liveSections("run", "Carbs")[1];
+  for (const effort of [30, 60, 90]) {
+    const exercise = timeline("run", effort);
+    const rest = exercise[0],
+      working = exercise[48],
+      recovering = exercise[123],
+      late = exercise[195];
+    assert.match(sectionCue(site, rest), /Resting/);
+    assert.match(sectionCue(site, working), /Gold/);
+    assert.ok(recovering.muscleFlow > 2 * rest.muscleFlow);
+    assert.ok(recovering.muscleUse < 1.1 * rest.muscleUse);
+    assert.match(sectionCue(site, recovering), /near rest.*still high/);
+    assert.doesNotMatch(sectionCue(site, { ...recovering, muscleFlow: rest.muscleFlow }), /still high/);
+    assert.doesNotMatch(sectionCue(site, { ...recovering, muscleUse: working.muscleUse }), /near rest/);
+    assert.match(sectionCue(site, late), /Resting/);
+  }
+});
