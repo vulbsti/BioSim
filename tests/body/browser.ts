@@ -10575,7 +10575,9 @@ try {
     await heading("Water at the lining");
     await click("Next stop");
     await p.locator('canvas[data-tissue="villus"]').waitFor();
-    assert.equal(await time.inputValue(), "48");
+    // The local replay replaces the experiment slider.
+    await p.locator('.pathPlace time[datetime="PT1440S"]').waitFor();
+    await p.waitForFunction(() => new URL(location.href).searchParams.get("t") === "48");
     await click("Previous stop");
     await heading("Water at the lining");
     await p.waitForFunction(() => new URL(location.href).searchParams.get("path") === "Water.contact");
@@ -46522,8 +46524,8 @@ async function inspectBloodAndTissue(
       p.getByRole("button", { name, exact: true }).first().waitFor();
     await click("Next stop");
     await atFold.waitFor();
-    assert.equal(await fold.inputValue(), "25");
-    await click("Play this scene");
+    await waitForButton("Pause this scene");
+    assert.ok(Number(await fold.inputValue()) < 25, "A first visit starts in the moving liquid");
     await p.waitForFunction(
       () => Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub contact"]')?.value) > 31,
     );
@@ -51219,5 +51221,64 @@ async function inspectBloodAndTissue(
     await p.waitForTimeout(420);
     assert.equal(await cv.getAttribute("data-camera"), home);
     assert.equal(await p.getByLabel("Scrub the current").inputValue(), "98");
+  }
+  {
+    // A forward visit carries sugar from the passing meal to the vessel.
+    // Only the microscopic replay advances. The meal stays at minute 24.
+    const address =
+      url +
+      "?case=meal&dose=75&t=48&food=mixed&organ=gut&view=tunnel~passage&path=Carbs.6&trace=gut&angle=gut-passage&still=1";
+    const edge = p.locator("canvas[data-tissue=tunnel][data-crossing=glucose]");
+    const contact = p.getByLabel("Scrub contact");
+    const clock = p.getByLabel("Experiment time");
+    const frozen = p.locator('.pathPlace time[datetime="PT1440S"]');
+    const enter = async () => {
+      await p.goto(address);
+      await ready();
+      assert.equal(await clock.inputValue(), "48");
+      const pin = p.getByRole("button", { name: "Select the villus touching this wave" });
+      await pin.waitFor();
+      const key = await pin.getAttribute("data-leaf");
+      await click("Next stop");
+      await edge.waitFor();
+      await contact.waitFor();
+      assert.equal(await edge.getAttribute("data-target"), key);
+      await frozen.waitFor();
+      assert.equal(await frozen.innerText(), "24:00");
+    };
+    await enter();
+    await p.getByRole("button", { name: "Pause this scene", exact: true }).first().waitFor();
+    assert.ok(Number(await contact.inputValue()) < 23);
+    const wet = await edge.getAttribute("data-camera");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Scrub contact"]')?.value === "61",
+    );
+    await p.getByRole("button", { name: "Play this scene", exact: true }).first().waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await contact.inputValue(), "61");
+    assert.ok(await frozen.isVisible());
+    const pose = await edge.getAttribute("data-camera");
+    assert.notEqual(pose, wet);
+    await click("Ride with blood");
+    const next = p.getByLabel("Scrub absorption");
+    await next.waitFor();
+    await frozen.waitFor();
+    await click("Pause this scene");
+    assert.ok(Number(await next.inputValue()) >= 61 && Number(await next.inputValue()) < 95);
+    await click("Previous stop");
+    await edge.waitFor();
+    await p.waitForTimeout(750);
+    assert.equal(await edge.getAttribute("data-camera"), pose);
+    assert.equal(await contact.inputValue(), "61");
+    await click("Previous stop");
+    await clock.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await enter();
+    const held = await contact.inputValue();
+    await p.waitForTimeout(710);
+    assert.equal(await contact.inputValue(), held);
+    await p.getByRole("button", { name: "Play this scene", exact: true }).first().waitFor();
+    await p.emulateMedia({ reducedMotion: "no-preference" });
   }
 }

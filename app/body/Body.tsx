@@ -4973,13 +4973,29 @@ export default function Body() {
         if (data && crossing?.transfer && crossing.replay && inTransit(data.frames[i], crossing.transfer)) {
           animate(false);
           enterInside.current?.prepare(destination, false, "track-absorption");
-          clockFor(replays, crossing, false)?.seek(
-            fromCarrier && clip && crossing.transfer === "amino"
-              ? pairPhase(clip.current, true)
-              : crossing.atTip && crossing.transfer === "glucose"
-                ? 0.25
-                : crossing.replay.start,
-          );
+          const local = clockFor(replays, crossing, false);
+          // Carry sugar through the lining on a first forward visit.
+          // Stop at the start of Ride with blood, keeping the meal held.
+          if (
+            local &&
+            label === "Carbs" &&
+            crossing.transfer === "glucose" &&
+            position?.path === path &&
+            index === position.index + 1 &&
+            depth?.kind === "tunnel" &&
+            !depth.transfer &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            local.seek(0);
+            local.playTo(outflowStart, 0.68);
+          } else
+            local?.seek(
+              fromCarrier && clip && crossing.transfer === "amino"
+                ? pairPhase(clip.current, true)
+                : crossing.atTip && crossing.transfer === "glucose"
+                  ? 0.25
+                  : crossing.replay.start,
+            );
         }
       }
       if (!prior && destination === "tunnel~passage" && label === "Carbs" && depth?.kind === "bend")
@@ -6747,6 +6763,7 @@ export default function Body() {
         ) : position ? (
           <PathBar
             position={position}
+            heldAt={clip && !play ? frame.time : undefined}
             pending={pending}
             detour={position.detour}
             open={(p) => takeStop(p, false, true)}

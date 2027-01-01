@@ -465,6 +465,35 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
   );
   red.renderOrder = 3;
   red.userData.form = "erythrocyte";
+  // The cells in the receiving branch are placed together at the end
+  // of this same instance batch. Keep them distinct from neighbouring
+  // loops seen through tissue as the sample approaches the opening.
+  const receivingBranch = { value: new T.Vector2(0, 1) };
+  red.userData.receivingBranch = receivingBranch.value;
+  if (!atWall) {
+    red.material.customProgramCacheKey = () => "villus-receiving-branch";
+    red.material.onBeforeCompile = (shader) => {
+      shader.uniforms.receivingBranch = receivingBranch;
+      shader.vertexShader =
+        "uniform vec2 receivingBranch; varying float branchAlpha;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `
+        #include <project_vertex>
+        branchAlpha=float(gl_InstanceID)<receivingBranch.x?receivingBranch.y:1.;
+      `,
+        );
+      shader.fragmentShader =
+        "varying float branchAlpha;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        diffuseColor.a*=branchAlpha;
+        #include <opaque_fragment>
+      `,
+        );
+    };
+  }
   const lipid = tissue(0xffda83, "vessel", 0.31, 8.2, 0.024);
   lipid.emissive.setHex(0xf8b137);
   lipid.emissiveIntensity = atWall ? 0.55 : 0.19;
@@ -636,7 +665,12 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
         (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
       if (paint === red.material && throughBlood && !dim) paint.opacity += 0.21 * receiving;
       if (paint === cap || paint === artery) paint.opacity *= 1 - 0.57 * receiving;
-      if (!dim) paint.opacity *= 1 - (moving ? 0.71 : 0.63) * acrossCell;
+      // Red cells show which side of the capillary wall is blood.
+      // Restore them as cargo approaches the pore. Other branches
+      // remain faint so they don't hide the opening.
+      const arrival =
+        paint === red.material && throughBlood && phase !== undefined ? smooth(0.493, 0.601, phase) : 0;
+      if (!dim) paint.opacity *= 1 - (moving ? 0.71 * (1 - arrival) : 0.63) * acrossCell;
       if (part && part !== flow) paint.opacity *= 0.31;
       if (moving && paint.transparent !== fade) {
         paint.transparent = fade;
@@ -660,6 +694,8 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
       run(b, 7, time * (0.28 + 0.06 * noise(i)) + 0.13 * i, 0.023);
     }
     run(drain, 12, time * 0.59, 0.055, bloodReplay ? paths.blood.start : 1);
+    const isolate = bloodReplay && !part ? smooth(0.49, 0.598, phase) * smooth(0.76, 0.694, phase) : 0;
+    receivingBranch.value.set(count, 1 - 0.94 * isolate);
     if (bloodReplay) alongSample(phase);
     red.count = count;
     red.instanceMatrix.needsUpdate = true;
