@@ -1,4 +1,5 @@
 import * as T from "three";
+import { betaBank } from "./betaBank";
 import { scatter, spot, smallBall, type Section } from "./cells";
 import { tissue, sheet, pi, cos, sin, noise, v3, smooth } from "./tissue";
 import { source, front, floor, betaEvent } from "./betaPacket";
@@ -24,7 +25,7 @@ export function betaFusion(s: Section, nerve = false) {
     new T.Mesh(new T.IcosahedronGeometry(1, 2), tissue(0x218e87, "fluid", 0.33, 16, 0.031)),
   );
   const grains = scatter(s, "packet", new T.IcosahedronGeometry(1, 0), spot(0x63c8b0, 0.065), 390);
-  if (!nerve) isletBank(s);
+  if (!nerve) betaBank(s);
   const proteins = scatter(
     s,
     "trigger",
@@ -160,53 +161,4 @@ export function betaFusion(s: Section, nerve = false) {
     proteins.end();
     ions.end();
   };
-}
-
-function isletBank(s: Section) {
-  // Other granules behind this section give a cue to scale. They
-  // remain intact in both conditions.
-  const bodies = scatter(
-    s,
-    "packet",
-    new T.SphereGeometry(1, 30, 22),
-    tissue(0x606767, "vessel", 0.53, 6, 0.043),
-    8,
-  );
-  const cut = scatter(
-    s,
-    "packet",
-    new T.SphereGeometry(1, 20, 14),
-    tissue(0x30706d, "vessel", 0.38, 8, 0.051),
-    8,
-  );
-  for (const [x, y, z, r] of [
-    [-12, 4.42, -3.2, 2.64],
-    [9.6, 6, -4.3, 2.76],
-    [4.1, 8, -4.1, 1.89],
-    [-8.35, 8, -5.1, 1.86],
-    [13.7, 3.7, -4.1, 1.49],
-  ]) {
-    bodies.put(x, y, z, r, r * 0.97, 0.67 * r);
-    cut.put(x, y, z + 0.52 * r, r * 0.68, r * 0.7, r * 0.39);
-  }
-  bodies.end();
-  cut.end();
-  const cyto = sheet(28, 70);
-  for (let i = 0; i <= cyto.rows; i++)
-    for (let j = 0; j <= cyto.columns; j++) {
-      const k = i * (cyto.columns + 1) + j,
-        x = (j / cyto.columns) * 32 - 16,
-        u = i / cyto.rows;
-      const y = floor + u * (10.37 + 0.43 * sin(x * 0.75) + 0.23 * cos(x * 1.43));
-      const shade = 0.39 + 0.3 * sin(pi * u) + 0.17 * cos(0.6 * x + 2 * u);
-      cyto.points.setXYZ(
-        k,
-        x,
-        y,
-        -6.6 + 0.17 * sin(x + 2 * y) + 0.26 * sin(x * 0.7 - y * 0.44) + 2.5 * smooth(12, 16, Math.abs(x)),
-      );
-      cyto.color.setXYZ(k, shade, shade * 0.9, shade * 0.92);
-    }
-  cyto.finish();
-  s.add("pore", new T.Mesh(cyto.g, tissue(0xc86352, "mucosa", 0.47, 3.4, 0.12)));
 }

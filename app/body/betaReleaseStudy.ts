@@ -11,6 +11,12 @@ const sites: Site[] = [
     note: "A membrane sac holds insulin in a dense core. The clear space around the core is part of the same sac.",
   },
   {
+    id: "reserve",
+    name: "Nearby sacs",
+    color: "#86b7a8",
+    note: "Other granules still hold insulin. Notice the lighter space between each dense core and its membrane. Only the enlarged sac opens in this replay.",
+  },
+  {
     id: "trigger",
     name: "Calcium",
     color: "#afbeff",
@@ -23,6 +29,12 @@ const sites: Site[] = [
     color: "#ffbd85",
     trace: "release",
     note: "The two membranes join. A widening opening lets insulin into the space next to the vessel. Compare the same instant with this sac held shut.",
+  },
+  {
+    id: "matrix",
+    name: "Matrix",
+    color: "#deab88",
+    note: "A fine mesh of proteins supports the capillary. Insulin travels through fluid among these fibres on its way to the vessel wall.",
   },
   {
     id: "wall",

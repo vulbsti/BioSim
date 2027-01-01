@@ -239,7 +239,7 @@ import { releasingAt } from "./glycogenStudy";
 import { liverCellNumber, liverCells, sectionCell, sectionOrigin } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
-import { betaNames, betaNumber } from "./isletSites";
+import { betaNames, betaNumber, betaPerBank } from "./isletSites";
 import { intoLiver } from "./wallStudy";
 import { portalVeinId } from "./insulinRoute";
 import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
@@ -8434,7 +8434,13 @@ export function BodyView(props: Props) {
       else if (mode === "store-glucose") camera.position.set(0, 0, distance).add(center);
       else if (mode === "branch-tip") camera.position.set(0.014, -0.12, 1).setLength(distance).add(center);
       else if (mode === "insulin-depot") camera.position.set(0, 0.025, 1).setLength(distance).add(center);
-      else if (mode === "beta-release" || mode === "adh-release")
+      else if (mode === "beta-release" && live.current.zone === "insulin-release-ride") {
+        const bank = betaNumber(live.current.depth?.parent.split("~")[2] ?? "");
+        camera.position
+          .set(0.11, bank > betaPerBank ? -0.39 : 0.39, 1)
+          .setLength(distance)
+          .add(center);
+      } else if (mode === "beta-release" || mode === "adh-release")
         camera.position.set(0.022, 0.107, 1).setLength(distance).add(center);
       else if (mode === "acinus") camera.position.set(-0.05, -0.098, 1).setLength(distance).add(center);
       else if (mode === "pancreas-cut") camera.position.set(0.11, 0.13, 1).setLength(distance).add(center);

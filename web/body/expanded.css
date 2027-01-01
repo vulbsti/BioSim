@@ -3269,7 +3269,7 @@
     bottom: 15px;
   }
 }
-@media (max-width: 410px) {
+@media (max-width: 550px), (min-width: 711px) and (max-width: 790px) {
   .whole .compareInsulin .camera:has(.openSignal) {
     gap: 1px;
   }
@@ -3288,18 +3288,42 @@
   }
 }
 
+/* Returning from a release adds the history arrows alongside the
+   vessel picker. Centre the toolbar inside the clipped scene and
+   let its icons share available space if both arrows are active. */
+@media (max-width: 790px) {
+  .whole .compareInsulin:not(.maximized) .camera:has(.torsoFit):has(.viewHistory) {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    transform: none;
+    width: max-content;
+    max-width: 100%;
+    & > button:not(.openSignal) {
+      min-width: 24px;
+      flex-shrink: 1;
+    }
+    & .viewHistory button {
+      width: 26px;
+      min-width: 26px;
+    }
+  }
+}
 @media (max-width: 354px) {
-  .whole .compareInsulin .camera:has(.torsoFit):has(.viewHistory) {
+  .whole .compareInsulin:not(.maximized) .camera:has(.torsoFit):has(.viewHistory) {
     gap: 0;
     & .viewHistory {
       margin: 0;
     }
+    & .viewHistory button {
+      width: 24px;
+      min-width: 24px;
+    }
     & > button.openSignal {
-      padding-inline: 4px;
+      padding-inline: 3px;
     }
   }
 }
-
 /* Keep the readings and both sensitivity rows clear of the large-stage
    organ menu above them and the camera controls below. */
 @media (min-width: 1120px) and (min-height: 600px) {

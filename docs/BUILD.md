@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Find an insulin-releasing cell](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 1193](https://github.com/vulbsti/BioSim/pull/1193). Choose **Find beta cell → Islet → One release**. Compare Hold this sac with Allow fusion. From the [liver](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=liver&scope=body), try **Find liver cell → Glycogen → Inside cell**.
+**Current work.** [Watch one sac open](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.473&angle=surface) · [PR 1194](https://github.com/vulbsti/BioSim/pull/1194). Choose **Nearby sacs** to compare the cores, **Matrix** to find the supporting fibres and **Ride along** to approach the vessel. Pause at Into blood and switch **Hold this sac** on and off.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the single insulin release at section scale and along the path into blood. Ground the granules, neighbouring cytoplasm and vessel edge in microscopy. Hold one release and check that blood and the rest of the cell stay alive.
+**Next visible work.** Keep the explanation and selected structure visible together on narrow screens. Start with a tap on the matrix at 320 × 640. Check the stomach, lung and heart too. Preserve the frame and controls, then follow insulin onward to the receiving tissue.
 
-**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the release and storage readings at zero and 24 minutes. At 1366, 390 and 320 pixels selected a beta cell and a liver cell, entered and returned at the same camera and time. Verified direct taps including separate valve and leaflet targets on the heart preview. Two tests cover the handoff and the islet section. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested an open route for 13 tracer samples, solid lining beside it, intact reserves, blood motion during a hold and the pituitary pulse. Tapped four structures at 1366, 390 and 320 pixels and exercised the ride, hold, islet and liver returns. Verified the insulin route toolbar and its hit areas at 27 widths from 320 to 1366 pixels and tapped back on both phone sizes. The 320-pixel description still takes a scroll. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Travel through a working beta cell and a perforated capillary · [PR 1194](https://github.com/vulbsti/BioSim/pull/1194)
+
+The section shows other stored granules around one enlarged event. Select the mesh between the cell and the vessel. The cut lining wraps around the openings, with an angled view during the ride. Red cells bend as they move through the section, including while one sac stays closed. The pituitary uses the same vessel. Scales, speeds and placement are illustrative. The model keeps whole-pancreas output separate from the local replay. On narrow phones, the return arrow on the route to the liver now stays inside the scene.
 
 ### 1 January · Find cells in a working islet or liver plate before entering · [PR 1193](https://github.com/vulbsti/BioSim/pull/1193)
 
