@@ -58,6 +58,9 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
   };
 }
 export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => void }) {
+  const low = Math.round(unit.minimum * 100),
+    high = Math.round((unit.minimum + unit.excursion) * 100);
+  const share = Math.round(unit.excursion * 100);
   return (
     <label className="opening pinching">
       <span>Diameter loss</span>
@@ -71,8 +74,8 @@ export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => 
         onChange={(e) => change(+e.target.value)}
       />
       <span>{unit.narrow}%</span>
-      <small>
-        Air per breath <b>{Math.round(100 * unit.excursion)}%</b> of open
+      <small title={"This sample ranges from " + low + "% to " + high + "% of the open breath."}>
+        Per breath <b>{share}%</b> of open
       </small>
     </label>
   );
@@ -272,7 +275,11 @@ export function UnitCompare({
         {unit.narrow
           ? "Resistance rises to " +
             unit.relative.toFixed(1) +
-            "×. The sacs fill later and move " +
+            "×. The sample fills from " +
+            Math.round(unit.minimum * 100) +
+            "% to " +
+            Math.round((unit.minimum + unit.excursion) * 100) +
+            "% on the open scale. Each breath moves " +
             share +
             "% as much air as when open."
           : "An open airway sets the reference. Narrow the tube without changing the pressure driving the breath."}{" "}
@@ -295,7 +302,15 @@ export function BreathStrip({
   seek: (phase: number) => void;
 }) {
   return (
-    <div className="airwayFlow" ref={control}>
+    <div
+      className="airwayFlow"
+      ref={control}
+      title={
+        compare && (label === "Airway breath phase" || label === "Duct breath phase")
+          ? "Air in the same sample now. The open breath sets the scale from 0 to 100%."
+          : undefined
+      }
+    >
       <strong>Inhale</strong>
       <input
         type="range"
