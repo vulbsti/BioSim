@@ -26371,3 +26371,38 @@ test("The same point on a free bronchial ride fills inward and empties outward",
     assert.equal(rideOut(n, outgoing, 95), true);
   }
 });
+
+test("The two sides of the junction share a moving seam and a fixed lining pattern", () => {
+  const frame = timeline("meal", 75)[48];
+  const source = studyFor("stomach", "reflux~cutaway!!entry~~probe", "meal")!;
+  const scene = junctionScene();
+  const edge = (id: string, last: boolean) => {
+    const mesh = scene.group.getObjectsByProperty("name", id)[1] as T.Mesh;
+    const { position, uv } = mesh.geometry.attributes;
+    let n = 1;
+    while (n < uv.count && uv.getY(n) > uv.getY(n - 1)) n++;
+    const j = last ? uv.count - n : 0;
+    return Array.from({ length: n }, (_, i) => ({
+      point: new T.Vector3().fromBufferAttribute(position, i + j),
+      u: uv.getX(i + j),
+      a: uv.getY(i + j),
+    }));
+  };
+  const seam = (second: number, cut: number) => {
+    scene.update(frame, 0, 0, "", cut, second / 40, false, source);
+    const top = edge("stomach", true);
+    assert.deepEqual(top, edge("gate", false));
+    assert.deepEqual(edge("gate", true), edge("lining", false));
+    assert.ok(top.some((t) => t.u > 0.24) && top.some((t) => t.u < -0.24));
+    return top;
+  };
+  const pre = seam(0, 0),
+    rise = seam(14, 0);
+  assert.ok(pre.some((t, i) => t.point.distanceTo(rise[i].point) > 1));
+  assert.deepEqual(
+    pre.map((t) => [t.u, t.a]),
+    rise.map((t) => [t.u, t.a]),
+  );
+  assert.ok(seam(24, 0.91)[0].a > 1);
+  scene.dispose();
+});

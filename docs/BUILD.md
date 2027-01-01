@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See a fictional artery scan on the body](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1) · [PR 1176](https://github.com/vulbsti/BioSim/pull/1176). Open Body inputs → Artery. Start with LDL alone, choose See on body, then add the example scan. Compare the artery and the muscle it feeds at rest and during effort.
+**Current work.** [Follow the lining into the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6) · [PR 1177](https://github.com/vulbsti/BioSim/pull/1177). At 5 seconds the two linings meet at the stomach entrance. Check the same spot as the column rises and clears. Switch to pH only and compare the same wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the esophageal junction in section and through the lumen. Make folds, the change in lining and the movement of liquid legible. Check the same frame with and without the endoscopy finding. Keep a symptom, a pH record and structural evidence separate.
+**Next visible work.** Travel from the sensor towards the ring in Look down. Keep sight of the liquid when it rises, give the froth real wet, transparent edges and test a return to the same wall and cut.
 
-**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Three model checks cover prepared examples, input searches and the coronary comparison. At 1366, 390 and 320 pixels the browser started inside the lung, applied a scan, compared rest with effort, removed and restored the finding, returned from a separate exercise run to the held meal, and checked neighbouring input journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Four targeted model checks include an exact match of both seams as the ring moves. At 1366, 390 and 320 pixels the browser compared the same tissue with and without the finding, returned from inside, picked the break, looked under the film and reopened a missing sample. Compared section and lumen renders before and after. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Find the change in lining at the stomach entrance · [PR 1177](https://github.com/vulbsti/BioSim/pull/1177)
+
+The lower esophagus changes into darker branching gastric folds. Surface detail follows the tissue as the ring opens and closes. The independent endoscopy example can still add a focal break, while the pH reading and fluid replay remain separate. Sources and limits are in the physiology notes.
 
 ### 1 January · Keep the artery and the heart muscle together when starting from inputs · [PR 1176](https://github.com/vulbsti/BioSim/pull/1176)
 
