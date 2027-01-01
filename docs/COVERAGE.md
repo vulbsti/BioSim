@@ -35,6 +35,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 **Start at a particular moment.** Choose Meal, then Insulin response. Open **9 stops** beside the play button to go directly to a point in this meal. During the replay, **Stops** marks your position. Closing the list resumes a running route. Picking a moment pauses there. A return shared with injected insulin offers only the six stops after the two paths meet.
 
+**[Watch the limbs during uptake](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=826&live=1&still=1).** Hold the meal at 24 min. Drag the route through its last two stops. Teal follows the receptor, purple the carriers and gold the glucose. Compare **Half sensitivity** at the same point. Smaller patches of gold at the last stop show how much of this meal is already in muscle. These are illustrated changes across muscle, with no claim about a particular limb.
+
 **Keep the insulin route in frame.** Follow insulin holds one view from the chest to the thigh. Turn around the vessels or return to the full figure. The pancreas is brightest on release. It becomes translucent over the veins as the replay moves on, even without a selected beta cell. Inspect the location at either end of each close-up line during lung transit, muscle uptake and storage.
 
 **Into the portal vein.** The guided sugar and amino acid routes sweep once over the small intestinal veins, up the trunk and out into the liver. Pause or drag the short gold timeline. The arrival stays visible. The experiment time, meal amount and body camera stay fixed. Show meal amounts returns to the regular display. A minute with no new uptake still allows inspection of any solute remaining in blood.

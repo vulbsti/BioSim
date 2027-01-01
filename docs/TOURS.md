@@ -1012,6 +1012,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+**[Watch the limbs during uptake](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=826&live=1&still=1).** Leave the meal clock at 24 min and slide the smaller bar to the right. Match the teal on the legs to the left window. Watch purple carriers reach the surface on the right. Hold a gold ring halfway through and try **Half sensitivity**. Fewer areas turn gold. The last stop reveals the sugar already stored across muscle. Keep the route there and move the meal clock to see the store build.
+
 **[Where does the signal go next?](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1)** Open **9 stops** beside the play button. Pick **Portal vein** and choose **See portal flow**. Open **Stops** again and pick **Glucose entry**. The highlighted ring shows one sugar at the muscle surface. Change to **Half sensitivity**. Did it cross? The minute on the meal clock should be the same throughout.
 
 **[What travels between the red cells?](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&live=1&still=1)** Choose **See portal flow**. Drag the insulin replay from the second stop toward the third. Follow the enlarged teal folds up the portal vein and into the branches above it. The red cells keep moving as the insulin passes. Tap **Portal vein** to isolate the trunk, then **Go inside** for the larger cut through the wall. Return to the insulin route, clear the selection and advance to the liver cell. The short replay holds the meal minute fixed.

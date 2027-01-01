@@ -78,6 +78,9 @@ export const transportLight = `
 varying vec3 motility;
 #endif
 uniform vec4 transfer, stomachWave;
+#ifdef MUSCLE
+uniform vec4 musclePhase;
+#endif
 uniform float portion;
 varying float squeeze;
 uniform float travel;
@@ -116,6 +119,32 @@ vec3 purple=mix(vec3(.445,.123,.97),vec3(.87,.6,1.),.64*fibrils+.18*grain);
 vec3 hue=saving?mix(vec3(1.,.44,.04),vec3(1.,.88,.32),fibrils):purple;
 float strengthAt=lit*(.44+.76*strength);
 vec3 tint=mix(tissue,hue,clamp(strengthAt,0.,1.));
+ if(musclePhase.w>=0.){
+   // Stagger the reveal across registered bundles. The field is a visual
+   // key to a whole-muscle response, never an estimate for one fibre.
+   float signal=musclePhase.x;
+   float carriers=musclePhase.y;
+   float crossed=musclePhase.z;
+   float stored=musclePhase.w;
+   float bundleField=clamp(.64*band+.36*fibrils,0.,1.);
+   float turn=clamp(.82-.74*bundleField+.13*(grain-.5),.1,.8);
+   float bound=smoothstep(turn-.09,turn+.12,signal)*(1.-carriers);
+   float ready=smoothstep(turn-.10,turn+.16,carriers);
+   float entry=smoothstep(turn-.09,turn+.19,sqrt(crossed));
+   vec3 waking=mix(tissue,aqua,.88*bound);
+   float pattern=smoothstep(.69-.42*rate,.86-.42*rate,well);
+   float load=ready*(.27+.73*pattern)*smoothstep(0.,.12,rate);
+   waking=mix(waking,purple,load);
+   waking=mix(waking,vec3(1.,.72,.13),entry*(.44+.56*pattern));
+   // Highlight the pool even at early minutes when very little has
+   // accumulated. Leave fibres unmarked when the pool is empty.
+   float reserve=pow(amount,.25);
+   float grains=smoothstep(.76-.48*reserve,.90-.48*reserve,.58*stores+.42*band)*smoothstep(0.,.12,reserve);
+   vec3 pool=mix(tissue,mix(gold,vec3(1.,.88,.31),grain),grains);
+   tint=mix(waking,pool,stored);
+   lit=mix(max(max(bound,load),entry),grains,stored);
+   strength=lit;
+ }
 float shine=.69+.32*grain+.12*fibrils+.18*edge;
 alpha=(.39+.21*edge+.33*lit+.055*strength)*show*(upstream?.22:effect||saving?1.:.47)+.008;
 if(selected)alpha=(.85+.14*lit)*show;

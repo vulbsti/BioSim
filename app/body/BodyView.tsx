@@ -403,6 +403,7 @@ import {
   deliverySeconds,
   deliveryStage,
   membraneSteps,
+  uptakeCue,
   recruitment,
   glucoseSamples,
   finalSite,
@@ -15814,6 +15815,15 @@ export function BodyView(props: Props) {
               );
             if (kind === "uptake") {
               const [left, group] = membraneSteps(f, u);
+              const limb = board.querySelector<HTMLElement>("[data-limb-cue]");
+              if (limb) {
+                const cue = uptakeCue(f, u);
+                if (limb.dataset.limbCue !== cue.name) {
+                  limb.dataset.limbCue = cue.name;
+                  limb.style.color = cue.colour;
+                  limb.textContent = cue.name;
+                }
+              }
               const ring = live.current.watch?.glucose?.sample;
               const step = ring && u >= 0.81 ? sampleStage(f, u, ring.id) : undefined;
               const right = step ?? group;

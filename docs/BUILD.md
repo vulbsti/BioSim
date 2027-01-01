@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [One protein on the way back](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside-media&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1&cut=64) · [PR 1239](https://github.com/vulbsti/BioSim/pull/1239). Select Sites, then site 2. Switch to From lungs and watch that ring. Back to red cell recovers the original sample, opening and replay.
+**Current work.** [Insulin reaches muscle](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=826&live=1&still=1) · [PR 1240](https://github.com/vulbsti/BioSim/pull/1240). Hold the meal at 24 min. Drag the route through the last two stops. Match the changing limbs to the receptor, carriers, glucose and the store. Compare Half sensitivity at the same stop.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first encounter with insulin from the ordinary meal. Look at the whole body during the nine stages. Make the changing source, recipient and consequence as readable on the body as they are inside the cell. Preserve the route, replay and experiment clocks and the ordinary meal without added insulin.
+**Next visible work.** Start at Injected insulin from the ordinary meal. Look for a concrete, visible consequence of adding insulin and a way to trace the difference from its source to the muscle at a held meal, including when no extra insulin has arrived. Keep this a fictional illustration.
 
-**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 8 targeted checks passed. Inspected the four rings on both routes. Tested a vacant site changing with the blood sample at a fixed angle, then a shared link and a return to the selected vein on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Eight targeted checks passed. Compared the same thigh in the whole-body view between stages and between sensitivity examples. Tried resting and early samples on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the muscle response across the limbs · [PR 1240](https://github.com/vulbsti/BioSim/pull/1240)
+
+Synchronise the signal, transporter delivery and glucose entry on the whole body with the two muscle close-ups. Keep glucose outside until the model has a sample, keep the number of possible sites fixed between runs and reveal the stored pool at the final stop.
 
 ### 1 January · Compare one oxygen site on the way back to the heart · [PR 1239](https://github.com/vulbsti/BioSim/pull/1239)
 

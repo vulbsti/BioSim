@@ -170,6 +170,37 @@ export function recruitment(f: Frame, phase: number) {
   const sugar = active && f.taggedArterial > 0.005 && f.taggedMuscle > 0.005 && f.muscleChange > 0.0001;
   return { active, signal, response, advance, opened, spread, recruited, sugar };
 }
+// These two stops share one instant in the meal. The first replay
+// illustrates the membrane response. The second reveals the accumulated
+// pool at that instant. Seeking does not add sugar to the simulation.
+export const uptakeStop = 816,
+  storeStop = 911;
+export function uptakeCue(f: Frame, phase: number) {
+  const { active, sugar } = recruitment(f, phase);
+  if (!active) return { name: "At rest", colour: "inherit" };
+  if (phase < 0.27) return { name: "Insulin signal", colour: "#7aeee1" };
+  if (phase < 0.83 || !sugar)
+    return { name: phase < 0.75 ? "Carriers move" : "Carriers added", colour: "#ddb1ff" };
+  return { name: "Glucose enters", colour: "#ffd279" };
+}
+export function muscleStages(f: Frame, position: number) {
+  const phase = sat((position - uptakeStop) / (storeStop - uptakeStop));
+  const { signal, response, advance, spread, sugar, recruited } = recruitment(f, phase);
+  let crossed = 0;
+  if (sugar && phase >= 0.785) {
+    for (let i = 0; i < recruited; i++) crossed += sugarTravel(i, phase);
+    // Keep the denominator fixed. Fewer recruited sites must not
+    // brighten the limb because a greater fraction happened to turn.
+    crossed /= glucoseSamples.length;
+  }
+  return {
+    signal,
+    carriers: 0.14 * response + 0.24 * advance + 0.62 * spread,
+    crossed,
+    stores: smooth(storeStop, storeStop + 28, position),
+  };
+}
+
 // The fibre map and the magnified membrane share the same ten sites.
 // A gap describes one additional carrier in the illustration, never the
 // absence of background glucose transport across the whole muscle.
