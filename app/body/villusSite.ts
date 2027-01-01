@@ -2,12 +2,16 @@
 export const passageGrid = { across: 108, along: 154 };
 // Local height at which the exposed columns start above the fold.
 export const epithelialBase = 0.032;
-export type TipCell = "epithelium" | "goblet";
+// The projected width approaches a limit as the cut rotates around
+// the sides. Spend more of the slider travel on the visible opening.
+export const villusAngle = (open: number) => 1.73 * open * (0.53 + 0.47 * open * open);
+export type TipCell = "epithelium" | "goblet" | "stroma";
 export function villusPart(site: string) {
-  const parts = /^((?:villus|leaf)-\d+)-(blood|lymph|epithelium|goblet)$/.exec(site);
+  const parts = /^((?:villus|leaf)-\d+)-(blood|lymph|epithelium|goblet|stroma)$/.exec(site);
   const part = parts?.[2];
   const flow: "blood" | "lymph" | undefined = part === "blood" || part === "lymph" ? part : undefined;
-  const cell: TipCell | undefined = part === "epithelium" || part === "goblet" ? part : undefined;
+  const cell: TipCell | undefined =
+    part === "epithelium" || part === "goblet" || part === "stroma" ? part : undefined;
   return { key: parts?.[1] ?? site, flow, cell };
 }
 export function wallIndex(key: string) {
@@ -42,6 +46,11 @@ export function bendIndex(key: string) {
 // Both levels of the intestinal passage open into the same illustration.
 export function describeVillus(part: ReturnType<typeof villusPart>, water: boolean, mixed: boolean) {
   const { flow, cell } = part;
+  if (cell === "stroma")
+    return {
+      title: "Villus core",
+      note: "A soft mesh of connective tissue called the lamina propria supports the vessels. After crossing the lining, nutrients pass through fluid in this mesh on their way to blood or lymph.",
+    };
   const title =
     flow === "lymph"
       ? "Central lacteal"

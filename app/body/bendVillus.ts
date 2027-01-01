@@ -192,7 +192,10 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
       }
       sleeve.cut(opening, tracing);
       const flow = tracing ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
-      core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing, info.crossingPart, phase);
+      core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing, info.crossingPart, phase, {
+        opening,
+        selected: info.tipCell === "stroma",
+      });
       layer.draw(m, opening, info.tipCell, !!material);
     },
     pick(ray: T.Raycaster) {

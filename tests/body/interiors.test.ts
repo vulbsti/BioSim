@@ -11162,6 +11162,21 @@ test("One squeeze turns a coarse piece back while a flake crosses into the first
   assert.equal(studyFor("gut", "bend~~flake", "drink", false)!.target, "");
   s.dispose();
 });
+test("Inspecting a villus at the waterline keeps the contact sample and the part", () => {
+  for (const part of ["stroma", "blood", "lymph"]) {
+    const key = "villus-5680";
+    const selected = "tunnel~passage~" + key + "-" + part + "~wet-0-10000000-10499376-19987523";
+    const d = studyFor("gut", selected, "meal", true)!;
+    assert.equal(d.tipCell ?? d.tipFlow, part);
+    assert.equal(d.washAt, 0);
+    if (part === "stroma") assert.match(d.note!, /lamina propria/);
+    const crossing = studyFor("gut", address("tunnel", selected, key) + "~fat", "meal", true)!;
+    assert.equal(crossing.parent, selected);
+    assert.equal(crossing.washAt, d.washAt);
+    assert.equal(crossing.target, key);
+    assert.equal(crossing.transfer, "fat");
+  }
+});
 test("A villus opens at its fold with separate pickable blood and lymph paths and reversible context", () => {
   const v = intestineScene(true);
   const meal = timeline("meal", 75, false, null, "mixed"),
@@ -11210,10 +11225,15 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
   }
   assert.equal(at(0, 0), "lymph");
   assert.equal(at(0.06, 0), "blood");
+  const support = core.children.find((item) => item.userData.stroma)!;
+  assert.ok(support.visible);
+  assert.equal(at(-0.08, 0.16), "stroma");
   const positions = () => mesh("selectedVillus").geometry.getAttribute("position").array.slice();
   const open = positions();
   update(key, true, 0);
   assert.notDeepEqual(open, positions());
+  assert.equal(support.visible, false);
+  assert.notEqual(at(-0.08, 0.16), "stroma");
   assert.match(at(0, 0) ?? "", /^(epithelium|goblet)$/);
   update(key + "-lymph", true);
   assert.deepEqual(open, positions());

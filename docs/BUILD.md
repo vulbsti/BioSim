@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow a wave to the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage&full=1) · [PR 1246](https://github.com/vulbsti/BioSim/pull/1246). Choose At the lining, then Uptake. A streak reaches the wet edge and the tissue responds where it meets the surface. Select a villus and follow the intake.
+**Current work.** [Look inside one wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&pose=0.2104805,0.2009132,0.9567297,0,0,0&angle=gut-tip-folds&cut=100&waveAt=0&mixAt=0&full=1&still=1) · [PR 1247](https://github.com/vulbsti/BioSim/pull/1247). Close and reopen the lining. Select the core between the vessels, switch to Lymph, follow a fat crossing, then return to this section and its original fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the tissue supporting the capillary loops and the central lacteal inside a selected villus. Verify how much of the cut is visible through the full slider, verify blood and lymph remain separately selectable and follow each back to the fold.
+**Next visible work.** Compare how different parts of the same meal leave a wet villus. Make that choice visible at the fold, keep it through an opened section and show the receiving vessel. Check that a zero uptake or a water-only visit has no unrelated crossing.
 
-**Verification so far.** Snapshot 1244 passed all 816 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 48 focused checks passed. Compared the folds, wet edge, uptake and selection at matching positions. The entry cell and its coordinates are unchanged. Compared three material sets with absent transfer. Exercised the trip into the lining and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1244 passed all 816 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 50 focused checks passed. Inspected a six-position cut and picked the core in the rendered scene. On 1366, 390 and 320 px screens the same view and partial cut survived a fat crossing, and the return preserved the wet fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Look between the vessels of an open villus · [PR 1247](https://github.com/vulbsti/BioSim/pull/1247)
+
+A cut exposes a curved bed of supporting tissue with fibres and nuclei behind the blood and lymph vessels. Select it directly or use Core. Opening the lining now reveals the sides more gradually. Selecting an internal part opens a closed section and keeps a partial cut. Switching parts carries the wave sample forward. Back to folds and Follow uptake are in reach on narrow screens.
 
 ### 1 January · Follow the meeting point of food and lining · [PR 1246](https://github.com/vulbsti/BioSim/pull/1246)
 

@@ -4,7 +4,7 @@ import { column } from "./villusWall";
 import { columnFrame } from "./absorbingCell";
 import type { Section } from "./cells";
 import { villusSurface } from "./selectedVillus";
-import { passageGrid, type TipCell, epithelialBase } from "./villusSite";
+import { passageGrid, type TipCell, epithelialBase, villusAngle } from "./villusSite";
 import { instancedEnd } from "./intestine";
 
 // Use the actual neighbours of this site. Reusing the full field at this
@@ -252,7 +252,7 @@ export function surfaceCells(s: Section, body: T.Object3D, capOnly = false, peel
       drops = 0,
       bases = 0;
     for (const { pose, a, scale, goblet, k, y, cap, out, around, down } of marks) {
-      const cut = 1.73 * open * (exchange ? 1 : smooth(-0.02, 0.205, y));
+      const cut = villusAngle(open) * (exchange ? 1 : smooth(-0.02, 0.205, y));
       if (k === skip || y < epithelialBase || a + 0.3 * scale < cut) continue;
       const dest = goblet ? gobs : cells;
       const index = goblet ? n++ : count++;

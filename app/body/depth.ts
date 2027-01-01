@@ -1588,11 +1588,14 @@ export function studyFor(
         return { washAt: Number(parts[1]) / 1000, washPosition };
       };
       const wave = readWave(sample);
-      if (wave && target === villusPart(target).key && (id === "meal" || id === "drink"))
+      if (wave && (id === "meal" || id === "drink"))
         return {
           ...d,
           ...wave,
-          note: "The bright patch marks contact with the liquid. Keep this villus selected to see the level change as the wall moves.",
+          note:
+            d.tipFlow || d.tipCell
+              ? d.note
+              : "The bright patch marks contact with the liquid. Keep this villus selected to see the level change as the wall moves.",
         };
       // The parent retains the exact vessel or cell the visitor came from.
       // A different site cannot supply the return or the local film.

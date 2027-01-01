@@ -53421,4 +53421,62 @@ async function inspectLiveExperiments(
     assert.equal(await mix.inputValue(), "0");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // An opening into a wet villus. Part changes stay at this point on this wave.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&pose=0.2104805,0.2009132,0.9567297,0,0,0&angle=gut-tip-folds&cut=100&waveAt=0&mixAt=0&full=1&still=1",
+    );
+    await ready();
+    const open = p.getByLabel("Open selected villus");
+    const wet = p.locator('canvas[data-target="villus-5680"]');
+    await wet.waitFor();
+    await p.waitForTimeout(650);
+    const pose = await wet.getAttribute("data-camera");
+    const button = (name: string) => p.getByRole("button", { name, exact: true }).first();
+    for (const name of ["Back to folds", "Follow uptake", "Core"]) {
+      assert.ok(
+        await button(name).evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        name + " should be reachable before horizontal scrolling",
+      );
+    }
+    await open.fill("0");
+    await click("Core");
+    for (const [part, name] of [
+      ["stroma", "Core"],
+      ["blood", "Blood"],
+      ["lymph", "Lymph"],
+    ]) {
+      if (name !== "Core") await click(name);
+      const selected = p.locator('canvas[data-target="villus-5680-' + part + '"]');
+      await selected.waitFor();
+      assert.equal(await button(name).getAttribute("aria-pressed"), "true");
+      assert.equal(await selected.getAttribute("data-camera"), pose);
+      assert.equal(await open.inputValue(), name === "Core" ? "88" : "64");
+      if (name === "Core") await open.fill("64");
+    }
+    await click("Follow uptake");
+    await p.locator('canvas[data-crossing=fat][data-target="villus-5680"]').waitFor();
+    await p.getByLabel("Scrub contact").fill("50");
+    await click("Back to selected villus");
+    await p.locator('canvas[data-target="villus-5680-lymph"]').waitFor();
+    assert.equal(await open.inputValue(), "64");
+    await p.waitForTimeout(580);
+    assert.equal(
+      await p.locator('canvas[data-target="villus-5680-lymph"]').getAttribute("data-camera"),
+      pose,
+    );
+    await click("Back to folds");
+    await wet.waitFor();
+    await p.locator("[data-contact-pin]").waitFor();
+    assert.equal(await p.getByLabel("Scrub intestinal current").inputValue(), "0");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
