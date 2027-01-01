@@ -632,6 +632,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Watch an inlet while inspecting its support.** Select a papillary muscle in the ventricular view and choose See both ends. Unequal branches follow the individual flaps. During filling, enlarged cells can come through the opening. During ejection they still move in the ventricle. The Inlet reading drops to zero. Both sides of the heart use this inspection rule.
+
 **Enter from a vein.** Tap one of the four pulmonary returns or either vena cava. The small heading identifies the source and opening. **Close-up** brings the moving inlet into view. **Enter atrium** faces that opening from inside the chamber. **See flow** combines the returns on that side. The upper and lower names describe separate openings, while the rate is shared. Return to the original vein and check the time and angle.
 
 **Check from both sides.** On the heart surface look down the superior vena cava, then rotate toward the back to see two pairs of pulmonary veins. The short cuffs are reconstructed around four atlas-based inlets. Frame the chest for their surrounding branches. Open the four chambers and check that the vessels meet the atrium without hiding the valve action. The isolated specimen, chest branches and chamber interior are registered views with separate display surfaces.

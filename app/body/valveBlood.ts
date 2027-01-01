@@ -5,7 +5,7 @@ import { atrialCurrent, atrialCount } from "./atrialBlood";
 import { atrialReturn } from "./atrialReturn";
 import { retainedLight, turningBlood } from "./turningBlood";
 import { valveRoute } from "../pulse/streams";
-import { isHead } from "../pulse/supports";
+import { isHead, heads } from "../pulse/supports";
 import {
   retainedBlood,
   retainedCount,
@@ -263,11 +263,18 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
     ) {
       const [source, to] = across[k];
       const sample = valveSample(c, k, t);
+      // Looking along a cord must not empty the valve it supports.
+      // Only fade an existing crossing. A closed inlet stays closed.
+      const supporting = isHead(focus) && heads[focus].valve === k;
+      paint.transparent = supporting;
+      paint.depthWrite = !supporting;
+      paint.uniforms.cellAlpha.value = supporting ? 0.51 : 1;
       mesh.visible =
         (sample.show || !!(turns && (onRide.value || (sectionCells.value && sectionHeight > 17)))) &&
         (!!sectionCells.value || room === source || room === to) &&
         (!focus ||
           focus === k ||
+          supporting ||
           focus === room ||
           (!!sectionCells.value && (focus === source || focus === to)));
       if (!mesh.visible) return;
@@ -456,7 +463,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const behind =
         inside &&
         !ride &&
-        (focus === "wall" || focus === "ridges" || focus === "supports" || (tip && isHead(focus)));
+        (focus === "wall" ||
+          focus === "ridges" ||
+          focus === "supports" ||
+          (isHead(focus) && heads[focus].room === room));
       sample.transparent = behind;
       sample.depthWrite = !behind;
       sample.uniforms.cellAlpha.value = behind ? 0.215 : 1;

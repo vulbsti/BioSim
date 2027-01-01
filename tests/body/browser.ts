@@ -14974,6 +14974,11 @@ async function inspectSharedControls(
     const angle = await pose();
     assert.notEqual(angle, start);
     assert.equal(await seat.inputValue(), "cord-mitral-outer");
+    const info = p.locator('.spotInfo[data-support="mitral-outer"]');
+    if ((await info.isVisible()) && (await info.getAttribute("open")) !== null) {
+      const caption = (await info.locator("section").boundingBox())!;
+      assert.ok(caption.height <= 110, "The support caption leaves its origin visible");
+    }
     assert.equal(await beat.inputValue(), "775");
     assert.deepEqual(await flaps.locator("button").allInnerTexts(), ["Anterior", "Posterior"]);
     await click("Inspect posterior mitral leaflet");

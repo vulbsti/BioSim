@@ -26280,3 +26280,46 @@ test("The enlarged villus receives another stream through a shared opening below
     scene.dispose();
   }
 });
+
+test("A selected valve support keeps its own moving blood and never invents an inlet flow", () => {
+  const blood = valveBlood({});
+  const current = blood.group.getObjectByName("Ventricular current") as T.InstancedMesh;
+  try {
+    for (const heartRate of [72, 138]) {
+      const c = heartCycle({ heartRate, strokeVolume: 77, map: 92, sympathetic: 0.5 });
+      for (const [side, inlet, head, other] of [
+        ["lv", "mitral", "mitral-outer", "tricuspid"],
+        ["rv", "tricuspid", "tricuspid-front", "mitral"],
+      ] as const) {
+        const stream = blood.group.getObjectByName("Passing " + inlet) as T.InstancedMesh;
+        const paint = stream.material as T.ShaderMaterial;
+        let passed = 0,
+          shut = 0;
+        for (let step = 0; step < 32; step++) {
+          const phase = (step + 0.5) / 32;
+          blood.update(c, phase, side, "");
+          const moving = valveSample(c, inlet, phase).show;
+          const same = current.instanceMatrix.array.slice();
+          const cells = moving ? stream.instanceMatrix.array.slice() : null;
+          blood.update(c, phase, side, head);
+          assert.equal(stream.visible, moving);
+          assert.ok(current.visible);
+          assert.deepEqual(current.instanceMatrix.array, same);
+          assert.equal(blood.group.getObjectByName("Passing " + other)?.visible, false);
+          if (cells) {
+            passed++;
+            assert.deepEqual(stream.instanceMatrix.array, cells);
+            assert.ok(paint.transparent && !paint.depthWrite);
+            assert.ok(paint.uniforms.cellAlpha.value > 0 && paint.uniforms.cellAlpha.value < 1);
+          } else shut++;
+          blood.update(c, phase, side, "");
+          assert.ok(!paint.transparent && paint.depthWrite);
+          assert.equal(paint.uniforms.cellAlpha.value, 1);
+        }
+        assert.ok(passed && shut);
+      }
+    }
+  } finally {
+    blood.dispose();
+  }
+});

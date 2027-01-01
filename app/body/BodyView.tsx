@@ -1477,6 +1477,7 @@ export function BodyView(props: Props) {
   const beforeCord = useRef("");
   const beforeCell = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
+  const supportingHead = heartVisit?.fan && isHead(depth?.target) ? depth.target : undefined;
   const ridgeSide: "lv" | "rv" | undefined =
     depth?.target === "ridges" && heartVisit
       ? heartVisit.zone === "in-lv-apex"
@@ -15907,6 +15908,7 @@ export function BodyView(props: Props) {
               }
               className="spotInfo"
               data-ridges={ridgeSide}
+              data-support={supportingHead}
               open={
                 showContext ||
                 (!!props.swallow?.inspection?.part &&
@@ -16049,7 +16051,7 @@ export function BodyView(props: Props) {
                                       " can cross the lining."
                                     : props.selectionInfo.note}
                 </p>
-                {portalSample || ridgeSide ? null : pressureAt ? (
+                {portalSample || ridgeSide || supportingHead ? null : pressureAt ? (
                   <small>
                     Both bars use the same scale. The beat trace shows the first pressure minus the second.
                   </small>
@@ -16058,7 +16060,7 @@ export function BodyView(props: Props) {
                 ) : (
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
-                {ridgeSide ? null : portalSample ? (
+                {ridgeSide || supportingHead ? null : portalSample ? (
                   <PortalSample
                     data={props.series}
                     frame={props.frame}

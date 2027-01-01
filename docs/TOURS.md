@@ -1457,6 +1457,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Look across the cords of the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.765&still=1&angle=cord-mitral-outer&cut=93&full=1)**. The muscle on the left fans out toward both flaps. Choose **Filling** and **Ejection**. Watch the red cells at the opening, then follow a thicker cord to its insertion. At zero mitral flow the cells already on this side can still move. Choose **Anterior** or **Posterior** to locate the corresponding flap without changing the camera.
+
 **[Watch blood enter from the lower left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1&view=surface~leftLower)** · The short visible cuff is the selected vein. Choose **Close-up** and play the beat. Compare its opening with the upper one, then use **‹ Vein**. **Enter atrium** shows the same inlet from the chamber. Scrub from filling to ejection and turn toward the mitral valve. The incoming rate covers all four veins.
 
 **[Where does blood come back?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1)** · Look into the large dark vein at upper left. Turn the heart sideways to find the smaller red veins behind the pulmonary artery. Pick a wall, then use **See flow**. Follow which upper chamber it reaches and move the heartbeat slider. **Surface** returns to the same vessel.
