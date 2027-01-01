@@ -662,6 +662,7 @@ export type Study = {
   calfLens?: boolean;
   elbow?: { left: boolean; zoom: boolean; bend: number; turn?: number };
   knee?: import("../simulation/knee").KneePose;
+  kneeStep?: ReturnType<typeof import("./walking").kneeInStride>;
   colon?: import("../simulation/colon").ColonState;
   reading: (f: Frame, metric?: Metric) => string;
 };
@@ -850,6 +851,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kneeStep) return variant(d, "stride", d.target === target ? "" : target);
   if (d.skinFate) return variant(d, d.skinFate, d.target === target ? "" : target);
   if (d.effect)
     return variant(

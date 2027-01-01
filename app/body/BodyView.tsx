@@ -810,6 +810,7 @@ type Props = {
   onPart: (part: Detail | null) => void;
   onBranches: (branches: CircuitAtlas) => void;
   enter: () => void;
+  inspectWalkingKnee: (muscle: string, t: number) => void;
   siteAction?: { label: string; open: () => void };
   returnToBody?: () => void;
   follow: () => void;
@@ -4257,6 +4258,13 @@ export function BodyView(props: Props) {
         : 0.08,
   );
   const [standing, stand] = useState(!!mark?.stand);
+  // The deep joint and body share one held step, including a direct link.
+  useLayoutEffect(() => {
+    if (!depth?.kneeStep) return;
+    holdStride(true);
+    stand(false);
+    strideAt.current = depth.kneeStep.phase;
+  }, [depth?.kneeStep]);
   const [allLabels, labelAnatomy] = useState(false);
   const [traceLeg, setTraceLeg] = useState<LegTrace | undefined>(mark?.leg);
   const directWall = useRef(false);
@@ -20469,6 +20477,16 @@ export function BodyView(props: Props) {
                   </button>
                 </>
               )
+            ) : props.knee?.step ? (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  props.knee?.sit();
+                  study(address("joint", depth.parent, depth.target));
+                }}
+              >
+                Seated bend
+              </button>
             ) : props.knee && depth.kind === "menisci" ? (
               <>
                 {(
@@ -24526,7 +24544,7 @@ export function BodyView(props: Props) {
                   value={depth.target}
                   onChange={(e) =>
                     study(
-                      fromKnee || depth.elbow
+                      fromKnee || depth.elbow || depth.kneeStep
                         ? targetAddress(depth, e.target.value)
                         : address(depth.kind, depth.parent, e.target.value),
                     )
@@ -26826,6 +26844,7 @@ export function BodyView(props: Props) {
       {((inspectingMuscle && props.id === "run") || onLayer === "bones") && selection && (
         <MovementLink
           part={selection.id}
+          walking={stepping}
           selected={movingAttachment(selection.id, props.pullSite)}
           enter={(next) => {
             props.enter();
@@ -26840,6 +26859,11 @@ export function BodyView(props: Props) {
           holdTime={props.localMotion.start}
           at={strideAt.current}
           id={selection.id}
+          inspectKnee={
+            props.preview === "muscle" && props.id === "run" && inRightLeg(selection.id)
+              ? (t) => props.inspectWalkingKnee(selection.id, t)
+              : undefined
+          }
           left={/left/i.test(selection.name)}
           move={(t) => {
             strideAt.current = t;

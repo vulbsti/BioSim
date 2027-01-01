@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Start from the skeleton](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&scope=body&live=1&still=1) · [PR 1189](https://github.com/vulbsti/BioSim/pull/1189). Open Knee joint and bend the leg. Use ← Body, then select the face or a vessel.
+**Current work.** [See the knee in the same step](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1442&live=1&angle=surface&phase=.08&still=1) · [PR 1190](https://github.com/vulbsti/BioSim/pull/1190). Choose the Right knee angle. Compare Load and Swing, open the knee, and select the kneecap. Use ← Body to find that moment on the walking figure.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect moving tissue across a step, starting with the choices at the body. Compare a held muscle with the joint and the material inside it. Check which change a visitor could actually see without instructions.
+**Next visible work.** Review the opened knee as living anatomy. Check whether the tissue connections between the front of the thigh, kneecap and shin are readable through a bend. Then revisit the other whole-body experiments.
 
-**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Reviewed ordinary selections across the main body layers. At 1366, 390 and 320 pixels opened and bent the knee, returned to the original time and camera, selected the face and vessels and checked the scope of the spleen reading. Repeated the temporary meal and the rotated abdomen return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Compared the directions of both segments at eight steps. Five movement checks passed. At 1366, 390 and 320 pixels tapped the femur, selected the patella, opened the cut, returned to the same body and reopened a saved selection. Checked the seated, muscle oxygen and calf routes separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Inspect the joint while the body takes a step · [PR 1190](https://github.com/vulbsti/BioSim/pull/1190)
+
+A selected right leg muscle offers its knee angle as a way into the moving joint. The inspection follows the same hip angle, knee bend and example thigh signal as the body. Scrubbing the joint changes the held pose on return. Seated bend transfers the angle to a separate unloaded example. The joint has no calculated walking loads.
 
 ### 1 January · Find an activity from the anatomy you picked · [PR 1189](https://github.com/vulbsti/BioSim/pull/1189)
 

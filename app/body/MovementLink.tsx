@@ -7,10 +7,12 @@ import { inRightLeg } from "./movement";
 export function MovementLink({
   part,
   selected,
+  walking,
   enter,
 }: {
   part: string;
   selected: string;
+  walking?: boolean;
   enter: (view: string) => void;
 }) {
   const arm = inArm(selected),
@@ -21,9 +23,11 @@ export function MovementLink({
   return (
     <button
       className="partMove"
+      title={walking && !arm ? "Separate seated knee exercise" : undefined}
       onClick={() => enter(address(arm ? "elbow" : "knee", part + "~body", muscle))}
     >
       {image && <img src={image} alt="" />}
+      {walking && !arm && <small aria-hidden>Seated</small>}
       <span>
         {arm ? "Bend elbow" : "Bend knee"} <ChevronRight size={13} />
       </span>

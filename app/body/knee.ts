@@ -121,6 +121,10 @@ function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene 
       const k = study?.knee;
       if (!k) return;
       // Rigid segment motion, never deform the bones.
+      // Turn the seated local axes into a right-side view of the
+      // walking leg. The joint centre stays at the camera target.
+      const step = study.kneeStep;
+      femoral.rotation.z = step ? step.hip - pi / 2 : 0;
       lower.rotation.z = -k.angle;
       lower.position.set((k.shift - 8) * cos(k.angle), -(k.shift - 8) * sin(k.angle), 0);
       patella.position.set(k.px, k.py, 1);
@@ -129,7 +133,7 @@ function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene 
       stack(k, study.kind === "joint", target);
       cuff(k);
       hammer(study?.reflex?.impact);
-      tissueMotion.forEach((move) => move?.(k, study?.reflex?.muscle));
+      tissueMotion.forEach((move) => move?.(k, study.reflex?.muscle, step?.quad));
       upper.set(k.px - 14 * cos(k.rotation), k.py - 14 * sin(k.rotation) + 2, 1);
       lowerTip.set(k.px + 12 * cos(k.rotation), k.py + 12 * sin(k.rotation) - 1, 1);
       tubercle.set(k.tx - 4 * sin(k.angle), k.ty - 4 * cos(k.angle), 1);
@@ -218,10 +222,18 @@ function muscle(d: Section, source: T.BufferGeometry | undefined, name: string, 
   const material = tissue(color, "muscle", 0.4, 0.32, 0.17);
   material.emissive.setHex(0x9d2817);
   d.add(name, new T.Mesh(g, material));
-  return (k: KneePose, activation = 0) => {
+  return (k: KneePose, activation = 0, walking?: number) => {
     const flex = 1 - k.extension;
     const load = k.moment / 6.28;
-    material.emissiveIntensity = 0.07 + 0.14 * k.extension + 0.28 * load + 0.86 * activation;
+    // Recorded electrical activity colours only the matched muscle.
+    // It does not prescribe muscle shortening, tendon force or pressure.
+    material.emissive.setHex(walking !== undefined ? 0xde7828 : 0x9d2817);
+    material.emissiveIntensity =
+      walking !== undefined
+        ? name === "outer"
+          ? 0.32 * walking
+          : 0
+        : 0.07 + 0.14 * k.extension + 0.28 * load + 0.86 * activation;
     const topX = k.px - 14 * cos(k.rotation),
       topY = k.py - 14 * sin(k.rotation);
     for (let i = 0; i < pos.count; i++) {

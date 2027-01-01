@@ -108,6 +108,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**Inspect a step.** Select the right outer thigh during Exercise. The knee angle in the stride controls opens the moving right joint. The whole body and the cut share a step. Open the cartilage, hold the kneecap and move the leg. Returning should change the pose while preserving the held experiment time, muscle and camera. The illustrated cut uses the right atlas leg. The seated cuff study remains separate.
+
 **From the membrane to the whole muscle response.** Follow a numbered ring, then choose Compare. Both windows keep exactly the same patch of muscle membrane in view through binding and release. Change the meal minute to see when this ring reaches both cells, only one, or neither. The amounts below the windows cover storage from this meal across all skeletal muscle, including uptake elsewhere. Press either amount to see both stores. On the Carbs route use Resume here to return to the held crossing.
 
 **[How much oxygen has left the blood here?](TOURS.md#muscle-and-movement)** · Enter from the thigh in the oxygen circuit. The current reading follows the pairs as they separate from the red cell. Step back to see what reaches the vein.

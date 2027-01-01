@@ -1380,7 +1380,15 @@ export default function Body() {
   const bending =
     (focus === "muscle" || focus === "bones") && view.split("~")[0] === "elbow" && !preview && !step;
   const armCurl = useElbow(bending, params, view.split("~")[3] === "turn");
-  const knee = useKnee(leg && !involuntary, params);
+  const walkingJoint =
+    leg &&
+    focus === "muscle" &&
+    id === "run" &&
+    view.startsWith("joint~") &&
+    view.endsWith("~stride") &&
+    !!bodyMuscle(unpackStudy(view).parent) &&
+    (data?.frames[i]?.exercise ?? 0) > 0;
+  const knee = useKnee(leg && !involuntary, params, walkingJoint);
   const later =
     focus === "gut" &&
     id === "meal" &&
@@ -2002,6 +2010,15 @@ export default function Body() {
   if (leg && depth) {
     depth.knee = involuntary ? tap.f.knee : knee.f;
     if (involuntary) depth.reflex = tap.f;
+    if (knee.step) {
+      depth.kneeStep = knee.step;
+      if (!depth.target || depth.target === "outer" || depth.target === "femur")
+        depth.note =
+          "The thigh turns above the shin. Early in the step, the outer quadriceps helps control the bend as the foot takes weight. Compare that with swing, when the knee bends farther. Amber shows the outer thigh’s electrical signal.";
+      depth.scope = "Right knee · illustrated 4 km/h stride";
+      depth.reading = () =>
+        "The joint follows the walking pose. The recording shows timing. Joint forces are not estimated.";
+    }
     if (!knee.f.cuff && depth.target === "cuff") {
       depth.target = "";
       depth.title = "No ankle cuff";
@@ -6829,6 +6846,8 @@ export default function Body() {
               ) : leg ? (
                 depth.kind === "sarcomere" ? (
                   "Quadriceps · sample geometry"
+                ) : knee.step ? (
+                  "Right knee · walking"
                 ) : (
                   "Right knee · guided movement"
                 )
@@ -7731,6 +7750,12 @@ export default function Body() {
           depth={depth}
           follow={follow}
           view={diverted ?? guided ?? view}
+          inspectWalkingKnee={(part, t) => {
+            pauseClocks();
+            knee.walk.seek(Math.round(t * 1000));
+            enter();
+            study(address("joint", part + "~body") + "~~stride");
+          }}
           study={navigateStudy}
           inspectCircuit={() => inspectCircuit(false)}
           pulse={pulse}
