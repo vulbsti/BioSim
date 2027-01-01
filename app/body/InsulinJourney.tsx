@@ -2,7 +2,9 @@ import { useRef, useState, useEffect } from "react";
 import { recruitment, sampleAtSite } from "./recruitment";
 import { insulinSplit } from "./iliacStudy";
 import { portalVeinId, portalSection, type SignalWall } from "./insulinRoute";
-import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { usePreviews } from "./gallery";
+import { ListOrdered, ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, addingMealSugar, mealStoreLabel, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
@@ -422,6 +424,124 @@ export function useSignalReplay(
 }
 export type SignalReplay = ReturnType<typeof useSignalReplay>;
 
+// Seek within this experiment. The pictures are examples only and never
+// supply a replacement dose, origin, trial or route.
+const insulinPictures = [
+  [42, "pancreas-beta-release", "Pancreas", "A beta cell releases insulin."],
+  [143, "path-meal-liver-sinusoids-portal", "Portal vein", "Follow the signal into the liver."],
+  [255, "liver-insulin-capture", "Liver cell", "See the membrane fold around insulin."],
+  [334, "liver-caval-return", "Blood leaving the liver", "The remaining insulin travels to the heart."],
+  [451, "heart-lung-loop", "Right heart", "Blood moves toward the lungs."],
+  [551, "heart-chambers", "Left heart", "Blood returns from the lungs."],
+  [748, "insulin-arrival", "Muscle blood supply", "Insulin reaches a muscle cell."],
+  [902, "muscle-uptake", "Glucose entry", "Look for a carrier at the cell surface."],
+  [978, "muscle-reserve", "Muscle stores", "See how glucose can join glycogen."],
+] as const;
+
+function ChooseStop({ replay }: { replay: SignalReplay }) {
+  const dialog = useRef<HTMLDialogElement>(null),
+    resume = useRef(false);
+  const [open, reveal] = useState(false);
+  const images = usePreviews(open, false);
+  const first = replay.paths ? firstShared : 0;
+  const stops = insulinPictures.slice(first);
+  useEffect(() => {
+    if (!open || !dialog.current) return;
+    const sheet = dialog.current;
+    sheet.showModal();
+    const current = sheet.querySelector<HTMLElement>('[aria-current="step"]');
+    if (current) {
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: "nearest" });
+    }
+  }, [open]);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label="Choose insulin stop"
+        title="Choose a stop on the insulin route"
+        className={replay.active ? "chooseSignalStop" : "chooseSignalStop openSignal"}
+        onClick={() => {
+          resume.current = replay.playing;
+          if (replay.playing) replay.toggle();
+          reveal(true);
+        }}
+      >
+        <ListOrdered aria-hidden="true" size={16} />
+        {replay.active ? "Stops" : stops.length + " stops"}
+      </button>
+      {open &&
+        createPortal(
+          <dialog
+            className="insulinStopSheet"
+            ref={dialog}
+            aria-label="Insulin route stops"
+            onClick={(e) => {
+              if (e.target === dialog.current) dialog.current?.close();
+            }}
+            onClose={() => {
+              reveal(false);
+              if (resume.current) {
+                resume.current = false;
+                replay.toggle();
+              }
+            }}
+          >
+            <div>
+              <header>
+                <div>
+                  <h2>{replay.paths ? "Shared insulin route" : "Follow insulin"}</h2>
+                  <p>Pick a moment. The meal clock stays put.</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close insulin stops"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <X size={18} />
+                </button>
+              </header>
+              <ol>
+                {stops.map(([at, image, name, what], i) => {
+                  const current = replay.active && replay.index === i + first;
+                  const shared = !!replay.paths && i === 0;
+                  const picture = shared ? "heart-chambers" : image;
+                  const label = shared ? "Shared return" : name;
+                  return (
+                    <li key={at}>
+                      <button
+                        type="button"
+                        aria-label={"Jump to " + label}
+                        aria-current={current ? "step" : undefined}
+                        onClick={() => {
+                          resume.current = false;
+                          dialog.current?.close();
+                          replay.seek(shared ? 371 : at);
+                        }}
+                      >
+                        <b>{i + 1}</b>
+                        {images[picture] && <img src={images[picture]} alt="" />}
+                        <span>
+                          <strong>{label}</strong>
+                          <small>{shared ? "Both routes meet before the right heart." : what}</small>
+                        </span>
+                        <ChevronRight aria-hidden="true" size={16} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <footer>Illustrated sequence{Object.keys(images).length > 0 && " · Example images"}</footer>
+            </div>
+          </dialog>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 export function RouteToggle({
   replay,
   metric,
@@ -458,13 +578,15 @@ export function RouteToggle({
         </button>
       )}
       <button
-        className="openSignal"
+        className={replay.active ? "openSignal" : "openSignal launchSignal"}
+        title={replay.active ? "End route" : "Play insulin route"}
         aria-label={replay.active ? "Close insulin route" : "Play insulin route"}
         onClick={replay.active ? replay.end : replay.toggle}
       >
         {replay.active ? <X size={15} /> : <Play size={14} fill="currentColor" />}
-        {replay.active ? "End route" : "Play route"}
+        {replay.active ? "End route" : null}
       </button>
+      {!replay.active && <ChooseStop replay={replay} />}
     </>
   );
 }
@@ -700,6 +822,7 @@ export function RoutePlayer({
         >
           <ChevronRight size={17} />
         </button>
+        <ChooseStop replay={replay} />
       </div>
     </div>
   );

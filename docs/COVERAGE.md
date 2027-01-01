@@ -29,6 +29,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 **See a selected organ at work.** During Exercise, select the stomach, intestine, pancreas or liver and try a mixed meal. Kidneys and bladder offer a drink. Skin offers heat. The shortcut only appears when that example applies to the current experiment. Enter keeps the original experiment. Returning from the example restores the previous timeline, comparison, selection and camera.
 
+**Start at a particular moment.** Choose Meal, then Insulin response. Open **9 stops** beside the play button to go directly to a point in this meal. During the replay, **Stops** marks your position. Closing the list resumes a running route. Picking a moment pauses there. A return shared with injected insulin offers only the six stops after the two paths meet.
+
 **Keep the insulin route in frame.** Follow insulin holds one view from the chest to the thigh. Turn around the vessels or return to the full figure. The pancreas is brightest on release. It becomes translucent over the veins as the replay moves on, even without a selected beta cell. Inspect the location at either end of each close-up line during lung transit, muscle uptake and storage.
 
 **Into the portal vein.** The guided sugar and amino acid routes sweep once over the small intestinal veins, up the trunk and out into the liver. Pause or drag the short gold timeline. The arrival stays visible. The experiment time, meal amount and body camera stay fixed. Show meal amounts returns to the regular display. A minute with no new uptake still allows inspection of any solute remaining in blood.

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow one sugar in muscle](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=902&live=1&still=1) · [PR 1198](https://github.com/vulbsti/BioSim/pull/1198). Tap the circled sugar. Toggle **Half sensitivity**. The same sugar is now outside the membrane. **Follow glucose** brings it into close view. Return, keep it selected and move the meal clock to minute 33. **Compare both** now shows it crossing in both runs.
+**Current work.** [Choose a moment in the insulin route](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1199](https://github.com/vulbsti/BioSim/pull/1199). Open **9 stops**. Jump to **Portal vein**, then **See portal flow**. Use **Stops** to reach **Glucose entry** at the same meal minute. Change to **Half sensitivity** and watch the ring.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Visit the meal screen without a saved link. Make the stops of the insulin replay discoverable from the body itself. At present the top action and Play route are similar and a visitor has to guess where to drag. Let them find the vein, muscle and stores, with the earlier origin omitted on a shared return. Test dismissing, seeking and returning on mobile.
+**Next visible work.** Enter via Meal and follow a bite from the stomach. Check how the visitor finds the material itself, how it changes in gastric juice and whether it can be followed to the outlet. Keep a direct path back to the held view.
 
-**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Both trial outcomes, arrival and the selected return passed at widths 320, 390 and 1366, as did earlier binding and carrier selections. All ten sites fit the circular view at five crossing phases in both examples. The highlighted spot is chosen to teach a contrast when available. It does not report a measured transport probability. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Portal and muscle jumps, dismiss, continued playback, shared stops and return to the original meal passed at 320, 390 and 1366 px. Checked the camera controls after a cell visit across 22 viewport sizes, including short landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Pick a moment in the insulin route · [PR 1199](https://github.com/vulbsti/BioSim/pull/1199)
+
+A visitor can jump from the whole body to one of nine moments in a meal without scrubbing blind. The list shows the current stop and pauses a running replay while open. Dismissing it resumes playback. Once two insulin paths have joined, the list shows only the six common stops. The pictures are examples from the scenes.
 
 ### 1 January · See the muscle respond at the same glucose site · [PR 1198](https://github.com/vulbsti/BioSim/pull/1198)
 
