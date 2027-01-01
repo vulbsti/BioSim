@@ -4,12 +4,14 @@ import { labelledSurface } from "./surfaceRanges";
 import type { Site } from "./surfaceParts";
 import type { Detail } from "./explore";
 import type { PumpPick } from "./beat";
+import { pulmonaryVeins } from "./veinSites";
 
 const flow: Record<string, PumpPick> = {
   ra: "ra",
   la: "la",
   aortic: "aortic",
   toLeft: "toLeft",
+  ...Object.fromEntries(pulmonaryVeins.map(({ id }) => [id, "toLeft" as const])),
   pulmonary: "pulmonary",
   svc: "toRight",
   ivc: "toRight",
@@ -58,12 +60,12 @@ const sites: Record<string, Site> = {
   svc: part(
     "svc",
     "Superior vena cava",
-    "Blood returns from the head and upper body through this vessel. See flow combines the two large veins entering the right atrium.",
+    "Blood returns from the head and upper body. Enter the atrium to look up at this opening. See flow combines both returning veins.",
   ),
   ivc: part(
     "ivc",
     "Inferior vena cava",
-    "This short lower segment brings blood from below the diaphragm to the right atrium. See flow combines both large returning veins.",
+    "Blood from below the diaphragm enters the right atrium here. Enter to look down at this opening. See flow combines both returning veins.",
   ),
   coronary: part(
     "coronary",
@@ -102,6 +104,29 @@ const sites: Record<string, Site> = {
   ),
 };
 
+for (const { id, name, note } of pulmonaryVeins) sites[id] = part(id, name, note);
+
+export function surfaceInlet(view: string) {
+  if (view === "surface~svc") return "upper";
+  if (view === "surface~ivc") return "cava";
+  return pulmonaryVeins.find((v) => view === "surface~" + v.id)?.id;
+}
+
+// The circulation view shows total return. Keep its combined selection
+// without assigning any single triangle to more than one vein.
+export function heartChoices(parts: Detail[]) {
+  const veins = parts.filter(
+    (p) => p.key === "heart" && pulmonaryVeins.some((v) => p.id === "surface~" + v.id),
+  );
+  if (!veins.length) return parts;
+  const all = heartGroup(
+    { ...veins[0], id: "surface~toLeft", site: sites.toLeft, name: sites.toLeft.name },
+    veins,
+  );
+  const i = parts.indexOf(veins[0]);
+  return [...parts.slice(0, i), all, ...parts.slice(i)];
+}
+
 const coronaryBranches = new Set([
   "surface~coronary",
   "surface~left-main",
@@ -114,7 +139,13 @@ const coronaryBranches = new Set([
 // spans the named trunks, so tapping one still selects that trunk alone.
 export function heartNetwork(part: Detail, sites: Detail[]) {
   if (part.key !== "heart" || part.id !== "surface~coronary") return part;
-  const pieces = sites.filter((p) => coronaryBranches.has(p.id)).flatMap((p) => p.pieces ?? [p]);
+  return heartGroup(
+    part,
+    sites.filter((p) => coronaryBranches.has(p.id)),
+  );
+}
+function heartGroup(part: Detail, members: Detail[]) {
+  const pieces = members.flatMap((p) => p.pieces ?? [p]);
   const bounds = new T.Box3();
   let count = 0;
   for (const p of pieces) {

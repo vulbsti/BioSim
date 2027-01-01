@@ -610,6 +610,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Enter from a vein.** Tap one of the four pulmonary returns or either vena cava. The small heading identifies the source and opening. **Close-up** brings the moving inlet into view. **Enter atrium** faces that opening from inside the chamber. **See flow** combines the returns on that side. The upper and lower names describe separate openings, while the rate is shared. Return to the original vein and check the time and angle.
+
 **Check from both sides.** On the heart surface look down the superior vena cava, then rotate toward the back to see two pairs of pulmonary veins. The short cuffs are reconstructed around four atlas-based inlets. Frame the chest for their surrounding branches. Open the four chambers and check that the vessels meet the atrium without hiding the valve action. The isolated specimen, chest branches and chamber interior are registered views with separate display surfaces.
 
 **[What closes the outlet?](TOURS.md#heart-and-blood-vessels)** · Look from beside the turning current in the left ventricle. Advance the beat until the three aortic leaflets meet, then touch a disc beside them to inspect blood that remains. On a small screen the circled information button opens the explanation.

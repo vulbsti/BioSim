@@ -87,9 +87,11 @@ def heart():
     # The wall retained disconnected source components through subdivision.
     # Vote on whole connected islands. Adjacent vessels are distinct
     # even where the pulmonary artery touches the superior cava.
+    pulmonary = json.loads(Path("app/body/atriumShell.json").read_text())["inlets"]
     source = [
         {"wall": [2428], "la": [2438], "ra": [2439]},
-        {"aortic": [3413, 3411, 3417, 3483, 3479, 3427], "toLeft": [2925, 2933, 2944, 2955, 2950, 3020, 3040]},
+        {"aortic": [3413, 3411, 3417, 3483, 3479, 3427],
+         **{name: port["ids"] for name, port in pulmonary.items()}},
         {"pulmonary": [2966, 3019, 2924], "svc": [3645], "ivc": [3441]},
         # These arteries kept separate surfaces. Match each intact component
         # to its named trunk. Smaller vessels stay in the network view.

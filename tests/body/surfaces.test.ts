@@ -107,7 +107,15 @@ import { connectSupply, forkView } from "../../app/body/coronarySurface";
 import { chestArch } from "../../app/body/chestArch";
 import { outflowAt, recoilPhase } from "../../app/body/arterialCycle";
 import { heartLinks } from "../../app/body/heartLinks";
-import { heartRanges, heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
+import {
+  heartChoices,
+  surfaceInlet,
+  heartRanges,
+  heartHit,
+  heartNetwork,
+  onHeart,
+  pumpLink,
+} from "../../app/body/heartSurface";
 import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute, locate, wallIndex } from "../../app/body/vascular";
@@ -3800,7 +3808,8 @@ test("the assembled body retains every selectable range, group and connection", 
       g = h.geometry;
     const labels = detailsFor(g),
       sites = exteriorList(labels, "heart");
-    assert.equal(sites.length, 14);
+    assert.equal(sites.length, 17);
+
     const net = heartNetwork(
       sites.find((p) => p.id === "surface~coronary")!,
       sites,
@@ -7080,6 +7089,19 @@ import { chamberPartId } from "../../app/pulse/section";
 test("The six veins on the whole heart are open tubes with selectable walls", () => {
   const g = decodeSurface(asset("heart"));
   g.userData.details = heartRanges(g);
+  const sites = exteriorList(detailsFor(g), "heart");
+  const returns = sites.filter((s) => surfaceInlet(s.id));
+  assert.equal(returns.length, 6);
+  const all = heartChoices(sites).find((s) => s.id === "surface~toLeft")!;
+  assert.equal(all.pieces?.length, 4);
+  for (const site of returns) {
+    const inlet = surfaceInlet(site.id)!;
+    const target = studyFor("heart", address("chambers", site.id, inlet), "run")!;
+    assert.equal(target.target, inlet);
+    assert.equal(target.parent, site.id);
+    assert.equal(target.title, site.name);
+    assert.equal(pumpLink(pumpLink(site.id, true), false), site.id);
+  }
   const mesh = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
   const ports: [string, number[], number[], number][] = [
     ["svc", [-15, 1383, 17], [0, 1, 0.16], 10],
@@ -7097,7 +7119,7 @@ test("The six veins on the whole heart are open tubes with selectable walls", ()
       .fromArray(origin)
       .add(new T.Vector3(20, 1332, 22))
       .addScaledVector(new T.Vector3().fromArray(vector).normalize(), length);
-    ports.push(["toLeft", mouth.toArray(), vector, 5]);
+    ports.push([name, mouth.toArray(), vector, 5]);
   }
   for (const [part, at, axis, r] of ports) {
     const a = new T.Vector3().fromArray(axis).normalize(),
