@@ -680,6 +680,20 @@ roughnessFactor+=.087*grit;
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.55,.24)*(.61+.42*island),.84*breaking);
          roughnessFactor+=.13*island;
          bumpHeight+=.37*island+.21*fine;
+         // Give fine meal pulp its own scale in the close view. It moves
+         // with the current, stretching into threads beside each flake.
+         vec2 curl=vec2(sin(.33*p.y+.72*sway),cos(.25*p.x+1.41*pulse));
+         vec3 filaments=vec3((stir+.82*curl+.34*pulp)*vec2(1.38,.92),.56*pulse);
+         float strand=tissueField(filaments+.61*island);
+         float grains=tissueField(3.2*filaments+.68*strand);
+         float textureMix=.48*strand+.32*grains+.20*pulp;
+         float dust=smoothstep(.615,.80,textureMix);
+         float darkSpeck=1.-smoothstep(.146,.38,textureMix);
+         float grainStrength=(.32+.68*smoothstep(.03,.64,mixture.y))*(1.-breaking);
+         diffuseColor.rgb*=1.+grainStrength*(.31*(grains-.5)-.56*darkSpeck);
+         diffuseColor.rgb+=vec3(.55,.33,.12)*dust*grainStrength;
+         bumpHeight+=grainStrength*(.15*strand+.09*grains+.34*dust);
+         roughnessFactor+=grainStrength*(.057*grains+.093*dust);
          `
              : ""
          }
@@ -728,7 +742,7 @@ roughnessFactor+=.087*grit;
         diffuseColor.a=mix(diffuseColor.a,${inside ? ".965" : ".65"},nearBite);
         diffuseColor.rgb=diffuseColor.rgb*(.87-.74*shade+.056*ripple*nearBite)+vec3(.23,.145,.073)*nearBite*froth*lip;
         bumpHeight+=nearBite*(.22*ripple+.79*lip-.5*shade);
-        roughnessFactor=mix(roughnessFactor,.144,nearBite*(.53+.44*lip));
+        roughnessFactor=mix(roughnessFactor,${inside ? ".29-.064*lip" : ".144"},nearBite*(.53+.44*lip));
       }`,
         );
       if (surface)
@@ -757,6 +771,11 @@ outgoingLight*=.82+.28*fine;
         float breakingEdge=smoothstep(.03,.6,foam);
         vec3 mixed=vec3(.27,.113,.04)+vec3(.79,.53,.24)*smoothstep(.09,.72,breaking+.17*island);
         outgoingLight=mix(outgoingLight, mixed*(.72+.85*fine)+.5*light, .76*breakingEdge);
+         // Preserve the warm film at grazing angles without clipping the
+         // reflection of the moving light to a white ring.
+         float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+         float spare=max(0.,peak-.32);
+         outgoingLight*=(min(.32,peak)+.76*spare/(.76+spare))/max(.0001,peak);
         `
             : ""
         }

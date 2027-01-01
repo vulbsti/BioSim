@@ -111,11 +111,12 @@ function surface(s: Ring, u: number, load: Load, m: Motion, p: T.Vector3) {
   const { y, half } = poolHeight(s, u, load, m);
   return p.set(s.x + u * half, y, s.z);
 }
+const liningEnd = 172;
 const panels = [
   ["duodenum", -55, -7, 50, 0xe18859],
   ["gate", -7, 12, 42, 0xe48271],
   ["wall", 12, 43, 52, 0xe48069],
-  ["lining", 43, 172, 150, 0xdf7566],
+  ["lining", 43, liningEnd, 150, 0xdf7566],
 ] as const;
 
 // A wet edge appears only where the surface reaches a fold. Sample the
@@ -451,7 +452,11 @@ export function gastricVista(): InteriorScene {
   // sees the background through the pylorus.
   const end = add("duodenum", new T.Mesh(new T.SphereGeometry(24, 32, 18), tissue(0x80251c, "fluid", 0.6)));
   end.position.set(-24, 0, -66);
-  const pool = sheet(158, 95);
+  // The most proximal bites and the eye following them can pass the
+  // old end of the surface. Carry the liquid all the way to the last
+  // fold, keeping roughly one axial sample per unit at the outlet.
+  const beyondGate = -38;
+  const pool = sheet(liningEnd - beyondGate, 95);
   const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
   const tracks = pitSites.flatMap(() => [new T.Vector4(), new T.Vector4()]);
   const { coat: sauce, move, wake, spots, outlet } = mixingPool(true, tracks),
@@ -524,8 +529,9 @@ export function gastricVista(): InteriorScene {
     drink.visible = load.amountVisible && load.water;
     if (!load.amountVisible) return;
     let n = 0;
+    const start = load.out > 0.001 ? beyondGate : 16;
     for (let i = 0; i <= pool.rows; i++) {
-      const z = (load.out > 0.001 ? -38 : 16) + ((load.out > 0.001 ? 154 : 100) * i) / pool.rows;
+      const z = start + ((liningEnd - start) * i) / pool.rows;
       const s = section(z, m);
       const bank = bankAt(s);
       for (let j = 0; j <= pool.columns; j++) {

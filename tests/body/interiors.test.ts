@@ -4334,6 +4334,11 @@ test("The antral squeeze approaches the pylorus before it opens and the liquid e
     const pool = scene.group.children.find(
       (o) => o.visible && o instanceof T.Mesh && o.geometry.hasAttribute("shore"),
     ) as T.Mesh;
+    // Bite 4 can move past z=110. A liquid surface ending at 116
+    // used to cut a straight line through the food in the following view.
+    const lining = scene.group.getObjectByName("lining") as T.Mesh;
+    for (const layer of [pool, lining]) layer.geometry.computeBoundingBox();
+    assert.ok(pool.geometry.boundingBox!.max.z >= lining.geometry.boundingBox!.max.z);
     const wet = pool.geometry.getAttribute("shore");
     const contact = Array.from(wet.array);
     assert.ok(contact.every(Number.isFinite) && contact.some((x) => x < 0) && contact.some((x) => x > 3));
