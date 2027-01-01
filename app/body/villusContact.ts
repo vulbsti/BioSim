@@ -1,3 +1,4 @@
+import { aminoSample } from "./aminoSample";
 import { lymphStart } from "./villusEntry";
 import { fatParcel } from "./fatParcel";
 import * as T from "three";
@@ -343,6 +344,7 @@ export function washContact(
   gold.vertexColors = true;
   gold.emissive.setHex(0xffaf19);
   const sugar = add(new T.Mesh(glucose(0.119), gold));
+  const amino = aminoSample((g, c, i) => add(new T.Mesh(g, trace(c, i))));
   const coords = sugar.geometry.getAttribute("position");
   const radial = v3();
   let sugarRadius = 0;
@@ -356,7 +358,7 @@ export function washContact(
   active.add(lipid);
   const packet = fatParcel(scene, lipid, "selectedVillus"),
     release = v3();
-  for (const obj of [sugar, clusters.mesh]) {
+  for (const obj of [sugar, clusters.mesh, ...amino.parts]) {
     obj.renderOrder = 5;
     // The near endothelium tints cargo once inside the loop. The far
     // wall must never be drawn over material on its way to the pore.
@@ -570,14 +572,24 @@ export function washContact(
       return carried + smooth(fatRelease, 0.652, u) * (inLymph - carried);
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);
-    paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
+    const aminoScale = fit(
+      0.221 * size + ((0.218 + 0.084 * smooth(0.31, 0.369, t)) * cellHeight - 0.221 * size) * inCell,
+      1.12,
+    );
+    amino.draw(
+      t,
+      cursor,
+      k === "amino" ? aminoScale : 0,
+      !faded || part === "brush" || part === "base" ? 1 : 0.22,
+    );
+    paint.color.setHex(0x62ddfb);
     paint.emissive.copy(paint.color);
-    const count = k === "glucose" || fat ? 0 : water ? 6 : 2;
+    const count = water ? 6 : 0;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * 2 * pi + t * 11;
       const w = fit(size, 0.206);
       const dy = 0.06 * cos(2.8 * angle) * w;
-      const r = (k === "amino" ? 0.089 : 0.063) * w;
+      const r = 0.063 * w;
       if (r > 0.001)
         clusters.put(
           cursor.x + 0.091 * w * cos(angle),
@@ -611,6 +623,8 @@ export function washContact(
       if (ray.ray.distanceToPoint(q) < sugar.getWorldScale(v3()).x * 0.093) return "cargo";
       T.Mesh.prototype.raycast.call(sugar, ray, hits);
     }
+    for (const m of amino.parts)
+      if (m.visible && m.material.opacity > 0.05) T.Mesh.prototype.raycast.call(m, ray, hits);
     if (clusters.mesh.count) T.InstancedMesh.prototype.raycast.call(clusters.mesh, ray, hits);
     lipid.traverseVisible((item) => {
       if (item instanceof T.Mesh && item.material.opacity > 0.05)

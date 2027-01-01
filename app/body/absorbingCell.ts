@@ -1,6 +1,7 @@
 import * as T from "three";
 
 import { fatAssembly } from "./fatAssembly";
+import peptide from "./pept1.json" with { type: "json" };
 import { intestinalPump } from "./intestinalPump";
 import { carrierPose, carrierTrace } from "./cotransport";
 import { transporter } from "./hepaticCrossing";
@@ -138,20 +139,20 @@ function cutFace() {
   return m;
 }
 
-// The glucose sample crosses y=+1 and -1. Both proteins sit in the
-// section plane, using the same shapes as the close transport studies.
+// The sample crosses y=+1 and -1. Use the same shapes as the close
+// transport studies, aligned to the cell's two membrane faces.
 // Retain the far half so the path remains visible in the opened cell.
-export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base") => M) {
+export function carrierFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base") => M) {
   function protein(g: T.BufferGeometry, y: number, r: number, tag: string) {
     const apical = y > 0;
     const material = new T.MeshStandardMaterial({
-      color: apical ? 0x129761 : 0xadf2ff,
+      color: tag === "PepT1" ? 0x1577a5 : apical ? 0x129761 : 0xadf2ff,
       vertexColors: !apical,
       roughness: 0.31,
       side: T.DoubleSide,
       transparent: true,
       forceSinglePass: true,
-      emissive: apical ? 0x5ce29c : 0x59bbef,
+      emissive: tag === "PepT1" ? 0x4acaf9 : apical ? 0x5ce29c : 0x59bbef,
     });
     // Deepen the illustrative section near contact, leaving the back of
     // the carrier around the sugar. This plane also clips the pick ray.
@@ -184,10 +185,31 @@ export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base
   const exit = protein(transporter(), -1, 0.44, "GLUT2");
   // GLUT2's outward face points into tissue here.
   exit.rotation.x = pi;
+  // Register during construction so the villus includes the carrier
+  // in its brush selection and in-place transparency pass.
+  const pair = protein(carrierTrace(peptide.carrier), 1, 0.221, "PepT1");
+  pair.visible = false;
   return {
     entry,
     exit,
-    update(visible: boolean, t: number, part?: CrossingPart | null) {
+    pair,
+    update(kind: Crossing | undefined, t: number, part?: CrossingPart | null) {
+      if (kind === "amino") {
+        // The peptide is held around the brush contact. Show the outward,
+        // occupied and sealed traces. Release inward is shown in the close-up.
+        pair.visible = true;
+        pair.morphTargetInfluences![0] = 1 - smooth(0.14, 0.203, t) + smooth(0.278, 0.355, t);
+        pair.morphTargetInfluences![1] = smooth(0.214, 0.247, t) * (1 - smooth(0.259, 0.278, t));
+        const contact = smooth(0.13, 0.185, t) * smooth(0.302, 0.24, t);
+        pair.userData.sectionPlane.value = -0.86 * contact;
+        pair.material.emissiveIntensity = part === "brush" ? 0.47 : 0.15 + 0.16 * contact;
+        if (part !== null) {
+          const muted = !!part && part !== "brush" && part !== "cell" && part !== "cargo";
+          pair.material.opacity = muted ? 0.2 : 1;
+          pair.material.depthWrite = !muted;
+        }
+      } else pair.visible = false;
+      const visible = kind === "glucose";
       entry.visible = exit.visible = visible;
       if (!visible) return;
       const q = carrierPose(0.44 + 0.56 * smooth(0.167, 0.306, t), false);
@@ -320,16 +342,16 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     return draw;
   }
   let packing: ReturnType<typeof mountPackaging> | undefined;
-  let gates: ReturnType<typeof glucoseFaces> | undefined;
+  let gates: ReturnType<typeof carrierFaces> | undefined;
   let pump: ReturnType<typeof intestinalPump> | undefined;
   function pick(ray: T.Raycaster): CrossingPart | undefined {
     // Test solid structures before the viewing window around them.
     const hits: T.Intersection[] = [];
-    if (gates?.entry.visible) {
-      for (const m of [gates.entry, gates.exit]) {
+    if (gates?.entry.visible || gates?.pair.visible) {
+      for (const m of gates.pair.visible ? [gates.pair] : [gates.entry, gates.exit]) {
         T.Mesh.prototype.raycast.call(m, ray, hits);
         if (hits.some((h) => m.worldToLocal(h.point).x <= m.userData.sectionPlane.value))
-          return m === gates.entry ? "brush" : "base";
+          return m === gates.exit ? "base" : "brush";
         hits.length = 0;
       }
     }
@@ -357,10 +379,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     // The other column can still be mounted, hidden on the same fold.
     group.updateWorldMatrix(true, false);
     scene.group.userData.absorbingFrame = group.matrixWorld;
-    if (k === "glucose") {
-      gates ??= glucoseFaces(add);
-      pump ??= intestinalPump(add);
-    }
+    if (k === "glucose" || k === "amino") gates ??= carrierFaces(add);
+    if (k === "glucose") pump ??= intestinalPump(add);
     if (k === "fat") packing ??= mountPackaging();
     packing?.(
       t,
@@ -374,7 +394,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
       m.material.opacity = subdued ? 0.22 : 1;
     }
     pump?.draw(t, k === "glucose", part);
-    gates?.update(k === "glucose", t, part === "sodium" && t <= 0.26 ? "brush" : part);
+    gates?.update(k, t, part === "sodium" && t <= 0.26 ? "brush" : part);
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
     const atBase = k === "fat" ? t - (fatRelease - leaveCell) : t;
     const exit = smooth(0.373, 0.457, atBase) * smooth(0.545, 0.48, atBase);
@@ -389,7 +409,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     bed.material.opacity = muted ? 0.62 : 1;
     paint.opacity = muted ? 0.41 : 1;
     if (part === "cell") paint.emissiveIntensity = 0.49;
-    highlight.opacity = muted && part !== "brush" ? 0.16 : 0.94;
+    highlight.opacity = muted && part !== "brush" ? 0.16 : k === "amino" ? 0.93 - 0.67 * intake : 0.94;
     if (part === "brush") highlight.emissiveIntensity = 0.82;
     envelope.opacity = muted && part !== "base" ? 0.22 : 0.88;
     if (part === "base") envelope.emissiveIntensity = 0.76;

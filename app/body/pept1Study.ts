@@ -29,13 +29,13 @@ export function peptideStudy(parent: string, target: string, blocked: boolean): 
     {
       id: "ala",
       name: "Alanine",
-      color: "#ffedab",
+      color: "#ffe783",
       note: "The smaller amino acid enters together with its partner. Free amino acids can enter through other carriers.",
     },
     {
       id: "phe",
       name: "Phenylalanine",
-      color: "#ffbc65",
+      color: "#ff7864",
       note: "The larger partner has a six-membered ring. Follow it before and after the red bond breaks.",
     },
     {
@@ -63,7 +63,7 @@ export function peptideStudy(parent: string, target: string, blocked: boolean): 
       site?.note ??
       (blocked
         ? "Hold the pocket closed. The peptide fits, but it cannot reach the enzyme in the cell. Let it open again at the same point in the replay."
-        : "Look for the red bond between two gold amino acids. The carrier takes both in from above. Watch where the bond breaks."),
+        : "Look for the red bond between the gold and peach amino acids. The carrier takes both in from above. Watch where the bond breaks."),
     back: parent.startsWith("proteolysis") ? "Back to trypsin" : "Back to villus",
     scope: "Brush border",
     metrics: ["proteinReady", "proteinUptake"],
@@ -95,7 +95,7 @@ export function peptideSteps(held: boolean): Moment[] {
       start: 0,
       at: 0.087,
       name: "Arrive as a pair",
-      what: "The larger gold amino acid carries a ring. A red bond joins it to its smaller partner.",
+      what: "The larger peach amino acid carries a ring. A red bond joins it to its smaller gold partner.",
     },
     {
       start: 0.23,

@@ -4,7 +4,7 @@ import { intestinalPump } from "./intestinalPump";
 import { fatAssembly } from "./fatAssembly";
 import { crossingPart, type Crossing } from "./absorptionStudy";
 import { absorptionCell } from "./villusWall";
-import { cellSectionPaint, sectionedColumn, glucoseFaces } from "./absorbingCell";
+import { cellSectionPaint, sectionedColumn, carrierFaces } from "./absorbingCell";
 import { sin, cos, v3, tissue, noise, smooth } from "./tissue";
 import type { Section } from "./cells";
 
@@ -82,7 +82,7 @@ export function absorptiveCell(scene: Section) {
   const m = new T.Object3D(),
     up = v3(0, 1, 0);
   // The illustration enlarges a carrier to the width of several
-  // microvilli. Leave the front of this spot open in the glucose cut.
+  // microvilli. Leave the front of this spot open around either carrier.
   let clear = 0;
   const total = strands.count;
   for (let i = 0; i < total; i++) {
@@ -116,7 +116,7 @@ export function absorptiveCell(scene: Section) {
   // Align both carriers to the same contacts as the trajectory. The
   // local +y axis points towards food and +x faces the viewer.
   const cut = new T.Matrix4().compose(point(0.175, 0, 0), membrane.quaternion, v3(2.46, 5.025, 2.46));
-  const gates = glucoseFaces((mesh, part) => {
+  const gates = carrierFaces((mesh, part) => {
     mesh.updateMatrix();
     mesh.applyMatrix4(cut);
     return detail(mesh, part);
@@ -133,8 +133,8 @@ export function absorptiveCell(scene: Section) {
     const glucose = k === "glucose";
     parts.forEach((m) => (m.visible = phase !== undefined));
     packing(phase ?? 0, k === "fat" ? position : undefined);
-    strands.count = glucose ? clear : total;
-    gates.update(phase !== undefined && glucose, phase ?? 0, null);
+    strands.count = glucose || k === "amino" ? clear : total;
+    gates.update(phase !== undefined ? k : undefined, phase ?? 0, null);
     pump.draw(
       phase ?? 0,
       phase !== undefined && glucose,

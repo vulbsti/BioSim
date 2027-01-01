@@ -5,7 +5,7 @@ import type { Moment } from "./replaySteps";
 
 export const uptakeKinds = {
   glucose: { name: "Glucose", metric: "absorption", cue: "gold ring" },
-  amino: { name: "Amino acid", metric: "proteinUptake", cue: "peach pair" },
+  amino: { name: "Amino acid", metric: "proteinUptake", cue: "peach ring" },
   fat: { name: "Food fat", metric: "fatUptake", cue: "gold chains" },
   water: { name: "Water", metric: "waterUptake", cue: "blue cluster" },
 } as const;
@@ -245,6 +245,17 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
                     " in the fluid beside the right edge. The short bristles belong to a lining cell.",
         },
       ];
+  const amino = k === "amino";
+  if (amino) {
+    approach[0].what =
+      "Find the peach ring. It belongs to phenylalanine. A red bond joins it to a smaller amino acid, alanine.";
+    approach.push({
+      start: 0.168,
+      at: 0.211,
+      name: "Enter as a pair",
+      what: "PepT1 takes both amino acids through the brush border together. Other amino acids can enter individually.",
+    });
+  }
   const twoFaces = k === "glucose";
   if (twoFaces)
     approach.push({
@@ -260,20 +271,18 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
       ? packingSteps
       : [
           {
-            start: twoFaces ? 0.27 : 0.21,
-            at: fat ? 0.397 : twoFaces ? 0.33 : 0.36,
-            name: fat ? "Pack inside a cell" : "Across the lining",
-            what: fat
-              ? !edge
-                ? "The cell makes a gold package called a chylomicron. Choose Pack fat to follow each step from the brush to the exit."
-                : "The cell builds a gold particle called a chylomicron. Tap the rose folds or choose Pack fat to watch the cell move it to the exit."
-              : water
-                ? "This example follows water through a lining cell. Water also moves between cells."
-                : twoFaces
-                  ? "Glucose heads for the blue exit. Select the purple pump to see where the sodium goes."
-                  : "The " +
-                    uptakeKinds[k].cue +
-                    " passes through the lining cell. Surface transport is condensed here.",
+            start: twoFaces || amino ? 0.27 : 0.21,
+            at: fat ? 0.397 : twoFaces ? 0.33 : amino ? 0.346 : 0.36,
+            name: fat ? "Pack inside a cell" : amino ? "Separate inside" : "Across the lining",
+            what: amino
+              ? "An enzyme cuts the red link inside the cell. Follow the peach ring. Its smaller partner leaves this view."
+              : fat
+                ? !edge
+                  ? "The cell makes a gold package called a chylomicron. Choose Pack fat to follow each step from the brush to the exit."
+                  : "The cell builds a gold particle called a chylomicron. Tap the rose folds or choose Pack fat to watch the cell move it to the exit."
+                : water
+                  ? "This example follows water through a lining cell. Water also moves between cells."
+                  : "Glucose heads for the blue exit. Select the purple pump to see where the sodium goes.",
           },
           ...(twoFaces
             ? [
@@ -291,7 +300,9 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
             name: "Into tissue fluid",
             what: fat
               ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
-              : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
+              : amino
+                ? "A different carrier releases the free amino acid into tissue fluid. It still has to enter a tiny blood vessel."
+                : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
           },
         ]),
     fat
@@ -374,7 +385,9 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         ? "The short bristles face the meal. Fat fragments leave the carrier here."
         : k === "glucose"
           ? "The bristles are microvilli. Green SGLT1 brings glucose and sodium into the cell."
-          : "Tiny projections called microvilli give the cell more surface for absorption.";
+          : k === "amino"
+            ? "The blue carrier is PepT1. It carries a proton into the lining cell along with the linked pair."
+            : "Tiny projections called microvilli give the cell more surface for absorption.";
     case "packing":
       return crossingSteps("fat", false, "packing").reduce(
         (what, step) => (t >= step.start ? step.what : what),
@@ -388,7 +401,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         : k === "water"
           ? "Water also passes between cells. This replay takes the route through one."
           : k === "amino"
-            ? "The cell takes in an amino acid here and releases it toward blood."
+            ? "The pair enters through PepT1. An enzyme separates the two inside. Follow the larger one toward blood."
             : "The cell takes glucose in at its brush and releases it on the tissue side.";
     case "mitochondria":
       return k === "glucose"
@@ -424,7 +437,9 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         : k === "water"
           ? "The blue cluster follows one route taken by water through the lining."
           : k === "amino"
-            ? "This peach pair marks an amino acid on its way to the blood."
+            ? t < 0.293
+              ? "A red bond holds alanine to phenylalanine. The peach ring is part of phenylalanine."
+              : "The peach ring belongs to phenylalanine. It travels on as a free amino acid."
             : "The gold ring represents one glucose molecule on its way into blood.";
   }
 }
@@ -523,40 +538,42 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         ? d.title
         : name + (fat ? " into lymph" : " into blood"),
     note:
-      part === "packing" && fat
-        ? "Follow the gold sample from the peach network to the rose stack. Step forward to see how a green vesicle opens at the exit. The open cell is enlarged on this villus."
-        : part === "sodium" && k === "glucose"
-          ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
-          : edge && k === "glucose" && part === "base"
-            ? "Follow the gold ring through blue GLUT2. Step out of the cell and into tissue fluid, then look for the first red vessel."
-            : edge && k === "glucose"
-              ? "Follow the gold ring. Tap the green carrier for entry, the purple pump for sodium, or the blue carrier for exit. Use the arrows to step through."
-              : selectedTip
-                ? "Follow the " +
-                  cue +
-                  " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
-                  (k === "fat"
-                    ? "fat package."
-                    : k === "glucose"
-                      ? "ring."
-                      : k === "water"
-                        ? "cluster."
-                        : "pair.")
-                : edge
-                  ? "Track the " +
+      k === "amino" && (edge || !d.target || d.target === "uptake")
+        ? "Watch two linked amino acids enter a lining cell. Find the red bond, then follow the peach ring after they separate. The example is enlarged."
+        : part === "packing" && fat
+          ? "Follow the gold sample from the peach network to the rose stack. Step forward to see how a green vesicle opens at the exit. The open cell is enlarged on this villus."
+          : part === "sodium" && k === "glucose"
+            ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
+            : edge && k === "glucose" && part === "base"
+              ? "Follow the gold ring through blue GLUT2. Step out of the cell and into tissue fluid, then look for the first red vessel."
+              : edge && k === "glucose"
+                ? "Follow the gold ring. Tap the green carrier for entry, the purple pump for sodium, or the blue carrier for exit. Use the arrows to step through."
+                : selectedTip
+                  ? "Follow the " +
                     cue +
-                    " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
-                  : d.target && d.target !== "uptake"
-                    ? d.note
-                    : d.target === "uptake"
-                      ? fat
-                        ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
-                        : "The " +
+                    " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
+                    (k === "fat"
+                      ? "fat package."
+                      : k === "glucose"
+                        ? "ring."
+                        : k === "water"
+                          ? "cluster."
+                          : "amino acid.")
+                  : edge
+                    ? "Track the " +
+                      cue +
+                      " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
+                    : d.target && d.target !== "uptake"
+                      ? d.note
+                      : d.target === "uptake"
+                        ? fat
+                          ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
+                          : "The " +
+                            cue +
+                            " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
+                        : "Tap the " +
                           cue +
-                          " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
-                      : "Tap the " +
-                        cue +
-                        " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
+                          " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
       gutUptake(f, k) + " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>

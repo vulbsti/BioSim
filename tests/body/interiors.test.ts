@@ -23717,7 +23717,8 @@ test("The villus section keeps both glucose passages registered to the same abso
     for (const material of ["amino", "fat"]) {
       step(material, 0.33);
       assert.ok(!entry.visible && !exit.visible);
-      assert.ok(fringe.count > count);
+      if (material === "amino") assert.equal(fringe.count, count);
+      else assert.ok(fringe.count > count);
     }
     step("glucose", 0.33);
     assert.ok(entry.visible && exit.visible && fringe.count === count);
@@ -26522,4 +26523,47 @@ test("A protein guide keeps its units and amounts through both sides of the outl
   const duct = studyFor("gut", "bend~cutaway~papilla", "meal", true)!;
   showMealProtein(duct);
   assert.equal(duct.metrics[0], "bileRelease");
+});
+
+test("Ala-Phe meets PepT1 as a pair, splits in the cell and reaches the vessel as one free tracer", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  for (const edge of [false, true]) {
+    const s = edge ? intestineScene(true) : villusScene();
+    const view = edge ? "tunnel~tunnel!!villus-5680!wet-0~villus-5680~" : "villus~~~";
+    const draw = (t: number, kind = "amino") => {
+      const d = studyFor("gut", view + kind, "meal", true)!;
+      s.update(f, 0, 0, d.target, 1, t, false, d);
+      s.group.updateMatrixWorld(true);
+      return d.replay!.label(t);
+    };
+    try {
+      assert.equal(draw(0.21), "Enter as a pair");
+      const parts: Record<string, T.Mesh> = {};
+      s.group.traverseVisible((obj) => {
+        const name = obj.userData.transport || obj.userData.amino;
+        if (obj instanceof T.Mesh && name) parts[name] = obj;
+      });
+      const { PepT1, bond, phenylalanine, alanine } = parts;
+      assert.ok(PepT1 && bond && phenylalanine && alanine && !parts.SGLT1);
+      assert.ok(PepT1.getWorldPosition(new T.Vector3()).distanceTo(s.follow!) < 1e-5);
+      assert.ok(phenylalanine.position.equals(alanine.position));
+      const pose = phenylalanine.matrixWorld.clone();
+      const open = PepT1.morphTargetInfluences!.slice();
+      draw(0.247);
+      assert.notDeepEqual(PepT1.morphTargetInfluences, open);
+      assert.equal(draw(0.346), "Separate inside");
+      assert.ok(!bond.visible && alanine.visible && !alanine.position.equals(phenylalanine.position));
+      for (const t of [leaveCell, capillaryEntry, 0.76]) {
+        draw(t);
+        assert.ok(phenylalanine.visible && !alanine.visible && !bond.visible);
+      }
+      draw(0.21, "glucose");
+      assert.ok(!PepT1.visible && !phenylalanine.visible);
+      draw(0.21);
+      assert.ok(bond.visible && alanine.visible && PepT1.visible);
+      assert.ok(phenylalanine.matrixWorld.equals(pose));
+    } finally {
+      s.dispose();
+    }
+  }
 });

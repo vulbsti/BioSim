@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Switch to protein at one cut](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0) · [PR 1182](https://github.com/vulbsti/BioSim/pull/1182). Choose One protein cut, See the link, pH 4 and Follow protein. Try Watch the outlet, Enter the intestine, Cut a peptide and Reach the lining.
+**Current work.** [Travel with the linked pair](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient) · [PR 1183](https://github.com/vulbsti/BioSim/pull/1183). Select Brush border. Clear the selection before sliding from Enter as a pair to Separate inside. Follow the peach ring out past the nucleus, through the pore and into blood.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the switch between the pair entering a carrier and a free amino acid reaching blood. At present a peach pair can represent a single amino acid. Make the change of cargo visible and follow the exit from the same lining cell.
+**Next visible work.** Link PepT1 to its entry face. A visitor should be able to inspect an individual carrier without leaving the brush, enter the pocket deliberately, hold it closed, and return to the same material, fold and frame. Give the existing protein guide an equally clear continuation from the separate crossing to the whole cell.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. A targeted test checks the protein amounts on both sides of the outlet and the selected duct. Browser checks at 1366, 390 and 320 pixels switched guides at the held link, checked the two plots and reached PepT1 at the same minute. The separate first-mouthful return also ran at all three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five focused tests cover carrier registration, material switching, separation inside the cell and rewind. At 1366, 390 and 320 pixels the browser selected the brush in place, stepped through separation, changed to glucose and back and revisited the held crossing. The route from one stomach cut to PepT1 ran at all three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the pair separate inside the absorbing cell · [PR 1183](https://github.com/vulbsti/BioSim/pull/1183)
+
+The open cell at the wet fold and inside a villus shares the shapes of two linked amino acids with the PepT1 close-up. The blue carrier occupies a cut through the bristles. The red link breaks in the cell. The smaller alanine fades away while enlarged phenylalanine moves through tissue fluid and into blood. Supplied coordinates anchor the peptide and carrier. The path and sizes are illustrated and keep the meal model unchanged.
 
 ### 1 January · A deliberate change of guide from one food fragment to protein digestion · [PR 1182](https://github.com/vulbsti/BioSim/pull/1182)
 
