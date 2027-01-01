@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Explore around a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=antrum~cutaway!!bite-4~bite-4&angle=at-bite-4&phase=.39&still=1) · [PR 1201](https://github.com/vulbsti/BioSim/pull/1201). Open **Explore here**. Tap **Folds**, then **Back to Bite 4**. Reopen the choices and go **In the juice**. **Back inside** restores the moving bite and the held contraction.
+**Current work.** [Inspect cell 13](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~surface-cell-13~gel&angle=beside-gel&cut=0&phase=.98&still=1) · [PR 1202](https://github.com/vulbsti/BioSim/pull/1202). Tap a nucleus, a pale packet or a wisp on a neighbouring cell. Keep the wall in view while you scrub. At 98% choose **Less bicarbonate**. What changes at the cell surface while mucus still spreads?
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the moving fluid from a bite to the mucus. Check whether a newcomer can see the difference between what drifts in the current and what stays nearer the lining. Show the incoming acid and the response at the wall clearly, with an explicit distinction between visible material and explanatory colour.
+**Next visible work.** Open a release at the selected surface cell. Show a store joining the surface and its contents expanding into mucus. Keep the held meal and acid comparison, then follow food onward to the intestine.
 
-**Verification so far.** Snapshot 1198 passed all 789 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested pausing, six available structures, three selections with unchanged frames, entering and returning from juice, meal-dependent destinations and the route through the outlet at 320, 390 and 1366 px. Eight connected browser journeys also passed on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1198 passed all 789 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five focused tests passed. Checked direct taps, cell selection at three aspect ratios, a fixed camera through the pulse, both buffer states, probe return and saved cell links at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Hold a cell in view beneath moving gastric juice · [PR 1202](https://github.com/vulbsti/BioSim/pull/1202)
+
+Follow acid keeps the wall steady as the current passes. Select any of 27 cells by its body, nucleus, stores or a spreading wisp. Compare the two buffer conditions, open the probe or share a held view without losing the cell. The colour models a common profile across the gel.
 
 ### 1 January · Let a moving bite fill the phone view · [PR 1201](https://github.com/vulbsti/BioSim/pull/1201)
 

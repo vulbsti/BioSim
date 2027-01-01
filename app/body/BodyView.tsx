@@ -201,6 +201,7 @@ import {
   heldFragment,
   fragmentOrigin,
   currentDestination,
+  juiceCell,
 } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
 import { foldNumber } from "./gastricFolds";
@@ -2990,6 +2991,7 @@ export function BodyView(props: Props) {
   // camera. The controls may already be usable before that view is drawn.
   const whenDrawn = useRef<(pick: () => void) => void>((pick) => pick());
   const nearestStrand = useRef<() => string | undefined>(() => undefined);
+  const nearestSurfaceCell = useRef<() => string | undefined>(() => undefined);
   const nearestLiverCell = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   type VisibleSite = { key: string; stamp: string };
@@ -7089,7 +7091,7 @@ export function BodyView(props: Props) {
       } else if (mode === "gastric-fluid") {
         size =
           live.current.zone === "beside-gel"
-            ? Math.max(42.7, 46 / camera.aspect)
+            ? Math.max(50, 46 / camera.aspect)
             : live.current.zone === "with-pair"
               ? pairWindow(0, camera.aspect).span
               : live.current.zone === "with-flake"
@@ -8949,6 +8951,7 @@ export function BodyView(props: Props) {
       };
     };
     nearestStrand.current = () => details.get("colon-path")?.visibleStrand?.(camera);
+    nearestSurfaceCell.current = () => details.get("gastric-fluid")?.visibleCell?.(camera);
     nearestLiverCell.current = () => details.get("sinusoids")?.visibleCell?.(camera);
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
@@ -9000,6 +9003,7 @@ export function BodyView(props: Props) {
       const place = (key: Piece) => (key in interior ? interior[key as Interior][2] : organs[region(key)][0]);
       const tissueName = (d: Study | null, hit: string | undefined) => {
         if (!hit || !d) return "";
+        if (d.byGel && juiceCell(hit)) return "Surface cell " + juiceCell(hit);
         if (d.kind === "mitochondrion" && hit.startsWith("crista-")) return "Inner fold " + hit.slice(7);
         if (d.kind === "colon-path" && hit.startsWith("strand-")) return "Fibre strand";
         const label = d.sites.find((s) => s.id === hit)?.name;
@@ -9497,6 +9501,12 @@ export function BodyView(props: Props) {
             tissueName(d, target),
             variant(d, d.kind === "bend" ? "open" : "", inspectTip(d.target, target)),
           );
+        }
+        if (d.byGel && target && juiceCell(target)) {
+          return choice(tissueName(d, target), () => {
+            live.current.clip?.pause();
+            study(targetAddress(d, target));
+          });
         }
         if (d.kind === "barrier" && target?.startsWith("gel-")) {
           return choice("Mucus layer", () => {
@@ -24092,6 +24102,28 @@ export function BodyView(props: Props) {
             ref={alongMucus ? juiceSites : undefined}
             data-juice-sites={alongMucus || undefined}
           >
+            {depth.byGel && (
+              <button
+                type="button"
+                className="primaryVisit"
+                onClick={() => {
+                  props.clip?.pause();
+                  if (juiceCell(depth.target)) study(targetAddress(depth, depth.target));
+                  else
+                    whenDrawn.current(() => {
+                      const key = nearestSurfaceCell.current();
+                      if (key) study(targetAddress(depth, key));
+                    });
+                }}
+                title={
+                  juiceCell(depth.target)
+                    ? "Clear cell selection"
+                    : "Inspect a surface cell in the current view"
+                }
+              >
+                {juiceCell(depth.target) ? "Cell " + juiceCell(depth.target) + " ×" : "Pick a cell"}
+              </button>
+            )}
             {(rideBelow ||
               (withBite &&
                 !mealLens &&

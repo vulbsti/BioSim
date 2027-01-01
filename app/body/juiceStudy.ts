@@ -189,6 +189,12 @@ export function stomachSample(target: string, meal: boolean) {
   if (target === "lining") return { name: "Acid in mucus", focus: "", opening: 100 };
   if (target === "meal" && meal) return { name: "Watch food tear", focus: "flake", opening: 0 };
 }
+// Addresses belong to the enlarged section below the moving current.
+export const juiceCellCount = 27;
+export function juiceCell(id: string) {
+  const i = /^surface-cell-([1-9]\d?)$/.exec(id);
+  return i && Number(i[1]) <= juiceCellCount ? Number(i[1]) : 0;
+}
 export function juiceStudy(id: Case, parent: string, target: string, sample?: string): Study {
   const byGel = parent.startsWith("gastric-fluid~") && (sample === "gel" || sample === "gel-low"),
     blocked = byGel && sample === "gel-low";
@@ -260,6 +266,7 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
   const shown = byGel
     ? sites.filter((s) => s.id === target || !["passing", "crumb", "flake", "blood"].includes(s.id))
     : sites;
+  const cell = byGel ? juiceCell(target) : 0;
   const chosen = shown.find((s) => s.id === target);
   const phases = byGel ? gelSteps(blocked) : sampleSteps(target);
   return {
@@ -267,7 +274,8 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
     byGel,
     blocked,
     parent: parent || "antrum~cutaway~juice",
-    target: chosen?.id ?? "",
+    target: cell ? target : (chosen?.id ?? ""),
+    targetGroup: cell ? "lining" : undefined,
     sites: shown,
     opening: "Open the mucus layer",
     back: byGel
@@ -285,12 +293,15 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
                 : parent.startsWith("cutaway")
                   ? "Back to cutaway"
                   : "Back inside",
-    title: chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice"),
-    note:
-      chosen?.note ??
-      (byGel
-        ? "The same pulse arrives from above. Compare the turquoise supply from the cells below the mucus. The pair shows the movement of fluid near the gel."
-        : "Look for a drifting microbe and a pair near the mucus. The cell higher in the liquid turns with the current. Tap either, or travel with the first."),
+    title: cell
+      ? "Surface cell " + cell
+      : (chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice")),
+    note: cell
+      ? "The pale packets at the top hold material for mucus. Watch it spread above the cell. Turquoise shows the separate supply of bicarbonate."
+      : (chosen?.note ??
+        (byGel
+          ? "Amber shows acid arriving from above. Turquoise marks the buffer supplied below. Tap a cell along the bottom to inspect it."
+          : "Look for a drifting microbe and a pair near the mucus. The cell higher in the liquid turns with the current. Tap either, or travel with the first.")),
     scope: "Stomach · illustrated sample",
     metrics: [],
     reading: (f) =>
