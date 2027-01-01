@@ -1,3 +1,5 @@
+import { BeatSlider } from "./BeatSlider";
+import { showBeatTrace } from "./beatTrace";
 import type { PerspectiveCamera } from "three";
 import type { HeartCycle } from "../simulation/heart";
 import { pumpReading } from "./beat";
@@ -23,8 +25,10 @@ export function CoronaryLabels({
   moving: boolean;
   toggle: () => void;
 }) {
+  const volume = beatOnly && !selected;
   return (
     <div
+      key={volume ? "volume" : "stage"}
       className="archMarks supplyMarks"
       role="group"
       aria-label={beatOnly ? "Heartbeat at the surface" : "Heart muscle supply"}
@@ -47,19 +51,32 @@ export function CoronaryLabels({
             </button>
           </div>
         ))}
-      <div className="supplyDial">
+      <div className="supplyDial" data-beat-mode={volume ? "chambers" : undefined}>
         <button type="button" onClick={toggle} title="Slow motion · four seconds per beat">
           {moving ? "Pause beat" : "Play beat"}
+          {volume && (
+            <small className="supplyTempo" aria-hidden="true">
+              4 s replay
+            </small>
+          )}
         </button>
-        <input
-          type="range"
-          aria-label="Scrub one heartbeat"
-          min="0"
-          max="1000"
-          onChange={(e) => seek(Number(e.target.value) / 1000)}
-        />
-        <output />
-        {beatOnly && <span className="beatSpeed">4 s/beat</span>}
+        {volume && <output />}
+        {volume ? (
+          <label className="supplyVolume">
+            Left ventricle
+            <BeatSlider seek={seek} />
+          </label>
+        ) : (
+          <input
+            type="range"
+            aria-label="Scrub one heartbeat"
+            min="0"
+            max="1000"
+            onChange={(e) => seek(Number(e.target.value) / 1000)}
+          />
+        )}
+        {volume ? <b>— mL</b> : <output />}
+        {beatOnly && <span className="beatSpeed">{volume ? "4 s replay" : "4 s/beat"}</span>}
       </div>
       {children}
     </div>
@@ -86,12 +103,24 @@ export function alignSupply(
   box.style.width = w + "px";
   box.style.height = h + "px";
   const slider = box.querySelector("input")!,
-    stage = pumpReading(c, t).state;
+    reading = pumpReading(c, t),
+    stage = reading.state;
   slider.value = String(Math.round(t * 1000));
   if (box.dataset.stage !== stage) {
     box.querySelector("output")!.textContent = stage;
-    slider.setAttribute("aria-valuetext", stage);
+    if (!box.querySelector(".beatTrace")) slider.setAttribute("aria-valuetext", stage);
     box.dataset.stage = stage;
+  }
+  const dial = box.querySelector<HTMLElement>(".supplyDial[data-beat-mode]");
+  if (dial) {
+    showBeatTrace(dial, c, t, "lv");
+    const value = Math.round(reading.value) + " mL";
+    const held = dial.querySelector("b");
+    if (held && held.textContent !== value) held.textContent = value;
+    slider.setAttribute(
+      "aria-valuetext",
+      "Left ventricle · " + stage + " · " + value + " · " + reading.detail,
+    );
   }
   box.dataset.branches = String(marks.length);
   for (const { id, point } of marks) {

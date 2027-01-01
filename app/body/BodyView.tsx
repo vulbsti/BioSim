@@ -16490,6 +16490,10 @@ export function BodyView(props: Props) {
               pending={props.digestion.pending}
               change={props.changeCondition}
             />
+          ) : showSurface && heartSurface && !selection ? (
+            <span>
+              Heart rate <b>{Math.round(props.frame.heartRate)} bpm</b>
+            </span>
           ) : (
             <span>
               {readings[props.metric][0]} <b>{quantityLabel(props.frame, props.metric)}</b>

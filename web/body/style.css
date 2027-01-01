@@ -11884,6 +11884,7 @@
   background: #12202be8;
 }
 .beatTrace svg,
+.whole .supplyDial .beatTrace input,
 .whole .cardiacWindow .beatTrace input {
   position: absolute;
   inset: 0;
@@ -11891,6 +11892,7 @@
   max-width: none;
   height: 100%;
 }
+.whole .supplyDial .beatTrace input,
 .whole .cardiacWindow .beatTrace input {
   cursor: ew-resize;
   opacity: 0;
@@ -12417,6 +12419,69 @@
   border: 0;
   background: transparent;
   color: #9aeddb;
+}
+.whole .supplyMarks .supplyDial[data-beat-mode] {
+  width: min(98%, 410px);
+}
+.whole .supplyVolume {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: #bdcbd5;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 12px;
+}
+.whole .supplyVolume .beatTrace {
+  height: 22px;
+}
+.whole .supplyMarks .supplyDial .supplyVolume .beatTrace input {
+  top: -12px;
+  height: 34px;
+}
+.whole .supplyTempo {
+  display: none;
+}
+.whole .supplyDial[data-beat-mode] b {
+  width: 50px;
+  color: #ffaf98;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.whole .supplyMarks .supplyDial[data-beat-mode] button {
+  min-width: 76px;
+  padding-inline: 5px;
+}
+@media (max-width: 445px) {
+  .whole .supplyMarks .supplyDial[data-beat-mode] button {
+    display: block;
+    padding-block: 1px;
+    line-height: 16px;
+  }
+  .whole .supplyTempo {
+    display: block;
+    font-size: 10px;
+    line-height: 12px;
+    color: #bdcbd5;
+  }
+  .whole .supplyDial[data-beat-mode] .beatSpeed {
+    display: none;
+  }
+  .whole .supplyMarks .supplyDial[data-beat-mode] {
+    gap: 5px;
+  }
+}
+.whole .supplyMarks .beatLine {
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  opacity: 1;
+}
+.whole .supplyMarks .beatWash {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.11;
 }
 .whole .supplyDial input {
   flex: 1;

@@ -785,6 +785,10 @@ The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing
 
 ## Inside one heartbeat
 
+**Why the tip stays comparatively still.** As the ventricles empty, the rings of muscle around the inlet valves [move toward the tip](https://journals.physiology.org/doi/full/10.1152/ajpheart.01148.2006). The tip itself [travels less](https://journals.physiology.org/doi/full/10.1152/ajpheart.01041.2001). Viewed from the tip, the left ventricle turns counterclockwise near that end and clockwise at its base during the main squeeze. See [magnetic resonance measurements of the motion](https://pmc.ncbi.nlm.nih.gov/articles/PMC2929230/) and [the strain imaging review](https://www.jacc.org/doi/full/10.1016/j.jcmg.2024.07.011).
+
+The [visual model](../app/surfaces/heartMotion.ts) takes its axis from the atlas inlet region toward the tip. It blends those turns across both ventricles, moves the base about 11.5 mm at full contraction and fades the motion before the arch. These are illustrative choices. Local strain, early rotation reversals and differences between individual hearts are unresolved. The interior also draws its walls inward with the filling of each ventricle. The volume beside the exterior slider comes from the same left ventricular samples as the open section. It is independent of the display mesh and of the four-second replay time.
+
 ### Looking into the returning veins
 
 In the reference heart the superior and inferior venae cavae join the right atrium. A pair of pulmonary veins from each lung reaches the left atrium. People can have other arrangements. See [Cleveland Clinic on the great vessels](https://my.clevelandclinic.org/health/body/17057-your-heart--blood-vessels) and [pulmonary venous anatomy and variation](https://www.ncbi.nlm.nih.gov/books/NBK545205/).

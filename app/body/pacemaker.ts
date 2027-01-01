@@ -3,6 +3,7 @@ import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { sectionMotion, contraction } from "../pulse/section";
 import { lighting, motion } from "../surfaces/light";
+import { poseHeart } from "../surfaces/heartMotion";
 import { refine } from "../pulse/refine";
 import { activation, atPhase } from "../simulation/heart";
 import { conduction, toWall } from "./conduction";
@@ -94,21 +95,13 @@ function updatePickGeometry(
     return radial.multiplyScalar(fraction * smooth(-3, 18, along) * (1 - smooth(15, 34, radial.length())));
   }
   for (let k = 0; k < pos.count; k++) {
-    let x = rest.getX(k),
+    const x = rest.getX(k),
       y = rest.getY(k),
       z = rest.getZ(k);
     l.copy(narrow(x - 8, y + 27, z + 18, LV, left));
     const shift = narrow(x + 20, y + 29, z - 10, RV, right).lerp(l, smooth(-10, 10, x - z));
-    x -= shift.x;
-    y -= shift.y;
-    z -= shift.z;
-    const lower = 1 - smooth(-47, 22, y),
-      lift = squeeze * lower,
-      a = 0.115 * lift;
-    const scale = 1 - 0.092 * lift - 0.035 * atrium * (1 - lower) * (1 - smooth(-8, 45, y));
-    const cs = Math.cos(a) * scale,
-      sn = Math.sin(a) * scale;
-    pos.setXYZ(k, 4 + (x - 4) * cs - (z - 7) * sn, y + 9 * lift, 7 + (x - 4) * sn + (z - 7) * cs);
+    const moved = poseHeart(l.set(x, y, z).sub(shift), squeeze, atrium);
+    pos.setXYZ(k, moved.x, moved.y, moved.z);
   }
   g.boundingSphere = null;
 }

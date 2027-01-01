@@ -1,4 +1,5 @@
 import * as T from "three";
+import { poseHeart } from "../surfaces/heartMotion";
 import labels from "./heartRegions.json";
 import { labelledSurface } from "./surfaceRanges";
 import type { Site } from "./surfaceParts";
@@ -172,23 +173,9 @@ export function pumpLink(view: string, activity: boolean) {
 // The surface shader twists the small vessels with the adjacent wall.
 // Raycast that same pose on a tap. Use the original triangle ordering and
 // never rewrite a buffer currently on screen.
-function smooth(a: number, b: number, x: number) {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
+const origin = new T.Vector3(20, 1332, 22);
 export function onHeart(out: T.Vector3, squeeze: number) {
-  const h = out.y - 1332,
-    lower = 1 - smooth(-47, 22, h),
-    lift = squeeze * lower,
-    a = 0.115 * lift;
-  const shrink = 1 - 0.092 * lift - 0.035 * (1 - squeeze) * (1 - lower) * (1 - smooth(-8, 45, h));
-  const x = (out.x - 24) * shrink,
-    z = (out.z - 29) * shrink;
-  return out.set(
-    24 + Math.cos(a) * x - Math.sin(a) * z,
-    out.y + 9 * lift,
-    29 + Math.sin(a) * x + Math.cos(a) * z,
-  );
+  return poseHeart(out.sub(origin), squeeze, 1 - squeeze).add(origin);
 }
 export function heartHit(ray: T.Raycaster, mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
   const g = mesh.geometry,

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Read a muscle in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&view=FJ1447&still=1) · [PR 1210](https://github.com/vulbsti/BioSim/pull/1210). Select **Pectoral** for the exact name and explanation. Choose **Right sartorius** from the list and open its name. On a phone, watch the note switch sides of the selection as you move between chest and thigh.
+**Current work.** [Watch one beat from the surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1211](https://github.com/vulbsti/BioSim/pull/1211). Drag the graph from full to nearly empty. Hold **Ejection** and slide **Closed** toward **Open**. Follow the same amount of blood inside. Press **Filling** and **Ejection** and watch where the valves move relative to the tip.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go back to the start and enter the heart. Hold the same camera through filling, ejection and relaxation. Check whether the exterior, cutaway, valves and blood tell the same story as the beat slider.
+**Next visible work.** Check the view from a cell moving through each heart valve and compare with its path in the open section. Can you see where you entered, what moved around you and where the blood goes next?
 
-**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 41 focused anatomy checks passed, covering the action cues on the assembled atlas. Checked the chest, thigh and cheek in-place at six viewport sizes, including two landscape phones. Production checks also covered the original front and back shortcuts at 320, 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1209 passed all 795 Body and 21 Pulse checks. The long browser tour has been exercised in sections. The assembled body, ventricular motion and 21 Pulse tests passed. Reviewed exterior and interior phases and tapped the moving heart on desktop and narrow screens. The release checks cover volume continuity across the cut, chamber and valve selection, twelve viewpoints, the tip inset and both cell routes at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow one beat through the wall of a shortening heart · [PR 1211](https://github.com/vulbsti/BioSim/pull/1211)
+
+The valve plane moves toward the ventricular tip as blood leaves. The base and tip turn in opposite directions about an axis through this heart. The picking mesh, labels, conduction fibres and cell camera follow the new motion. The surface now shares the left ventricular volume trace with the first cut through the wall. The four-second replay is separate from the experiment clock. Motion is illustrative. The solver and its volumes are unchanged.
 
 ### 1 January · Give every selectable muscle a visible action · [PR 1210](https://github.com/vulbsti/BioSim/pull/1210)
 

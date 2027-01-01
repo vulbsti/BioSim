@@ -676,6 +676,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Where does a beat start to change shape?** On the surface, move through one beat. Use the large vessels and the tip for reference. The groove above the lower chambers travels toward the tip as the number beside the graph falls. Open the wall at that instant and watch the valve plane through another beat. The graph follows the left ventricle until you choose a different structure.
+
 **Follow the liquid through the flaps.** Start at Four chambers with nothing selected. Hold Filling and drag the beat forward. A moving reflection passes from each upper chamber through its open inlet. As the flaps meet, look just below them. The crossing fades while the blood already in the lower chamber keeps moving. In Ejection, select each ventricle in turn and press Ejection again to see its own outlet.
 
 **Keep a single valve in view.** On the heart surface, open the wall and try Four chambers. Select a ventricle, then select its inlet valve. Alternate Filling and Ejection. The same valve should open and close at a fixed cut. Select the ventricle again to compare two different openings. Changing a selection leaves the view still. The four chamber names and both sliders should remain reachable with the Experiment panel present.

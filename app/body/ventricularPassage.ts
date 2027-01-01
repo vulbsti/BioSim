@@ -1,4 +1,5 @@
 import * as T from "three";
+import { poseHeart } from "../surfaces/heartMotion";
 import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
 import { valveFor } from "../pulse/chambers";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
@@ -153,18 +154,9 @@ export function inMovingHeart(p: T.Vector3, c: HeartCycle, t: number) {
   narrow(l, p, L, leftAxis, contraction(c, t, "lv"));
   narrow(r, p, R, rightAxis, contraction(c, t, "rv"));
   p.sub(r.lerp(l, smoothstep(p.x - p.z, -10, 10)));
-  const low = 1 - smoothstep(p.y, -47, 22),
-    lift = (low * (1 - atPhase(c.volume.lv, t) / c.summary.endDiastolic.lv)) / 0.61;
+  const squeeze = (1 - atPhase(c.volume.lv, t) / c.summary.endDiastolic.lv) / 0.61;
   const atrium = 1 - atPhase(c.volume.la, t) / c.summary.endDiastolic.la;
-  const a = 0.115 * lift,
-    h = 1 - 0.092 * lift - 0.035 * atrium * (1 - low) * (1 - smoothstep(p.y, -8, 45));
-  const x = p.x - 4,
-    z = p.z - 7;
-  return p.set(
-    (x * Math.cos(a) - z * Math.sin(a)) * h + 4,
-    p.y + 9 * lift,
-    (z * Math.cos(a) + x * Math.sin(a)) * h + 7,
-  );
+  return poseHeart(p, squeeze, atrium);
 }
 
 const eye = new T.Vector3(),
