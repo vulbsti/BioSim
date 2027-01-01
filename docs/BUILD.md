@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow a meal past the outlet](http://localhost:3016/body/) · [PR 1155](https://github.com/vulbsti/BioSim/pull/1155). Choose Meal → Follow this meal. After one squeeze, Watch the outlet and Round the bend. Look for the moving boundary between the liquid and the lining. Tap Villus or go to the wall.
+**Current work.** [Ride to a wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 1156](https://github.com/vulbsti/BioSim/pull/1156). Look along the different profiles at the edge of the meal. Tap a tip to select it or choose Meet the lining. Open the vessels and follow the liquid up and down the tissue.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the surface meeting the fluid in the bend, both from the ride and at the wall. Improve the repeated shapes and lighting. Check that the same tip can be selected and opened during a wave. Continue into the cell from the nearby view.
+**Next visible work.** Follow a nutrient from the side of a wet villus into blood. Distinguish the nearby contact from the whole-intestine example when a tip is dry. See the first event in the cell without suppressing a paused or shared replay.
 
-**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. In production at 1366, 390 and 320 pixels a meal ran to the outlet and the first wet villus, selection preserved its camera and canvas, the villus opened and Enter the intestine stayed on the guide. Three separate held phases returned in both directions on the water route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 86 focused tests passed. Browser checks at 1366, 390 and 320 pixels covered picking a neighbour, a shared wall seat, changing contact, opening blood and lymph, wet uptake and both introductory rides. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the same villus in a denser lining · [PR 1156](https://github.com/vulbsti/BioSim/pull/1156)
+
+The moving duodenum resolves smaller neighbours close to the current. The long axis of each main projection stays attached while its breadth varies across the fold. Rounded bases recede into the wall. The guide uses the persistent tips at the waterline. Smaller neighbours still support independent selection, magnification and return. The shape and density are illustrative.
 
 ### 1 January · Ride through the open ring · [PR 1155](https://github.com/vulbsti/BioSim/pull/1155)
 

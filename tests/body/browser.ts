@@ -23886,10 +23886,15 @@ async function inspectTransfersAndMovement(
       assert.match(leaf!, /^leaf-\d+$/);
       assert.equal(await cv.getAttribute("data-extent"), "beside-" + leaf);
       await p.locator('[data-liquid-line="edge"]').waitFor();
-      // The phone water view lands one fold farther down. That tip
-      // goes under the wave before it breaks the surface.
+      // The portrait water view can see a different bend of the wall.
+      // At this shallow tip the wave both covers and clears it.
+      if (leaf === "leaf-28347") {
+        await path.fill("685");
+        await p.locator('[data-liquid-line="below"]').waitFor();
+        assert.equal(await cv.getAttribute("data-target"), leaf);
+      }
       const submerged = leaf === "leaf-29079";
-      await path.fill(submerged ? "875" : "580");
+      await path.fill(submerged ? "875" : leaf === "leaf-28347" ? "400" : "580");
       await p.locator(submerged ? '[data-liquid-line="below"]' : '[data-liquid-line="above"]').waitFor();
       assert.equal(await cv.getAttribute("data-target"), leaf);
       await path.fill("1000");

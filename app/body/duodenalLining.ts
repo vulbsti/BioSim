@@ -58,7 +58,7 @@ export function villusPeel(reveal: number) {
 // translucent tips. These markings stay on the villus as the fold
 // moves. Only the opened villus exposes actual vessel geometry.
 function epithelium(selected?: T.Uniform<number>) {
-  const m = tissue(selected ? 0xffb491 : 0xffffff, "mucosa", selected ? 0.29 : 0.34, 2.84, 0.0034);
+  const m = tissue(selected ? 0xffb491 : 0xffffff, "mucosa", selected ? 0.29 : 0.296, 2.84, 0.0034);
   if (selected) m.emissive.setHex(0x571615);
   const base = m.onBeforeCompile;
   m.customProgramCacheKey = () => (selected ? "wet-duodenal-section" : "duodenal-epithelium");
@@ -87,7 +87,10 @@ function epithelium(selected?: T.Uniform<number>) {
     float visible=smoothstep(.04,.34,along)*(1.-smoothstep(.93,1.,along));
     float vessel=(1.-smoothstep(.002,.019,d))*resolve;
     float soft=1.-smoothstep(.006,.058,d);
-    float cap=visible*(.41*vessel+.32*soft)*(.58+.66*medium);
+    // Retain the softer loop pattern on nearby villi. Its finest
+// lines disappear as a tip becomes smaller than a few pixels.
+float detail=1.-smoothstep(.055,.21,fwidth(along));
+float cap=visible*(.41*vessel+.40*soft)*(.58+.66*medium)*detail;
     diffuseColor.rgb*=vec3(1.-.09*cap,1.-.82*cap,1.-.39*cap);
     // Thin diffuse surface relief between the loops and the wet film.
     float ridges=tissueField(posLocal*vec3(21.,17.,36.)+medium*.68);
@@ -95,7 +98,7 @@ function epithelium(selected?: T.Uniform<number>) {
     diffuseColor.rgb*=1.-.147*seam+.064*(ridges-.5);
     bumpHeight+=.18*cap-.135*seam;
     #include <roughnessmap_fragment>
-    roughnessFactor+=.026*pores-.069*smoothstep(.38,.96,along);
+    roughnessFactor+=.026*pores-.051*smoothstep(.38,.96,along);
     ${
       selected
         ? `
@@ -140,7 +143,7 @@ function epithelium(selected?: T.Uniform<number>) {
     float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
     float thin=smoothstep(.14,.96,along);
     float scatter=pow(1.-min(1.,facing),1.55);
-    totalEmissiveRadiance+=opacity*thin*(.24+.76*scatter)*vec3(.25,.078,.041)*(1.-cap);
+    totalEmissiveRadiance+=opacity*thin*(.29+.71*scatter)*vec3(.32,.125,.056)*(1.-cap);
     // Recede smoothly when a nearer, unselected tip crosses the lens.
     if(opacity < .99) diffuseColor.a*=mix(.035,1.,smoothstep(.64,1.22,vViewPosition.z));
     `
@@ -161,7 +164,18 @@ function projection(rows: number, cols = rows) {
   const normal = g.g.getAttribute("normal"),
     along = v3(),
     around = v3();
-  const point = (u: number, a: number) => villusSurface(u, a).applyMatrix4(wallFrame);
+  // Turn the flared foot under the tissue. The wall is faceted
+  // under each instance and a flat, open rim can show on steep folds.
+  const point = (u: number, a: number) => {
+    const p = villusSurface(u, a).applyMatrix4(wallFrame);
+    if (p.z < 0.014) {
+      const root = smooth(0.014, -0.24, p.z);
+      p.x *= 1 - root;
+      p.y *= 1 - root;
+      p.z -= 0.18 * root;
+    }
+    return p;
+  };
   for (let i = 0, k = 0; i <= rows; i++) {
     const s = i / rows;
     const u = rows < 12 ? s + 0.078 * sin(pi * s) : s;
@@ -170,11 +184,12 @@ function projection(rows: number, cols = rows) {
       const p = point(u, a);
       g.points.setXYZ(k, p.x, p.y, p.z);
       const tip = smooth(-0.16, 0.94, p.z);
-      const value = 0.44 + 0.68 * tip;
+      const value = 0.34 + 0.81 * tip;
       g.color.setXYZ(k, value, value * (0.75 + 0.26 * tip), value * (0.72 + 0.23 * tip));
       // A one-sided derivative at the seam draws a hard line on wet
       // tissue. Wrap across it and give the entire pole one normal.
       if (i === rows) normal.setXYZ(k, 0, 0, -1);
+      else if (!i) normal.setXYZ(k, 0, 0, 1);
       else {
         along.subVectors(point(u + 0.009, a), point(u - 0.009, a));
         around.subVectors(point(u, a + 0.031), point(u, a - 0.031));
@@ -193,7 +208,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const cols = lining.columns;
   const far = epithelium();
   far.side = T.BackSide;
-  const leaves = scene.add("folds", new T.InstancedMesh(projection(8, 11), far, cols * 132));
+  const leaves = scene.add("folds", new T.InstancedMesh(projection(8, 11), far, cols * 176));
   leaves.visible = false;
   const p = v3(),
     q = v3(),
@@ -202,8 +217,8 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     tangent = v3(),
     m = new T.Matrix4(),
     color = new T.Color();
-  const red = new T.Color(0xc76452),
-    light = new T.Color(0xffbe9d);
+  const red = new T.Color(0xd66d56),
+    light = new T.Color(0xffcea1);
   const ids = new Uint32Array(leaves.instanceMatrix.count);
   // Resolve 17×17 neighbouring leaves plus 3 more per patch in
   // the central 11×11, within the same instance budget.
@@ -250,6 +265,9 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
       const r = rows[i];
       if (r.s < s - 28 || r.s > s + 44 || r.s < pylorusAt + 3) continue;
       const near = smooth(4, 18, r.s - pylorusAt) * (1 - smooth(27, 44, Math.abs(r.s - s)));
+      // Use the opposite corner of a wall patch when we pass close
+      // enough to resolve two tips. Keep the same index on the side trip.
+      const extra = 1 - smooth(8, 13, Math.abs(r.s - s + 4));
       const start = i * (cols + 1);
       for (let j = 0; j < cols; j++) {
         const root = start + j;
@@ -264,9 +282,10 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           selected !== undefined && bendRoot(selected) === root ? Math.floor(selected / leafStride) : 0;
         const x0 = 0.14 + 0.72 * noise(root + 46),
           y0 = 0.14 + 0.72 * noise(root + 827);
-        const count = more ? 4 : held ? 2 : 1;
+        const companion = held || (distance > 8 && extra > 0 && noise(root + 379) > 0.19 ? 3 : 0);
+        const count = more ? 4 : companion ? 2 : 1;
         for (let k = 0; k < count; k++) {
-          const slot = more ? k : k * held;
+          const slot = more ? k : k * companion;
           const id = root + slot * leafStride;
           const offsetX = slot & 1,
             offsetY = slot & 2;
@@ -303,13 +322,17 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
             if (normal.dot(inward) < 0) normal.negate();
             inward.lerp(normal, slot ? 0.76 : 0.85 * lip).normalize();
           }
-          // The lateral span of wallFrame is 1.72. Keep even the short
-          // leaves longer than their exposed width. Their rooted height
-          // determines contact with the moving contents.
-          const height = 0.017 + near * (slot ? 0.31 + 0.27 * noise(id + 16) : 0.29 + 0.48 * noise(id + 16));
+          // Vary the transverse profile about the existing long axis.
+          // The attachment, axis and centre of the cap locate the wet
+          // edge, the vessel section and the return camera.
+          const bank = sin(0.54 * i + 1.65 * sin(j * 0.349) + 0.34 * cos(i * 0.87 + j * 0.44));
+          const scale = slot === 3 && distance > 8 ? extra : 1;
+          const height =
+            0.017 + near * scale * (slot ? 0.31 + 0.27 * noise(id + 16) : 0.29 + 0.48 * noise(id + 16));
           const x = slot
             ? Math.min(0.105 + 0.055 * noise(712 + id), 0.349 * height)
             : Math.min(0.193 + 0.081 * noise(712 + id), 0.431 * height);
+          const y = x * (0.79 + 0.67 * noise(id + 215) + 0.1 * bank);
           local.crossVectors(r.along, inward).normalize();
           inward
             .addScaledVector(local, 0.4 * (w1 - 0.5))
@@ -322,7 +345,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           tangent.crossVectors(inward, local);
           m.makeBasis(
             local.multiplyScalar(x),
-            tangent.multiplyScalar(x),
+            tangent.multiplyScalar(y),
             inward.multiplyScalar(height),
           ).setPosition(p);
           // The isolated mesh uses the very same transform and geometry.
@@ -339,12 +362,12 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           if (distance <= 8) {
             localIds[fine] = id;
             close.setMatrixAt(fine, m);
-            close.setColorAt(fine++, color.copy(red).lerp(light, 0.2 + 0.59 * w0));
+            close.setColorAt(fine++, color.copy(red).lerp(light, 0.56 + 0.145 * bank + 0.32 * (w0 - 0.5)));
             continue;
           }
           ids[n] = id;
           leaves.setMatrixAt(n, m);
-          leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
+          leaves.setColorAt(n++, color.copy(red).lerp(light, 0.56 + 0.145 * bank + 0.32 * (w0 - 0.5)));
         }
       }
     }
@@ -407,6 +430,9 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     const w = surface.columns / 4;
     for (let i = 0; i < leaves.count; i++) {
       const id = ids[i];
+      // The guide points to a persistent landmark across viewing
+      // scales. A smaller neighbour is still pickable on its own.
+      if (id >= leafStride) continue;
       leaves.getMatrixAt(i, basis);
       tip.set(0.14, 0, 0.84).applyMatrix4(basis);
       ndc.copy(tip).applyMatrix4(world);
