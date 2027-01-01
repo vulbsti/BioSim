@@ -52444,4 +52444,56 @@ async function inspectLiveExperiments(
     assert.equal(await bar.inputValue(), "0");
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1",
+    );
+    await ready();
+    await click("Inspect Bite 7 in the pool");
+    const cv = p.locator("canvas[data-extent=gastric-cavity][data-target=bite-7]");
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      minute = p.getByLabel("Experiment time");
+    const play = p.getByRole("button", { name: "Watch breakup", exact: true }),
+      pause = p.getByRole("button", { name: "Pause breakup", exact: true });
+    await play.waitFor();
+    await wave.fill("42");
+    await minute.fill("24");
+    await p.waitForTimeout(540);
+    const pose = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    const end = await cv.screenshot();
+    await minute.fill("48");
+    await play.click();
+    await pause.waitFor();
+    await p.waitForTimeout(790);
+    await pause.click();
+    await play.waitFor();
+    const stopped = Number(await minute.inputValue());
+    assert.ok(stopped >= 10 && stopped < 24);
+    await p.waitForTimeout(540);
+    assert.equal(Number(await minute.inputValue()), stopped);
+    assert.equal(await wave.inputValue(), "42");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.ok(await frameChanged(end, await cv.screenshot(), 1, 0, 1));
+    await play.click();
+    await pause.waitFor();
+    await play.waitFor();
+    await p.waitForTimeout(590);
+    assert.equal(await minute.inputValue(), "24");
+    assert.equal(await wave.inputValue(), "42");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.ok(!(await frameChanged(end, await cv.screenshot(), 1, 0, 0.25)));
+    await play.click();
+    await pause.waitFor();
+    await minute.fill("48");
+    await play.waitFor();
+    await p.waitForTimeout(760);
+    assert.equal(await minute.inputValue(), "48");
+    await click("Follow Bite 7 inside the stomach");
+    await p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]").waitFor();
+    assert.equal(await wave.inputValue(), "42");
+    await play.waitFor();
+  }
 }

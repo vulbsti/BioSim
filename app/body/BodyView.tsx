@@ -12016,7 +12016,9 @@ export function BodyView(props: Props) {
         scene.fog.far = scene.fog.near + 108;
       }
       const softening =
-        live.current.breakup?.mixUntil || (mode === "antrum" && zone.startsWith("at-bite-"))
+        mode === "cutaway" ||
+        live.current.breakup?.mixUntil ||
+        (mode === "antrum" && zone.startsWith("at-bite-"))
           ? live.current.breakup
           : undefined;
       if (!softening?.next) {
@@ -18926,11 +18928,13 @@ export function BodyView(props: Props) {
                 {props.breakup.next ? "Pause meal" : "Mix to " + props.breakup.end}
               </button>
             )}
-            {withBite &&
-              !mealLens &&
-              depth.targetGroup === "meal" &&
-              tracedBite === biteId(depth.target) &&
-              props.breakup && (
+            {((fromBite && inStomach) ||
+              (withBite &&
+                !mealLens &&
+                depth.targetGroup === "meal" &&
+                tracedBite === biteId(depth.target))) &&
+              props.breakup &&
+              !props.breakup.mixUntil && (
                 <button
                   className="depthBack primaryVisit"
                   title={
@@ -22466,9 +22470,7 @@ export function BodyView(props: Props) {
                 {!biteTour && canSeeSorting && !(props.breakup?.mixUntil && props.breakup.next) && (
                   <button
                     className={
-                      cutPiece || (fromBite && !props.breakup?.mixUntil)
-                        ? "depthBack primaryVisit"
-                        : "depthBack"
+                      cutPiece || (fromBite && !props.breakup) ? "depthBack primaryVisit" : "depthBack"
                     }
                     onClick={sortFood}
                   >
