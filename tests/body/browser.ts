@@ -19051,7 +19051,9 @@ async function followThroughTissues(
       assert.equal(await menu.inputValue(), id);
       assert.match(await p.locator(".valveRates").innerText(), /Hinge.+Free edge/);
     };
-    await tap(-0.046, -0.035, "FJ2420");
+    // The lower margin is crossed by a selectable chord to head B.
+    // Tap the broad tissue above it, between the two fans.
+    await tap(-0.031, -0.15, "FJ2420");
     await heading("Anterior mitral leaflet");
     const anterior = await cv.screenshot();
     await tap(0.049, 0.045, "FJ2432");

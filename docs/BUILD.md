@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Look across the mitral cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.765&still=1&angle=cord-mitral-outer&cut=93&full=1) · [PR 1167](https://github.com/vulbsti/BioSim/pull/1167). Compare Filling with Ejection. Pick a flap to see which cords move with it. Prior view returns you to the same muscle.
+**Current work.** [Look through the mitral inlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-lv-mitral) · [PR 1168](https://github.com/vulbsti/BioSim/pull/1168). Choose Other side. Hold the same beat, look along the open edge and across to the opposite chamber, then compare Ejection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect all four chambers while the blood moves. Check depth, whether nearby cells hide the entrance and the change from filling to ejection on a held frame.
+**Next visible work.** Open the whole heart again. Check how the cut intersects the blood and how its contents travel to the wall at both small and large scales.
 
-**Verification so far.** Snapshot 1163 passed all 773 Body and 20 Pulse checks. The long browser tour has been exercised in sections. All 20 Pulse and 16 focused Body checks passed. At 1366, 390 and 320 pixels the browser tapped the two mitral supports, checked all three on the right, followed the moving flaps and restored a shared view. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1163 passed all 773 Body and 20 Pulse checks. The long browser tour has been exercised in sections. All 20 Pulse and 16 focused Body tests passed. Checked ten held views, isolated the three liquid layers and compared both sides of the four valves. The browser selected the leaflets and retained the beat through a crossing at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the valve edge visible through the moving blood · [PR 1168](https://github.com/vulbsti/BioSim/pull/1168)
+
+The turning current and the jets through each valve carry shorter patches of light with the simulated stroke. The nearest layers fade as they cross the eye plane. This keeps the leaflet rim, deeper cells and attachment points distinct in the same moving view. The browser now taps the broad anterior leaflet above a new chord crossing the old test point.
 
 ### 1 January · Follow the branches from a muscle head to both moving flaps · [PR 1167](https://github.com/vulbsti/BioSim/pull/1167)
 
