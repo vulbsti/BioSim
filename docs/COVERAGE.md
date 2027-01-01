@@ -749,6 +749,8 @@ Following glucose and albumin at the same instant, opening both kidneys in place
 
 ## Skin and temperature
 
+**Two endings for one bead.** At the pore, **One bead** starts a single surface replay. Hold its slider, then switch between **Evaporate** and **Run off**. The same spot stays in view. The salt rim, downhill trail and faint cue for invisible vapor help identify what moved. Both endings are possible at either whole-body evaporation setting.
+
 **Coil, duct and pore.** The Cooling path lets a visitor enter a secretory coil, hold a cell’s response, then compare two fictional forearm samples or a partial result while salt moves at the duct wall. The samples illustrate separate observations. Holding a single cell illustrates its local role. Neither changes whole-body sweat output. A shared view at the pore remembers both upstream positions and the chosen sample.
 
 **From warmth to the skin response** · In Heat, **Follow cooling** opens the sensory and sympathetic paths. Play the local signal, hold the control point, or switch the view to the brain or spine. The next stop shows a ringed red cell in the supplying capillaries. Blood supply and gland secretion are separate responses to warming. The illustrated signal path and cell speed are examples. Whole-skin flow and total sweat production are model outputs.

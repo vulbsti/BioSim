@@ -48351,4 +48351,53 @@ async function inspectMovingTissue(
     await duct.waitFor();
     assert.equal(await duct.inputValue(), "79");
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat~sweat-duct!sweat-coil%2521sweat&path=Cooling.pore&cut=100&phase=.34",
+    );
+    await ready();
+    const t = p.getByLabel("Wetting at this pore");
+    const canvas = p.locator(".bodyScene canvas");
+    const body = p.getByLabel("Experiment time");
+    const here = () => new URL(p.url()).searchParams.get("path");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    await click("Evaporate");
+    await click("Pause bead");
+    await t.fill("42");
+    await p.locator('input[aria-label="Wetting at this pore"][aria-valuetext="Evaporating"]').waitFor();
+    await p.waitForTimeout(310);
+    assert.ok((await t.boundingBox())!.width > 82);
+    const pose = await canvas.getAttribute("data-camera");
+    const bounds = (await canvas.boundingBox())!;
+    const x = bounds.x + bounds.width * 0.382,
+      y = bounds.y + bounds.height * 0.65;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=drop]").waitFor();
+    assert.equal(here(), "Cooling.4");
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Sweat");
+    await t.fill("76");
+    await p.waitForTimeout(260);
+    assert.equal(await t.getAttribute("aria-valuetext"), "Evaporating");
+    await click("Show runoff");
+    await p.getByRole("heading", { name: "A bead runs off", exact: true }).first().waitFor();
+    assert.equal(here(), "Cooling.5");
+    assert.equal(await t.inputValue(), "76");
+    assert.equal(await t.getAttribute("aria-valuetext"), "Running down");
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    assert.equal(await t.inputValue(), "76");
+    assert.equal(here(), "Cooling.5");
+    await click("Show evaporation");
+    await t.fill("91");
+    await click("Play bead");
+    await p.getByRole("button", { name: "Play bead", exact: true }).waitFor();
+    assert.equal(await t.inputValue(), "99");
+    assert.equal(await body.inputValue(), "48");
+  }
 }

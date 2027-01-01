@@ -56,7 +56,7 @@ function glint() {
     depthWrite: false,
     side: T.DoubleSide,
     forceSinglePass: true,
-    uniforms: { alpha: { value: 1 }, arrival: { value: 0 } },
+    uniforms: { alpha: { value: 1 }, arrival: { value: 0 }, bead: { value: 0 } },
     vertexShader: `
       varying vec3 N, V;
       varying float rim;
@@ -69,7 +69,7 @@ function glint() {
     vertexColors: true,
     fragmentShader: `
       varying vec3 N,V;varying float rim;
-      uniform float alpha, arrival;
+      uniform float alpha, arrival,bead;
       void main(){
         vec3 v=normalize(V);
         vec3 n=normalize(N);
@@ -86,7 +86,23 @@ function glint() {
       col+=vec3(.39,.65,.79)*(.47*window+.15*line);
         col+=vec3(.6,.91,1.)*(.53*edge+1.24*gleam)+vec3(.08,.13,.15)*line;
         col+=vec3(.024,.54,.72)*arrival*exp(-rim*rim*6.);
-        gl_FragColor=vec4(col,alpha*min(.96,.34+.38*edge+.64*gleam+.22*line+.21*window));
+        float a=min(.96,.34+.38*edge+.64*gleam+.22*line+.21*window);
+      if(bead>.5){
+        // A darker contact band, a narrow caustic and broad skylight
+        // reveal the moving meniscus without tinting the entire bead.
+        float contact=smoothstep(.73,.96,rim);
+        float arc=pow(max(0.,dot(ray,normalize(vec3(.21,-.38,.90)))),4.);
+        float focus=pow(max(0.,1.-abs(rim-.64)),13.)*arc;
+        float luminous=pow(max(0.,dot(ray,normalize(vec3(-.26,.57,.78)))),142.);
+        float band=exp(-pow(abs(ray.y-.48-.11*ray.x)*11.,2.))*.36*smoothstep(-.05,.44,-ray.x+.45*ray.z);
+        vec3 reflected=mix(vec3(.009,.028,.04),vec3(.34,.62,.81),smoothstep(.26,.64,ray.y));
+        vec3 body=mix(vec3(.32,.11,.046),vec3(.073,.096,.12),.48+.45*n.y);
+        col=mix(body,reflected,.19+.7*edge+.08*window);
+        col=mix(col,vec3(.047,.029,.026),contact*.78);
+        col+=vec3(1.,.63,.34)*1.17*focus+vec3(.84,.96,1.)*(1.65*(key+fill)+.46*glimmer+1.7*luminous+band+.29*edge);
+        a=min(.99,.36+.36*edge+1.1*(key+fill)+.42*glimmer+band+.31*contact+.48*focus+.33*window);
+      }
+      gl_FragColor=vec4(col,alpha*a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -110,6 +126,7 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
   return (t: number, state: Patch, bead?: { vapor: boolean; present: boolean }) => {
     // The entered pore follows a single enlarged sample. Untracked views keep
     // the overlapping wetting cycles of the whole patch.
+    wet.uniforms.bead.value = bead ? 1 : 0;
     if (bead) {
       const { span, downhill, stretch } = beadProfile(t, bead.vapor);
       const size = bead.present ? span : 0;
@@ -118,13 +135,13 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
       const slope = (u: number) => z0 - 1.24 * smooth(0, 6, u) + 0.35 * sin(0.61 * u);
       const cx = x0 + travel,
         cz = slope(travel);
-      const top = height(cx, cz) + 0.25;
+      const top = height(cx, cz) + 0.6;
       wet.uniforms.arrival.value = 0;
       for (let i = 0; i <= cap.rows; i++) {
         const a = (2 * pi * i) / cap.rows;
         const along = cos(a),
           across = sin(a);
-        const contour = 1 + 0.035 * sin(4 * a + t * 2 * pi) + 0.019 * cos(7 * a);
+        const contour = 1 + 0.017 * sin(4 * a + t * 2 * pi) + 0.008 * cos(7 * a);
         for (let j = 0; j <= cap.columns; j++) {
           const u = j / cap.columns,
             k = i * (cap.columns + 1) + j;
@@ -135,7 +152,8 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
           const base = height(x, z);
           const lift = cos(0.5 * pi * u);
           // Seat the cap in the actual furrows, keeping the crown smooth.
-          const y = base - 0.073 + lift * ((3.49 * size) / Math.sqrt(stretch) + 0.8 * (top - base) * lift);
+          const y =
+            base - 0.073 + lift * ((3.39 * size) / Math.sqrt(stretch) + 0.91 * (top - base) * lift * size);
           cap.points.setXYZ(k, x, y, z);
           cap.color.setX(k, u);
         }

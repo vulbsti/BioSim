@@ -1584,6 +1584,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+**[One bead, two endings](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat~sweat-duct!sweat-coil%2521sweat~~drying&path=Cooling.4&cut=100&phase=.54)** · Play to the end, then rewind until the liquid begins to shrink. At about three quarters, press **Run off** and **Evaporate** in turn. Look for salt at the pore and the wet trace further down. Tap the liquid to isolate it in place. To see a change in the body readings, compare 75% and 25% above the replay.
+
 **[Follow sweat](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat&path=Cooling.3)** · Enter the secretory coil. Try **One cell** and **Hold response**, rewind to the nerve signal and replay it. Allow the response again. Follow sweat into the duct and switch the forearm sample to the incomplete result. Which salt can you still account for? Continue to the pore. The figures here cover the whole body. Go back a stop to see your sample again.
 
 **[Follow cooling](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1)** · Choose **Follow cooling** and play **Signal**. Pause near 41% to inspect the hypothalamus, then follow the return to the gland. **Supply the skin** shows blood turning in a loop under the surface. Drag **Blood** and open a sweat gland. Go back twice to the signal you paused.

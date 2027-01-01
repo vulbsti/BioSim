@@ -26065,3 +26065,45 @@ test("Cooling traces a selected gland through the duct and pore and keeps upstre
   assert.equal(back.ductAt, 84);
   assert.equal(readView(new URLSearchParams("still=1&sweatDuctAt=1.5"))!.sweatDuctAt, undefined);
 });
+
+test("Two endings of the same sweat bead preserve the selected passage and show different residue", async () => {
+  const { sweatDestination } = await import("../../app/body/paths");
+  const pore = readPath("heat", false, "Cooling.pore")!;
+  const at = pore.path.stops[pore.index].view;
+  const outcomes = [1, 2].map((offset) => sweatDestination(at, pore.path.stops[pore.index + offset]));
+  const [dry, slide] = outcomes.map((view) => studyFor("skin", view, "heat")!);
+  assert.equal(dry.skinFate, "drying");
+  assert.equal(slide.skinFate, "sliding");
+  for (const [i, d] of [dry, slide].entries()) {
+    const selected = targetAddress(d, "drop");
+    assert.equal(pathAt(onPath(pore, "skin", selected, false)!), "Cooling." + (4 + i));
+    assert.equal(studyFor("skin", selected, "heat")!.skinFate, d.skinFate);
+    assert.equal(sweatDestination(selected, pore.path.stops[pore.index]), at);
+  }
+  const scene = sweatScene();
+  try {
+    const f = timeline("heat", 38)[48];
+    const cap = scene.group.children.find(
+      (m) => m.name === "drop" && !(m instanceof T.InstancedMesh),
+    ) as T.Mesh<T.BufferGeometry>;
+    function see(d: typeof dry, t: number) {
+      scene.update(f, 0, 0, "", 1, t, false, d);
+      cap.geometry.computeBoundingBox();
+      return {
+        grains: (scene.group.getObjectByName("salt") as T.InstancedMesh).count,
+        box: cap.geometry.boundingBox!.clone(),
+      };
+    }
+    const start = see(dry, 0.33);
+    assert.deepEqual(start, see(slide, 0.33));
+    const gone = see(dry, 0.87);
+    assert.ok(gone.grains > start.grains);
+    assert.ok(gone.box.max.y < start.box.max.y);
+    const flowing = see(slide, 0.78);
+    assert.equal(flowing.grains, 0);
+    assert.ok(flowing.box.min.x > start.box.max.x);
+    assert.deepEqual(see(dry, 0.33), start);
+  } finally {
+    scene.dispose();
+  }
+});

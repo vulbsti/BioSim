@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow sweat](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat&path=Cooling.3) · [PR 1148](https://github.com/vulbsti/BioSim/pull/1148). Follow the coil’s cell response into the duct and arrive at the surface. A link at the pore also restores both earlier replays and the forearm sample.
+**Current work.** [A bead at one pore](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat~sweat-duct!sweat-coil%2521sweat~~drying&path=Cooling.4&cut=100&phase=.54) · [PR 1149](https://github.com/vulbsti/BioSim/pull/1149). Scrub the same instant in two endings. Inspect the retreating liquid, residue and downhill trail. The controls above it change the assumed fraction evaporating across the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor follow a single bead at this pore and see evaporation, surface residue and runoff clearly. Show the effect of changing the assumed evaporating fraction, then follow the body’s water balance to the kidney.
+**Next visible work.** Replace the jump from a bead to an open kidney. Show loss from body water and link it to the pituitary response and water recovery in a collecting duct. Keep individual sweat outside the body. Then review how someone finds the big systems from a fresh visit.
 
-**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 40 focused tests passed. Production walkthroughs at 320, 390 and 1366 pixels recovered a held response at 78%, an incomplete sample at 79% and a surface view at 63% with the body still at 12 minutes. The full #1148 suites started. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1140 suites passed 760 Body and 20 Pulse checks. The long browser tour was exercised in sections. 43 focused tests passed, including different residue and liquid positions at the same age. At 320, 390 and 1366 pixels a real canvas tap selected the bead, a shared view returned at 76%, and replay stopped at 99% without advancing the body minute. The previous full-film and surface-window comparison also passed. The #1148 full suite is in progress. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Two outcomes at one pore · [PR 1149](https://github.com/vulbsti/BioSim/pull/1149)
+
+Follow one enlarged bead at the duct opening. Keep its age and angle when switching between evaporation and runoff. Let the surface shrink and leave a salt rim or slide downhill with dissolved salt. Change the vapor cue, contact highlights and skin at the pore. A local choice leaves whole-body settings intact.
 
 ### 1 January · Follow sweat from one coil to a pore · [PR 1148](https://github.com/vulbsti/BioSim/pull/1148)
 

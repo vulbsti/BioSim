@@ -4708,6 +4708,12 @@ export default function Body() {
             if (ride && !matchMedia("(prefers-reduced-motion: reduce)").matches) flow?.playTo(0.94);
           }
           if (fresh && stop.key === "pore") enterInside.current?.prepare(target, false, "pore-arrival");
+          const fate = unpackStudy(target).sample;
+          if (fresh && (fate === "drying" || fate === "sliding")) {
+            const play = ride && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+            enterInside.current?.prepare(target, false, play ? "bead-start" : "bead-held");
+            if (play) animate(true);
+          }
         }
         if (metric === "skinFlow") enterInside.current?.prepare(prior ?? destination, false, "skin-supply");
         if (destination === "sweat") enterInside.current?.prepare(prior ?? destination, false, "skin-gland");
@@ -5991,7 +5997,14 @@ export default function Body() {
       data-air-ride={position.path.label === "Oxygen" && depth?.kind === "air-sac" ? "" : undefined}
       disabled={pending}
       onClick={() =>
-        takeStop({ path: position.path, index: position.index + 1 }, false, true, nextInPath.key === "coil")
+        takeStop(
+          { path: position.path, index: position.index + 1 },
+          false,
+          true,
+          nextInPath.key === "coil" ||
+            (position.path.label === "Cooling" &&
+              (nextInPath.view === "sweat~~mist" || nextInPath.view === "sweat~~drop")),
+        )
       }
     >
       {nextInPath.name} <ChevronRight size={15} />
