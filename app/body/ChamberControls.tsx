@@ -84,7 +84,7 @@ export function updateChamberControl(
 ) {
   if (!label) return;
   label.dataset.phase = String(phase);
-  const slider = label.querySelector("input")!;
+  const slider = label.querySelector<HTMLInputElement>(".beatTrace input")!;
   const ride = rideRoom(label.dataset.ride ?? "");
   if (ride) {
     const { x, location, site } = rideClock(cycle, ride).at(phase);
@@ -426,6 +426,7 @@ export function ChamberControls({
   valve,
   ride,
   tracing,
+  cell,
   onward,
   ventricle,
   atrium,
@@ -447,6 +448,7 @@ export function ChamberControls({
   valve?: Valve;
   ride?: Ventricle;
   tracing?: boolean;
+  cell?: { cut: number; sites: number; protein: number; open: (cut: number) => void };
   onward?: () => void;
   ventricle?: Ventricle;
   atrium?: "la" | "ra";
@@ -514,6 +516,8 @@ export function ChamberControls({
       className="chamberDial"
       data-ride={ride ? "cell-" + ride : undefined}
       data-tracing={tracing || undefined}
+      data-cell-cut={cell?.cut}
+      data-protein={cell?.protein || undefined}
       data-beat-mode={depth.kind}
       data-band-target={depth.kind === "heart-band" ? depth.target : undefined}
       data-valve={balance ? undefined : valve}
@@ -527,20 +531,58 @@ export function ChamberControls({
           aria-label="Illustrative red cell passage"
         >
           <span className="cellPlace">Atrium</span>
-          <i className="cellCaption">Enlarged cell</i>
-          {onward && (
-            <button
-              className="cordAction onward"
-              type="button"
-              onClick={onward}
-              aria-label={ride === "lv" ? "Continue inside the aorta" : "Continue inside the pulmonary trunk"}
-            >
-              Continue inside ›
-            </button>
+          {cell && cell.cut > 0 ? (
+            <>
+              <button
+                className="cordAction"
+                type="button"
+                aria-label="Close red cell"
+                onClick={() => cell.open(0)}
+              >
+                Close
+              </button>
+              <input
+                type="range"
+                className="heartWindow"
+                min="0"
+                max="100"
+                aria-label="Open red cell membrane"
+                value={cell.cut}
+                onChange={(e) => cell.open(Number(e.target.value))}
+              />
+              <span
+                className="heldOxygen"
+                aria-label={cell.sites + " of 4 sites occupied on the example hemoglobin"}
+              >
+                {cell.sites}/4 O₂
+              </span>
+            </>
+          ) : (
+            <>
+              <i className="cellCaption">Enlarged cell</i>
+              {onward && (
+                <button
+                  className="cordAction onward"
+                  type="button"
+                  onClick={onward}
+                  aria-label={
+                    ride === "lv" ? "Continue inside the aorta" : "Continue inside the pulmonary trunk"
+                  }
+                >
+                  Continue inside ›
+                </button>
+              )}
+              {cell ? (
+                <button className="cordAction openHeartCell" type="button" onClick={() => cell.open(100)}>
+                  Open cell
+                </button>
+              ) : (
+                <button className="cordAction" type="button" onClick={() => seek(0.5)}>
+                  At turn
+                </button>
+              )}
+            </>
           )}
-          <button className="cordAction" type="button" onClick={() => seek(0.5)}>
-            At turn
-          </button>
         </div>
       )}
       {tip && !valve && (

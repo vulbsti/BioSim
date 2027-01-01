@@ -27198,3 +27198,76 @@ test("the valve plane descends as the ventricular base and apex turn in opposite
   const arch = new T.Vector3(-25, 67, -10);
   assert.ok(poseHeart(arch.clone(), 1, 0).distanceTo(arch) < 1e-6);
 });
+
+test("a window into the riding cell holds the protein and its oxygen inside the travelling cut", () => {
+  const c = heartCycle({ heartRate: 138, strokeVolume: 89, map: 97, sympathetic: 0.56 });
+  const flow = valveBlood({}),
+    scene = new T.Group();
+  scene.add(flow.group);
+  const camera = new T.PerspectiveCamera(70, 1, 0.1, 150);
+  camera.position.z = 7;
+  camera.updateMatrixWorld();
+  const cell = scene.getObjectByName("One passing cell") as T.InstancedMesh<
+    T.BufferGeometry,
+    T.ShaderMaterial
+  >;
+  const aperture = () => cell.material.uniforms.aperture.value;
+  const matrix = () => {
+    const m = new T.Matrix4();
+    cell.getMatrixAt(0, m);
+    return m;
+  };
+  try {
+    for (const side of ["lv", "rv"] as const) {
+      const clock = rideClock(c, side);
+      for (const t of [clock.phase(0), clock.entry!, clock.phase(0.47), clock.exit!, clock.phase(1)]) {
+        const show = (cut: number, protein = 1, sites = side === "rv" ? 2 : 4) => {
+          flow.update(
+            c,
+            t,
+            side,
+            side + "-cell",
+            false,
+            scene,
+            false,
+            0,
+            cut ? { cut, protein, sites } : undefined,
+          );
+          scene.updateMatrixWorld(true);
+        };
+        show(0);
+        const rest = matrix();
+        const centre = scene.position.clone();
+        show(55);
+        const partial = aperture();
+        show(100);
+        assert.ok(aperture() > partial && partial > 0);
+        assert.deepEqual(scene.position, centre);
+        assert.deepEqual(
+          new T.Vector3().setFromMatrixPosition(matrix()),
+          new T.Vector3().setFromMatrixPosition(rest),
+        );
+        const carrier = scene.getObjectByName("globin-1") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+        const other = scene.getObjectByName("globin-2") as typeof carrier;
+        // The first protein sits just off the axis, in the central third of the cut.
+        assert.ok(carrier.getWorldPosition(new T.Vector3()).length() < aperture() / 3);
+        assert.ok(other.material.opacity < carrier.material.opacity);
+        const gas = scene.getObjectByName("bound") as T.InstancedMesh;
+        assert.equal(gas.count, side === "rv" ? 4 : 8);
+        assert.equal(flow.pickProtein(camera, 0.5, 0.5), "globin-1");
+        assert.equal(flow.pickProtein(camera, 0.05, 0.05), undefined);
+        show(100, 2, 0);
+        assert.equal(gas.count, 0);
+        assert.ok(other.material.opacity > carrier.material.opacity);
+        show(0);
+        assert.equal(aperture(), 0);
+        assert.deepEqual(matrix(), rest);
+        assert.equal(flow.pickProtein(camera, 0.5, 0.5), undefined);
+      }
+    }
+    flow.update(c, 0.4, "rv", "tricuspid", false, scene, false, 0, { cut: 100, protein: 1, sites: 4 });
+    assert.equal(aperture(), 0);
+  } finally {
+    flow.dispose();
+  }
+});

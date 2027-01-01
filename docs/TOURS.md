@@ -1509,6 +1509,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[What does the cell carry?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise~lv-cell&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv&cellCut=100)** Tap a red and purple protein in the opening. Watch for the blue oxygen pairs. Press **Compare after tissues**. In this exercise example the protein goes from four occupied sites to two when we switch to the blood returning from the body. The percentages describe all the binding sites in each sample. Try **Ejection** and move the slider beside **Close**. To find this from the heart, choose **Four chambers**, **Trace cell**, then **Ride**. Tap the large cell and choose **Open cell**.
+
 **[Watch the heart shorten](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Drag the little curve from its high end toward the bottom. Watch the groove below the great vessels move toward the tip. Stop at **Ejection** and read how much blood is left in the left ventricle. Pull **Closed** toward **Open**. The time, curve and amount stay put. Play the beat again to see the inlet valves move with the chamber walls.
 
 **[Follow the inflow beneath the cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body)**. Choose **Four chambers** → **Filling**. Drag the little beat graph to the right. Watch the light move beneath each inlet, then disappear at the valve as its flaps meet. **Trace cell** follows one illustrated passage. Use **End trace** to return to the surrounding blood.

@@ -572,7 +572,7 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
-import { lungProtein } from "./bloodStudy";
+import { bloodSaturation, boundSites, lungProtein } from "./bloodStudy";
 import { ProteinPassage, paintPassage } from "./ProteinPassage";
 import { advanceGas, crossingAt, gasProgress, gasMoment, oxygenRecipient, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -1605,6 +1605,14 @@ export function BodyView(props: Props) {
     if (ride) {
       const c = beatCycle.current;
       if (!c) return;
+      if (heldHeartCell && cellCut) {
+        // Same moment, different blood. Neither sample loads or releases
+        // oxygen while it crosses these valves.
+        setHeartTime(beatPhase.current);
+        goInHeart(zone);
+        study(variant(depth, depth.surfaceWall ? "wall" : "", ride + "-cell"));
+        return;
+      }
       if (!riding) beforeCell.current = heartVisit.zone;
       beatPhase.current = rideClock(c, ride).phase(0);
       goInHeart(zone);
@@ -3918,9 +3926,24 @@ export function BodyView(props: Props) {
   const [cellCut, openCell] = useState(mark?.cellCut ?? 0),
     [activeGlobin, lightGlobin] = useState(mark?.globin ?? 0);
   const aboard = atSac && seat > 0 && seat === redCell;
+  const heldHeartCell = riding && depth?.target === riding + "-cell" ? riding : undefined;
+  const cellSample = heldHeartCell === "rv" ? "venous" : "arterial";
+  const onCell = !!heldHeartCell && cellCut > 0;
+  const cellLoad = onCell ? bloodSaturation(props.frame, cellSample).toFixed(1) + "%" : "";
+  const inRedCell = aboard || !!heldHeartCell;
+  // A second tap or Step off returns to an ordinary ride. Do not
+  // open the next traveller with this protein already selected.
+  const lastHeartCell = useRef(!!heldHeartCell);
+  useLayoutEffect(() => {
+    if (lastHeartCell.current && !heldHeartCell) {
+      openCell(0);
+      lightGlobin(0);
+    }
+    lastHeartCell.current = !!heldHeartCell;
+  }, [heldHeartCell]);
   const ridingWindow = useMemo(
-    () => (aboard && cellCut ? { cut: cellCut, protein: activeGlobin } : undefined),
-    [aboard, cellCut, activeGlobin],
+    () => (inRedCell && cellCut ? { cut: cellCut, protein: activeGlobin } : undefined),
+    [inRedCell, cellCut, activeGlobin],
   );
   const proteinsVisible = aboard && cellCut >= 38;
   const cellBar = useRef<HTMLDivElement>(null);
@@ -6171,6 +6194,12 @@ export function BodyView(props: Props) {
     if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || depth.cellPair || state !== "ready")
       return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
+    // The oxygen comparison occupies the caption position while the
+    // cell is open. Keep the longer explanation available on demand.
+    if (info && heldHeartCell && (onCell || window.matchMedia("(max-height:480px)").matches)) {
+      info.open = false;
+      return;
+    }
     const fillingSource =
       depth.arrival !== undefined && depth.lumen && (depth.target === "juice" || cutPit(depth.target) > 0);
     if (info && (depth.biteProtein || fillingSource || atDuctMouth)) {
@@ -6204,7 +6233,7 @@ export function BodyView(props: Props) {
     };
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [maximized, depth?.target, props.view, state, atDuctMouth]);
+  }, [maximized, depth?.target, props.view, state, atDuctMouth, onCell, heldHeartCell]);
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -9442,7 +9471,7 @@ export function BodyView(props: Props) {
           });
         }
         if (
-          d.kind === "air-sac" &&
+          (d.kind === "air-sac" || (d.kind === "chambers" && rideRoom(zone))) &&
           target?.startsWith("globin-") &&
           (live.current.cellWindow?.cut ?? 0) >= 38
         ) {
@@ -12644,6 +12673,7 @@ export function BodyView(props: Props) {
                                       aboveCusps: rootLook(zone) ? zone : undefined,
                                       archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
                                       withHeartCell: !!rideRoom(zone),
+                                      cellWindow: rideRoom(zone) ? live.current.cellWindow : undefined,
                                       ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
                                       inRoom:
                                         zone === "aortic-root"
@@ -14023,6 +14053,15 @@ export function BodyView(props: Props) {
         );
       if ((zone === "in-aorta" || zone === "coronary-root") && oldCycle)
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
+      if (mode === "chambers" && live.current.cellWindow) {
+        const note = board.querySelector<HTMLElement>(".heldSample");
+        if (note) {
+          const spot = board.querySelector<HTMLElement>(".spot");
+          note.style.top =
+            Math.max(canvas.offsetTop, (spot?.offsetTop ?? 0) + (spot?.offsetHeight ?? 0)) + 8 + "px";
+          note.style.left = canvas.offsetLeft + 10 + "px";
+        }
+      }
       const insetValve =
         mode === "chambers" && oldCycle && showWall
           ? (alignPartner(board, canvas, zone, oldCycle, oldBeat) ??
@@ -16248,37 +16287,39 @@ export function BodyView(props: Props) {
               data-ridges={ridgeSide}
               data-support={supportingHead}
               open={
-                showContext ||
-                (!!props.swallow?.inspection?.part &&
-                  window.matchMedia("(min-width:960px) and (min-height:560px)").matches) ||
-                (mealLens
-                  ? window.matchMedia("(min-height:740px)").matches
-                  : pressureAt
-                    ? false
-                    : pickedInlet
-                      ? window.matchMedia("(min-width: 810px)").matches
-                      : immersed
-                        ? !cellAtWork &&
-                          !!depth?.target &&
-                          !depth.insulinInflow &&
-                          window.matchMedia(
-                            atDuctMouth
-                              ? ductRoom
-                              : bendTip ||
-                                  (depth.kind === "tunnel" &&
-                                    (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
-                                ? "(min-width: 900px) and (min-height:560px)"
-                                : (inStomach && (pit > 0 || travelPit > 0)) ||
-                                    submerged ||
-                                    inColon ||
-                                    downTube ||
-                                    airDuct ||
-                                    (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
-                                  ? "(min-width:741px)"
-                                  : "(min-width:741px), (min-height:740px)",
-                          ).matches
-                        : !!tissueRoom &&
-                          window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
+                onCell || (heldHeartCell && window.matchMedia("(max-height: 480px)").matches)
+                  ? false
+                  : showContext ||
+                    (!!props.swallow?.inspection?.part &&
+                      window.matchMedia("(min-width:960px) and (min-height:560px)").matches) ||
+                    (mealLens
+                      ? window.matchMedia("(min-height:740px)").matches
+                      : pressureAt
+                        ? false
+                        : pickedInlet
+                          ? window.matchMedia("(min-width: 810px)").matches
+                          : immersed
+                            ? !cellAtWork &&
+                              !!depth?.target &&
+                              !depth.insulinInflow &&
+                              window.matchMedia(
+                                atDuctMouth
+                                  ? ductRoom
+                                  : bendTip ||
+                                      (depth.kind === "tunnel" &&
+                                        (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
+                                    ? "(min-width: 900px) and (min-height:560px)"
+                                    : (inStomach && (pit > 0 || travelPit > 0)) ||
+                                        submerged ||
+                                        inColon ||
+                                        downTube ||
+                                        airDuct ||
+                                        (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
+                                      ? "(min-width:741px)"
+                                      : "(min-width:741px), (min-height:740px)",
+                              ).matches
+                            : !!tissueRoom &&
+                              window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }
             >
               <summary
@@ -16350,44 +16391,56 @@ export function BodyView(props: Props) {
                 )}
                 {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
-                  {ridgeSide
-                    ? ridgeSide === "lv"
-                      ? "Fine muscle ridges cross the left tip. Watch them draw together as blood leaves for the body."
-                      : "Thicker ridges span the right tip. Watch this chamber squeeze blood toward the lungs."
-                    : portalSample
-                      ? "This vein carries blood from the gut to the liver."
-                      : wallVillus && !depth.tipFlow
-                        ? slowWave
-                          ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
-                          : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
-                        : props.selectionInfo.protein !== undefined
-                          ? props.frame.emptying > 0
-                            ? "Small flakes pass. Larger pieces turn back."
-                            : "The stomach mixes the meal first."
-                          : downTube && immersed && depth?.targetGroup === "sacs"
-                            ? (through
-                                ? "Use Duct to inspect the pockets at the end of this passage."
-                                : "Enter " +
-                                  depth.target +
-                                  " follows this opening to a duct lined with air pockets.") +
-                              " Both branches share this breath. The illustration skips several smaller forks."
-                            : fillingPair && gasChoice
-                              ? "Filling describes air moving through the airway. Both walls show the same gas exchange for the lungs as a whole."
-                              : gasTrace === "oxygen" && toBlood
-                                ? "The blue pair moves from air through the wall into blood. At the end, select the cell it reaches to follow its oxygen load."
-                                : atCutEdge && wetLanding
-                                  ? "The ring marks one place where liquid touches the lining. Select it to see the villus, then open it to follow uptake."
-                                  : selectedInSection && edgeSite === depth.target
-                                    ? "The liquid reaches this villus at the ring. Open it to see where " +
-                                      (props.id === "drink"
-                                        ? "water"
-                                        : depth.mealSample === "fat"
-                                          ? "fat"
-                                          : depth.mealSample === "amino"
-                                            ? "amino acids"
-                                            : "glucose") +
-                                      " can cross the lining."
-                                    : props.selectionInfo.note}
+                  {onCell ? (
+                    <>
+                      Each blue pair represents an oxygen molecule on this enlarged protein. Across this blood
+                      sample, {cellLoad} of the binding sites are occupied. Compare the two sides at the same
+                      instant.
+                    </>
+                  ) : ridgeSide ? (
+                    ridgeSide === "lv" ? (
+                      "Fine muscle ridges cross the left tip. Watch them draw together as blood leaves for the body."
+                    ) : (
+                      "Thicker ridges span the right tip. Watch this chamber squeeze blood toward the lungs."
+                    )
+                  ) : portalSample ? (
+                    "This vein carries blood from the gut to the liver."
+                  ) : wallVillus && !depth.tipFlow ? (
+                    slowWave ? (
+                      "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
+                    ) : (
+                      "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip. Flow moves the blood and any fat packets while the liquid stays still. Tap a red blood vessel or the green lymph vessel."
+                    )
+                  ) : props.selectionInfo.protein !== undefined ? (
+                    props.frame.emptying > 0 ? (
+                      "Small flakes pass. Larger pieces turn back."
+                    ) : (
+                      "The stomach mixes the meal first."
+                    )
+                  ) : downTube && immersed && depth?.targetGroup === "sacs" ? (
+                    (through
+                      ? "Use Duct to inspect the pockets at the end of this passage."
+                      : "Enter " + depth.target + " follows this opening to a duct lined with air pockets.") +
+                    " Both branches share this breath. The illustration skips several smaller forks."
+                  ) : fillingPair && gasChoice ? (
+                    "Filling describes air moving through the airway. Both walls show the same gas exchange for the lungs as a whole."
+                  ) : gasTrace === "oxygen" && toBlood ? (
+                    "The blue pair moves from air through the wall into blood. At the end, select the cell it reaches to follow its oxygen load."
+                  ) : atCutEdge && wetLanding ? (
+                    "The ring marks one place where liquid touches the lining. Select it to see the villus, then open it to follow uptake."
+                  ) : selectedInSection && edgeSite === depth.target ? (
+                    "The liquid reaches this villus at the ring. Open it to see where " +
+                    (props.id === "drink"
+                      ? "water"
+                      : depth.mealSample === "fat"
+                        ? "fat"
+                        : depth.mealSample === "amino"
+                          ? "amino acids"
+                          : "glucose") +
+                    " can cross the lining."
+                  ) : (
+                    props.selectionInfo.note
+                  )}
                 </p>
                 {portalSample || ridgeSide || supportingHead ? null : pressureAt ? (
                   <small>
@@ -24351,6 +24404,20 @@ export function BodyView(props: Props) {
                 initialPhase={beatPhase.current}
                 ride={passageSide}
                 tracing={!!tracing}
+                cell={
+                  heldHeartCell
+                    ? {
+                        cut: cellCut,
+                        protein: activeGlobin,
+                        sites: boundSites(props.frame, cellSample),
+                        open: (n) => {
+                          setHeartTime(beatPhase.current);
+                          openCell(n);
+                          if (n < 38) lightGlobin(0);
+                        },
+                      }
+                    : undefined
+                }
                 onward={riding ? followIntoArtery : undefined}
                 fan={heartVisit?.fan}
                 atrium={
@@ -27739,6 +27806,23 @@ export function BodyView(props: Props) {
       )}
       {heartVisit && !quietRoom && <ValvePartner zone={heartVisit.zone} turn={turnInHeart} />}
       {riding && !quietRoom && <CellSection select={locateCell} />}
+      {onCell && !quietRoom && (
+        <button
+          type="button"
+          className="heldSample"
+          data-sample={cellSample}
+          aria-label={
+            heldHeartCell === "lv" ? "Compare blood returning from the body" : "Compare blood from the lungs"
+          }
+          onClick={() => turnInHeart(heldHeartCell === "lv" ? "cell-rv" : "cell-lv")}
+        >
+          <span>{activeGlobin ? "Hemoglobin " + activeGlobin : "Tap hemoglobin"}</span>
+          <b>
+            {heldHeartCell === "lv" ? "From lungs" : "After tissues"} · {cellLoad} filled
+          </b>
+          <em>{heldHeartCell === "lv" ? "Compare after tissues" : "Compare from lungs"} ›</em>
+        </button>
+      )}
       {ridgeSide && !quietRoom && (
         <CellSection
           tip={ridgeSide}
@@ -30127,8 +30211,8 @@ export function BodyView(props: Props) {
                           : undefined
                     : undefined,
                   sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
-                  cellCut: (aboard || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
-                  globin: (aboard || (fromAirSac && seat)) && activeGlobin ? activeGlobin : undefined,
+                  cellCut: (inRedCell || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
+                  globin: (inRedCell || (fromAirSac && seat)) && activeGlobin ? activeGlobin : undefined,
                   branchAt: airway || airDuct || atSac || fromAirSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     airway && !downTube

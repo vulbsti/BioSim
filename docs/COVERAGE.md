@@ -676,6 +676,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Compare two travelling red cells.** Ride through either side, tap the central disc and open it. Pick a protein and compare after tissues or from lungs. The heartbeat, window and selected protein should hold while the oxygen load and the surrounding valve change. Watch the percentage across the sample alongside the four sites of the example.
+
 **Where does a beat start to change shape?** On the surface, move through one beat. Use the large vessels and the tip for reference. The groove above the lower chambers travels toward the tip as the number beside the graph falls. Open the wall at that instant and watch the valve plane through another beat. The graph follows the left ventricle until you choose a different structure.
 
 **Follow the liquid through the flaps.** Start at Four chambers with nothing selected. Hold Filling and drag the beat forward. A moving reflection passes from each upper chamber through its open inlet. As the flaps meet, look just below them. The crossing fades while the blood already in the lower chamber keeps moving. In Ejection, select each ventricle in turn and press Ejection again to see its own outlet.

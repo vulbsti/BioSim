@@ -5,7 +5,7 @@ import { globinGeometry } from "./globinSurface";
 import { markerVertices } from "./micro";
 import { diorama, smooth } from "./tissue";
 
-type Cell = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+type Cell = T.Mesh<T.BufferGeometry>;
 
 // Cut just the facing membrane. The far face forms the base of the window
 // even as the cup turns. The radius is in scene units at the moving cell.
@@ -54,7 +54,12 @@ export const inCellRadius = (cut: number) => 0.328 * smooth(0.02, 1, cut);
 // These magnified tetramers are a sample. The opposite lathe vertices
 // coincide in x and z through all morphs. Interpolating between them keeps
 // the sample inside the changing thickness of the moving cell.
-export function cellContents(d: ReturnType<typeof diorama>, parent: T.Group, shape: T.BufferGeometry) {
+export function cellContents(
+  d: ReturnType<typeof diorama>,
+  parent: T.Group,
+  shape: T.BufferGeometry,
+  unitScale = 1,
+) {
   const chains = assembly();
   const shells = chains.map((c, i) => globinGeometry(i, c.center)),
     protein = mergeGeometries(shells);
@@ -144,8 +149,15 @@ export function cellContents(d: ReturnType<typeof diorama>, parent: T.Group, sha
           )[0]?.object.name
         : undefined;
     },
-    show(cell: Cell, cut: number, chosen: number, sites: number, phase: number) {
-      radius = inCellRadius(cut);
+    show(
+      cell: Cell,
+      cut: number,
+      chosen: number,
+      sites: number,
+      phase: number,
+      aperture = inCellRadius(cut),
+    ) {
+      radius = aperture;
       cell.getWorldPosition(center);
       origin.value.copy(center);
       clip.value = radius;
@@ -166,7 +178,7 @@ export function cellContents(d: ReturnType<typeof diorama>, parent: T.Group, sha
               : spin.set(0.267, 1.122, 0.653),
           )
           .premultiply(cell.quaternion);
-        shell.scale.setScalar(scale * cell.scale.x * smooth(0.03, 0.59, cut));
+        shell.scale.setScalar(scale * unitScale * cell.scale.x * smooth(0.03, 0.59, cut));
         shell.visible = true;
         const dim = !!chosen && shell !== focus;
         const m = shell.material;
