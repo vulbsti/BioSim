@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Ride to a wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 1156](https://github.com/vulbsti/BioSim/pull/1156). Look along the different profiles at the edge of the meal. Tap a tip to select it or choose Meet the lining. Open the vessels and follow the liquid up and down the tissue.
+**Current work.** [See glucose leave the passing liquid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&phase=1&still=1&pose=0,0,1,0,0,0&cut=0) · [PR 1157](https://github.com/vulbsti/BioSim/pull/1157). Choose What crosses? and follow glucose. Pause to inspect a pore, then go back to the wet edge and compare fat at the same minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a nutrient from the side of a wet villus into blood. Distinguish the nearby contact from the whole-intestine example when a tip is dry. See the first event in the cell without suppressing a paused or shared replay.
+**Next visible work.** Go from the bend into the moving intestine on the first meal path. Give the wet surface space, keep a deliberate pause, and check that going to sugar uptake uses the villus that actually met the wave.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 86 focused tests passed. Browser checks at 1366, 390 and 320 pixels covered picking a neighbour, a shared wall seat, changing contact, opening blood and lymph, wet uptake and both introductory rides. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. Browser checks at 1366, 390 and 320 pixels covered glucose travel, pausing, return to the same wave, a dry example, reduced motion, and the fat, amino acid and water routes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Play a crossing from the surface of the meal · [PR 1157](https://github.com/vulbsti/BioSim/pull/1157)
+
+The wet-edge menu stays attached to the liquid boundary on short phones. Choosing an active material starts one local crossing, unless reduced motion is on. Pause or replay in the scene. The wave and experiment stay held. If a tip is above the liquid, the button offers an example and the text explains what the intestinal rate covers. The two duplicate onward actions now share one visible place in the ordinary crossing.
 
 ### 1 January · Keep the same villus in a denser lining · [PR 1156](https://github.com/vulbsti/BioSim/pull/1156)
 

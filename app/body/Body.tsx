@@ -2816,7 +2816,18 @@ export default function Body() {
       ) {
         run(false);
         animate(false);
-        clockFor(replays, entry, false)?.seek(contactAt);
+        const crossing = clockFor(replays, entry, false);
+        crossing?.seek(contactAt);
+        // Only the explicit play choice at a visible liquid edge runs
+        // this example. The gut, the selected tip and the wave stay put.
+        if (
+          entry.wetOrigin &&
+          !depth.transfer &&
+          entry.transfer &&
+          inTransit(frame, entry.transfer) &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          crossing?.playTo(1);
       }
     }
     if (focus === "kidneys" && next.startsWith("reservoir~surface!ureter-")) {
