@@ -1311,7 +1311,7 @@ export function BodyView(props: Props) {
           : highlights[props.id];
   const levels = useMemo(() => {
     const rows = [...props.series.frames, ...props.series.reference];
-    const keys = new Set([...Object.values(markers), props.metric]);
+    const keys = new Set<Metric>([...Object.values(markers), props.metric, "release"]);
     const max: Partial<Record<Metric, number>> = {};
     for (const key of keys) max[key] = Math.max(0.001, ...rows.map((f) => f[key]));
     return max;
@@ -27659,7 +27659,38 @@ export function BodyView(props: Props) {
         <div className="liveTissue workingOrgan" data-loupe="section">
           <i aria-hidden="true" />
           <div>
-            <span>{inset.study.target ? inset.study.title : "Tap a part"}</span>
+            {inset.study.kind === "islet" || inset.study.kind === "lobule" ? (
+              <button
+                type="button"
+                className="sampleCell"
+                aria-label={
+                  inset.study.target
+                    ? "Clear " + inset.study.title
+                    : inset.study.kind === "islet"
+                      ? "Find beta cell"
+                      : "Find liver cell"
+                }
+                onClick={() =>
+                  inset.pick(
+                    inset.study.target ? "" : inset.study.kind === "islet" ? "beta-5" : "hepatocyte-4",
+                  )
+                }
+              >
+                {inset.study.target ? (
+                  <>
+                    {inset.study.title}
+                    <X size={12} aria-hidden />
+                  </>
+                ) : (
+                  <>
+                    <Crosshair size={12} aria-hidden />
+                    {inset.study.kind === "islet" ? "Find beta cell" : "Find liver cell"}
+                  </>
+                )}
+              </button>
+            ) : (
+              <span>{inset.study.target ? inset.study.title : "Tap a part"}</span>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -28711,12 +28742,22 @@ export function BodyView(props: Props) {
         </button>
       )}
       {pins.map(([k, dir]) => {
+        const mealResponsePin =
+          props.id === "meal" &&
+          portion === "Carbs" &&
+          (!props.preview || inset?.study.kind === "islet" || inset?.study.kind === "lobule") &&
+          !selectedPlace &&
+          !props.routeActive &&
+          !props.watch?.active &&
+          !walkTrial &&
+          !props.focus &&
+          props.stage < 0;
         const m =
           k === "vessels"
             ? undefined
             : props.id === "drink" && k === "gut" && props.metric === "absorbed"
               ? "intestinalWater"
-              : k === "pancreas" && sugarSite
+              : k === "pancreas" && (sugarSite || mealResponsePin)
                 ? "release"
                 : k === "heart" && runningLabels && (props.metric === "branchSupply" || !!bloodTrial)
                   ? "heartRate"
@@ -28758,14 +28799,18 @@ export function BodyView(props: Props) {
             aria-pressed={props.preview === k}
             data-trip-stop={(bloodSpot && atStop) || (portalKey && portalOrgan === k) ? "active" : undefined}
             aria-description={
-              samplePool && showOrigin
-                ? tracerReading(mealBlood[samplePool]) +
-                  " from this meal, " +
-                  shareReading(origin[samplePool]) +
-                  " of the " +
-                  nutrientName +
-                  " here"
-                : undefined
+              mealResponsePin && k === "pancreas"
+                ? "Insulin release at " + display(props.frame, "release") + " times its resting rate"
+                : m === "mealLiver"
+                  ? quantityLabel(props.frame, m) + " stored from this meal"
+                  : samplePool && showOrigin
+                    ? tracerReading(mealBlood[samplePool]) +
+                      " from this meal, " +
+                      shareReading(origin[samplePool]) +
+                      " of the " +
+                      nutrientName +
+                      " here"
+                    : undefined
             }
             data-walk-fuel={walkOverview && k === "muscle" ? "" : undefined}
             data-meal-pin={
@@ -28857,15 +28902,25 @@ export function BodyView(props: Props) {
               m && (
                 <>
                   <small>
-                    {sugarSite && k === "pancreas"
-                      ? "Release " + display(props.frame, "release") + "×"
-                      : m === "glucose"
-                        ? "Senses sugar"
-                        : m === "adh"
-                          ? "ADH " + display(props.frame, m) + "×"
-                          : m === "insulin"
-                            ? display(props.frame, m) + " ×"
-                            : quantityLabel(props.frame, m)}
+                    {mealResponsePin && k === "pancreas" ? (
+                      <>
+                        Insulin release
+                        <br />
+                        {display(props.frame, "release")}× rest
+                      </>
+                    ) : m === "mealLiver" ? (
+                      "Stored " + quantityLabel(props.frame, m)
+                    ) : sugarSite && k === "pancreas" ? (
+                      "Release " + display(props.frame, "release") + "×"
+                    ) : m === "glucose" ? (
+                      "Senses sugar"
+                    ) : m === "adh" ? (
+                      "ADH " + display(props.frame, m) + "×"
+                    ) : m === "insulin" ? (
+                      display(props.frame, m) + " ×"
+                    ) : (
+                      quantityLabel(props.frame, m)
+                    )}
                   </small>
                   {rate ? (
                     <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>

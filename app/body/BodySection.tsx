@@ -286,18 +286,22 @@ export function activitySample(organ: Region, id: Case, carbs: boolean, pin: str
           direction: [0.37, 0.88, 0.39],
         }
       : organ === "pancreas" && id === "meal"
-        ? { kind: "islet" as const, name: "Islet", point: [17, 1118, 20], scale: 129 }
+        ? { kind: "islet" as const, name: "Islet", point: [17, 1118, 20], scale: 220 }
         : organ === "liver" && id === "meal" && carbs
           ? { kind: "lobule" as const, name: "Glycogen", point: [-78.4, 1195.1, 79.8], scale: 103 }
           : null;
   if (!site) return;
   const prefix = site.kind + ".";
   const target = pin.startsWith(prefix) ? pin.slice(prefix.length) : "";
-  const study = studyFor(organ, address(site.kind, "", target), id);
+  // Use the branching islet for orientation before opening a single
+  // channel. Keep its peripheral cells selectable on entry, too.
+  const view = site.kind === "islet" ? "islet~~" + target + "~network" : address(site.kind, "", target);
+  const study = studyFor(organ, view, id);
   if (!study) return;
   return {
     lens: { ...site, kind: study.kind, key: "section", companion: true, posed: true },
     study,
+    view,
     pin: study.target ? prefix + study.target : "",
   };
 }

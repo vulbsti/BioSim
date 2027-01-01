@@ -13262,7 +13262,7 @@ try {
       let held: string | null = null;
       if (heart) {
         for (const [x, y, id, reading] of [
-          [0.351, 0.499, "tricuspid", "Tricuspid valve · Open"],
+          [0.334, 0.495, "tricuspid", "Tricuspid valve · Open"],
           [0.61, 0.494, "mitral", "Mitral valve · Open"],
           [0.31, 0.69, "rv", "Right ventricle · Filling"],
           [0.62, 0.374, "la", "Left atrium · Emptying"],
@@ -13283,7 +13283,7 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), eye);
       const key = (await cv.getAttribute("data-inset"))!;
       assert.ok(key.startsWith(kind + ".") && key.length > kind.length + 1);
-      const entry = slot.locator("button");
+      const entry = slot.getByRole("button", { name: /^Open .* from body$/i });
       if (phone) await entry.tap();
       else await entry.click();
       await p.locator('canvas[data-target="' + key.split(".")[1] + '"]').waitFor();
@@ -50558,5 +50558,66 @@ async function inspectBloodAndTissue(
     await p.locator('canvas:not([data-extent=body-passage])[data-gullet="21"]').waitFor();
     await click("Frame passage");
     await cv.waitFor();
+  }
+  {
+    const clock = p.getByLabel("Experiment time", { exact: true }),
+      lens = p.locator(".workingOrgan[data-rect]"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      liver = p.locator('.tag[aria-label="Liver"]'),
+      pancreas = p.locator('.tag[aria-label="Pancreas"]');
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1");
+    await ready();
+    await cv.waitFor();
+    if (p.viewportSize()!.width >= 1250) {
+      await clock.fill("0");
+      assert.match(await pancreas.innerText(), /Insulin release\s+1\.00\s*× rest/);
+      assert.match(await liver.innerText(), /Stored 0\.00 g/);
+      await clock.fill("48");
+      assert.match(await pancreas.innerText(), /2\.39\s*× rest/);
+      assert.match(await liver.innerText(), /Stored 0\.76 g/);
+    }
+    for (const beta of [true, false]) {
+      await p.goto(
+        url +
+          "?" +
+          (beta
+            ? "case=meal&dose=75&t=48&live=1&still=1&organ=pancreas&scope=body"
+            : "case=meal&dose=75&t=48&live=1&still=1&organ=liver&scope=body"),
+      );
+      await ready();
+      await lens.waitFor();
+      const name = beta ? "beta cell" : "liver cell",
+        selection = beta ? "islet.beta-5" : "lobule.hepatocyte-4",
+        view = await cv.getAttribute("data-camera");
+      await click("Find " + name);
+      await p.locator('canvas[data-inset="' + selection + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), view);
+      assert.match(await pancreas.innerText(), /Insulin release\s+2\.39\s*× rest/);
+      assert.match(await liver.innerText(), /Stored 0\.76 g/);
+      await click(beta ? "Open islet from body" : "Open glycogen from body");
+      if (beta) {
+        const site = p.locator('canvas[data-tissue=islet][data-target="beta-5"]');
+        await site.waitFor();
+        await p.getByRole("button", { name: "One channel", exact: true }).waitFor();
+        await click("One release");
+        await p.locator('canvas[data-tissue="beta-release"]').waitFor();
+        assert.match(new URL(p.url()).searchParams.get("view")!, /islet!!beta-5!network/);
+        await click("Back to islet");
+        await site.waitFor();
+      } else {
+        await p.locator('canvas[data-target="hepatocyte-4"]').waitFor();
+        await click("Inside cell");
+        await p.locator("canvas[data-extent=hepatocyte-4]").waitFor();
+        await click("Back to storage");
+        await p.locator('canvas[data-target="hepatocyte-4"]').waitFor();
+      }
+      await click("Back to body");
+      await lens.waitFor();
+      await p.locator('canvas[data-inset="' + selection + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), view);
+      assert.equal(await clock.inputValue(), "48");
+      await click(beta ? "Clear Beta cell 5" : "Clear Liver cell 4");
+      await p.getByRole("button", { name: "Find " + name, exact: true }).waitFor();
+    }
   }
 }

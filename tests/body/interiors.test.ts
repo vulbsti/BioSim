@@ -14519,6 +14519,14 @@ test("The organ beside the body uses the same structure IDs as the entered secti
   const cell = activitySample("pancreas", "meal", true, "islet.beta-3")!;
   assert.equal(cell.study.target, "beta-3");
   assert.equal(cell.study.targetGroup, "beta");
+  assert.ok(cell.study.isletNetwork);
+  for (const target of ["", "pericytes", "blood", "beta-3"]) {
+    const sample = activitySample("pancreas", "meal", true, target ? "islet." + target : "")!;
+    assert.equal(sample.study.target, target);
+    const entered = studyFor("pancreas", sample.view, "meal");
+    assert.equal(entered?.target, target);
+    assert.ok(entered?.isletNetwork);
+  }
   assert.equal(activitySample("pancreas", "meal", true, heart.pin)?.pin, "");
   assert.equal(activitySample("liver", "meal", true, "lobule.blood")?.study.target, "blood");
   assert.equal(activitySample("liver", "meal", false, "lobule.blood"), undefined);
