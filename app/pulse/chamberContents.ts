@@ -8,6 +8,7 @@ import { refine } from "./refine";
 import {
   chamberCenters,
   fourChamberNormal,
+  cutSheet,
   sliceVertex,
   partId,
   pickGLSL,
@@ -213,8 +214,8 @@ void main(){
    float reach=(1.-smoothstep(rollAt-3.,rollAt+8.,fromInlet.y));
    float channel=exp(-course.x*course.x/(30.+66.*pastTip)) * reach*openIn*nearInlet;
    blood*=1.-.47*plume.x;
-   blood+=mix(rose,glint,.56)*(.12*plume.x+.78*plume.y);
-   blood+=mix(rose,glint,.31)*channel*(.16+.77*head);
+   blood+=mix(rose,glint,.56)*(.08*plume.x+.51*plume.y);
+   blood+=mix(rose,glint,.31)*channel*(.08+.52*head);
    strength+=.19*plume.x+.12*channel;
  }
  // Look through the cut towards the 3D jet beneath the slice. Project
@@ -244,12 +245,14 @@ void main(){
     float crest=field(vec3(bank*8.2,pulse*2.4)+wash*.51);
     float reach=1.-smoothstep(.13,1.48,abs(bank+.51*(fold-.5))+.32*(wash-.5));
     float light=aperture*volume*edge*reach*min(1.,current*1.42);
-    float beam=smoothstep(.31,.74,.36*fold+.42*wash+.22*crest);
-    vec3 wet=mix(vec3(.78,.036,.17),vec3(1.,.112,.055),tint)*(.64+.61*fold);
-    wet+=glint*(.84*beam*beam+.25*beam*crest+.58*beam*beam*beam*crest);
+    // Carry small reflections with the folds, leaving the gaps
+    // transparent enough to see the sampled cells and leaflet edges.
+    float skin=smoothstep(.36,.77,.4*fold+.35*wash+.25*crest);
+    float spray=smoothstep(.56,.84,.62*crest+.38*wash);
+    vec3 wet=mix(rose,glint,.05)*(.69+.79*skin);
+    wet+=glint*(.13*skin+.57*spray*spray);
     blood=mix(blood,wet,light);
-    // Leave the cord fans visible through the moving highlights.
-    strength=mix(strength,.39+.43*beam,light);
+    strength=mix(strength,.22+.26*skin+.27*spray,light);
  }
  if(tracerKeys.y==keyId){
       float extent=max(1.,length(seat));
@@ -268,9 +271,7 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
   // The section can also be mounted in the body's frame. Keep the
   // texture tied to the tissue when an ancestor translates or rotates it.
-  const plane = new T.PlaneGeometry(265, 265).applyQuaternion(
-    new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal),
-  );
+  const plane = cutSheet();
   // The source casts extend into the venous mouths beyond the cropped
   // atrial walls. Reserve one stencil bit for visible backing tissue so
   // those extensions cannot float outside the heart silhouette.

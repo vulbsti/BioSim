@@ -53820,4 +53820,45 @@ async function inspectLiveExperiments(
     assert.equal(await beat.inputValue(), "312");
     assert.equal(await clock.inputValue(), "63");
   }
+  {
+    // At the aortic cut the ejection path and the muscle ridges
+    // beyond it must both be exposed, even when the ventricle is small.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&full=1&angle=four-chambers&cut=77&organ=heart&view=chambers&still=1&beat=.279",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=four-chambers][data-beat='0.279']");
+    const wall = p.getByLabel("Open the heart wall");
+    const menu = p.getByLabel("Inspect a heart structure");
+    await cv.waitFor();
+    await p.getByRole("button", { name: "Inspect aortic valve" }).waitFor();
+    const marker = p.locator(".chamberLabels [data-room=lv] circle");
+    await marker.waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const sample = async (dx: number, dy: number, part: string) => {
+      const box = (await marker.boundingBox())!;
+      const x = box.x + box.width / 2 + dx,
+        y = box.y + box.height / 2 + dy;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await cv.and(p.locator('[data-target="' + part + '"]')).waitFor();
+      assert.equal(await menu.inputValue(), part);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await wall.inputValue(), "77");
+    };
+    await sample(9, 14, "ridges");
+    await menu.selectOption("");
+    await cv.and(p.locator('canvas[data-target=""]')).waitFor();
+    await sample(-7, -17, "lv");
+    await click("Inspect aortic valve");
+    await cv.and(p.locator("canvas[data-target=aortic]")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Enter");
+    await p.locator("canvas[data-extent=in-lv-aortic][data-beat='0.279']").waitFor();
+    await click("Back to section");
+    await cv.waitFor();
+    assert.equal(await wall.inputValue(), "77");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+  }
 }

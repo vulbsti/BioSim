@@ -24460,7 +24460,8 @@ test("By folds keeps the labelled source on a visible gastric pit for meal and w
 
 test("The outlet section keeps the meeting point of the moving cusps and the lining behind it", async () => {
   const { valveOutlets } = await import("../../app/body/valveOutlets");
-  const { fourChamberNormal, outletNormal, chamberCenters } = await import("../../app/pulse/section");
+  const { fourChamberNormal, outletNormal, chamberCenters, sectionDistance } =
+    await import("../../app/pulse/section");
   const tilt = new T.Vector3();
   const h0 = chamberCut(23);
   outletNormal(h0, tilt);
@@ -24472,6 +24473,13 @@ test("The outlet section keeps the meeting point of the moving cusps and the lin
     assert.ok(Math.abs(n.dot(fourChamberNormal) - 1) < 1e-6);
     assert.ok(n.distanceTo(outletNormal(h + 0.125, tilt)) * 70 < 0.125);
     if (h < -22 || h > 16) assert.ok(n.equals(fourChamberNormal));
+    // The curved side must also pass each tissue point just once.
+    for (let x = -70; x <= 70; x += 2) {
+      const pt = new T.Vector3(x, 0, 0).projectOnPlane(fourChamberNormal);
+      const d = sectionDistance(pt, n, h);
+      assert.ok(sectionDistance(pt, tilt, h + 0.125) < d);
+      if (h < -26 || h > 16) assert.ok(Math.abs(d + h) < 1e-6);
+    }
   }
   for (let n = 1; n <= 100; n++) {
     assert.ok(chamberCut(n) > chamberCut(n - 1));
@@ -24506,7 +24514,17 @@ test("The outlet section keeps the meeting point of the moving cusps and the lin
         assert.ok(tips.every((p) => p.distanceTo(tips[0]) < 0.001));
         for (let i = 0; i < 100; i++) {
           const p = inMovingHeart(tips[0].clone(), c, i / 100);
-          assert.ok(p.dot(outletNormal(h, tilt)) < h, valve + " loses its centre at " + i);
+          outletNormal(h, tilt);
+          assert.ok(sectionDistance(p, tilt, h) < 0, valve + " loses its centre at " + i);
+          if (valve === "aortic") {
+            // A flat section through the root can leave 23 mm of
+            // tissue over the ventricle. Keep its core and exit in view.
+            for (const u of [0, 0.5]) {
+              const point = chamberCenters.lv.clone().lerp(valveOrigin("aortic"), u);
+              const d = sectionDistance(inMovingHeart(point, c, i / 100), tilt, h);
+              assert.ok(d > -9 && d < 0, "ventricular path at " + i + ": " + d);
+            }
+          }
         }
         walls.update(c, phase, undefined, valve, true, undefined, h);
         const wall = layer(valve);

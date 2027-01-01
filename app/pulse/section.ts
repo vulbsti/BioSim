@@ -19,9 +19,43 @@ export function outletNormal(height: number, out: T.Vector3) {
   const amount = T.MathUtils.smoothstep(height, -22, -2) * (1 - T.MathUtils.smoothstep(height, -2, 16));
   return out.copy(fourChamberNormal).addScaledVector(tiltTowardLeft, 0.155 * amount);
 }
-export const sliceVertex = `
+// A plane through the aortic root can miss the contracting left
+// ventricle entirely. Continue the cut along its long axis on the
+// far side of the valve. While we open the wall, no tissue point
+// should disappear and then reappear. Keep the slope below one.
+export const outletDepthAt = (height: number) =>
+  Math.max(0, Math.min(22, (height + 26) * 0.92)) * (1 - T.MathUtils.smoothstep(height, -2, 16));
+const shoulder = 3,
+  flank = 29;
+export function sectionDistance(point: T.Vector3, normal: T.Vector3, height: number) {
+  const weight = T.MathUtils.smoothstep(point.dot(tiltTowardLeft), shoulder, flank);
+  return (
+    T.MathUtils.lerp(point.dot(normal), point.dot(fourChamberNormal) + outletDepthAt(height), weight) - height
+  );
+}
+// Only this direction curves. Use matching strips for blood and muscle.
+export function cutSheet() {
+  const up = new T.Vector3().crossVectors(fourChamberNormal, tiltTowardLeft);
+  return new T.PlaneGeometry(265, 265, 160).applyMatrix4(
+    new T.Matrix4().makeBasis(tiltTowardLeft, up, fourChamberNormal),
+  );
+}
+const profile = `
+ uniform float cutBack;
  const vec3 cutAxis=vec3(${fourChamberNormal.toArray().join(",")});
- vec3 onCut(vec3 point){return point-cutAxis*dot(point,planeNormal);}
+ const vec3 lateralAxis=vec3(${tiltTowardLeft.toArray().join(",")});
+ float surfacePoint(vec3 p){
+   float bank=smoothstep(${shoulder.toFixed(1)},${flank.toFixed(1)},dot(p,lateralAxis));
+   return mix(dot(p,planeNormal), dot(p,cutAxis)+cutBack,bank);
+ }
+`;
+export const sliceVertex = `
+ ${profile}
+ vec3 onCut(vec3 point){return point-cutAxis*surfacePoint(point);}
+ vec3 faceDirection(vec3 point){
+    vec3 stepAlong=lateralAxis*.5;
+    return normalize(cutAxis+lateralAxis*(surfacePoint(point+stepAlong)-surfacePoint(point-stepAlong)));
+ }
 `;
 // Keep the valve depths. At the closed end, clear the last of the arch
 // (~61.5 mm) with a small margin so the first drag cuts actual tissue.
@@ -274,7 +308,8 @@ vec3 inBlood(vec3 c,vec3 eye,float room){
 export const cutGLSL = `
 uniform float plane;
 uniform vec3 planeNormal;
-float acrossCut(vec3 p){return dot(p,planeNormal)-plane;}
+${profile}
+float acrossCut(vec3 p){return surfacePoint(p)-plane;}
 `;
 export const chamberCenters: Record<Chamber, T.Vector3> = {
   la: new T.Vector3(-6.183, -14.518, -33.525),
@@ -346,7 +381,7 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
           pos=here+cutAxis*plane;
           vec4 mv=modelViewMatrix*vec4(here,1.);
           eye=-mv.xyz;
-          N=normalMatrix*normalize(planeNormal);
+          N=normalMatrix*faceDirection(position);
           gl_Position=projectionMatrix*mv;
        }
      `,
@@ -402,12 +437,9 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
        }
      `,
   });
-  const face = new T.Mesh(new T.PlaneGeometry(265, 265), section);
+  const face = new T.Mesh(cutSheet(), section);
   face.name = "Cut through muscle";
   face.renderOrder = -10;
-  face.geometry.applyQuaternion(
-    new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal),
-  );
   group.add(face);
   let wall: T.BufferGeometry | undefined;
   const supports: T.Mesh[] = [];

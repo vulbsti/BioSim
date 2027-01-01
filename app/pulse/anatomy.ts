@@ -22,6 +22,7 @@ import {
   chamberCenters,
   fourChamberNormal,
   outletNormal,
+  outletDepthAt,
 } from "./section";
 import { headForMesh, valveHit } from "./supports";
 import { vesselCut } from "./vesselCut";
@@ -436,6 +437,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     highlight: { value: 0 },
     chest: { value: 1 },
     plane: { value: 200 },
+    cutBack: { value: 0 },
     planeNormal: { value: fourChamberNormal.clone() },
     section: { value: 0 },
     sideGlow: { value: 1 },
@@ -747,6 +749,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       const planeHeight = sectional ? (model.rootCut ?? cutAt(wall)) : 200;
       uniforms.plane.value = planeHeight;
       outletNormal(model.rootCut ?? 200, uniforms.planeNormal.value);
+      uniforms.cutBack.value = outletDepthAt(model.rootCut ?? 200);
       uniforms.section.value = +sectional;
       uniforms.selectedCenter.value.copy(chamberCenters[room]);
       uniforms.sideGlow.value = +(room[0] === "l");

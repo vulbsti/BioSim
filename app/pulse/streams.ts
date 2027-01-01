@@ -186,16 +186,16 @@ uniform vec3 tracerTint;
       float film=field(2.18*beam+vec3(.41*bend,streak));
       float shine=smoothstep(.39,.81,.53*streak+.33*film+.14*ribbon);
       vec3 dyeColor=mix(vec3(.33,.008,.057),vec3(.62,.025,.022),dye);
-      c=dyeColor*(.64+.82*shine)+vec3(.94,.43,.24)*(.48*shine*shine+.21*wave);
+      c=dyeColor*(.64+.82*shine)+vec3(.94,.43,.24)*(.21*shine*shine+.13*wave);
       // Catch light along the moving liquid. Crests and the fine
       // reflections ride the same station through a wrapping beat.
       float ridge=field(vec3(radial*4.8+bend*.75,bend.x*1.58)+.35*film);
       float streaks=smoothstep(.48,.81,.61*ridge+.39*film);
       vec3 gleam=mix(vec3(1.,.56,.59),vec3(1.,.72,.52),dye);
-      c+=gleam*current*(.28*shine+.91*streaks*shine+.58*streaks*streaks);
+      c+=gleam*current*(.075*shine+.21*streaks*shine+.68*pow(streaks,5.));
       float loose=smoothstep(.09,.38,abs(st.x-.53));
       float blend=deep*(1.-.5*loose)+.38*loose*eddy;
-      alpha=plume*aperture*blend*(.61+.43*current)*(.53+.38*shine+.22*streaks);
+      alpha=plume*aperture*blend*(.43+.31*current)*(.25+.37*shine+.37*streaks);
     }
     if(roomKey>0.){
       // Unwind the valve sample's spin and travel. The angular and

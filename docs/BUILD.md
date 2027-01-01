@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Inside the heart’s four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&full=1&angle=four-chambers&cut=93&organ=heart&view=chambers) · [PR 1252](https://github.com/vulbsti/BioSim/pull/1252). In Explore, ask “inside my heart”. Switch between **Filling** and **Ejection**. Tap the aortic valve, then choose **Enter** to look up at it from the ventricle. Use **This experiment** to keep a comparison.
+**Current work.** [See the left ventricle empty through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&full=1&angle=four-chambers&cut=77&organ=heart&view=chambers&still=1&beat=.279) · [PR 1253](https://github.com/vulbsti/BioSim/pull/1253). Scrub the beat. Watch the outlet close and the inlet open. Compare **Ejection** with **Filling**, then tap the valve or the ridges near the bottom of the chamber.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the blood across the moving valves in the four-chamber section. Check whether the inflow actually reads as liquid and whether a tap lands on the structure you see.
+**Next visible work.** Make the blood itself easy to investigate in the cutaway. Keep the first tap on a chamber stable, preserve access to cords and ridges, and make it possible to follow the flow from there without losing the beat.
 
-**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 38 focused checks passed. Inspected the working example, a paused meal with an insulin comparison, aortic valve selection and entry. Tested the route and held beat on desktop and two phone sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1253 passed all 821 Body and 21 Pulse checks. The browser tour has been exercised in sections. 72 focused Body checks and all 21 Pulse checks passed. Reviewed nine depths and held phases. Direct taps, valve entry and return retained the cut and beat at 1366, 390 and 320 px. Checked the existing Pulse return at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the pumping chamber and the aortic valve in the same cutaway · [PR 1253](https://github.com/vulbsti/BioSim/pull/1253)
+
+The earlier slice cut through muscle over the contracting left ventricle. A curved teaching cut now exposes the path to the aortic root, with the same boundary for tissue, blood, taps and markers. Softer moving highlights leave room to see the enlarged cells pass the leaflets.
 
 ### 1 January · Open the beating heart in section from Explore · [PR 1252](https://github.com/vulbsti/BioSim/pull/1252)
 
