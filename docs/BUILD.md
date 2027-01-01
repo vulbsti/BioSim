@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow the incoming blood](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1187](https://github.com/vulbsti/BioSim/pull/1187). Choose Four chambers → Filling. Drag the small beat graph forward until the flaps meet. Compare the crossing with the turn inside the lower chamber.
+**Current work.** [Try a meal from Exercise](http://localhost:3016/body/?case=run&dose=70&t=37&compare=hemoglobin&live=1&still=1) · [PR 1188](https://github.com/vulbsti/BioSim/pull/1188). Select Stomach. Try a mixed meal opens the stomach at minute 12. Use ← Exercise to restore the original time, selection and view. Enter stomach keeps the current run.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at the whole body on a fresh laptop and phone. Check whether someone can discover and return from a living organ without knowing a route name or opening a shared link.
+**Next visible work.** Check whether the whole-body selection explains what the other organs do and whether the timeline describes the selection. Start with the unfamiliar parts that keep showing a muscle reading.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Snapshot 1184 found one older shared protein/glucose caption expectation. The corrected replay and glucose control now pass. A full rerun is pending. The 21 Pulse tests passed, including the relationship between each reflection and admitted volume. Reviewed the opening and closing sequence at phone size, both outlet cuts and the ordinary section. At 1366, 390 and 320 pixels the browser compared a selected mitral valve and the two meal tracers. The tracers disappear at closure and the blood map retains its time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tried all seven examples and returned at 320 pixels. At 1366, 390 and 320 pixels, turned a framed abdomen and returned from minute 12 of a mixed meal to Exercise with the same camera within 0.01 scene units, time, dose and haemoglobin comparison. Enter retained Exercise. Also replayed the original outlet selection and wall opening. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Make the alternative experiment visible at the body · [PR 1188](https://github.com/vulbsti/BioSim/pull/1188)
+
+Select the stomach during Exercise to see why there is no food. The experiment shortcut can open a separate meal, water or heat example for seven organs. The usual Enter action still opens the current experiment. The back button in a temporary visit brings back the original comparison, selection and camera.
 
 ### 1 January · Show the moving current through the heart wall slider · [PR 1187](https://github.com/vulbsti/BioSim/pull/1187)
 

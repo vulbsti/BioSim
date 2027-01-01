@@ -767,6 +767,8 @@ type Props = {
   depth: Study | null;
   bodySection?: Study;
   selectionViews?: ReactNode;
+  exampleNote?: string;
+  returnExample?: ReactNode;
   nearbyEntry?: { label: string; open: () => void };
   selectionInfo?: {
     title: string;
@@ -5038,7 +5040,7 @@ export function BodyView(props: Props) {
     [sectionsShown, livePump, ridgeState, cycleState],
   );
   const companion = props.onBodyLink;
-  const showContext = !!companion && !together && sectionLayout === "wide";
+  const showContext = !!(companion || props.exampleNote) && !together && sectionLayout === "wide";
   const slimContext = !!companion && maximized && !together && sectionLayout === "compact";
   // In the compact view there's space for one action beside the camera.
   // Keep the neighbouring organ available in Views while inside is one tap away.
@@ -16217,6 +16219,7 @@ export function BodyView(props: Props) {
                     )}
                   </div>
                 )}
+                {props.exampleNote && <p className="exampleNote">{props.exampleNote}</p>}
                 {(!slimContext || shortEntry) && nextTissue}
                 {props.selectionViews}
                 {props.preview && props.siteAction && !props.swallow?.inspection && (
@@ -16270,11 +16273,12 @@ export function BodyView(props: Props) {
               <ArrowLeft size={14} /> {oxygenResponse ? "Oxygen" : waterResponse ? "ADH" : "Insulin"}
             </button>
           )}
-          {props.returnToBody && !(depth?.kind === "oxygen-loop" && depth.parent === "exercise") && (
-            <button className="toBody" aria-label="Back to body" onClick={props.returnToBody}>
-              <ArrowLeft size={14} /> Body
-            </button>
-          )}
+          {props.returnExample ||
+            (props.returnToBody && !(depth?.kind === "oxygen-loop" && depth.parent === "exercise") && (
+              <button className="toBody" aria-label="Back to body" onClick={props.returnToBody}>
+                <ArrowLeft size={14} /> Body
+              </button>
+            ))}
           {props.preview && (
             <button
               className="enterOrgan"
