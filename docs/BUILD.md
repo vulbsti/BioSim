@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow sugar across the lining](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=gut&view=tunnel~passage&path=Carbs.6&trace=gut&angle=gut-passage&still=1) · [PR 1204](https://github.com/vulbsti/BioSim/pull/1204). Choose **Next**. Follow the ring in from the passing fluid. Look for the red cells beyond the wall where it stops. **Ride with blood** starts at that point. **Previous** restores the crossing. Check the time beside the path name.
+**Current work.** [Watch oxygen reach working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&watch=oxygen&compare=hemoglobin&pair=oxygen) · [PR 1205](https://github.com/vulbsti/BioSim/pull/1205). Slide to **In** and choose **Play transfer**. Watch the gold leave both cells and reach the folds. At **Out** compare the blue oxygen still in each blood sample. Tap a sample to isolate it. Open either Hb label to enter at the held position.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare exercise at the same minute and pose. Follow oxygen from lungs to working muscle. Check how clearly the body shows the change in demand and blood flow, with the separate example stride held fixed. Then repeat the comparison on the water and heat overviews.
+**Next visible work.** At minute eight switch between 60% and 30% effort. Improve how clearly perfusion and oxygen use change in the whole body, keeping the demo gait separate. Check early recovery when the two quantities diverge. Then compare the responses to water and heat.
 
-**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 37 focused anatomy and uptake checks passed. At 320, 390 and 1366 px checked the crossing, return, reduced motion, other nutrients, absent uptake and the water clock. Checked the path header at seven widths, including 711 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 103 focused checks passed. At 320, 390 and 1366 px checked the visible blue area in both lenses, replay, saving, entering either muscle and returning. Checked the paired layout against the side panels at laptop widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Compare what remains in two blood samples · [PR 1205](https://github.com/vulbsti/BioSim/pull/1205)
+
+The matched oxygen replay starts close to the two red cells, follows the release until the receiving fold lights up, then closes in again downstream. Blue stays with the cell. Gold enters muscle. The symbols stand for oxygen in equal volumes of blood. The comparison preserves the selected time and the two actual modeled loads.
 
 ### 1 January · See the first glucose crossing before the ride in blood · [PR 1204](https://github.com/vulbsti/BioSim/pull/1204)
 

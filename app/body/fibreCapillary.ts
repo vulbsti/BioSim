@@ -117,6 +117,7 @@ export function capillary(
   const lit = [...retained.meshes, ...delivered.meshes].map((m) => m.material as T.Material);
   const chosen = cells.map((cell, i) => new Set([cell.material, ...lit, ...receivers[i % perWindow]]));
   const follow = v3();
+  const sample = { center: v3(), receiver: v3(), transit: 0 };
   const owners: number[] = [];
   const isolated = receivers.map(
     (set) => new Set([...set, ...delivered.meshes.map((m) => m.material as T.Material)]),
@@ -187,6 +188,9 @@ export function capillary(
       position(m, t, lane);
       if (active) {
         // On a deliberate ride keep both the cell and its landing site in sight.
+        sample.center.copy(m.position);
+        sample.receiver.copy(goal);
+        sample.transit = (t - release) / transferSpan;
         follow.copy(m.position);
         const near =
           smooth(release - 0.1, release + 0.04, t) * (1 - smooth(release + 0.24, release + 0.37, t));
@@ -228,5 +232,5 @@ export function capillary(
     retained.end();
     delivered.end();
   }
-  return { update, pick, follow };
+  return { update, pick, follow, sample };
 }

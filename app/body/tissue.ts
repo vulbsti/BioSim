@@ -6,6 +6,8 @@ export type InteriorScene = {
   group: T.Group;
   // Optional world point for explicit travel with a moving subject.
   follow?: T.Vector3;
+  // Keep both comparison lenses on the carrier between the handoffs.
+  oxygenSample?: { center: T.Vector3; receiver: T.Vector3; transit: number };
   branches?: import("./circuitNetwork").CircuitAtlas;
   traceIslet?: (id: string, at: number) => import("./insulinRoute").IsletOutlet | undefined;
   connect?: (paths: import("../physical/vessel-flow").VesselGraph) => void;

@@ -39,6 +39,7 @@ export function fibreScene(): InteriorScene {
   return {
     group,
     pick: blood.pick,
+    oxygenSample: blood.sample,
     follow,
     dispose,
     update(f, dt, _breath, target, opening, passage, _delay, study) {
@@ -50,6 +51,10 @@ export function fibreScene(): InteriorScene {
       open(sat(opening), following);
       blood.update(f, dt, target, passage, study?.muscleSeat, following, study?.release === "receiver");
       follow.copy(blood.follow).multiply(group.scale);
+      if (target.startsWith("carrier-")) {
+        blood.sample.center.multiply(group.scale);
+        blood.sample.receiver.multiply(group.scale);
+      }
     },
   };
 }

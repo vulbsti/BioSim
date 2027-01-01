@@ -8,14 +8,18 @@ import { SceneClock } from "./SceneReplay";
 import { oxygenWindows } from "./mealWindows";
 
 const lower = samples.hemoglobin.rows.find((r) => r.key === "hemoglobin")!.value;
-export const comparisonAt = (progress: number) => 0.38 + 0.257 * progress;
-export const comparisonProgress = (at: number) => Math.min(1, Math.max(0, (at - 0.38) / 0.257));
+// Finish downstream, after the oxygen has reached the fold. The saved
+// position is a location on the capillary and survives a replay change.
+const inlet = 0.38,
+  distance = 0.74 - inlet;
+export const comparisonAt = (progress: number) => inlet + distance * progress;
+export const comparisonProgress = (at: number) => Math.min(1, Math.max(0, (at - inlet) / distance));
 export function muscleClock(held?: number) {
   return new SceneClock(
     {
       name: "Oxygen across muscle",
       span: 7,
-      start: held === undefined ? 0.46 : comparisonProgress(held),
+      start: held === undefined ? 0.34 : comparisonProgress(held),
       label: () => "",
     },
     false,
@@ -115,6 +119,10 @@ export function MuscleControl({ match }: { match: MuscleMatch }) {
   const name = clock.playing ? "Pause transfer" : clock.current >= 1 ? "Replay transfer" : "Play transfer";
   return (
     <div className="liveReadings muscleMatch">
+      <div className="oxygenKey">
+        <span>O₂ staying in blood</span>
+        <span>O₂ entering muscle</span>
+      </div>
       <div className="oxygenTrips">
         <button className="inspectBladder" onClick={() => match.toggle(false)}>
           Lung &amp; thigh
