@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Change the tissue sample, keep the branch](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100) · [PR 1173](https://github.com/vulbsti/BioSim/pull/1173). Use See delay. At this instant the chest is emptying. Switch from Patch 20 to Patch 1, then back, and watch the sample’s direction.
+**Current work.** [Ride out to the fork](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2455!wall~~to-FJ2455&pose=0,0,1,0,0,0&angle=air-inside&cut=95&phase=0.165&still=1) · [PR 1174](https://github.com/vulbsti/BioSim/pull/1174). Choose Ride out, pause and inspect the wall. At the fork, Ride in follows the next inhalation. Switch lungs by selecting a main opening and choosing Follow branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check how someone can follow a breath inside the selected bronchus from free exploration, see where the two sides diverge and carry that selection to a small airway. Watch for unexplained jumps in scale.
+**Next visible work.** Stay with the same breath across a tissue selection and its small airway. Make the current fill, direction and amount moved over a whole breath understandable on the phone. Recheck delayed filling alongside the open reference.
 
-**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Production checks at 1366, 390 and 320 pixels exercise the five groups, individual tissue changes, delayed filling, reload and round trips to the small airway, including the previously obscured Clear patch button. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1170 passed all 774 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Two focused model checks cover both directions and the guided inhale. Browser checks at 1366, 390 and 320 pixels cover switching lungs at the fork, pause and reload mid-exhale, both ends of the free ride, manual interruption, the trip to the small airway and back, and the existing Oxygen tour from the nose to the air sac. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow an exhale or inhale through the selected branch · [PR 1174](https://github.com/vulbsti/BioSim/pull/1174)
+
+When exploring a bronchus freely, Ride out backs up with an exhalation and Ride in travels inward with an inhalation. Starting either replay aligns the breath with the camera. The two sliders remain independent on pause. Selecting an alternate airway leaves Follow branch available and prevents starting a ride down the previous airway by mistake.
 
 ### 1 January · Separate the tissue tips from their supplying airway · [PR 1173](https://github.com/vulbsti/BioSim/pull/1173)
 

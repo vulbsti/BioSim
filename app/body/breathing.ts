@@ -33,6 +33,21 @@ export function inhalationAt(position: number, branch = false) {
   // the turn of the breath. Camera time is an illustrative slowdown.
   return inhaleShare * (branch ? 0.885 + 0.1 * u : 0.035 + 0.85 * u);
 }
+// A free visit can replay either half of a breath along one branch.
+// The camera travels on the airway centreline. Its position does not
+// measure how far an individual parcel of air has moved.
+export function branchPhase(at: number, out: boolean) {
+  const position = sat(at / 100);
+  return out ? inhaleShare + (1 - inhaleShare) * (1 - position) : inhaleShare * position;
+}
+export function rideOut(at: number, phase: number, entry: number) {
+  if (at <= 0) return false;
+  if (at >= 100) return true;
+  // Continue the same leg after a pause or a saved view. At a fresh
+  // entrance near the tip head back towards the fork.
+  if (Math.abs(branchPhase(at, true) - phase) < 0.0001) return true;
+  return at >= entry && Math.abs(branchPhase(at, false) - phase) > 0.0001;
+}
 export type Breath = ReturnType<typeof breathAt>;
 
 export function airwaySurface(raw: T.BufferGeometry, id: string) {

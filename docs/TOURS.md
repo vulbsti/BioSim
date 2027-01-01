@@ -1086,6 +1086,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+**[Exhale toward the fork](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2455!wall~~to-FJ2455&pose=0,0,1,0,0,0&angle=air-inside&cut=95&phase=0.165&still=1)** · Choose **Ride out**. The camera backs up along this bronchus while the amber air moves toward the windpipe. Watch the location on the little map. At **Fork**, **Ride in** follows the blue current into the same side. Pause or touch a wall to investigate. Each ride sets the breath to match the camera position. The journey is slowed down and the volume covers both lungs.
+
 **[Watch one tip fill](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100)** · The left list identifies the airway. The next one picks an illustrated patch on its branches. Try **See delay**. At this moment is the whole chest filling or emptying? Switch from **Patch 20** to **Patch 1**, then back. Look at the direction in the magnifier and try **Reopen**. The millilitres describe both lungs. The percentage in the lens describes one sample.
 
 **[Which branch serves this part of the lung?](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~~wall&cut=100)** · Choose **Right lower**, then **Base · side**. The body’s right is on your left from the front. Follow the highlighted tree into the pink tissue. Slide from inhale to exhale, then tap the magnifier to enter that branch. **Back to lungs** keeps your breath and viewing angle. From the whole body choose **Lungs** → **Enter lungs** and move **Open the lungs** all the way to **Airways** to get here.

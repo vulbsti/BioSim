@@ -528,6 +528,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**Down a branch and back out** · Free exploration pairs the camera’s progress with a slowed replay of one half of a whole breath. Starting the replay sets the breath to match the camera. Either slider still works separately after a pause. Choosing the other main opening at the fork should offer Follow branch before travelling into the new tree. The guided oxygen journey continues its existing inhalation across the fork.
+
 **Stay on a branch** · The airway chooser groups the segments by lobe. A second chooser holds just the tissue samples for the selected branch, including when viewed on the body. Switching between them keeps the breath, camera and selected airway. Clear patch leaves the parent selected. Check the clearance between that button and the sample list at 320 pixels.
 
 **Find an airway without a name** · At the end of Open the lungs the five lobe labels point to vertices of their own airway trees. Choose a lobe and the same space shows its branches. Check all five groups with touch, including the base of each lower lobe. Selecting one must leave the camera alone and make room for the local lens. Closing the cut partway removes these labels so they never point through the remaining wall. Use the list for offscreen structures.

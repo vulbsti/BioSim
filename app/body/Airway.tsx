@@ -305,7 +305,15 @@ export function BreathStrip({
         onInput={(e) => seek(Number(e.currentTarget.value) / 100)}
       />
       {compare && <span className="openFlow">Open · in</span>}
-      <output title="Position in the breath">Phase</output>
+      <output
+        title={
+          label === "Upper airway breath phase"
+            ? "Both lungs combined, above the volume at the end of exhalation"
+            : "Position in the breath"
+        }
+      >
+        Phase
+      </output>
     </div>
   );
 }

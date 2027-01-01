@@ -385,7 +385,7 @@ import {
   lobeSupply,
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
-import { inhalationAt, breathAt, respiratoryHits, respiratoryPose } from "./breathing";
+import { branchPhase, rideOut, inhalationAt, breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { beltAt } from "../simulation/regionalBreath";
 import { signalView, sideView, showSignals } from "./LungSignals";
 import { muscleLayers, relaySites } from "./uptakeStudy";
@@ -5770,7 +5770,8 @@ export function BodyView(props: Props) {
           if (strokeLabel.current.textContent !== label) strokeLabel.current.textContent = label;
         }
       }
-      el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
+      el.querySelector("output")!.textContent =
+        mode === "air-entry" ? "Both lungs · " + Math.round(cycle.air) + " mL" : fill;
       if (mode === "alveoli" && cellBar.current && pocketCell(target))
         showCarrier(cellBar.current, pocketCell(target), oldResp, f);
       if (gas && gasBar.current) {
@@ -5942,13 +5943,15 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
-  const toggleBreathRide = useBreathRide(
-    props.breathStop,
+  const freeBranch = !!alongBranch && !props.breathStop;
+  const outward = freeBranch && rideOut(opening, airPhase.current, segmentEntry);
+  const { toggle: toggleBreathRide, running: ridingBranch } = useBreathRide(
+    props.breathStop || freeBranch,
     inAirway,
     !!alongBranch,
     state === "ready",
     opening,
-    (n, begin) => {
+    (n, begin, returning) => {
       if (begin) {
         props.freeze();
         live.current.moving = false;
@@ -5958,10 +5961,11 @@ export function BodyView(props: Props) {
           study(address("air-entry", inAirway ? depth!.parent : head) + "~~inside");
         }
       }
-      airPhase.current = inhalationAt(n, !!alongBranch);
+      airPhase.current = freeBranch ? branchPhase(n, returning) : inhalationAt(n, !!alongBranch);
       setOpenings((prev) => ({ ...prev, [alongBranch ? "branch-travel" : "air-travel"]: n }));
     },
     props.reportAirRide,
+    outward,
   );
   // Use only existing gallery illustrations. No second renderer or
   // synthetic reading should compete with opening the visitor's scene.
@@ -19754,7 +19758,12 @@ export function BodyView(props: Props) {
             {alongBranch ? (
               <>
                 <BronchialRoutes route={alongBranch} choose={(id) => takeAirway(id, opening)} />
-                <button className="depthBack" onClick={intoTube}>
+                <button
+                  className="depthBack"
+                  disabled={!!alternate}
+                  title={alternate ? "Follow the selected branch first" : undefined}
+                  onClick={intoTube}
+                >
                   Small airway
                 </button>
               </>
@@ -23823,6 +23832,29 @@ export function BodyView(props: Props) {
                 onClick={() => takeAirway(branchTo(depth.target))}
               >
                 Enter branch
+              </button>
+            )}
+            {freeBranch && !alternate && (
+              <button
+                type="button"
+                className="airTravel"
+                data-air-ride=""
+                onClick={() => toggleBreathRide()}
+                title={
+                  ridingBranch
+                    ? "Pause and inspect the wall"
+                    : outward
+                      ? "Follow an exhale back to the fork"
+                      : "Follow an inhale down this branch"
+                }
+                aria-label={ridingBranch ? "Pause branch ride" : outward ? "Ride out" : "Ride in"}
+              >
+                {ridingBranch ? (
+                  <Pause size={12} fill="currentColor" />
+                ) : (
+                  <Play size={12} fill="currentColor" />
+                )}
+                {ridingBranch ? "Pause" : outward ? "Ride out" : "Ride in"}
               </button>
             )}
             {alongBranch && <BranchStops id={alongBranch} at={opening} move={travelAir} />}
