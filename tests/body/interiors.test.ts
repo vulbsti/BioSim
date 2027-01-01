@@ -17992,7 +17992,9 @@ test("Vapor above sweat is selectable without blocking the liquid under it", () 
     for (const [x, y, front, pick] of [
       [0.416, 0.48, "mist", "drop"],
       [0.398, 0.32, "mist", "mist"],
-      [0.34, 0.37, "skin", "skin"],
+      // The wider plume now covers the left side of the film.
+      [0.34, 0.37, "mist", "mist"],
+      [0.22, 0.37, "skin", "skin"],
       [0.48, 0.66, "drop", "drop"],
     ] as const) {
       ray.setFromCamera(new T.Vector2(2 * x - 1, 1 - 2 * y), camera);
@@ -27134,6 +27136,32 @@ test("The water overview keeps the outlet in place as the stored urine and dome 
       assert.equal(fluid.visible, bladder > 0);
       previous = top;
     }
+  } finally {
+    scene.dispose();
+  }
+});
+
+test("A wet pore separates what rises from what remains liquid", async () => {
+  const { glandState } = await import("../../app/body/sweat");
+  const { wetting } = await import("../../app/body/poreFilm");
+  const open = timeline("heat", 38)[48];
+  const limited = timeline("heat", 38, false, "runoff")[48];
+  const scene = sweatScene();
+  const vapor = scene.group.children.find((v) => v.name === "mist") as T.InstancedMesh;
+  const drops = scene.group.children.find(
+    (v) => v.name === "drop" && v instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const sample = (f: typeof open) => {
+    scene.update(f, 0, 0, "", 1, 0.54);
+    return { ...wetting(0.54, glandState(f)), mist: vapor.count, drops: drops.count };
+  };
+  try {
+    const a = sample(open),
+      b = sample(limited);
+    assert.ok(a.radius < b.radius && a.mist > b.mist && a.drops < b.drops);
+    const none = sample({ ...open, sweat: 0, cooling: 0 });
+    assert.deepEqual([none.radius, none.length, none.mist, none.drops], [0, 0, 0, 0]);
+    assert.deepEqual(sample(open), a);
   } finally {
     scene.dispose();
   }

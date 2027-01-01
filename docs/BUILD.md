@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the kidneys recover water](http://localhost:3016/body/?case=drink&dose=600&t=109&live=1&still=1) · [PR 1208](https://github.com/vulbsti/BioSim/pull/1208). Switch between **600** and **300** at 54:30. Watch the width of the gold stream and how far the bladder has filled. Enter **Kidney tubule**, select a blue ring and open **Duct**. **Follow** takes you across that cell. Open **Inside AQP2** to see the crossing in single file.
+**Current work.** [Compare evaporation and runoff](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) · [PR 1209](https://github.com/vulbsti/BioSim/pull/1209). Switch from **75%** to **25%**. Watch the right window for the wet trail spreading downhill. Enter **Skin surface** and choose **One bead**. Hold the slider three quarters across. Switch between **Evaporate** and **Run off** without changing the whole-body percentage.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Hold a heat exposure still and compare how much of the sweat evaporates. Make it easy to see how a bead forms, spreads and runs off or vanishes at the pore. Preserve the visible response of the entire skin.
+**Next visible work.** Revisit the first minute with a fresh browser and no saved link. Check whether a visitor can find and enter a living part from the whole body, understand how to change it and get back to the event they started with.
 
-**Verification so far.** Snapshot 1206 passed all 793 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 57 focused checks passed. Compared the rendered area of the gold wash at 320, 390 and 1366 px. Checked the route from channel 20 through an available pore and the same site in storage. A 390 px touch test also followed channel 4 from the drink comparison through the first cell to the pore and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1206 passed all 793 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 20 focused checks passed. At 320, 390 and 1366 px compared the images of the wet patch and bead, held a phase, picked the liquid, followed the coil to the surface and restored a view. Checked a dry example and direct vapor selection separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See which part of the sweat leaves as vapor · [PR 1209](https://github.com/vulbsti/BioSim/pull/1209)
+
+The right Heat window moves closer to the pore. A glistening film spreads over the actual skin folds and feeds a liquid trail. Shimmer indicates where invisible vapor rises. The wet area, runoff and shimmer respond to the modeled state and disappear with no sweat. One bead starts with the more common ending for the selected percentage. A specific bead picked on the skin still keeps its own course.
 
 ### 1 January · Compare urine flow and follow water back into blood · [PR 1208](https://github.com/vulbsti/BioSim/pull/1208)
 

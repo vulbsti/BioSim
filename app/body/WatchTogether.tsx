@@ -92,9 +92,9 @@ const heat = [
     action: "Sweat cooling",
     metric: "cooling",
     point: [112, 719, 51],
-    scale: 46,
-    offset: [-7, 27, 3],
-    direction: [0.12, 1.03, 1],
+    scale: 30,
+    offset: [-9, 26.6, 1.7],
+    direction: [0.09, 0.68, 1],
   },
 ] as const;
 const stomachOutlet = crossSection(pylorusAt / bendLength).p.toArray();

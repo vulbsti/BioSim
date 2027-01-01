@@ -316,7 +316,7 @@ function dryingRim(scene: Section) {
     scene,
     "salt",
     smallBall(),
-    new T.MeshStandardMaterial({ color: 0xffeacc, transparent: true, opacity: 0.53, depthWrite: false }),
+    new T.MeshStandardMaterial({ color: 0xffeacc, transparent: true, opacity: 0.29, depthWrite: false }),
     310,
   );
   let last = Number.NaN;
@@ -358,7 +358,7 @@ function dryingRim(scene: Section) {
       const radius = 7.6 + 6 * noise(3 * i + 102) + 0.69 * sin(a * 8);
       const x = poreX + radius * cos(a) + 3 * noise(i + 39),
         z = poreZ - radius * sin(a) - 0.3;
-      const r = (0.127 + 0.36 * noise(i + 85)) * coverage;
+      const r = (0.11 + 0.26 * noise(i + 85)) * coverage;
       ring.put(x, height(x, z) + 0.044, z, r * 1.34, r * 0.21, r * 0.94);
       for (let j = 0; j < 5; j++) {
         const k = 241 + i * 5 + j,
@@ -386,14 +386,14 @@ function dryingRim(scene: Section) {
 function surfaceSweat(scene: Section) {
   const dry = dryingRim(scene);
   const shade = new T.MeshPhysicalMaterial({
-    color: 0x79cfea,
+    color: 0x27819a,
     emissive: 0x0b5479,
     emissiveIntensity: 0.42,
     roughness: 0.12,
     clearcoat: 0.92,
     clearcoatRoughness: 0.18,
     transparent: true,
-    opacity: 0.6,
+    opacity: 0.41,
     depthWrite: false,
   });
   const drop = scatter(scene, "drop", new T.SphereGeometry(1, 20, 14), shade, 35);
@@ -402,9 +402,9 @@ function surfaceSweat(scene: Section) {
   // Vapor is invisible. Fade the edges of the small motion cues so
   // the animated indication reads differently from the liquid surface.
   const air = new T.MeshBasicMaterial({
-    color: 0xd1f2ff,
+    color: 0xa8f8fc,
     transparent: true,
-    opacity: 0.235,
+    opacity: 0.328,
     depthWrite: false,
   });
   air.onBeforeCompile = (shader) => {
@@ -424,9 +424,9 @@ softEdge=abs(dot(normalize(normalMatrix*normal),vec3(0.,0.,1.)));
         "#include <opaque_fragment>",
         `
     // Several broad overlapping wakes fade on either side of a curl.
-float fold=plume.x-.44*sin(3.8*plume.y+1.3*plume.z);
-float opacity=exp(-fold*fold*3.35);
-diffuseColor.a*=pow(softEdge,1.7)*(.078+.295*opacity);
+float fold=plume.x-.31*sin(4.6*plume.y+1.13*plume.z);
+float opacity=exp(-fold*fold*7.35);
+diffuseColor.a*=pow(softEdge,1.7)*(.066+.41*opacity);
     #include <opaque_fragment>
     `,
       );
@@ -446,33 +446,35 @@ diffuseColor.a*=pow(softEdge,1.7)*(.078+.295*opacity);
         : 0
       : state.cooling;
     const { radius, neck, film } = spread(phase, state, bead);
-    const n = bead ? 0 : Math.round(3 + runoff * 21);
+    const n = runoff > 0 ? Math.round(3 + runoff * 21) : 0;
     // Small remnants in the relief around the retreating wet edge.
     for (let i = 0; i < n; i++) {
       const t = (phase + noise(i + 37)) % 1;
-      const x = poreX + 4 + (14 + runoff * 48) * t;
-      const z = poreZ - 2.08 + 1.1 * sin(0.37 * x) + (noise(i + 45) - 0.78) * 5.4;
+      const x = poreX + radius * 1.28 + (14 + runoff * 48) * t;
+      const z = poreZ - 3.06 + 0.97 * sin(0.37 * x) - noise(i + 45) * 4.12 - runoff * 1.5;
       const r = (0.19 + 1.21 * noise(i + 1)) * Math.sqrt(runoff) * (0.04 + 0.96 * sin(pi * t));
       drop.put(x, height(x, z) + 0.14 * r, z, 1.41 * r, 0.72 * r, r, -0.13);
     }
     drop.end();
-    for (let i = 0; i < Math.round(cooling * (bead ? 44 : 96)); i++) {
+    for (let i = 0; i < Math.round(cooling * (bead ? 38 : 91)); i++) {
       const rise = (phase * 3 + i * 0.4132) % 1;
       const drift = noise(i + 57) - 0.51;
       const a = pi * (1.09 + noise(i + 26) * 0.84),
         r0 = noise(i + 19);
       const x = poreX + radius * r0 * cos(a);
       const z = poreZ + radius * r0 * sin(a);
-      const r = (0.14 + 0.44 * noise(i + 17)) * Math.pow(sin(pi * rise), bead ? 0.84 : 0.6);
+      const r = (0.24 + 0.42 * noise(i + 17)) * Math.pow(sin(pi * rise), bead ? 0.84 : 0.6);
       vapor.put(
         x +
           rise *
-            (bead ? 7 * drift + 1.4 * sin(5 * rise + 0.5 * drift) : 13 * drift + 2.7 * sin(7 * rise + 2 * i)),
-        height(x, z) + film + neck + (bead ? 12 : 21) * rise,
+            (bead
+              ? 7 * drift + 1.4 * sin(5 * rise + 0.5 * drift)
+              : 9 * drift + 2.5 * sin(6 * rise + 0.07 * x)),
+        height(x, z) + film + (1 - r0) * neck + (bead ? 12 : 16) * rise,
         z + rise * 5 * drift,
-        r * (bead ? 2.61 : 0.94),
-        r * (bead ? 6.15 : 3.95),
-        r * (bead ? 2.08 : 1.12),
+        r * (bead ? 2.51 : 2.45),
+        r * (bead ? 6.15 : 7.15),
+        r * (bead ? 2.08 : 1.53),
         drift * 0.4,
       );
     }

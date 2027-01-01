@@ -27520,7 +27520,7 @@ export function BodyView(props: Props) {
                     onClick={() => {
                       const skip = matchMedia("(prefers-reduced-motion: reduce)").matches;
                       filmAt.current = skip ? 0.7 : 0.16;
-                      study(variant(depth, "drying", ""));
+                      study(variant(depth, props.frame.efficiency < 0.5 ? "sliding" : "drying", ""));
                       if (skip) props.freeze();
                       else if (!props.moving) props.toggleMotion();
                     }}

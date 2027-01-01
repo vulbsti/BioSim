@@ -851,6 +851,8 @@ Following glucose and albumin at the same instant, opening both kidneys in place
 
 **[When does sweat cool the body?](TOURS.md#water-heat-and-salt)** Move between a gland, its duct and the skin. Change the heat example. Compare what evaporates with what runs off.
 
+**At the pore.** In the paired view the wet skin fills the right window. The film spreads from a common opening. At 25% more liquid collects downhill. At 75% the vapor cue is stronger. Open **Skin surface** and choose **One bead**. Compare the two possible endings with the same wetting slider. The surrounding skin may already have salt left from earlier beads.
+
 **What to check next**
 
 In [Heat at 38 °C](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1) look at the colour key beside **Skin flow**. Change the evaporating fraction and follow the flow reading into [one of the dermal loops](http://localhost:3016/body/?case=heat&dose=38&t=48&compare=runoff&organ=skin&view=sweat~~vessel~loop-9&still=1&full=1&cut=100&angle=skin-loop-9&skinPass=0.49&live=1&back=body&phase=0.63). Can you distinguish the red cell turning below the epidermis from sweat going through it? Keep a loop selected, switch evaporation and check that the red cell stays put while the body reading changes. The 16 loops are representative.
