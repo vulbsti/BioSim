@@ -66,6 +66,12 @@ const water = [
     fov: floorAngle,
   },
 ] as const;
+// A fixed field of view keeps the base still as the dome expands.
+// The other view looks out from within this same volume at both inlets.
+const storedWater = [
+  water[0],
+  { ...water[1], scale: 117, fov: 23, offset: [0, 5, 0], storage: true },
+] as const;
 // Two views of one model. Only the first projection advances it.
 const heat = [
   {
@@ -105,8 +111,9 @@ export function liveSections(
   drinking = false,
   phase?: () => number,
   walkingMeal = false,
+  jets = false,
 ) {
-  if (id === "drink" && !drinking) return water;
+  if (id === "drink" && !drinking) return jets ? water : storedWater;
   if (id === "heat") return heat;
   if (id === "run") return exercise;
   const [food, stomach, uptake] =
@@ -216,7 +223,7 @@ export function sectionInfo(s: LiveSection, metric: Metric = s.metric) {
           : "Urine production by both kidneys",
     ],
     filling: [
-      "Look across the bladder floor. Each slit is the end of a ureter, the tube from a kidney. Hold a jet and drag a little further. The opening closes while incoming urine spreads through the stored liquid. This replay keeps the volume fixed.",
+      "As the bladder fills, folds in its lining flatten and the top rises. Watch jets to see where the two ureters bring urine from the kidneys. Hold either jet and drag forward. The opening closes while the jet mixes with the stored liquid. This replay keeps the volume fixed.",
       "Total volume in the bladder",
     ],
     gland: [
@@ -455,6 +462,8 @@ export function sectionCue(s: LiveSection, f: Frame, metric: Metric = s.metric) 
           ? "The tubule returns water to blood."
           : "Water left in the tubule becomes urine.";
     case "filling":
+      if ("storage" in s)
+        return f.bladder <= 0 ? "The bladder is empty." : "The wall expands around the stored urine.";
       return f.urine > 0 ? "The kidneys send urine in pulses." : "The bladder holds urine between pulses.";
     case "junction":
       return f.lymphOutflow > 0
@@ -522,6 +531,7 @@ export function LiveSections({
   reference,
   choice,
   renalRate,
+  showStorage,
   motion,
   crossingCue,
 }: {
@@ -529,6 +539,7 @@ export function LiveSections({
   opening?: React.RefObject<HTMLCanvasElement | null>;
   firstView?: Case;
   shown?: number;
+  showStorage?: () => void;
   motion?: (section: LiveSection) => React.ReactNode;
   reference: Frame;
   choice?: Condition;
@@ -627,7 +638,19 @@ export function LiveSections({
                   <MuscleFlow frame={frame} reference={reference} choice={choice} />
                 ))}
               <div>
-                {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
+                {key === "filling" && showStorage ? (
+                  <button
+                    type="button"
+                    className="storeReturn"
+                    aria-label="Show bladder filling"
+                    onClick={showStorage}
+                  >
+                    ← Filling
+                  </button>
+                ) : (
+                  action
+                )}{" "}
+                <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
               {(!opening || i < shown) && motion?.(section)}
               {(active || showStep) && (

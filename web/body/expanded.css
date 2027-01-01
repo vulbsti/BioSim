@@ -10366,3 +10366,35 @@ dialog.biteSheet {
   background: currentColor;
   margin-right: 5px;
 }
+
+.whole .bodyScene.maximized:has(.fieldGlass) .fieldGlass[data-loupe="filling"] .fieldCaption {
+  & button:is(.storeReturn, .showJets) {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    color: #9af1e3;
+    background: #102f37;
+    border: 1px solid #95fbe155;
+    width: auto;
+    padding: 2px 9px;
+    font-size: 12px;
+    min-height: 25px;
+    justify-content: center;
+    border-radius: 20px;
+    white-space: nowrap;
+    pointer-events: auto;
+    &::after {
+      content: none;
+    }
+  }
+  & button.storeReturn {
+    min-height: 20px;
+    padding: 0 6px;
+  }
+  @media (max-width: 790px) {
+    & button:is(.storeReturn, .showJets) {
+      font-size: 11px;
+      min-height: 22px;
+    }
+  }
+}

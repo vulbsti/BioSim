@@ -95,10 +95,10 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         float skew=p.y*.098-p.x*.046+.41*ripple+.36*drift;
         float glint=pow(.5+.5*cos(skew),16.)*(.34+.66*drift*drift);
         float flash=(.13*glint+.36*rim)*(.64+.36*(1.-depthTint))+fresnel*.20;
-        vec3 tint=mix(vec3(1.05,.70,.14),vec3(.86,.49,.067),depthTint);
+        vec3 tint=mix(vec3(1.05,.82,.21),vec3(.97,.59,.078),depthTint);
         vec3 light=tint*(.78+.08*ripple+.064*drift+.085*medium);
         outgoingLight=light+.13*outgoingLight+vec3(1.,.88,.52)*(flash+.91*wake);
-        diffuseColor.a*=clamp((.145+.185*depthTint)*(.54+.46*pulse.z)+.67*rim+.27*wake+.82*flash,0.,1.);
+        diffuseColor.a*=clamp((.192+.43*depthTint)*(.47+.53*pulse.z)+.67*rim+.27*wake+.82*flash,0.,1.);
         #include <opaque_fragment>`,
       );
   };

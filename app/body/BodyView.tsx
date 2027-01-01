@@ -2134,6 +2134,7 @@ export function BodyView(props: Props) {
   // An explicit replay position or a saved journey always wins.
   const initialInlet = props.id === "drink" && (props.watchingHome || inBladder) ? 0.25 : inletPhase(0);
   const bladderPhase = useRef(inBladder ? (mark?.moment ?? initialInlet) : (mark?.jetAt ?? initialInlet));
+  const [jetWindow, setJetWindow] = useState(mark?.jetAt !== undefined && !mark.bladderFilling);
   const pairJet = useRef<HTMLInputElement>(null);
   const inletBar = useRef<HTMLInputElement>(null);
   const inflowSeek = useRef<number | null>(null);
@@ -4858,8 +4859,17 @@ export function BodyView(props: Props) {
     (props.selectedSection?.key === "lobule" || props.selectedSection?.key === "absorb");
   const experimentPair = useMemo(
     () =>
-      liveSections(props.id, portion, followUptake, downstream, drinking, () => across.current, walkOverview),
-    [props.id, portion, followUptake, downstream, drinking, walkOverview],
+      liveSections(
+        props.id,
+        portion,
+        followUptake,
+        downstream,
+        drinking,
+        () => across.current,
+        walkOverview,
+        jetWindow,
+      ),
+    [props.id, portion, followUptake, downstream, drinking, walkOverview, jetWindow],
   );
   // The landmarks and live tissue windows share the same margins.
   // A link with the other tissue clock came from the two-window view.
@@ -10396,7 +10406,11 @@ export function BodyView(props: Props) {
                       : filmAt.current
                     : undefined,
         false,
-        kind === "reservoir" ? floorSample : kind === "villus" ? (pairedUptake ?? undefined) : undefined,
+        kind === "reservoir" && !("storage" in (live.current.together?.[1] ?? {}))
+          ? floorSample
+          : kind === "villus"
+            ? (pairedUptake ?? undefined)
+            : undefined,
         cycle,
       );
       return q;
@@ -28207,6 +28221,14 @@ export function BodyView(props: Props) {
               : undefined
           }
           pair={together}
+          showStorage={
+            jetWindow
+              ? () => {
+                  inflowSeek.current = bladderPhase.current;
+                  setJetWindow(false);
+                }
+              : undefined
+          }
           crossingCue={
             material && intakeStudy?.replay ? (
               <>
@@ -28224,6 +28246,20 @@ export function BodyView(props: Props) {
                 <span className="notCrossing">
                   {props.frame.bladder <= 6 ? "Jets shown over 6 mL" : "No inflow now"}
                 </span>
+              );
+            if (s.kind === "reservoir" && !jetWindow)
+              return (
+                <button
+                  type="button"
+                  className="showJets"
+                  aria-label="Watch inlet jets"
+                  onClick={() => {
+                    inflowSeek.current = bladderPhase.current;
+                    setJetWindow(true);
+                  }}
+                >
+                  Watch jets
+                </button>
               );
             if (s.kind === "lymph-valve" && !props.frame.lymphOutflow)
               return <span className="notCrossing">No meal fat now</span>;
@@ -28358,8 +28394,8 @@ export function BodyView(props: Props) {
               seeTract(true);
             }
             if (s.kind === "reservoir") {
-              lookAroundBladder("bladder-floor");
-              seeInlets(true);
+              lookAroundBladder(jetWindow ? "bladder-floor" : undefined);
+              seeInlets(jetWindow);
             }
             if (s.kind === "nephron") setWaterView("with-filtrate");
             if (s.kind === "fibres") seeFibre(true);
@@ -30121,6 +30157,7 @@ export function BodyView(props: Props) {
                     props.id === "drink" && ((together && !drinking) || depth?.kind === "reservoir")
                       ? waterAt.current
                       : undefined,
+                  bladderFilling: props.id === "drink" && !jetWindow && !!together && !drinking,
                   jetAt:
                     renalPanel ||
                     (props.id === "drink" &&

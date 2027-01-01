@@ -65,6 +65,7 @@ export function readView(params: URLSearchParams) {
     ...(skinPass !== undefined ? { skinPass } : {}),
     ...(poreAt !== undefined ? { poreAt } : {}),
     ...(jetAt !== undefined ? { jetAt } : {}),
+    ...(jetAt !== undefined && params.get("bladderWindow") === "filling" ? { bladderFilling: true } : {}),
     ...(coilAt !== undefined ? { coilAt } : {}),
     ...(sweatDuctAt !== undefined ? { sweatDuctAt } : {}),
     ...(ureterAt !== undefined ? { ureterAt } : {}),
@@ -130,6 +131,8 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("sacView");
   if (mark.tubeSite) q.set("tubeSite", mark.tubeSite);
   else q.delete("tubeSite");
+  if (mark.bladderFilling && mark.jetAt !== undefined) q.set("bladderWindow", "filling");
+  else q.delete("bladderWindow");
   if (mark.waterline) q.set("waterline", "1");
   else q.delete("waterline");
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));

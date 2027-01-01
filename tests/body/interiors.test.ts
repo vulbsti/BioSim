@@ -18313,7 +18313,7 @@ test("The live bladder window keeps both inlets inside its round frame at every 
   const scene = bladderScene(),
     frames = timeline("drink", 600),
     study = studyFor("bladder", "reservoir", "drink")!;
-  const view = liveSections("drink", "Carbs")[1];
+  const view = liveSections("drink", "Carbs", false, false, false, undefined, false, true)[1];
   assert.equal(view.kind, "reservoir");
   const camera = new T.PerspectiveCamera(view.fov, 1, 0.1, 900);
   camera.position.z = view.scale / (2 * Math.tan((view.fov * Math.PI) / 360));
@@ -27099,5 +27099,42 @@ test("The muscle window distinguishes early recovery from rest and active work",
     assert.doesNotMatch(sectionCue(site, { ...recovering, muscleFlow: rest.muscleFlow }), /still high/);
     assert.doesNotMatch(sectionCue(site, { ...recovering, muscleUse: working.muscleUse }), /near rest/);
     assert.match(sectionCue(site, late), /Resting/);
+  }
+});
+
+test("The water overview keeps the outlet in place as the stored urine and dome expand", () => {
+  const scene = bladderScene();
+  const view = liveSections("drink", "Carbs")[1];
+  assert.ok(view.kind === "reservoir" && "storage" in view);
+  const eye = new T.PerspectiveCamera(view.fov, 1, 0.1, 900);
+  eye.position.fromArray(view.offset);
+  eye.position.z += view.scale / (2 * Math.tan((view.fov * Math.PI) / 360));
+  eye.updateMatrixWorld();
+  const frame = timeline("drink", 600)[109];
+  const cap = scene.group.getObjectByName("dome") as T.Mesh;
+  const fluid = scene.group.getObjectByName("urine") as T.Mesh;
+  try {
+    let neck = 0,
+      previous = -1;
+    for (const bladder of [0, 42, 118, 256, 780]) {
+      scene.update({ ...frame, bladder }, 0, 0, "", 1, 0.25);
+      const verts = cap.geometry.getAttribute("position");
+      const y = new T.Vector3().fromBufferAttribute(verts, 0).project(eye).y;
+      if (!bladder) neck = y;
+      assert.equal(y, neck);
+      const point = new T.Vector3();
+      let top = -1,
+        radius = 0;
+      for (let i = 0; i < verts.count; i++) {
+        point.fromBufferAttribute(verts, i).project(eye);
+        top = Math.max(top, point.y);
+        radius = Math.max(radius, Math.hypot(point.x, point.y));
+      }
+      assert.ok(top > previous && radius < 1, JSON.stringify({ bladder, top, previous, radius }));
+      assert.equal(fluid.visible, bladder > 0);
+      previous = top;
+    }
+  } finally {
+    scene.dispose();
   }
 });
