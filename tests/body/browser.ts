@@ -50907,4 +50907,93 @@ async function inspectBloodAndTissue(
       .nth(1)
       .waitFor();
   }
+  {
+    // Reach the liver from the regular meal screen. A stop is a moment
+    // within this held meal, including when we enter via a shared path.
+    await p.goto(url);
+    await ready();
+    await p
+      .getByRole("group", { name: "Live experiments" })
+      .getByRole("button", { name: "Meal", exact: true })
+      .click();
+    await ready();
+    await click("Insulin response");
+    const list = p.getByRole("dialog", { name: "Insulin route stops" });
+    const stops = list.locator("ol button");
+    const rail = p.getByLabel("Follow insulin through blood");
+    const time = p.getByLabel("Experiment time");
+    const minute = await time.inputValue();
+    await click("Choose insulin stop");
+    await list.waitFor();
+    assert.equal(await stops.count(), 9);
+    assert.equal(await list.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+    await click("Jump to Portal vein");
+    await p.locator("canvas[data-signal-at='0.143']").waitFor();
+    await p.getByRole("button", { name: "See portal flow" }).waitFor();
+    await click("Choose insulin stop");
+    await list.waitFor();
+    assert.equal(
+      await list.locator('[aria-current="step"]').getAttribute("aria-label"),
+      "Jump to Portal vein",
+    );
+    await p.keyboard.press("Escape");
+    await list.waitFor({ state: "hidden" });
+    assert.equal(await rail.inputValue(), "143");
+    await click("Resume insulin route");
+    await click("Choose insulin stop");
+    await list.waitFor();
+    const held = await rail.inputValue();
+    await p.waitForTimeout(430);
+    assert.equal(await rail.inputValue(), held);
+    await click("Close insulin stops");
+    await p.getByRole("button", { name: "Pause insulin route" }).waitFor();
+    await p.waitForFunction(
+      (from) =>
+        Number(
+          document.querySelector<HTMLInputElement>('[aria-label="Follow insulin through blood"]')?.value,
+        ) > Number(from),
+      held,
+    );
+    await click("Choose insulin stop");
+    await click("Jump to Glucose entry");
+    await p.locator("canvas[data-signal-at='0.902']").waitFor();
+    assert.equal(await time.inputValue(), minute);
+    await click("Injected insulin");
+    await p.getByLabel("Scrub injected insulin").fill("70");
+    await click("Compare paths");
+    const map = p.getByLabel("Scrub insulin routes");
+    await map.fill("45");
+    await click("Heart to muscle");
+    await click("Choose insulin stop");
+    await list.waitFor();
+    assert.equal(await stops.count(), 6);
+    assert.equal(await stops.first().getAttribute("aria-label"), "Jump to Shared return");
+    await click("Jump to Muscle stores");
+    await p.locator("canvas[data-signal-at='0.978']").waitFor();
+    await click("Back to insulin paths");
+    await map.waitFor();
+    assert.equal(await map.inputValue(), "45");
+    await click("Back to insulin route");
+    await p.locator("canvas[data-signal-at='0.902']").waitFor();
+    assert.equal(await time.inputValue(), minute);
+
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.825&angle=surface",
+    );
+    await ready();
+    await click("Follow to liver");
+    await click("Close insulin route");
+    await p.getByRole("button", { name: "Choose insulin stop" }).waitFor();
+    const camera = p.locator(".camera:has(.torsoFit)");
+    assert.ok(
+      await camera.evaluate((el) => {
+        const frame = el.closest(".bodyScene")!.getBoundingClientRect();
+        return Array.from(el.querySelectorAll("button:not(:disabled)")).every((btn) => {
+          const rect = btn.getBoundingClientRect();
+          return !rect.width || (rect.left >= frame.left - 1 && rect.right <= frame.right + 1);
+        });
+      }),
+    );
+  }
 }
