@@ -22091,11 +22091,15 @@ test("The travelling lens uses the live entry cell when a wet villus switches be
           T.BufferGeometry,
           T.MeshStandardMaterial
         >;
-        // Neighbours fade while the material crosses the cell and
-        // recover after the pore. Scrubbing either way must work.
-        assert.ok(red.count > 0);
-        if (t === 0.33 || t === 0.61) assert.ok(red.material.opacity > 0 && red.material.opacity < 0.38);
-        if (t === 0.76) assert.ok(red.material.opacity > 0.85);
+        // Only the receiving loop comes back into focus at the pore.
+        const batch = red.userData.receivingBranch as T.Vector2;
+        assert.ok(batch.x > 0 && batch.x < red.count);
+        const near = red.material.opacity,
+          other = near * batch.y;
+        if (t === 0.33 || t === 0.61) assert.ok(other > 0 && other < 0.38);
+        if (t === 0.33) assert.equal(near, other);
+        if (t === 0.61) assert.ok(near > 0.8);
+        if (t === 0.76) assert.ok(near > 0.85 && other > 0.85);
       }
     }
   } finally {

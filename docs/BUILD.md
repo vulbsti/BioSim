@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch one packet open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~~release-13-980000&angle=at-mucin&cut=0&phase=.54&still=1) · [PR 1203](https://github.com/vulbsti/BioSim/pull/1203). Drag back to the start. Watch the pocket open and tap the strands above the cell. Switch the buffer supply at the same instant. **Cell 13** takes you back to the original pulse.
+**Current work.** [Follow sugar across the lining](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=gut&view=tunnel~passage&path=Carbs.6&trace=gut&angle=gut-passage&still=1) · [PR 1204](https://github.com/vulbsti/BioSim/pull/1204). Choose **Next**. Follow the ring in from the passing fluid. Look for the red cells beyond the wall where it stops. **Ride with blood** starts at that point. **Previous** restores the crossing. Check the time beside the path name.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the route from the stomach through the bend and into one working villus from an ordinary start. Check the visible contact between meal, liquid and absorbing surface and whether a new visitor can follow the same material into the cell and onward to blood.
+**Next visible work.** Compare exercise at the same minute and pose. Follow oxygen from lungs to working muscle. Check how clearly the body shows the change in demand and blood flow, with the separate example stride held fixed. Then repeat the comparison on the water and heat overviews.
 
-**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Two focused checks passed for cell identity, held acid and packet geometry. At 320, 390 and 1366 px tested live playback, rewind, direct taps, the buffer switch, link reload, return to the original cell and the previous gel and probe journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 37 focused anatomy and uptake checks passed. At 320, 390 and 1366 px checked the crossing, return, reduced motion, other nutrients, absent uptake and the water clock. Checked the path header at seven widths, including 711 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the first glucose crossing before the ride in blood · [PR 1204](https://github.com/vulbsti/BioSim/pull/1204)
+
+The guided carbohydrate route plays through the brush and across the cell to the receiving vessel on first forward entry. Reduced motion, saved links and paused returns remain held. Reflections no longer swamp the ring and red cells in the receiving branch come into focus at the opening. The path header shows experiment time during local replays.
 
 ### 1 January · See a single granule join the mucus layer · [PR 1203](https://github.com/vulbsti/BioSim/pull/1203)
 

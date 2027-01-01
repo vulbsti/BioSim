@@ -377,12 +377,14 @@ export function Paths({
 }
 export function PathBar({
   position,
+  heldAt,
   detour,
   pending,
   open,
   leave,
 }: {
   position: PathPosition;
+  heldAt?: number;
   detour: boolean;
   pending: boolean;
   open: (p: PathPosition) => void;
@@ -405,7 +407,19 @@ export function PathBar({
       </button>
       <div className="pathPlace" aria-live="polite">
         <small>
-          {path.label} · {index + 1} of {path.stops.length}
+          <span>
+            {path.label} · {index + 1} of {path.stops.length}
+          </span>
+          {heldAt !== undefined && (
+            <time
+              dateTime={"PT" + heldAt + "S"}
+              title={"Experiment held at " + timeLabel(heldAt)}
+              aria-label={"Experiment held at " + timeLabel(heldAt)}
+            >
+              <Clock3 size={11} aria-hidden />
+              {timeLabel(heldAt)}
+            </time>
+          )}
         </small>
         {detour ? (
           <button

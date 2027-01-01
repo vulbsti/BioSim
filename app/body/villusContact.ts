@@ -343,6 +343,17 @@ export function washContact(
   const gold = trace(0xffffff, 0.28);
   gold.vertexColors = true;
   gold.emissive.setHex(0xffaf19);
+  gold.customProgramCacheKey = () => "wet-glucose";
+  gold.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+   float contour=smoothstep(.07,.59,abs(dot(normal,normalize(vViewPosition))));
+   outgoingLight=mix(vec3(.26,.057,.012),outgoingLight,.125+.875*contour);
+   #include <opaque_fragment>
+ `,
+    );
+  };
   const sugar = add(new T.Mesh(glucose(0.119), gold));
   const amino = aminoSample((g, c, i) => add(new T.Mesh(g, trace(c, i))));
   const coords = sugar.geometry.getAttribute("position");
@@ -518,13 +529,16 @@ export function washContact(
     light.color.setHex(water ? 0x6de7ff : 0xffdd78);
     light.position.copy(cursor);
     if (tracer && tracer.parent !== body) light.position.applyMatrix4(body.matrix);
-    light.intensity = (0.23 - 0.195 * wall) * size * (surface ? 1 : 0.31);
+    // The travelling light can turn the yellow lumen almost white
+    // against a wet film. Keep a dark edge around the gold ring.
+    const glint = k === "glucose" ? 0.095 + 0.905 * smooth(0.155, 0.222, t) : 1;
+    light.intensity = (0.23 - 0.195 * wall) * size * (surface ? 1 : 0.31) * glint;
     sugar.visible = k === "glucose" && size > 0.001;
     // The tracer shrinks as it reaches the hairline space between the
     // carriers. Keep the small ring distinct against the warm cut face.
     // The near wall of the loop adds a red tint as the sample enters.
     // Keep its gold edge visible without enlarging it through the pore.
-    gold.emissiveIntensity = 0.28 + smooth(0.11, 0.187, t) * (1.08 - 0.53 * smooth(0.462, 0.57, t));
+    gold.emissiveIntensity = 0.45 + smooth(0.11, 0.187, t) * (0.91 - 0.53 * smooth(0.462, 0.57, t));
     sugar.position.copy(cursor);
     // Keep the enlarged ring inside the brush and away from the
     // nucleus. A contact can sit on differently scaled villi.

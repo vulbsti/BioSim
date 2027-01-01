@@ -8045,9 +8045,26 @@
   align-items: center;
 }
 .pathPlace small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 10.75px;
   font-weight: 650;
   color: #ffbf98;
+}
+.pathPlace small span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pathPlace small time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #b5d9df;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
 .pathPlace strong,
 .whole .pathPlace button {
