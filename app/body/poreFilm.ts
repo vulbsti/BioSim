@@ -38,10 +38,11 @@ export function wetting(t: number, { production, runoff }: Patch) {
   const overflow = smooth(0.36, 0.69, t) * (1 - smooth(0.71, 1, t));
   const previous = 0.07 + 0.53 * runoff;
   const wet = previous + (1 - previous) * wash;
-  const radius = 2.28 + Math.sqrt(production) * (6.8 + 5 * runoff) * wet;
-  const neck = production * (0.38 + 1.34 * emerge + 0.66 * wet);
-  const film = production * wet * (1.3 + 0.77 * runoff);
-  const length = (10 + 44 * runoff) * (0.79 * runoff + (1 - 0.79 * runoff) * overflow);
+  const radius = Math.sqrt(production) * (2.55 + (6.8 + 4.25 * runoff) * wet);
+  const neck = production * (0.23 + 2.44 * emerge + 0.94 * wet);
+  const film = production * wet * (1.1 + 0.92 * runoff);
+  const length =
+    smooth(0, 0.2, runoff) * (10 + 44 * runoff) * (0.79 * runoff + (1 - 0.79 * runoff) * overflow);
   return { radius, neck, film, length, wet };
 }
 export function wettingLabel(t: number) {
@@ -59,16 +60,16 @@ function glint() {
     uniforms: { alpha: { value: 1 }, arrival: { value: 0 }, bead: { value: 0 } },
     vertexShader: `
       varying vec3 N, V;
-      varying float rim;
+      varying float rim, coverage;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
         V=-p.xyz;N=normalMatrix*normal;
-        rim=color.r;
+        rim=color.r;coverage=color.g;
         gl_Position=projectionMatrix*p;
       }`,
     vertexColors: true,
     fragmentShader: `
-      varying vec3 N,V;varying float rim;
+      varying vec3 N,V;varying float rim, coverage;
       uniform float alpha, arrival,bead;
       void main(){
         vec3 v=normalize(V);
@@ -76,18 +77,25 @@ function glint() {
         if(dot(n,v)<0.) n=-n;
         vec3 ray=reflect(-v,n);
         float edge=pow(1.-max(dot(n,v),0.),3.);
-        float line=smoothstep(.6,1.,rim);
         float key=pow(max(0.,dot(ray,normalize(vec3(-.32,.6,.7)))),58.);
         float fill=pow(max(0.,dot(ray,normalize(vec3(.41,.15,.89)))),126.);
         float glimmer=pow(max(0.,1.-abs(ray.y-.71+.13*ray.x)),58.)*.32;
-        float gleam=key+fill+glimmer;
-        vec3 col=mix(vec3(.21,.082,.047),vec3(.006,.088,.17),smoothstep(-.85,.75,ray.y));
-      float window = pow(max(0.,dot(ray,normalize(vec3(-.38,.46,.82)))),6.);
-      col+=vec3(.39,.65,.79)*(.47*window+.15*line);
-        col+=vec3(.6,.91,1.)*(.53*edge+1.24*gleam)+vec3(.08,.13,.15)*line;
+        float window = pow(max(0.,dot(ray,normalize(vec3(-.38,.46,.82)))),6.);
+        // Transparent in the middle. The curved outer lip catches a strip
+        // of sky while the thin layer below still shows the dry furrows.
+        float foot=smoothstep(.8,.98,rim);
+        float lip=exp(-pow(abs(rim-.79)*12.,2.));
+        float bar=exp(-pow(abs(ray.y-.45-.19*ray.x)*14.,2.))*smoothstep(-.49,.51,-ray.x+.37*ray.z);
+        float lamp=pow(max(0.,dot(ray,normalize(vec3(.28,.82,-.48)))),24.);
+        float gleam=key+fill+.55*lamp+bar*.98+glimmer;
+        float caustic=lip*(.24+.76*smoothstep(-.14,.63,-ray.y+.23*ray.x));
+        vec3 sky=mix(vec3(.003,.026,.040),vec3(.14,.62,.76),smoothstep(.12,.73,ray.y));
+        vec3 col=mix(vec3(.12,.039,.03),sky,.22+.56*edge+.20*window);
+        col=mix(col,vec3(.03,.018,.02),foot*.78);
+        col+=vec3(.64,.95,1.)*(.4*edge+1.64*gleam)+vec3(1.,.69,.42)*caustic*.76;
         col+=vec3(.024,.54,.72)*arrival*exp(-rim*rim*6.);
-        float a=min(.96,.34+.38*edge+.64*gleam+.22*line+.21*window);
-      if(bead>.5){
+        float a=min(.98,.21+.42*edge+1.21*gleam+.33*foot+.16*window+.55*caustic);
+        if(bead>.5){
         // A darker contact band, a narrow caustic and broad skylight
         // reveal the moving meniscus without tinting the entire bead.
         float contact=smoothstep(.73,.96,rim);
@@ -102,7 +110,7 @@ function glint() {
         col+=vec3(1.,.63,.34)*1.17*focus+vec3(.84,.96,1.)*(1.65*(key+fill)+.46*glimmer+1.7*luminous+band+.29*edge);
         a=min(.99,.36+.36*edge+1.1*(key+fill)+.42*glimmer+band+.31*contact+.48*focus+.33*window);
       }
-      gl_FragColor=vec4(col,alpha*a);
+      gl_FragColor=vec4(col,alpha*a*coverage);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -155,7 +163,7 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
           const y =
             base - 0.073 + lift * ((3.39 * size) / Math.sqrt(stretch) + 0.91 * (top - base) * lift * size);
           cap.points.setXYZ(k, x, y, z);
-          cap.color.setX(k, u);
+          cap.color.setXY(k, u, 1);
         }
       }
       cap.finish();
@@ -174,7 +182,7 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
             0.05 +
             smooth(0, 2, travel) * head * (0.36 + 0.09 * cos(l)) * Math.sqrt(1 - v * v) * smooth(1, 0.89, t);
           trail.points.setXYZ(k, x, y, z);
-          trail.color.setX(k, Math.abs(v));
+          trail.color.setXY(k, Math.abs(v), 1);
         }
       }
       trail.finish();
@@ -183,6 +191,12 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
     const { radius, neck, film, length } = wetting(t, state);
     wet.uniforms.arrival.value =
       Math.sqrt(state.production) * (1 - smooth(0.01, 0.28, t)) * smooth(0, 0.05, t);
+    // Blend the outgoing ribbon into the same wet front. Its first
+    // rows overlap the lip as the film moves.
+    const outlet = x0 + radius * 1.03;
+    const runoffZ = (x: number) => z0 - 1.15 + 0.97 * sin(0.37 * x) + 0.26 * cos(0.91 * x);
+    const flowing = smooth(1, 6, length);
+    const stream = (0.31 + state.runoff * 1.47) * flowing;
     for (let i = 0; i <= cap.rows; i++) {
       const a = (2 * pi * i) / cap.rows;
       const ux = cos(a),
@@ -195,7 +209,7 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
         0.019 * cos(17 * a);
       const span = radius * contour;
       const dx = ux * span * (1.03 + 0.24 * ux);
-      const dz = uz > 0 ? 2.76 * Math.tanh((uz * span) / 2.76) : uz * span * 0.96;
+      const dz = uz > 0 ? 2.76 * Math.tanh((uz * span) / 2.76) : uz * span * 0.99;
       for (let j = 0; j <= cap.columns; j++) {
         const u = j / cap.columns,
           k = i * (cap.columns + 1) + j;
@@ -204,29 +218,39 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
         const d = (x - x0) ** 2 + (z - z0) ** 2;
         const ground = height(x, z);
         const plane = 24 - 0.129 * x + 1.15 * cos(x * 0.14 + z * 0.1);
-        const lift = film * (1 - 0.46 * u * u) + neck * Math.exp(-d * 0.095);
-        const margin = 1 - smooth(0.81, 1, u);
-        const y = ground - 0.066 + margin * (0.25 + lift + 0.84 * Math.max(-lift * 0.4, plane - ground));
+        // A fresh crown relaxes into a thin film. Follow the coarse
+        // slope on top and meet the actual furrows at the contact line.
+        const lip = Math.sqrt(1 - u * u);
+        const wave = 0.085 * sin(0.73 * x - 2 * pi * t + 0.42 * z) * sin(0.94 * z + 0.14 * x);
+        const lift = film * (0.94 + wave) + neck * Math.exp(-d * 0.093);
+        const y =
+          ground -
+          0.062 +
+          lip * (0.19 * state.production + lift + 0.93 * Math.max(-lift * 0.51, plane - ground));
         cap.points.setXYZ(k, x, y, z);
-        cap.color.setX(k, u);
+        const blend =
+          smooth(outlet - 0.18, outlet + radius * 0.21, x) *
+          (1 - smooth(stream * 0.77, stream * 1.81 + 0.01, Math.abs(z - runoffZ(x)))) *
+          flowing;
+        cap.color.setXY(k, u, 1 - blend);
       }
     }
     cap.finish();
     for (let i = 0; i <= trail.rows; i++) {
       const u = i / trail.rows,
-        x = x0 + radius * 0.71 + u * length;
-      const bend = z0 - 1.15 + 0.97 * sin(0.37 * x) + 0.26 * cos(0.91 * x);
-      const ends = smooth(0, 0.15, u) * (1 - smooth(0.89, 1, u));
+        x = outlet + u * length;
+      const bend = runoffZ(x);
+      const fade = smooth(0, radius * 0.19 + 0.001, u * length);
+      const ends = 1 - smooth(0.89, 1, u);
       const head = 1.06 * Math.exp(-((u - 0.87) ** 2) / 0.007);
-      const width = (0.31 + state.runoff * 1.47) * (0.86 + 0.15 * cos(x * 0.57) + head) * Math.sqrt(ends);
+      const width = stream * (0.86 + 0.15 * cos(x * 0.57) + head + 0.52 * (1 - fade)) * Math.sqrt(ends);
       for (let j = 0; j <= trail.columns; j++) {
         const v = (2 * j) / trail.columns - 1,
           k = i * (trail.columns + 1) + j;
         const z = Math.min(5.91, bend + width * v);
-        const y =
-          height(x, z) - 0.074 + smooth(1, 3, length) * ends * (0.24 + 0.41 * width) * Math.sqrt(1 - v * v);
+        const y = height(x, z) - 0.074 + flowing * ends * (0.24 + 0.41 * width) * Math.sqrt(1 - v * v);
         trail.points.setXYZ(k, x, y, z);
-        trail.color.setX(k, Math.abs(v));
+        trail.color.setXY(k, Math.abs(v), fade * flowing);
       }
     }
     trail.finish();

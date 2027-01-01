@@ -121,7 +121,7 @@ export function sweatStudy(parent: string, target: string, sample?: string): Stu
         ? "Follow the bead at this example pore. Scrub back to its first appearance, or open Full gland to trace the fluid from the coil. The cooling rate covers all the skin."
         : parent.startsWith("sweat-duct")
           ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
-          : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The shimmer illustrates invisible vapor."),
+          : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The shimmer marks invisible vapor. At the pore, One bead starts with the more common outcome for this setting. Try both at the same instant."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]

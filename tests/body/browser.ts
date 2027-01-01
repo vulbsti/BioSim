@@ -51477,4 +51477,51 @@ async function inspectBloodAndTissue(
     assert.equal(await time.inputValue(), "109");
     assert.equal(await tube.inputValue(), "89");
   }
+  {
+    // Start in Heat and change only the assumed share that evaporates.
+    // The compared films and the two local endings keep the same instant.
+    await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1");
+    await ready();
+    const clock = p.getByLabel("Experiment time");
+    const wet = p.getByLabel("Wetting in the skin window");
+    const lens = p.locator("[data-loupe=evaporation] .glass");
+    const pore = p.getByLabel("Wetting at this pore");
+    const cv = p.locator("canvas[data-extent=sweat-pore]");
+    const pose = () => cv.getAttribute("data-camera");
+    await wet.waitFor();
+    await wet.fill("54");
+    await p.waitForTimeout(660);
+    const before = await lens.screenshot();
+    await click("Evaporates · 25%");
+    await ready();
+    await p.waitForTimeout(670);
+    assert.equal(await wet.inputValue(), "54");
+    assert.ok(await frameChanged(before, await lens.screenshot(), 1, 0, 1.25));
+    await click("Enter · Skin surface");
+    await cv.waitFor();
+    await p.waitForTimeout(450);
+    const from = await pose();
+    assert.equal(await pore.inputValue(), "54");
+    await click("Watch one bead");
+    await click("Pause bead");
+    await pore.fill("72");
+    const run = p.getByRole("button", { name: "Show runoff", exact: true });
+    const dry = p.getByRole("button", { name: "Show evaporation", exact: true });
+    assert.equal(await run.getAttribute("aria-pressed"), "true");
+    await p.waitForTimeout(420);
+    assert.equal(await pore.getAttribute("aria-valuetext"), "Running down");
+    const movingDown = await cv.screenshot();
+    await dry.click();
+    await p.waitForTimeout(510);
+    assert.equal(await dry.getAttribute("aria-pressed"), "true");
+    assert.equal(await pore.inputValue(), "72");
+    assert.equal(await pore.getAttribute("aria-valuetext"), "Evaporating");
+    assert.equal(await pose(), from);
+    assert.ok(await frameChanged(movingDown, await cv.screenshot(), 1, 0, 0.19));
+    assert.equal(
+      await p.getByRole("button", { name: "25%", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(await clock.inputValue(), "48");
+  }
 }
