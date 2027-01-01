@@ -283,6 +283,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[Follow the lining into the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6).** Move the event to 5 seconds. Follow the pale wall into the darker folds where the stomach begins. At 14 seconds juice covers the wall. At 24 seconds a film remains. Choose **pH only** to see which detail needed an independent observation.
+
 **[Travel with the current](http://localhost:3016/body/).** Choose **Meal → Follow this meal**. Let the wave finish, then choose **Watch the outlet**. Watch the ring part. **Round the bend** starts with the same opening, looking ahead over the moving food. When you see **Villus**, tap it to pick the projection without moving, then open it. Try **Water** at the same minute and compare how the liquid reaches the wall.
 
 **[Watch a bite move](http://localhost:3016/body/).** Choose **Meal → Follow this meal**. Watch the wall squeeze while the clock stays at 24 minutes. Pause the scene or drag the contraction slider back. **Find a bite** picks a piece right there. Choose **Follow this bite** to travel with it or **Inspect parts** to find the juice, folds and outlet. **First bite** on the body starts earlier, before the stomach has filled.

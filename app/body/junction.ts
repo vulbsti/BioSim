@@ -1,5 +1,6 @@
 import * as T from "three";
 import { foldAt, mucosaAt } from "./esophagealFolds";
+import { gastricMargin, junctionLining } from "./junctionFinish";
 import { esophagealSurface } from "./esophagealSurface";
 import { v3, sheet, tissue, diorama, sin, cos, pi, bump, noise, smooth, type InteriorScene } from "./tissue";
 import { esophagealInput, junctionAt, probeHeight } from "../simulation/reflux";
@@ -17,8 +18,9 @@ export function junctionScene(): InteriorScene {
     const mesh = add(id, new T.Mesh(w.g, m));
     return { ...w, mesh };
   }
+  const scopeLight = { value: 0 };
   function wall(id: string, lo: number, hi: number) {
-    const rows = Math.ceil((hi - lo) * 1.58);
+    const rows = Math.ceil((hi - lo) * 1.86);
     const gastric = id === "stomach";
     return {
       id,
@@ -26,9 +28,9 @@ export function junctionScene(): InteriorScene {
       hi,
       rows,
       out: patch(id, rows, 64, tissue(gastric ? 0xb76a57 : 0xb76a5a, "muscle", 0.42, 1.12)),
-      inside: patch(id, rows, 116, tissue(0xffffff, "mucosa", 0.3, 1.6, 0.22)),
+      inside: patch(id, rows, 156, junctionLining(scopeLight)),
       edges: [-1, 1].map(() => patch(id, rows, 20, tissue(0xffc3a0, "edge", 0.42, 1.9))),
-      lip: patch(id, 16, 116, tissue(0xffcbaf, "edge", 0.42, 1.92)),
+      lip: patch(id, 16, 156, tissue(0xffcbaf, "edge", 0.42, 1.92)),
     };
   }
   const all = [wall("stomach", -54, -16), wall("gate", -16, 0), wall("lining", 0, 76)];
@@ -67,8 +69,8 @@ export function junctionScene(): InteriorScene {
     instrument(new T.CylinderGeometry(0.93, 0.93, 0.55, 18), 0x686f61, y),
   );
   probe.position.y = probeHeight;
-  const line = new T.Color(0xf1a497),
-    stomach = new T.Color(0xc06656),
+  const line = new T.Color(0xf8b6b0),
+    stomach = new T.Color(0xb75a50),
     gold = new T.Color(0xf8a41f);
   const paint = new T.Color(),
     red = new T.Color(0x901724),
@@ -101,6 +103,7 @@ export function junctionScene(): InteriorScene {
       const state = junctionAt(input, t);
       const { opening: relax, second: s, top, wash, squeeze } = state;
       const scope = !!d?.lumen;
+      scopeLight.value = scope ? 1 : 0;
       organ.rotation.x = scope ? pi / 2 : 0;
       const cut = scope ? 0 : opening * 1.52;
       const gastric = (y: number) => smooth(-11, -47, y);
@@ -123,15 +126,22 @@ export function junctionScene(): InteriorScene {
       function radii(r: Row, y: number, a: number) {
         const roll = foldAt(y, a);
         const ab = r.stomach;
+        // Broad gastric crests gather at the cardia. Smaller branches
+        // run onto them. Round off their relief where the walls meet.
+        const gastricPart = smooth(1, -6, gastricMargin(y, a));
+        const reach = 10 * a + 0.092 * y + 0.84 * sin(3 * a - 0.052 * y) + 0.49 * sin(5 * a + 0.097 * y);
+        const trunk = 0.5 + 0.5 * cos(reach);
+        const side = 0.5 + 0.5 * cos(2 * reach + 0.51 * y + 1.75 * sin(a * 4 + 0.13 * y));
+        const crest = trunk * trunk + 0.28 * side * side * (1 - trunk);
         const groove =
-          ab * (1.31 * sin(a * 10 + 0.17 * y + sin(0.127 * y - 5 * a)) + 1.04 * sin(17 * a - 0.093 * y)) +
-          (0.74 + 1.55 * (1 - r.filled)) * (1 - ab) * roll * roll;
+          (1.46 + 3.31 * ab) * gastricPart * (crest - 0.28) +
+          (0.74 + 1.55 * (1 - r.filled)) * (1 - gastricPart) * roll * roll;
         const inner = Math.max(
           0.12,
           r.bore - groove * Math.min(1, r.bore * 0.134) + 0.118 * sin(14 * a + sin(0.45 * y + a * 4)),
         );
         const outside = r.coat + 0.36 * cos(a * 3 + y * 0.13) + 0.19 * sin(a * 7 + y * 0.3);
-        return { inner, outside, roll };
+        return { inner, outside, roll, crest, gastricPart };
       }
       function surface(r: Row, y: number, a: number, rad: number) {
         return p.set(
@@ -158,15 +168,20 @@ export function junctionScene(): InteriorScene {
           for (const panel of [out, inside]) {
             for (let j = 0; j <= panel.columns; j++) {
               const a = cut + ((2 * pi - 2 * cut) * j) / panel.columns;
-              const { inner, outside, roll } = radii(r, y, a);
+              const { inner, outside, roll, crest, gastricPart } = radii(r, y, a);
               const k = i * (panel.columns + 1) + j;
               let rad = outside;
               if (panel === inside) {
-                const transition = smooth(-14, -17, y + 1.7 * sin(a * 5) + 1.25 * cos(a * 9));
+                const above = gastricMargin(y, a);
+                const transition = smooth(0.55, -0.65, above);
+                inside.g.attributes.uv.setXY(k, above, a);
+                const tone = roll * (1 - gastricPart) + crest * gastricPart;
                 paint
                   .copy(line)
                   .lerp(stomach, transition)
-                  .multiplyScalar(0.77 + 0.22 * roll + 0.052 * sin(y * 1.07 + a * 14));
+                  .multiplyScalar(
+                    0.72 + 0.26 * tone + 0.04 * sin(y * 0.85 + a * 7) - 0.14 * gastricPart * (1 - crest),
+                  );
                 // The thin tint is fluid residue. Only a separate, localized
                 // finding produces a depression and a rim. It predates the event.
                 const film = r.shade * smooth(-21, 0, y);
@@ -202,6 +217,7 @@ export function junctionScene(): InteriorScene {
             }
           }
         }
+        inside.g.attributes.uv.needsUpdate = true;
         for (const w of [out, inside, ...edges]) w.finish();
         for (const e of edges) e.mesh.visible = cut > 0.001;
         lip.mesh.visible = lo !== -16;
