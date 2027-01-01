@@ -1,3 +1,4 @@
+import type { WetPick } from "./CoolingPair";
 import { surfaceSamples } from "./skinSite";
 import { cameraOrbit } from "./beat";
 
@@ -54,6 +55,7 @@ export function readView(params: URLSearchParams) {
   const sacCut = bounded(params, "sacCut", 100);
   const sweatPair = params.get("sweatPair"),
     trackedPore = bounded(params, "trackedPore", surfaceSamples - 1);
+  const spot = /^([01])-(pore|drop|mist|trail)$/.exec(params.get("sweatSpot") ?? "");
   const effort = params.get("efforts");
   const muscleAt = params.get("matched");
   const ridePose = cameraOrbit(params.get("ridePose"));
@@ -96,7 +98,14 @@ export function readView(params: URLSearchParams) {
     ...(sweatPair === "limited" || sweatPair === "usual"
       ? {
           sweatPair: sweatPair as "limited" | "usual",
-          ...(trackedPore !== undefined && Number.isInteger(trackedPore) ? { trackedPore } : {}),
+          ...(trackedPore !== undefined && Number.isInteger(trackedPore)
+            ? {
+                trackedPore,
+                ...(spot && params.get("angle") === "skin-near"
+                  ? { sweatSpot: { side: Number(spot[1]), part: spot[2] as WetPick["part"] } }
+                  : {}),
+              }
+            : {}),
         }
       : {}),
     ...(effort === "flow" || effort === "use"
@@ -150,6 +159,9 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("sweatPair");
   if (mark.sweatPair && mark.trackedPore !== undefined) q.set("trackedPore", String(mark.trackedPore));
   else q.delete("trackedPore");
+  if (mark.sweatPair && mark.zone === "skin-near" && mark.trackedPore !== undefined && mark.sweatSpot)
+    q.set("sweatSpot", mark.sweatSpot.side + "-" + mark.sweatSpot.part);
+  else q.delete("sweatSpot");
   if (mark.effort) q.set("efforts", mark.effort);
   else q.delete("efforts");
   if (mark.effort && mark.matched) q.set("matched", mark.matched);

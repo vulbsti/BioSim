@@ -51910,4 +51910,79 @@ async function inspectBloodAndTissue(
     assert.equal(await clock.inputValue(), "48");
     await p.getByRole("button", { name: "Evaporates · 25%", exact: true }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=surface&sweatPair=usual&still=1&trackedPore=35&phase=.68",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const camera = () => cv.getAttribute("data-camera"),
+      clock = p.getByLabel("Experiment time");
+    const pair = p.locator(".coolingPair"),
+      wet = p.getByLabel("Follow the same sweat bead");
+    const select = p.getByLabel("Inspect the paired skin");
+    await p.locator('canvas[data-together="sweatPair.35"]').waitFor();
+    const original = await camera();
+    await click("Magnify both sweat beads");
+    await p.locator('canvas[data-extent="skin-near"]').waitFor();
+    const bodies = pair.locator(".sweatAperture"),
+      tip = pair.locator(".wetFeature");
+    await bodies.first().waitFor();
+    const close = await camera();
+    assert.notEqual(close, original);
+    const right = (await bodies.last().boundingBox())!;
+    const tap = async (x: number, y: number) => {
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await tap(right.x + 0.5 * right.width, right.y + 0.46 * right.height);
+    await tip.waitFor({ timeout: 6200 });
+    assert.equal(await select.inputValue(), "1-trail");
+    assert.match(await pair.getByRole("status").innerText(), /thin film/);
+    assert.equal(await camera(), close);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("sweatSpot"), "1-trail");
+    await p.goto(link);
+    await ready();
+    await tip.waitFor();
+    assert.equal(await select.inputValue(), "1-trail");
+    assert.equal(await wet.inputValue(), "68");
+    const stayed = await camera();
+    await select.selectOption("0-mist");
+    await pair.getByText(/leaving as vapor/).waitFor();
+    assert.equal(await camera(), stayed);
+    await wet.fill("0");
+    await tip.waitFor({ state: "hidden" });
+    assert.equal(await select.locator('option[value="0-mist"]').count(), 0);
+    await tap(right.x + 0.5 * right.width, right.y + 0.32 * right.height);
+    await tip.waitFor({ timeout: 5500 });
+    assert.equal(await select.inputValue(), "1-pore");
+    const empty = await cv.screenshot();
+    await wet.fill("71");
+    await tip.waitFor({ state: "hidden" });
+    await pair.locator('[data-stage="1"]').filter({ hasText: "Running down" }).waitFor();
+    assert.ok(await frameChanged(empty, await cv.screenshot(), 1, 0, 0.13));
+    await select.selectOption("1-drop");
+    await pair.getByText(/head of the trail/).waitFor();
+    await click("Play these beads");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".sweatTime input")?.value !== "71",
+    );
+    await click("Pause these beads");
+    assert.equal(await clock.inputValue(), "48");
+    await wet.fill("72");
+    await click("Inspect bead at 25%");
+    await p.locator('canvas[data-emission="35-runoff"]').waitFor();
+    assert.equal(await p.getByLabel("One bead on the body").inputValue(), "72");
+    await click("Return to both sweat beads");
+    await bodies.last().waitFor();
+    assert.equal(await wet.inputValue(), "72");
+    await click("Back to both bodies");
+    await p.locator('canvas[data-extent="surface"]').waitFor();
+    assert.equal(await camera(), original);
+    assert.equal(await wet.inputValue(), "72");
+    assert.equal(await clock.inputValue(), "48");
+  }
 }

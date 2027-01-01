@@ -2359,6 +2359,35 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(layer.getX(1), 1, "missing bead must not dim the patch");
       near.update(p, 0.64, 5.19, 0.75, 0);
       assert.ok(near.marker.distanceTo(high) < 1e-7);
+      // The pair isolates one sample of the original skin patch.
+      // Its footprint and growth agree before the two endings diverge.
+      const hand = effects.water.sites[35].point;
+      const one = (u: number, wet: boolean, rate = 5.19) => {
+        near.update(hand, u, rate, wet ? 0.25 : 0.75, 0, 35, true);
+        near.water.getMatrixAt(0, mtx);
+        return {
+          mark: near.marker.clone(),
+          matrix: mtx.clone(),
+          trail: near.film.count,
+          vapor: near.mist.count,
+        };
+      };
+      assert.ok(one(0.31, false).matrix.equals(one(0.31, true).matrix));
+      assert.equal(Number(near.water.count), 1);
+      const drying = one(0.71, false);
+      const leaving = one(0.71, true);
+      assert.equal(drying.vapor, 1);
+      assert.equal(drying.trail, 0);
+      assert.equal(leaving.vapor, 0);
+      assert.ok(leaving.trail > 2 && leaving.mark.y < drying.mark.y - 4);
+      assert.ok(drying.matrix.equals(one(0.71, false).matrix));
+      const idle = one(0.71, true, 0.3);
+      assert.equal(idle.vapor + idle.trail, 0);
+      assert.equal(idle.matrix.determinant(), 0);
+      near.update(hand, 0.71, 5.19, 0.75, 0, 35);
+      assert.ok(near.water.count > 1);
+      near.water.getMatrixAt(0, mtx);
+      assert.ok(mtx.equals(drying.matrix));
       effects.update("heat", "skin", f, 0, false);
       assert.ok(!near.group.visible && !drops.visible);
     } finally {

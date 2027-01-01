@@ -38,13 +38,29 @@ export function bodyFigures() {
     const landscape = width >= 610 && height < 345;
     const small = width < 710 && !landscape;
     const cooling = root.classList.contains("coolingPair");
+    const close = root.dataset.sweatScale === "skin";
     w = width / 2;
-    top = small ? 39 : landscape ? 0 : width > 1110 ? 48 : 8;
+    top = landscape ? 0 : cooling ? 54 : small ? 39 : width > 1110 ? 48 : 8;
     h = Math.max(10, height - top - (small ? (cooling ? 107 : 100) : landscape ? 25 : cooling ? 108 : 76));
+    if (close) {
+      top = landscape ? 0 : 57;
+      h = Math.max(10, height - top - (landscape ? 30 : 111));
+    }
+    // Keep each side centred above its own reading. Leave the middle
+    // free for the controls on a short landscape display.
+    const centre = close && landscape ? 0.184 : 0.25;
+    const viewed = close ? Math.min(w - (landscape ? w * 0.524 : 6), h) : w;
+    if (close) {
+      const base = canvas.parentElement!.style;
+      base.setProperty("--pore-width", viewed + "px");
+      base.setProperty("--pore-axis", 100 * centre + "%");
+      base.setProperty("--pore-height", h + "px");
+      base.setProperty("--pore-mid", top + h * 0.5 + "px");
+    }
     lens.copy(camera);
-    lens.aspect = w / h;
+    lens.aspect = viewed / h;
     const f = Math.max(1890, 1040 / camera.aspect);
-    lens.zoom = (camera.zoom * f) / Math.max(1890, 762 / lens.aspect);
+    lens.zoom = close ? camera.zoom : (camera.zoom * f) / Math.max(1890, 762 / lens.aspect);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
     const prevClip = renderer.getScissorTest();
@@ -57,9 +73,10 @@ export function bodyFigures() {
       renderer.clear();
       renderer.setScissorTest(true);
       for (let i = 0; i < 2; i++) {
-        renderer.setViewport(i * w, height - top - h, w, h);
-        renderer.setScissor(i * w, height - top - h, w, h);
-        body(i, lens, { left: i * w, top, width: w, height: h });
+        const left = (i ? 1 - centre : centre) * width - viewed / 2;
+        renderer.setViewport(left, height - top - h, viewed, h);
+        renderer.setScissor(left, height - top - h, viewed, h);
+        body(i, lens, { left, top, width: viewed, height: h });
       }
     } finally {
       renderer.setViewport(viewport);

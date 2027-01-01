@@ -577,6 +577,7 @@ import {
   coolingReadings,
   coolingLens,
   type SweatView,
+  type WetPick,
   type CoolingReading,
 } from "./CoolingPair";
 import { EffortPair, effortLens, type EffortReading } from "./EffortPair";
@@ -5007,10 +5008,18 @@ export function BodyView(props: Props) {
     (props.series.trial === null || props.series.trial === "runoff");
   const [sweatView, showSweat] = useState<SweatView | undefined>(
     mark?.sweatPair && props.id === "heat" && props.series.trial === "runoff"
-      ? { original: mark.sweatPair, source: mark.trackedPore }
+      ? {
+          original: mark.sweatPair,
+          source: mark.trackedPore,
+          close: mark.trackedPore !== undefined && mark.zone === "skin-near",
+          picked: mark.sweatSpot,
+        }
       : undefined,
   );
   const coolingPair = heatAllowed && props.series.trial === "runoff" ? sweatView : undefined;
+  useEffect(() => {
+    if (props.moving && coolingPair?.picked) showSweat((s) => (s ? { ...s, picked: undefined } : s));
+  }, [props.moving, coolingPair?.picked]);
   const coolingReading: CoolingReading =
     props.metric in coolingReadings ? (props.metric as CoolingReading) : "cooling";
   const porePath = useRef("");
@@ -5041,7 +5050,13 @@ export function BodyView(props: Props) {
       props.skinPreview(porePath.current);
     } else props.trace("sweat");
   }
+  function chooseWetSpot(picked?: WetPick) {
+    live.current.moving = false;
+    live.current.freeze();
+    showSweat((s) => (s ? { ...s, picked } : s));
+  }
   function holdPore(value: number) {
+    if (live.current.coolingPair?.picked) chooseWetSpot();
     live.current.moving = false;
     props.freeze();
     skinAt.current = value;
@@ -5050,7 +5065,7 @@ export function BodyView(props: Props) {
     if (source !== undefined) holdPore(age);
     else if (live.current.coolingPair?.source !== undefined)
       skinAt.current = surfaceClock(live.current.coolingPair.source, skinAt.current);
-    showSweat((s) => (s ? { ...s, source } : s));
+    showSweat((s) => (s ? { ...s, source, close: false, picked: undefined } : s));
   }
   useEffect(() => {
     if (!heatAllowed && sweatView) showSweat(undefined);
@@ -5753,7 +5768,7 @@ export function BodyView(props: Props) {
       reveal,
       isolated,
       selection,
-      zone,
+      zone: coolingPair?.close ? "skin-near" : zone,
       slowWave,
       wavePlaying,
       flowOnly,
@@ -5840,7 +5855,7 @@ export function BodyView(props: Props) {
     reveal: lungWall ? lungAt : renalPanel ? kidneyAt : brainPanel ? brainAt : reveal,
     isolated,
     selection,
-    zone,
+    zone: coolingPair?.close ? "skin-near" : zone,
     slowWave,
     wavePlaying,
     flowOnly,
@@ -6570,6 +6585,8 @@ export function BodyView(props: Props) {
     let lungNames: ReturnType<typeof lungGuide> | undefined;
     let muscleNames: ReturnType<typeof muscleGuide> | undefined;
     function frame(focus: Region | null, keepView = false) {
+      const closeSource = live.current.coolingPair?.close ? live.current.coolingPair.source : undefined;
+      const patch = closeSource === undefined ? undefined : effects?.water.sites[closeSource];
       // When the inspector opens, the available height changes. Fit to
       // that space without losing the viewer's angle or relative zoom.
       const relative = keepView && distance > 0 ? pose() : null;
@@ -8207,7 +8224,12 @@ export function BodyView(props: Props) {
       } else {
         camera.near = 1;
         const skin = focus === "skin" ? chosenSkin(live.current.view) : undefined;
-        if (skin?.anchor && live.current.zone === "skin-near" && effects) {
+        if (patch) {
+          // The footprint stays fixed as water grows or travels downhill.
+          center.set(0, -6.55, 0).projectOnPlane(patch.normal).add(patch.point);
+          size = 34.5;
+          camera.near = 0.3;
+        } else if (skin?.anchor && live.current.zone === "skin-near" && effects) {
           center.copy(effects.outer.nearest(skin.anchor).point);
           // The brow is a small patch. Framing the normal hand-sized
           // area here extends through the bare openings for the eyes.
@@ -8365,9 +8387,17 @@ export function BodyView(props: Props) {
           orbit.maxPolarAngle = Math.PI / 2 + 0.55;
         }
       }
+      if (patch) {
+        orbit.minDistance = 0.45 * distance;
+        orbit.maxDistance = 1.75 * distance;
+        orbit.zoomToCursor = false;
+      }
       orbit.target.copy(center);
       if (relative) restore(relative);
-      else if (focus === "heart" && mode === "hemoglobin")
+      else if (patch) {
+        const side = new T.Vector3(0, 1, 0).cross(patch.normal).normalize();
+        camera.position.copy(patch.normal).addScaledVector(side, 0.19).setLength(distance).add(center);
+      } else if (focus === "heart" && mode === "hemoglobin")
         camera.position.set(-0.104, 0.105, 0.989).setLength(distance).add(center);
       else if (focus === "heart" && live.current.zone === "surface") {
         // One view for the closed heart and the oblique window below the arch.
@@ -9216,6 +9246,18 @@ export function BodyView(props: Props) {
         return;
       const b = canvas.getBoundingClientRect();
       if (live.current.coolingPair && effects) {
+        if (live.current.coolingPair.close) {
+          const target = sweatCameras.sampleAt(
+            e.clientX - b.left,
+            e.clientY - b.top,
+            e.pointerType === "touch",
+          );
+          if (target)
+            return choice(target.name, () => chooseWetSpot({ side: target.side, part: target.part }));
+          return live.current.coolingPair.picked
+            ? choice("Clear inspection", () => chooseWetSpot())
+            : undefined;
+        }
         const chosen = live.current.coolingPair.source;
         const at = chosen === undefined ? skinAt.current : surfaceClock(chosen, skinAt.current);
         const found = sweatCameras.pick(
@@ -11190,7 +11232,9 @@ export function BodyView(props: Props) {
       const effortMode = live.current.comparingEfforts;
       const pairHeat = live.current.coolingPair;
       const sectionKey = pairHeat
-        ? "sweatPair." + (pairHeat.source ?? "all")
+        ? "sweatPair." +
+          (pairHeat.source ?? "all") +
+          (pairHeat.picked ? "." + pairHeat.picked.side + pairHeat.picked.part : "")
         : effortMode
           ? effortMode + "." + (live.current.effortPart?.id ?? "")
           : glucoseSite
@@ -11328,7 +11372,9 @@ export function BodyView(props: Props) {
             ? (stepping ? "stride:" : "") +
               (focus === "gut" ? selection?.id.replace(/~activity$/, "") : (selection?.id ?? ""))
             : zone === "skin-near"
-              ? skin?.anchor?.toArray().join(",")
+              ? pairHeat?.close
+                ? "pair-" + pairHeat.source
+                : skin?.anchor?.toArray().join(",")
               : "",
         ].join("/");
         if (restart) {
@@ -14141,6 +14187,8 @@ export function BodyView(props: Props) {
             skinAt.current,
             handSite,
             id,
+            pairHeat.close,
+            pairHeat.picked,
           );
         } else if (effortMode) {
           effortCameras.draw(
@@ -28467,6 +28515,15 @@ export function BodyView(props: Props) {
           base={props.reference}
           reading={coolingReading}
           source={coolingPair.source}
+          close={coolingPair.close}
+          moving={props.moving}
+          play={() => {
+            if (coolingPair.picked) showSweat((s) => (s ? { ...s, picked: undefined } : s));
+            props.toggleMotion();
+          }}
+          inspect={chooseWetSpot}
+          picked={coolingPair.picked}
+          toggle={() => showSweat((s) => (s ? { ...s, close: !s.close, picked: undefined } : s))}
           age={skinAt.current}
           hold={holdPore}
           enter={(low) => leaveSweat(low, true)}
@@ -30585,7 +30642,7 @@ export function BodyView(props: Props) {
                   ductAt: (airDuct || atSac || fromAirSac) && lookDuct ? ductTravel : undefined,
                   rimAt: (atSac || fromAirSac) && mouth ? mouth : undefined,
                   pose,
-                  zone,
+                  zone: coolingPair?.close ? "skin-near" : zone,
                   csf: cast && close,
                   waterline: waterline && depth?.kind === "tunnel",
                   normalCSF: cast && normalPulse,
@@ -30614,6 +30671,7 @@ export function BodyView(props: Props) {
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   sweatPair: coolingPair?.original,
                   trackedPore: coolingPair?.source,
+                  sweatSpot: coolingPair?.picked,
                   moment: coolingPair ? skinAt.current : moment,
                   wide: wide === props.id,
                   stand: standing,
