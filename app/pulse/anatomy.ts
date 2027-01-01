@@ -38,7 +38,7 @@ import { pulse, stroke, type Circulation } from "./model";
 const vertexShader = `
 ${motion}
 ${sectionMotion}
-attribute float kind;
+attribute float kind,wallSide;
 #ifdef PAPILLARY
 attribute float papillaryId;
 varying float muscleKey;
@@ -74,13 +74,13 @@ void main(){
  baked=vec2(contact,fat);
  if(roomKey>0.)p+=rimShift;
  #endif
- deform(p,n,squeeze,atrium);
+ wallPose(p,n,squeeze,atrium,wallSide);
  if(kind>5.5){p=position;n=normal;if(kind>6.5){p.xz*=1.+.025*breath;p.y-=breath*5.;}}
  #ifdef SURFACE
  retreat=0.;
  if(vesselAnchor.w>0.){
    vec3 root=vesselAnchor.xyz, rn=normal;
-   deform(root,rn,squeeze,atrium);
+   wallPose(root,rn,squeeze,atrium,1.);
    retreat=max(0.,dot(root-p,planeNormal)+vesselAnchor.w);
  }
  #endif

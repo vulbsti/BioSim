@@ -38,7 +38,9 @@ export function viewForValve(k: Valve) {
 }
 export function contraction(cycle: HeartCycle, phase: number, id: "lv" | "rv") {
   const fill = atPhase(cycle.volume[id], phase) / cycle.summary.endDiastolic[id];
-  return 1 - Math.pow(Math.min(1, Math.max(0.18, fill)), 0.395);
+  // The cast also descends and twists. Match its *relative* loss of
+  // volume after that motion, leaving the annulus and outflow behind.
+  return 1 - Math.pow(Math.min(1, Math.max(0.18, fill)), id === "lv" ? 0.62 : 0.52);
 }
 
 export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES, "ridges", ...headKeys] as const;
@@ -97,39 +99,132 @@ export const pickGLSL = `
 // The pulmonary lining uses a CPU morph so a tap hits the same
 // narrowing wall that is visible through the valve. Use the chamber
 // axis below, in the atlas coordinate frame before the heart turns.
-const rvBase = new T.Vector3(-20, -29, 10);
-const rvAxis = new T.Vector3(32, -16, 31).normalize();
+// Fit the taper to each atlas cavity. The wider right chamber wraps
+// around the left. Its free wall moves towards the septum as it empties.
+const leftWall = {
+  base: new T.Vector3(8, -27, -18),
+  axis: new T.Vector3(29, -24, 32).normalize(),
+  taper: new T.Vector2(26, 37),
+  bias: 0,
+};
+const rightWall = {
+  base: new T.Vector3(-20, -29, 10),
+  axis: new T.Vector3(32, -16, 31).normalize(),
+  taper: new T.Vector2(37, 50),
+  bias: 6,
+};
+function wallOffset(w: typeof leftWall, p: T.Vector3, radial: T.Vector3) {
+  radial.subVectors(p, w.base);
+  const along = radial.dot(w.axis);
+  radial.addScaledVector(w.axis, -along);
+  const influence =
+    T.MathUtils.smoothstep(along, -3, 12) *
+    (1 - T.MathUtils.smoothstep(radial.length(), w.taper.x, w.taper.y));
+  return radial.addScaledVector(septal, -w.bias).multiplyScalar(influence);
+}
+const septal = new T.Vector3(1, 0, -1).projectOnPlane(rightWall.axis).normalize();
 export function rightWallOffset(p: T.Vector3, radial: T.Vector3) {
-  radial.subVectors(p, rvBase);
-  const along = radial.dot(rvAxis);
-  radial.addScaledVector(rvAxis, -along);
-  return radial.multiplyScalar(
-    T.MathUtils.smoothstep(along, -3, 18) *
-      (1 - T.MathUtils.smoothstep(radial.length(), 15, 34)) *
-      (1 - T.MathUtils.smoothstep(p.x - p.z, -10, 10)),
-  );
+  return wallOffset(rightWall, p, radial).multiplyScalar(1 - T.MathUtils.smoothstep(p.x - p.z, -10, 10));
+}
+const innerLeft = new T.Vector3(),
+  innerRight = new T.Vector3();
+export function narrowWalls(p: T.Vector3, left: number, right: number) {
+  const weight = T.MathUtils.smoothstep(p.x - p.z, -10, 10);
+  // Measure both offsets before moving the point.
+  rightWallOffset(p, innerRight);
+  wallOffset(leftWall, p, innerLeft);
+  return p.addScaledVector(innerLeft, -left * weight).addScaledVector(innerRight, -right);
 }
 
-// The wall, its cut face, supporting structures and flow share this motion.
-// Pull the inner wall radially toward each chamber's long axis. Keep the
-// valve ring and outer epicardium anchored to the shared twist. This is a
-// display deformation, not a reconstruction of myocardial strain.
+// Both faces belong to one continuous sheet. Follow the outside as a
+// single envelope while the two inner faces squeeze independently.
+// Average the facing direction along neighbouring triangles so texture
+// and small ridges do not turn into dimples as the muscle thickens.
+export function wallFacing(g: T.BufferGeometry) {
+  const { position, normal, kind } = g.attributes;
+  const side = new Float32Array(position.count),
+    sum = new Float32Array(side.length),
+    degree = new Uint16Array(side.length);
+  const p = new T.Vector3(),
+    n = new T.Vector3();
+  for (let i = 0; i < side.length; i++) {
+    if (kind.getX(i) > 0) {
+      side[i] = 1;
+      continue;
+    }
+    p.fromBufferAttribute(position, i);
+    const wall = p.x > p.z ? leftWall : rightWall;
+    p.sub(wall.base).projectOnPlane(wall.axis).normalize();
+    side[i] = T.MathUtils.smoothstep(p.dot(n.fromBufferAttribute(normal, i)), -0.42, 0.32);
+  }
+  const index = g.index?.array;
+  if (index) {
+    for (let pass = 0; pass < 5; pass++) {
+      sum.fill(0);
+      for (let j = 0; j < index.length; j += 3) {
+        const a = index[j],
+          b = index[j + 1],
+          c = index[j + 2];
+        if (kind.getX(a) > 0) continue;
+        if (!pass) {
+          degree[a]++;
+          degree[b]++;
+          degree[c]++;
+        }
+        sum[a] += side[b] + side[c];
+        sum[b] += side[a] + side[c];
+        sum[c] += side[a] + side[b];
+      }
+      for (let j = 0; j < side.length; j++)
+        if (degree[j]) side[j] = 0.48 * side[j] + (0.26 * sum[j]) / degree[j];
+    }
+  }
+  return new T.BufferAttribute(side, 1);
+}
+const vector = (v: T.Vector3 | T.Vector2) =>
+  "vec" +
+  v.toArray().length +
+  "(" +
+  v
+    .toArray()
+    .map((x) => x.toFixed(9))
+    .join(",") +
+  ")";
+function pull(w: typeof leftWall) {
+  return (
+    "narrow(p-" +
+    vector(w.base) +
+    "," +
+    vector(w.axis) +
+    "," +
+    vector(w.taper) +
+    "," +
+    vector(septal.clone().multiplyScalar(w.bias)) +
+    ")"
+  );
+}
+// The wall, its cut face, attachments, camera and blood share these
+// offsets before the whole heart twists. This illustrates motion only.
 export const sectionMotion = `
 uniform vec2 shortening;
-vec3 narrow(vec3 q,vec3 axis,float fraction){
+vec3 narrow(vec3 q,vec3 axis,vec2 taper,vec3 bias){
  float along=dot(q,axis);
  vec3 radial=q-along*axis;
- float influence=smoothstep(-3.,18.,along)*(1.-smoothstep(15.,34.,length(radial)));
- return radial*(influence*fraction);
+ float influence=smoothstep(-3.,12.,along)*(1.-smoothstep(taper.x,taper.y,length(radial)));
+ return (radial-bias)*influence;
+}
+void wallPose(inout vec3 p,inout vec3 n,float squeeze,float atrium,float facing){
+ vec3 l=${pull(leftWall)}*shortening.x;
+ vec3 r=${pull(rightWall)}*shortening.y;
+ vec3 inner=mix(r,l,smoothstep(-10.,10.,p.x-p.z));
+ vec3 axis=normalize(vec3(.536,-.431,.738)), q=p-vec3(-5.6,-35.9,-5.1);
+ float d=dot(q,axis);
+ vec3 envelope=(q-axis*d)*(.10*(shortening.x+shortening.y));
+ p-=mix(inner,envelope*smoothstep(-12.,22.,d),facing);
+ contract(p,n,squeeze,atrium);
 }
 void deform(inout vec3 p,inout vec3 n,float squeeze,float atrium){
- vec3 l=narrow(p-vec3(8.,-27.,-18.),normalize(vec3(29.,-24.,32.)),shortening.x);
- vec3 r=narrow(p-vec3(${rvBase
-   .toArray()
-   .map((v) => v.toFixed(1))
-   .join(",")}),vec3(${rvAxis.toArray().join(",")}),shortening.y);
- p-=mix(r,l,smoothstep(-10.,10.,p.x-p.z));
- contract(p,n,squeeze,atrium);
+ wallPose(p,n,squeeze,atrium,0.);
 }
 `;
 // The close-up keeps the blood optically thin for inspection.
@@ -178,12 +273,12 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
       ${motion}
       ${sectionMotion}
       uniform float squeeze,atrium;
-      attribute float kind;
+      attribute float kind,wallSide;
       varying vec3 local;
       varying float materialKind;
       void main(){
         vec3 p=position,n=normal;
-        deform(p,n,squeeze,atrium);
+        wallPose(p,n,squeeze,atrium,wallSide);
         local=p;
         materialKind=kind;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -285,6 +380,12 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
   const supports: T.Mesh[] = [];
   function include(g: T.BufferGeometry, part: "wall" | "ridges" | "supports") {
     if (part === "wall") wall = g;
+    g.setAttribute(
+      "wallSide",
+      part === "wall"
+        ? wallFacing(g)
+        : new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1),
+    );
     for (const m of [behind, ahead]) {
       const copy = new T.Mesh(g, m);
       copy.renderOrder = m === behind ? -12 : -11;

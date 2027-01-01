@@ -308,6 +308,42 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + new URL(url, "http://localhost").pathname)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("The fitted ventricular blood spaces empty with the displayed beat", async () => {
+    const { inMovingHeart } = await import("../../app/body/ventricularPassage");
+    const exercise = timeline("run", 60);
+    for (const id of ["lv", "rv"] as const) {
+      const mesh = body.structures.get(id === "lv" ? "FJ2422" : "FJ2423")!;
+      const source = mesh.attributes.position,
+        index = mesh.index!;
+      const points = Array.from({ length: source.count }, () => new T.Vector3());
+      const origin = new T.Vector3(20, 1332, 22),
+        cross = new T.Vector3();
+      for (const frame of [exercise[0], exercise[48]]) {
+        const c = heartCycle(frame);
+        // Signed volume of the moving atlas triangles. The cast has its own
+        // absolute size. Only its fractional change can represent this beat.
+        const fraction = Array.from({ length: c.samples }, (_, i) => {
+          for (let j = 0; j < points.length; j++)
+            inMovingHeart(points[j].fromBufferAttribute(source, j).sub(origin), c, i / c.samples);
+          let sum = 0;
+          for (let j = 0; j < index.count; j += 3) {
+            const a = points[index.getX(j)],
+              b = points[index.getX(j + 1)],
+              d = points[index.getX(j + 2)];
+            sum += a.dot(cross.crossVectors(b, d));
+          }
+          return Math.abs(sum) / 6000;
+        });
+        const full = Math.max(...fraction),
+          low = Math.min(...fraction),
+          v = c.volume[id],
+          ed = c.summary.endDiastolic[id];
+        assert.ok(Math.abs(low / full - Math.min(...v) / ed) < 0.04, id + " change over a beat");
+        for (const [j, amount] of fraction.entries())
+          assert.ok(Math.abs(amount / full - v[j] / ed) < 0.08, id + " sample " + j);
+      }
+    }
+  });
   await t.test("The left duct sample changes the strand and leaves the moving bite alone", () => {
     const scene = chewingScene(body),
       frame = snapshot(createBody());

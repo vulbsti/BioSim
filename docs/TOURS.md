@@ -1535,6 +1535,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[See the squeeze](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.45&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1) · Slide the beat left to its beginning. Watch the two lower chambers fill the space behind the pale cords. Move to the middle of the beat and look for the muscle thickening as the chambers empty. The numbers follow the calculated beat. The atlas shows the relative change in each chamber. Tap a chamber, then its valve, to see which way the blood can pass.
+
 [Watch the first surge through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.125&angle=in-lv-aortic&cut=93&full=1&still=1) · Drag the beat a little to the left until the three flaps meet. Move slowly forward. Watch the gap widen, blood accelerate through it and the other valve stay shut in the round view. Finish the beat. When the flap edges meet again, compare **Inlet**. Use **Other side** on the outlet to look back from the artery.
 
 **[Where is oxygen attached?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=hemoglobin~chambers!exercise!rv-cell!cell-rv-at-700619~~return&angle=surface&still=1&full=1&cut=0&cellCut=88&globin=1)** Two of the rings are empty in this example. Slide toward **Ribbons**, tap the empty ring on the left and choose **From lungs**. Watch the blue oxygen appear at the same iron site in this second sample. Switch back to **After tissues** and tap the ring again. The fraction below the protein describes the whole sample. Choose **Cell** to rejoin the ride through the right heart.
