@@ -241,7 +241,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
   }
   disk.setAttribute("color", colors);
   disk.computeVertexNormals();
-  const surface = tissue(0x50d9d8, "vessel", 0.27, 1);
+  const surface = tissue(0x68f7ef, "vessel", 0.27, 1);
   surface.vertexColors = true;
   const cellsAtPores = scatter(scene, "gate", disk, surface, ductEdges.length * 2);
   const marked = tissue(0x9cfdfa, "vessel", 0.22, 1);
@@ -449,12 +449,12 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
           one.position.copy(begin);
           // A held site can retreat into the cell as the signal falls.
           if (!active) one.position.add(v3(side * 2.24, 0, 0.86));
-          one.scale.set(1.48, 1.29, 1.18);
+          one.scale.set(1.61, 1.48, 1.18);
           one.rotation.set(0.17, -side * 0.29, 0.12 * sin(begin.y));
           marked.color.setHex(active ? 0x90fff8 : 0xffb657);
         } else if (active) {
           shown.push(site.id);
-          cellsAtPores.put(begin.x, begin.y, begin.z, 1.12, 1, 1, 0.12 * sin(begin.y), 0.17, -side * 0.29);
+          cellsAtPores.put(begin.x, begin.y, begin.z, 1.3, 1.18, 1, 0.12 * sin(begin.y), 0.17, -side * 0.29);
         }
       }
     }

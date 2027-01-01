@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare two drinks](http://localhost:3016/body/?case=drink&dose=600&t=109&live=1&still=1) · [PR 1207](https://github.com/vulbsti/BioSim/pull/1207). Change **600** to **300** and watch how far the bladder wall reaches with the outlet held still. **Watch jets** brings the two ureter openings into view. Pause either one. **Filling** takes you back to the section at that minute.
+**Current work.** [Watch the kidneys recover water](http://localhost:3016/body/?case=drink&dose=600&t=109&live=1&still=1) · [PR 1208](https://github.com/vulbsti/BioSim/pull/1208). Switch between **600** and **300** at 54:30. Watch the width of the gold stream and how far the bladder has filled. Enter **Kidney tubule**, select a blue ring and open **Duct**. **Follow** takes you across that cell. Open **Inside AQP2** to see the crossing in single file.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the other side of the same comparison. Make the collecting duct show why two drinks can produce very different urine flows. Then compare sweat production and evaporation through a heat exposure.
+**Next visible work.** Hold a heat exposure still and compare how much of the sweat evaporates. Make it easy to see how a bead forms, spreads and runs off or vanishes at the pore. Preserve the visible response of the entire skin.
 
-**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 22 focused checks passed. At 320, 390 and 1366 px checked the visible volume difference, holding a jet, entering the selected view, restoring a link and returning. Also checked the kidney window and the individual inlet view at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1206 passed all 793 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 57 focused checks passed. Compared the rendered area of the gold wash at 320, 390 and 1366 px. Checked the route from channel 20 through an available pore and the same site in storage. A 390 px touch test also followed channel 4 from the drink comparison through the first cell to the pore and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Compare urine flow and follow water back into blood · [PR 1208](https://github.com/vulbsti/BioSim/pull/1208)
+
+The Water comparison opens at the collecting duct where the gold wash follows urine output at the selected minute. Its width is a visual scale. The cut keeps the same walls. Small water channels have a clearer rim and a tap just outside one can select it through the duct face. The first duct cell and the middle one both retain their own channel on the trip back from the pore.
 
 ### 1 January · See the bladder fill around what it holds · [PR 1207](https://github.com/vulbsti/BioSim/pull/1207)
 

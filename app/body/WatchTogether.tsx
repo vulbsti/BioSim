@@ -50,7 +50,7 @@ const water = [
     action: "Urine made",
     metric: "urine",
     point: [-62, 1104, -24],
-    scale: 69,
+    scale: 61,
     follow: true,
     offset: [0, 6, 0],
   },
@@ -215,7 +215,7 @@ export function sectionInfo(s: LiveSection, metric: Metric = s.metric) {
       "Total uptake in the small intestine",
     ],
     filter: [
-      "A filter passes water and small solutes into this tubule. Much of that water goes back to the blood. The remainder contributes to urine.",
+      "A filter passes water and small solutes into this tubule. Much of the water returns to blood. In the collecting duct, a wider gold band shows more urine leaving the kidneys. Select a blue ring there to inspect a water channel.",
       metric === "gfr"
         ? "Water filtered by both kidneys"
         : metric === "reclaimed"
@@ -460,7 +460,7 @@ export function sectionCue(s: LiveSection, f: Frame, metric: Metric = s.metric) 
         ? "Water enters the tubule from blood."
         : metric === "reclaimed"
           ? "The tubule returns water to blood."
-          : "Water left in the tubule becomes urine.";
+          : "Water left in the tubule becomes urine. Gold shows its flow.";
     case "filling":
       if ("storage" in s)
         return f.bladder <= 0 ? "The bladder is empty." : "The wall expands around the stored urine.";

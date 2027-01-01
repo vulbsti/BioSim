@@ -226,7 +226,8 @@ export function renalPapilla(scene: Section, path: T.CatmullRomCurve3) {
       float d=(filtratePhase-arrival)/${span}+.096*(eddy-.52)+.037*trail;
       float crest=smoothstep(-.13,.04,d)*(1.-smoothstep(.12,.71,d))*step(.0,filtratePhase);
       vec3 amber=mix(vec3(.27,.07,.013),vec3(.86,.41,.055),.42*flowAmount+.31*eddy+.16*wave+.12);
-      vec3 collected=amber+vec3(1.,.84,.55)*(.55*skim+.25*flicker+crest*(.61+.31*trail));
+      vec3 collected=mix(vec3(.062,.035,.027),amber,.18+.82*core)+
+        vec3(1.,.84,.55)*(.47*skim+.21*flicker+crest*(.61+.31*trail)*(.14+.86*core));
       outgoingLight=mix(outgoingLight,collected,smoothstep(.003,.285,u));
       #include <opaque_fragment>
     `,

@@ -3138,11 +3138,14 @@ export function BodyView(props: Props) {
   );
   const mixedWaterAt = useRef(resumePhase("body-water", 0));
   const inReturn = depth?.kind === "loop-return";
+  // In the paired overview, show the outflow whose rate is displayed.
+  // An entered nephron and a saved slider position keep their own stops.
+  const startFiltrate = props.watchingHome && props.id === "drink" && !depth ? 0.89 : 0.21;
   const initialWater = inReturn
     ? resumePhase("loop-return", 0.335)
     : resumePhase(
         "nephron",
-        mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : mark?.zone === "renal-cup" ? 0.976 : 0.21),
+        mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : mark?.zone === "renal-cup" ? 0.976 : startFiltrate),
       );
   const waterAt = useRef(
     inReturn || loopView(mark?.zone)
@@ -5265,7 +5268,7 @@ export function BodyView(props: Props) {
     isletAt.current = 0.36;
     filmAt.current = 0.42;
     skinAt.current = 0;
-    waterAt.current = 0.21;
+    waterAt.current = startFiltrate;
     setWaterView("");
     across.current = 0.34;
   }, [props.experiment]);
@@ -9336,7 +9339,7 @@ export function BodyView(props: Props) {
           const marker = chamberAtMarker(board, e.clientX - b.left, e.clientY - b.top);
           if (marker) return path(pumpSteps[marker].name, targetAddress(d, marker));
         }
-        const target =
+        const hitTarget =
           d.kind === "insulin-return" && section
             ? (originAtMarker(
                 section.group,
@@ -9401,6 +9404,20 @@ export function BodyView(props: Props) {
                         ? // Leave the space between the two thin limbs clear on a phone.
                           nearby((sample) => section.pick(sample), 5)
                         : undefined));
+        // At phone scale the blue rings are a few pixels across.
+        // A touch on their own duct can resolve the nearest visible
+        // channel. Never take a hit away from blood or another structure.
+        const target =
+          d.kind === "nephron" &&
+          hitTarget === "duct" &&
+          section &&
+          e.pointerType === "touch" &&
+          zone === "with-filtrate"
+            ? (nearby((sample) => {
+                const id = section.pick(sample);
+                return id && waterSite(id) ? id : undefined;
+              }, 7) ?? hitTarget)
+            : hitTarget;
         if (d.kind === "sweat" && target && loopNumber(target) !== undefined) {
           const n = loopNumber(target)!;
           return choice("Skin capillary " + (n + 1), () => {
