@@ -5,6 +5,9 @@ import { portalVeinId } from "./insulinRoute";
 import type { WallSample } from "./wallSample";
 import { circuitWalls } from "./oxygenCircuit";
 import { cellGeometry } from "./micro";
+import { cellAperture, cellContents, inCellRadius } from "./inCell";
+import { boundSites } from "./bloodStudy";
+import type { HeartWindow } from "./heartCargo";
 import { passageEye } from "./insideBend";
 import { diorama, type InteriorScene, sheet, tissue, pi, sin, cos, noise, smooth, v3 } from "./tissue";
 
@@ -267,6 +270,12 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
     ),
   );
   const backdrop = new Set<T.Material>([far.material]);
+  const aperture = portal ? undefined : cellAperture(marker);
+  const facing = new T.Quaternion();
+  let contents: ReturnType<typeof cellContents> | undefined;
+  let lastCutaway = 0,
+    lastProtein = 0,
+    lastSites = 0;
   const eye = v3(),
     sight = v3(),
     back = v3(),
@@ -283,7 +292,10 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
     ...d,
     cell,
     pick(ray: T.Raycaster) {
+      const protein = contents?.hit(ray);
+      if (protein && lastCutaway >= 38) return protein;
       const first = d.firstHit(ray);
+      if (first?.object.name === "bound" || first?.object.name.startsWith("globin-")) return "traveller";
       if (portal && cell.visible) {
         // A ray through the gap between two coils still identifies the
         // protein. The near coat wins whenever the wall covers it.
@@ -297,14 +309,36 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
       }
       return first?.object.name;
     },
-    pose(target: string, opening: number, phase: number, ride: boolean, signal: number) {
+    pose(
+      target: string,
+      opening: number,
+      phase: number,
+      ride: boolean,
+      signal: number,
+      inspect?: HeartWindow,
+    ) {
       inside.value = ride;
       if (opening !== lastCut || ride !== lastRide) {
         lastCut = opening;
         for (const draw of updates) draw(opening, ride);
       }
       d.focus(target, backdrop);
-      if (lastPhase === phase && ride === lastRide && lastSignal === signal) return;
+      const section = ride && !portal && target === "traveller" ? inspect : undefined;
+      const cutaway = section?.cut ?? 0,
+        protein = section?.protein ?? 0,
+        sites = section?.sites ?? 0;
+      if (
+        lastPhase === phase &&
+        ride === lastRide &&
+        lastSignal === signal &&
+        lastCutaway === cutaway &&
+        lastProtein === protein &&
+        lastSites === sites
+      )
+        return;
+      lastCutaway = cutaway;
+      lastProtein = protein;
+      lastSites = sites;
       lastSignal = signal;
       lastRide = ride;
       lastPhase = phase;
@@ -355,11 +389,30 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
           .addScaledVector(up, 0.32)
           .addScaledVector(right, 0.32);
         inner.intensity = 0.54;
+        if (cutaway) {
+          // Enlarge toward the observer along the line of sight. The
+          // vessel, camera, clock and centre of the disc stay in place.
+          const reveal = smooth(0, 0.51, cutaway / 100);
+          facing.setFromRotationMatrix(frame.makeBasis(right, back, delta.copy(up).negate()));
+          cell.quaternion.slerp(facing, reveal);
+          cell.position.addScaledVector(sight, -0.42 * reveal);
+          cell.scale.lerp(delta.setScalar(0.79 * size), reveal);
+        }
       } else {
         d.group.position.set(0, 0, 0);
         d.group.quaternion.identity();
         inner.position.set(0, 0, 0.17);
         inner.intensity = 0.94;
+      }
+      if (cutaway) {
+        contents ??= cellContents(d, d.group, cell.geometry);
+        const cut = cutaway / 100,
+          radius = inCellRadius(cut) * cell.scale.x;
+        aperture?.(radius);
+        contents.show(cell, cut, protein, sites, phase, radius);
+      } else {
+        aperture?.(0);
+        contents?.hide();
       }
       for (let i = 0; i < count; i++) {
         const lane = i % 6;
@@ -475,7 +528,16 @@ export function wallWindow(body?: BodyMeshes): InteriorScene {
       const tall = group.userData.viewportAspect < 0.94;
       const ride = !!d?.lumen;
       group.rotation.z = ride ? 0 : tall ? -1.19 : -0.27;
-      model.pose(target, ride ? 0 : opening, time, ride, d?.portalSignal ? _f.portalInsulin : 0);
+      model.pose(
+        target,
+        ride ? 0 : opening,
+        time,
+        ride,
+        d?.portalSignal ? _f.portalInsulin : 0,
+        d?.cellWindow
+          ? { ...d.cellWindow, sites: boundSites(_f, wall.rich ? "arterial" : "venous") }
+          : undefined,
+      );
       // Keep the moving fold within the round body window, with
       // enough drift against the lining to show its direction.
       if (d?.portalSignal && !ride) {

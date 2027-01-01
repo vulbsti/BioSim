@@ -12,7 +12,8 @@ type Cell = T.Mesh<T.BufferGeometry>;
 export function cellAperture(m: T.MeshStandardMaterial) {
   const aperture = { value: 0 };
   const skin = m.onBeforeCompile;
-  m.customProgramCacheKey = () => "travelling-cell";
+  const base = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => base + "-travelling-cell";
   m.onBeforeCompile = (shader, renderer) => {
     skin(shader, renderer);
     shader.uniforms.aperture = aperture;

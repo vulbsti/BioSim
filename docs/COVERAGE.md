@@ -698,6 +698,9 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+* **What is a red cell carrying?** Open the red cell as you ride. Tap one of the folded proteins. Compare the example in [an artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) with [the return sample](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95). The blue pairs show oxygen bound to hemoglobin. The samples represent blood in the model as a whole. A specific vessel has no independent oxygen reading.
+
+
 * **What shape is a red cell?** [Ride through an artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) and move through the replay. Watch the golden edge turn. Compare the long cells on the vessel wall with the passing discs. The replay shows the shapes and relative motion at several magnifications.
 
 

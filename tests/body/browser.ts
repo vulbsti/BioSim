@@ -52970,4 +52970,72 @@ async function inspectLiveExperiments(
     await branch.and(p.locator("[data-wall=FJ1932]")).waitFor();
     assert.equal(await p.getByRole("button", { name: "Open wall", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242&beat=0.32&cut=61&phase=0.46&full=1&still=1",
+    );
+    await ready();
+    const view = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]"),
+      phase = p.getByLabel("Blood in the section"),
+      cut = p.getByLabel("Open red cell"),
+      protein = p.getByRole("button", { name: "Isolate hemoglobin", exact: true });
+    await view.and(p.locator('[data-opened="61"]')).waitFor();
+    await click("Muscle layer");
+    await click("Ride inside");
+    await view.and(p.locator("[data-extent=wall-current]")).waitFor();
+    await p.waitForTimeout(420);
+    const base = await view.getAttribute("data-camera"),
+      box = (await view.boundingBox())!;
+    const middle = async () => {
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await middle();
+    await view.and(p.locator("[data-target=traveller]")).waitFor();
+    assert.equal(await cut.inputValue(), "0");
+    await p.waitForTimeout(380);
+    const intact = await view.screenshot();
+    await cut.fill("96");
+    await protein.and(p.locator('[data-in-cell="0"]')).waitFor();
+    await p.waitForTimeout(420);
+    const opened = await view.screenshot();
+    assert.ok(await frameChanged(intact, opened, 1, 0, 0.8), "hemoglobin visible inside cell");
+    assert.match(await protein.innerText(), /Arterial.*4\/4/);
+    await middle();
+    await protein.and(p.locator('[data-in-cell="1"]')).waitFor();
+    await p.waitForTimeout(450);
+    assert.ok(await frameChanged(opened, await view.screenshot(), 1, 0, 0.28), "surrounding proteins fade");
+    assert.deepEqual(await view.boundingBox(), box);
+    assert.equal(await view.getAttribute("data-camera"), base);
+    await phase.fill("72");
+    await view.and(p.locator('[data-replay-at="0.72"]')).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await protein.and(p.locator('[data-in-cell="1"]')).waitFor();
+    assert.equal(await phase.inputValue(), "72");
+    assert.equal(await cut.inputValue(), "96");
+    await click("Back to cut");
+    await view.and(p.locator('[data-target=media][data-opened="61"]')).waitFor();
+    await click("Back to body");
+    const menu = p.getByLabel("Inspect heart surface");
+    await menu.locator("option[value=FJ2272]").waitFor({ state: "attached" });
+    await menu.selectOption("FJ2272");
+    await p.locator("[data-wall=FJ2272]").first().waitFor();
+    await click("Open wall");
+    await click("Ride inside");
+    assert.equal(await cut.inputValue(), "0");
+    await cut.fill("95");
+    await protein.waitFor();
+    assert.match(await protein.innerText(), /Mixed return.*2\/4/);
+    assert.match(await p.locator(".scenePlayer .currentStep").innerText(), /mixed venous sample/);
+    await click("Inner lining");
+    await view.and(p.locator("[data-target=lining]")).waitFor();
+    assert.equal(await cut.inputValue(), "0");
+    await protein.waitFor({ state: "hidden" });
+  }
 }

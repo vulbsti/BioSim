@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Ride beside a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) · [PR 1237](https://github.com/vulbsti/BioSim/pull/1237). Scrub across the section. Look for the dip on each side as the gold rim turns. Drag sideways to inspect the lining.
+**Current work.** [Look inside a passing red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) · [PR 1238](https://github.com/vulbsti/BioSim/pull/1238). Tap a folded protein to isolate it. Move the cell slider, or use the replay to stay with the cell as the wall moves past. Compare the [mixed venous example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the cell itself openable in this ride. Let the visitor see the hemoglobin inside, select a protein and tell a model arterial or mixed venous example apart from a local reading. Keep the angle, section and beat through selection, scrub, close and return.
+**Next visible work.** Follow the selected molecule into its four sites. Compare the same site across samples and come back to that protein in the open cell. Then reassess the whole body and meal or insulin experience from the ordinary starting screen.
 
-**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 47 focused checks passed. The central ray hit the marked cell at 21 points on each of 44 rides. Reviewed both types of vessel and the insulin example across the replay. Tested touch, mouse and return links at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 79 focused checks passed. All 220 centre picks across 44 open cells hit the central protein. Inspected the render, camera, selected sample and two slider positions through a share and return at three browser widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Expose hemoglobin inside the passing red cell · [PR 1238](https://github.com/vulbsti/BioSim/pull/1238)
+
+Open the membrane with the Cell slider. Enlarge the disc toward the observer while keeping the wall still. Show a sample of folded proteins inside it. Pick one in place, see the occupied oxygen sites of a model blood sample and restore the selected protein, vessel cut and replay from a link.
 
 ### 1 January · Show the shape of a passing red cell and the wall sliding by · [PR 1237](https://github.com/vulbsti/BioSim/pull/1237)
 
