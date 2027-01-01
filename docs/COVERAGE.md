@@ -300,6 +300,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**Pick a neighbour.** In the bend, the distinct profiles of the projections extend down to the wall. Small neighbours resolve near the moving portion. Tap one, open it or travel to the side view. Rewind the stream and check that the liquid boundary moves along the selected tissue. Only the most prominent projections are candidates for the automatic marker. Every visible neighbour can still be picked by hand.
+
 **From the ring to the wall.** On a live meal or water visit, choose **Watch the outlet**, then **Round the bend** or **Move into the gut**. On the first trip the ring opens and the next scene begins on the same crest. When a projection meets the passing surface, tap its label to select it or choose **Meet the lining** for a seat at the wall. Pause or scrub to keep further steps still. Each of the three views remembers its own moment while in the short introduction. **Inspect parts** opens all controls for independent exploration. The travelling portion is an example from the current meal or drink, with no claim of molecular identity.
 
 **[A crossing on a visible wet villus](TOURS.md#intestines-and-digestion)** · While following carbohydrate through the passage, the ring and the local crossing use the same villus. The marker depends on the liquid surface, the wall and the view. The whole-intestine rate cannot tell us how much one villus absorbed. An ordinary example remains available when no wet contact is visible.

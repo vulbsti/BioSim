@@ -9096,6 +9096,36 @@ test("A villus keeps its real attachment when the near window scrolls or the res
   const leaves = scene.group
     .getObjectsByProperty("name", "folds")
     .find((x) => x instanceof T.InstancedMesh) as T.InstancedMesh;
+  // Hold one attachment and one transverse profile per villus.
+  // Resizing the whole template uniformly would return a single
+  // width ratio for every cross section, even after rotation.
+  assert.ok(leaves.count <= leaves.instanceMatrix.count);
+  const lateral = new T.Vector3(),
+    transverse = new T.Vector3(),
+    axis = new T.Vector3();
+  let narrow = Infinity,
+    broad = 0;
+  const basis = new T.Matrix4();
+  for (let j = 0; j < leaves.count; j++) {
+    leaves.getMatrixAt(j, basis);
+    basis.extractBasis(lateral, transverse, axis);
+    if (axis.length() < 0.25) continue;
+    const ratio = lateral.length() / transverse.length();
+    narrow = Math.min(narrow, ratio);
+    broad = Math.max(broad, ratio);
+  }
+  assert.ok(
+    narrow < 0.8 && broad > 1.12,
+    "Both broad and slender profiles are visible at one level of detail",
+  );
+  const { position, uv } = leaves.geometry.attributes;
+  const root = new T.Vector3().fromBufferAttribute(position, 0);
+  assert.ok(root.z < 0);
+  for (let k = 1; k < position.count && uv.getX(k) === 0; k++)
+    assert.ok(
+      new T.Vector3().fromBufferAttribute(position, k).distanceTo(root) < 1e-5,
+      "The buried foot has no open rim",
+    );
   const hit = ray.intersectObject(leaves, false)[0];
   const m = new T.Matrix4();
   leaves.getMatrixAt(hit.instanceId!, m);
