@@ -3329,6 +3329,11 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
+        if (viewpoint === "bead-start" || viewpoint === "bead-held") {
+          magnifyLoop(undefined);
+          magnifySent(true);
+          filmAt.current = viewpoint === "bead-start" ? 0.16 : 0.7;
+        }
         if (viewpoint === "pore-arrival") {
           magnifyLoop(undefined);
           magnifySent(true);
@@ -11564,7 +11569,16 @@ export function BodyView(props: Props) {
         fieldProgress(skinBar.current, lastSkinPass, leg);
         const caption = skinBar.current?.nextElementSibling;
         if (caption && caption.textContent !== leg) caption.textContent = leg;
-        if (moving) filmAt.current = wrap(filmAt.current + dt / (i !== undefined ? 6 : wettingSeconds));
+        if (moving) {
+          if (depth?.skinFate && live.current.zone === "sweat-pore") {
+            const age = filmAt.current;
+            filmAt.current = Math.min(0.99, (age >= 0.99 ? 0 : age) + dt / 6.4);
+            if (filmAt.current >= 0.99) {
+              live.current.moving = false;
+              live.current.freeze();
+            }
+          } else filmAt.current = wrap(filmAt.current + dt / (i !== undefined ? 6 : wettingSeconds));
+        }
         if (i !== undefined) skinAt.current = skinClock(i, filmAt.current);
         lastFilm = filmAt.current;
         const delivery = glandTravel(lastFilm);
@@ -11573,8 +11587,9 @@ export function BodyView(props: Props) {
         fieldProgress(input, delivery, where);
         const step = input?.nextElementSibling ?? input?.previousElementSibling;
         if (step && step.textContent !== where) step.textContent = where;
-        const label =
-          i === undefined
+        const label = depth?.skinFate
+          ? beadStage(lastFilm, depth.skinFate === "drying")
+          : i === undefined
             ? wettingLabel(lastFilm)
             : !beadPresent(i, f.sweat, depth?.skinSource)
               ? "Bead absent"
@@ -21560,6 +21575,7 @@ export function BodyView(props: Props) {
                     className="depthBack"
                     onClick={() => {
                       if (dermalView) study(targetAddress(depth, "vessel"));
+                      else if (depth.skinFate && atPore) study(address("sweat", depth.parent));
                       magnifySkin((v) => !v);
                     }}
                   >
@@ -26557,8 +26573,62 @@ export function BodyView(props: Props) {
         <div className="wetPatch">Tap a loop to follow a red cell</div>
       ) : (
         depth?.kind === "sweat" && (
-          <label className="wetPatch" key={atPore ? "pore" : "gland"}>
-            <span>{atPore ? (watchedPore ? "One bead" : "Wetting") : "Follow sweat"}</span>
+          <div
+            className={"wetPatch" + (atPore && !watchedPore ? " beadLine" : "")}
+            key={atPore ? "pore" : "gland"}
+          >
+            {atPore && !watchedPore ? (
+              <>
+                {depth.skinFate && (
+                  <button
+                    className="beadPlay"
+                    aria-label={props.moving ? "Pause bead" : "Play bead"}
+                    onClick={() => {
+                      if (props.moving) return props.freeze();
+                      if (filmAt.current >= 0.97) filmAt.current = 0.03;
+                      props.toggleMotion();
+                    }}
+                  >
+                    {props.moving ? (
+                      <Pause size={13} fill="currentColor" />
+                    ) : (
+                      <Play size={13} fill="currentColor" />
+                    )}
+                  </button>
+                )}
+                {depth.skinFate ? (
+                  (["drying", "sliding"] as const).map((outcome) => (
+                    <button
+                      key={outcome}
+                      className="beadMode"
+                      aria-label={outcome === "drying" ? "Show evaporation" : "Show runoff"}
+                      aria-pressed={outcome === depth.skinFate}
+                      onClick={() => {
+                        if (depth.skinFate !== outcome) study(variant(depth, outcome, ""));
+                      }}
+                    >
+                      {outcome === "drying" ? "Evaporate" : "Run off"}
+                    </button>
+                  ))
+                ) : (
+                  <button
+                    className="beadMode"
+                    aria-label="Watch one bead"
+                    onClick={() => {
+                      const skip = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      filmAt.current = skip ? 0.7 : 0.16;
+                      study(variant(depth, "drying", ""));
+                      if (skip) props.freeze();
+                      else if (!props.moving) props.toggleMotion();
+                    }}
+                  >
+                    One bead
+                  </button>
+                )}
+              </>
+            ) : (
+              <span>{atPore ? "One bead" : "Follow sweat"}</span>
+            )}
             <input
               type="range"
               min={0}
@@ -26575,15 +26645,17 @@ export function BodyView(props: Props) {
             />
             <span>
               {atPore
-                ? depth.skinBead !== undefined
-                  ? beadStage(
-                      filmAt.current,
-                      evaporates(depth.skinBead, props.frame.efficiency, depth.skinSource),
-                    )
-                  : wettingLabel(filmAt.current)
+                ? depth.skinFate
+                  ? beadStage(filmAt.current, depth.skinFate === "drying")
+                  : depth.skinBead !== undefined
+                    ? beadStage(
+                        filmAt.current,
+                        evaporates(depth.skinBead, props.frame.efficiency, depth.skinSource),
+                      )
+                    : wettingLabel(filmAt.current)
                 : glandLabel(glandTravel(filmAt.current))}
             </span>
-          </label>
+          </div>
         )
       )}
       {fillingPair && depth.branch && (

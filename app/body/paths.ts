@@ -75,7 +75,14 @@ function sameScene(a: string, b: string, path: Path) {
       // The old second stop opened a skin overview. A new visit
       // goes straight to the supplying capillaries on this section.
       if (kind === "activity" || (kind === "sweat" && part === "vessel")) return "skin-flow";
-      if (kind === "sweat" && (part === "mist" || part === "drop")) return part;
+      if (kind === "sweat" && material === "drying") return "mist";
+      if (kind === "sweat" && material === "sliding") return "drop";
+      if (
+        kind === "sweat" &&
+        (part === "mist" || part === "drop") &&
+        !unpackStudy(v).parent.startsWith("sweat-duct~")
+      )
+        return part;
       if (kind === "sweat" && unpackStudy(v).parent.startsWith("sweat-duct~")) return "arrival";
     }
     // The nasal section, both large and small airways and the duct
@@ -861,7 +868,8 @@ export function sweatDestination(view: string, stop: Stop, saved?: string) {
   ) {
     return saved && unpackStudy(saved).parent === here.parent
       ? saved
-      : address("sweat", here.parent, chosen.target);
+      : address("sweat", here.parent) +
+          (chosen.target === "mist" ? "~~drying" : chosen.target === "drop" ? "~~sliding" : "");
   }
   return saved ?? stop.view;
 }

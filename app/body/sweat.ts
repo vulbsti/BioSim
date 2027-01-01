@@ -59,7 +59,7 @@ const parts: Site[] = [
     trace: "cooling",
     name: "Vapor",
     color: "#98f6f0",
-    note: "The fine mist stands for invisible water vapor. Evaporation draws heat from the skin. Compare cooling while the air temperature stays fixed.",
+    note: "The faint shimmer marks invisible water vapor. Evaporation draws heat from the skin. Compare cooling while the air temperature stays fixed.",
   },
 ];
 export function upstreamSweat(scene: Study | null) {
@@ -72,15 +72,27 @@ export function sweatStudy(parent: string, target: string, sample?: string): Stu
   const site = parts.find((s) => s.id === target);
   const patch = chosenSkin(parent);
   const skinBead = patch?.bead;
+  const skinFate =
+    skinBead === undefined && (sample === "drying" || sample === "sliding") ? sample : undefined;
+  const dries = skinFate === "drying";
   return {
     kind: "sweat",
     skinLoop,
     skinBead,
+    skinFate,
     skinSource: patch?.source,
     sites: parts,
     parent,
     target: site?.id ?? "",
-    title: site?.name ?? (skinBead !== undefined ? "At the sweat pore" : "Sweat gland"),
+    title:
+      site?.name ??
+      (skinFate
+        ? dries
+          ? "A bead evaporates"
+          : "A bead runs off"
+        : skinBead !== undefined
+          ? "At the sweat pore"
+          : "Sweat gland"),
     scope: "Whole skin and body",
     back:
       parent === "body"
@@ -92,12 +104,22 @@ export function sweatStudy(parent: string, target: string, sample?: string): Stu
             : "Back to skin",
     opening: "Open the skin",
     note:
+      (skinFate && target === "drop"
+        ? dries
+          ? "Watch the rim retreat. Water escapes into the air while the salt stays on the skin."
+          : "The bead stretches as it slides down, carrying water and dissolved salt away."
+        : undefined) ??
       site?.note ??
+      (skinFate
+        ? dries
+          ? "Water leaves as invisible vapor, taking heat with it. Watch the bead shrink and the enlarged salt crystals appear along its edge."
+          : "Watch the bead pull away from the pore. The liquid carries dissolved salt off the patch. That water leaves without evaporating here."
+        : undefined) ??
       (skinBead !== undefined
         ? "Follow the bead at this example pore. Scrub back to its first appearance, or open Full gland to trace the fluid from the coil. The cooling rate covers all the skin."
         : parent.startsWith("sweat-duct")
           ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
-          : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The mist illustrates invisible vapor."),
+          : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The shimmer illustrates invisible vapor."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]
@@ -111,7 +133,8 @@ export function sweatStudy(parent: string, target: string, sample?: string): Stu
           ? "The whole skin loses " +
             display(f, "saltSweat") +
             " mg of sodium in sweat. The enlarged crystals illustrate drying. This example assumes 25 mmol of sodium per liter of sweat."
-          : Math.round(f.efficiency * 100) +
+          : (skinFate ? "One possible ending. Across the body, " : "") +
+            Math.round(f.efficiency * 100) +
             "% evaporation assumed. " +
             display(f, "cooling") +
             " W of cooling. " +

@@ -9396,3 +9396,59 @@ dialog.circuitList {
     font-size: 12px;
   }
 }
+
+.whole .sweatTools .wetPatch.beadLine {
+  max-width: calc(100% - 6px);
+  padding: 3px 8px 3px 4px;
+  gap: 6px;
+  & button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    border-radius: 24px;
+    background: #153540;
+    color: #bffaf3;
+    font: inherit;
+    padding: 0 9px;
+    border: 1px solid #6ae3d34d;
+  }
+  & .beadMode[aria-pressed="true"] {
+    background: #9fe3db;
+    color: #08212e;
+  }
+  & .beadPlay {
+    width: 32px;
+    flex: none;
+    padding: 0;
+    background: #9ceee0;
+    color: #0b2330;
+  }
+  & span:last-child {
+    min-width: 87px;
+  }
+  & input[type="range"] {
+    min-width: 38px;
+  }
+}
+@media (max-width: 390px) {
+  .whole .sweatTools .wetPatch.beadLine {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .whole .sweatTools .wetPatch.beadLine input[type="range"] {
+    width: min(32vw, 119px);
+  }
+  .whole .sweatTools .wetPatch.beadLine:has(.beadPlay) span:last-child {
+    display: none;
+  }
+  .whole .sweatTools .wetPatch.beadLine:has(.beadPlay) input[type="range"] {
+    width: calc(100vw - 218px);
+  }
+  .whole .sweatTools .wetPatch.beadLine button.beadMode {
+    padding-inline: 6px;
+  }
+  .whole .sweatTools .wetPatch.beadLine span:last-child {
+    min-width: 76px;
+  }
+}

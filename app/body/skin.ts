@@ -268,29 +268,29 @@ function eccrine(scene: Section) {
       const r = (0.52 + t * 2.09) * (1 + 0.047 * sin(5 * a) + 0.018 * cos(7 * a));
       const x = poreX + r * cos(a),
         z = poreZ + 0.83 * r * sin(a);
-      const edge = sin(pi * t) ** 1.57;
+      const edge = sin(pi * t) ** 1.83;
       const y =
         height(x, z) -
         0.085 -
-        1.38 * (1 - smooth(0, 0.33, t)) +
-        (0.23 + 0.051 * sin(9 * a) + 0.045 * sin(23 * a)) * edge;
+        1.12 * (1 - smooth(0, 0.29, t)) +
+        (0.145 + 0.035 * sin(9 * a) + 0.024 * sin(23 * a)) * edge;
       const k = i * (mouth.columns + 1) + j;
       mouth.points.setXYZ(k, x, y, z);
       mouth.color.setXYZ(
         k,
-        0.18 + 0.77 * smooth(0, 0.56, t),
-        0.095 + 0.83 * smooth(0, 0.56, t),
-        0.11 + 0.79 * smooth(0, 0.58, t),
+        0.07 + 0.39 * smooth(0, 1, t),
+        0.037 + 0.37 * smooth(0, 1, t),
+        0.044 + 0.36 * smooth(0, 1, t),
       );
     }
   }
   mouth.finish();
-  scene.add("passage", new T.Mesh(mouth.g, tissue(0xb87664, "mucosa", 0.47, 1.4, 0.109)));
+  scene.add("passage", new T.Mesh(mouth.g, tissue(0xc97f65, "mucosa", 0.57, 0.91, 0.155)));
   // The duct ends in the shallow depression. The only liquid covering
   // the opening comes from the moving skin film.
   const inside = scene.add(
     "passage",
-    new T.Mesh(new T.CircleGeometry(1.22, 32), tissue(0x233030, "vessel", 0.39, 0.5)),
+    new T.Mesh(new T.CircleGeometry(1.22, 32), tissue(0x42251d, "vessel", 0.58, 0.5)),
   );
   inside.rotation.x = -Math.PI / 2;
   inside.position.set(poreX, end - 0.21, poreZ);
@@ -319,13 +319,41 @@ function dryingRim(scene: Section) {
     new T.MeshStandardMaterial({ color: 0xffeacc, transparent: true, opacity: 0.53, depthWrite: false }),
     310,
   );
-  let last = -1;
-  return (residue: number) => {
-    if (last === residue) return;
-    last = residue;
-    for (let i = 0; i < 140; i++) {
-      const coverage = smooth(0, 0.27, residue - 0.72 * noise(i + 742));
+  let last = Number.NaN;
+  return (residue: number, bead?: { vapor: boolean; present: boolean }, age = 0) => {
+    // At bead scale a few enlarged grains mark the retreating edge.
+    // The whole-film ring instead reflects accumulated sweat sodium.
+    const amount = bead ? (bead.vapor && bead.present ? smooth(0.43, 0.88, age) : 0) : residue;
+    const key = bead ? -1 - amount : amount;
+    if (last === key) return;
+    last = key;
+    for (let i = 0; i < (bead ? 58 : 140); i++) {
+      const coverage = smooth(0, 0.27, amount - 0.72 * noise(i + 742));
       if (!coverage) continue;
+      if (bead) {
+        const angle = 2 * pi * noise(i + 195);
+        const radius = 1.98 + 1.07 * noise(i + 135);
+        const x = poreX + 1.23 * radius * cos(angle);
+        const z = poreZ + 0.77 * radius * sin(angle);
+        for (let j = 0; j < 4; j++) {
+          const k = i * 5 + 436 + j;
+          const scale = (0.065 + 0.145 * noise(k + 145)) * coverage * (j === 0 ? 1 : 0.61);
+          const xx = x + (noise(k + 46) - 0.5) * 0.74;
+          const zz = z + (noise(k + 66) - 0.5) * 0.49;
+          grains.put(
+            xx,
+            height(xx, zz) + scale * 0.6,
+            zz,
+            scale,
+            scale * 0.86,
+            scale * 0.95,
+            0.4 * noise(k),
+            0.19 * noise(k + 3),
+            pi * noise(k + 266),
+          );
+        }
+        continue;
+      }
       const a = -0.13 + 3.39 * noise(i + 29);
       const radius = 7.6 + 6 * noise(3 * i + 102) + 0.69 * sin(a * 8);
       const x = poreX + radius * cos(a) + 3 * noise(i + 39),
@@ -374,27 +402,31 @@ function surfaceSweat(scene: Section) {
   // Vapor is invisible. Fade the edges of the small motion cues so
   // the animated indication reads differently from the liquid surface.
   const air = new T.MeshBasicMaterial({
-    color: 0x9cffff,
+    color: 0xd1f2ff,
     transparent: true,
-    opacity: 0.31,
+    opacity: 0.235,
     depthWrite: false,
   });
   air.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      "varying float softEdge;\n" +
+      "varying float softEdge; varying vec3 plume;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `
     #include <begin_vertex>
-    softEdge=abs(dot(normalize(normalMatrix*normal),vec3(0.,0.,1.)));
+    plume=position;
+softEdge=abs(dot(normalize(normalMatrix*normal),vec3(0.,0.,1.)));
     `,
       );
     shader.fragmentShader =
-      "varying float softEdge;\n" +
+      "varying float softEdge; varying vec3 plume;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-    diffuseColor.a*=pow(softEdge,2.9);
+    // Several broad overlapping wakes fade on either side of a curl.
+float fold=plume.x-.44*sin(3.8*plume.y+1.3*plume.z);
+float opacity=exp(-fold*fold*3.35);
+diffuseColor.a*=pow(softEdge,1.7)*(.078+.295*opacity);
     #include <opaque_fragment>
     `,
       );
@@ -406,7 +438,7 @@ function surfaceSweat(scene: Section) {
     state: ReturnType<typeof glandState>,
     bead?: { vapor: boolean; present: boolean },
   ) => {
-    dry(state.residue);
+    dry(state.residue, bead, phase);
     const runoff = bead ? 0 : state.runoff;
     const cooling = bead
       ? bead.vapor && bead.present
@@ -424,21 +456,23 @@ function surfaceSweat(scene: Section) {
       drop.put(x, height(x, z) + 0.14 * r, z, 1.41 * r, 0.72 * r, r, -0.13);
     }
     drop.end();
-    for (let i = 0; i < Math.round(cooling * 96); i++) {
+    for (let i = 0; i < Math.round(cooling * (bead ? 44 : 96)); i++) {
       const rise = (phase * 3 + i * 0.4132) % 1;
       const drift = noise(i + 57) - 0.51;
       const a = pi * (1.09 + noise(i + 26) * 0.84),
         r0 = noise(i + 19);
       const x = poreX + radius * r0 * cos(a);
       const z = poreZ + radius * r0 * sin(a);
-      const r = (0.14 + 0.44 * noise(i + 17)) * Math.pow(sin(pi * rise), 0.6);
+      const r = (0.14 + 0.44 * noise(i + 17)) * Math.pow(sin(pi * rise), bead ? 0.84 : 0.6);
       vapor.put(
-        x + rise * (13 * drift + 2.7 * sin(7 * rise + 2 * i)),
-        height(x, z) + film + neck + 21 * rise,
+        x +
+          rise *
+            (bead ? 7 * drift + 1.4 * sin(5 * rise + 0.5 * drift) : 13 * drift + 2.7 * sin(7 * rise + 2 * i)),
+        height(x, z) + film + neck + (bead ? 12 : 21) * rise,
         z + rise * 5 * drift,
-        r * 0.94,
-        r * 3.95,
-        r * 1.12,
+        r * (bead ? 2.61 : 0.94),
+        r * (bead ? 6.15 : 3.95),
+        r * (bead ? 2.08 : 1.12),
         drift * 0.4,
       );
     }
@@ -461,7 +495,7 @@ export function sweatScene(): InteriorScene {
     dispose: scene.dispose,
     pick(ray) {
       // Vapor is a faint cue over the wet surface. Even at its brightest
-      // its opacity is .31, below the film's minimum of .34. Let a tap
+      // it is fainter than the liquid beneath. Let a tap
       // reach the visible liquid, but never look through skin for it.
       const hits = scene.hits(ray);
       const nearest = hits[0]?.object.name;
@@ -480,15 +514,18 @@ export function sweatScene(): InteriorScene {
       wetTime = elapsed ?? (wetTime + dt / wettingSeconds) % 1;
       gland(wetTime, state.production);
       const i = study?.skinBead;
+      const fate = study?.skinFate;
       drops(
         wetTime,
         state,
-        i === undefined
-          ? undefined
-          : {
-              vapor: evaporates(i, f.efficiency, study?.skinSource),
-              present: beadPresent(i, f.sweat, study?.skinSource),
-            },
+        fate
+          ? { vapor: fate === "drying", present: state.production > 0 }
+          : i === undefined
+            ? undefined
+            : {
+                vapor: evaporates(i, f.efficiency, study?.skinSource),
+                present: beadPresent(i, f.sweat, study?.skinSource),
+              },
       );
     },
   };

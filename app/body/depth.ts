@@ -564,6 +564,7 @@ export type Study = {
   leak?: boolean;
   skinBead?: number;
   skinLoop?: number;
+  skinFate?: "drying" | "sliding";
   skinPass?: number;
   loopClose?: boolean;
   skinSource?: number;
@@ -849,6 +850,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.skinFate) return variant(d, d.skinFate, d.target === target ? "" : target);
   if (d.effect)
     return variant(
       d,
