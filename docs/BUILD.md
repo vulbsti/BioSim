@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch one sac open](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.473&angle=surface) · [PR 1194](https://github.com/vulbsti/BioSim/pull/1194). Choose **Nearby sacs** to compare the cores, **Matrix** to find the supporting fibres and **Ride along** to approach the vessel. Pause at Into blood and switch **Hold this sac** on and off.
+**Current work.** [Tap a structure in the insulin section](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.473&angle=surface) · [PR 1195](https://github.com/vulbsti/BioSim/pull/1195). On a phone choose **Matrix** or **Blood**, tap the short reading below the slider and close it. Try [an airway patch](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100) at the same screen size.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the explanation and selected structure visible together on narrow screens. Start with a tap on the matrix at 320 × 640. Check the stomach, lung and heart too. Preserve the frame and controls, then follow insulin onward to the receiving tissue.
+**Next visible work.** Make the actual route of the blood through the pancreas and liver legible. Review the matrix to portal vein handoff after release. Currently the route can be smaller than either sample, even after choosing Torso. Keep selection in place and any closer journey explicit. Check where the sample labels agree with what the receiving cell is doing.
 
-**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested an open route for 13 tracer samples, solid lining beside it, intact reserves, blood motion during a hold and the pituitary pulse. Tapped four structures at 1366, 390 and 320 pixels and exercised the ride, hold, islet and liver returns. Verified the insulin route toolbar and its hit areas at 27 widths from 320 to 1366 pixels and tapped back on both phone sizes. The 320-pixel description still takes a scroll. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Opened and closed readings at 320 and 390 pixels for the matrix, a food edge, a lung patch and a valve. Checked the canvas, camera, selected target, rail and time, including a switch to Blood. Rechecked the cut stomach at six sizes and direct taps in the insulin section. Expanded text temporarily covers some controls until closed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Read about a structure without losing its position on a phone · [PR 1195](https://github.com/vulbsti/BioSim/pull/1195)
+
+On narrow portrait screens the selected part has a two-line reading below the controls. Open the rest of its explanation above that line and close it to continue. The cut stomach keeps its dedicated reading. A selected patch of lung tissue now identifies the patch and the branch it belongs to. Larger screens keep the side description.
 
 ### 1 January · Travel through a working beta cell and a perforated capillary · [PR 1194](https://github.com/vulbsti/BioSim/pull/1194)
 
