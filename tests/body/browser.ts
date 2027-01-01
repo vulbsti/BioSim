@@ -45955,7 +45955,10 @@ async function inspectBloodAndTissue(
     const box = (await enter.boundingBox())!,
       camera = (await p.locator(".bodyScene .camera").boundingBox())!;
     assert.ok(
-      box.y >= camera.y + camera.height || box.x + box.width <= camera.x || camera.x + camera.width <= box.x,
+      box.y + box.height <= camera.y ||
+        box.y >= camera.y + camera.height ||
+        box.x + box.width <= camera.x ||
+        camera.x + camera.width <= box.x,
     );
     await enter.click();
     const cv = p.locator('canvas[data-tissue="insulin-depot"][data-camera]');
@@ -49278,5 +49281,56 @@ async function inspectBloodAndTissue(
       .getByRole("navigation", { name: "Following a path" })
       .getByText("Look in muscle", { exact: true })
       .waitFor();
+  }
+  {
+    // The live Meal screen must lead to the insulin investigation even
+    // for a visitor who missed the two seconds of pancreatic release.
+    await p.goto(url);
+    await ready();
+    await p
+      .getByRole("group", { name: "Live experiments" })
+      .getByRole("button", { name: "Meal", exact: true })
+      .click();
+    await ready();
+    await click("Insulin response");
+    const start = p.getByRole("button", { name: "Follow insulin", exact: true });
+    const home = p.locator(".watchExperiments .startPath");
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const route = p.getByLabel("Follow insulin through blood");
+    await start.waitFor();
+    const minute = await time.inputValue();
+    await start.click();
+    await click("Pause insulin route");
+    await route.fill("492");
+    await p.locator("canvas[data-signal-at='0.492']").waitFor();
+    assert.equal(await home.innerText(), "Injected insulin");
+    await click("Injected insulin");
+    await p.getByLabel("Scrub injected insulin").fill("70");
+    await click("Compare paths");
+    const map = p.getByLabel("Scrub insulin routes");
+    await map.fill("45");
+    await click("Heart to muscle");
+    await route.waitFor();
+    assert.equal(await route.inputValue(), "301");
+    assert.equal(await home.innerText(), "Compare effect");
+    await click("Compare added insulin");
+    await p.locator("canvas[data-effects][data-camera]").waitFor();
+    assert.equal(await p.getByLabel("Compare meal time").inputValue(), minute);
+    await click("Back to route");
+    await click("Back to insulin paths");
+    await map.waitFor();
+    assert.equal(await map.inputValue(), "45");
+    await click("Back to insulin route");
+    await p.locator("canvas[data-signal-at='0.492']").waitFor();
+    assert.equal(await time.inputValue(), minute);
+    await click("Close insulin route");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await start.click();
+    await route.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await route.inputValue(), "0");
+    await click("Resume insulin route");
+    await click("Pause insulin route");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
   }
 }

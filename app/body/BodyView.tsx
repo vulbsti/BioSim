@@ -28262,6 +28262,7 @@ export function BodyView(props: Props) {
                 </div>
               ) : props.signalReplay?.active ? (
                 <RoutePlayer
+                  liveHeader={props.watchingHome}
                   linkSlot={setWallLink}
                   vein={props.watch?.vein?.study}
                   study={study}

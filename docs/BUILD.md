@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare glucose at one muscle fibre](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.11&trace=absorption&organ=muscle&view=uptake~reserve!blood-trip~ring-5&angle=track-ring-5&phase=1&still=1) · [PR 1164](https://github.com/vulbsti/BioSim/pull/1164). Press Compare, then Outside and Result. Compare the ring’s location against the same membrane in both examples. Open either amount to see stores across muscle and use Resume here to return to the ring.
+**Current work.** [Follow insulin](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&trace=action&live=1&still=1) · [PR 1165](https://github.com/vulbsti/BioSim/pull/1165). Choose Follow insulin. At any stop press Injected insulin, find the capillary and choose Compare paths. At the shared return choose Heart to muscle. Compare effect opens the extra signal beside the original meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try reaching insulin from the ordinary Meal experiment. Find the pancreas, compare with a sample under the skin and follow the signal into the receiving muscle. Check whether the whole-body view shows where the sample is travelling.
+**Next visible work.** Keep both endpoints on screen between pancreas and muscle. Currently the closer torso view crops the thigh, leaving both muscle windows disconnected. Check the vessel surfaces and links at the intervening heart and lung stops.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser compared glucose 5, moved back outside, showed the result and opened both sets of stores. Resume here recovered the ring, phase, camera and meal minute. The ordinary insulin response comparison also passed at all three sizes. On a 390 pixel layout, a fresh launch followed the meal from the outlet through absorption and liver storage to muscle, compared uptake and completed muscle storage at the same minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. The browser started from the Meal button, opened the under-skin example at a lung stop, followed the two routes to muscle, reopened the original stop and tried reduced motion. The original pancreatic release, tapping the tissue and following an insulin fold also passed at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Make both insulin origins accessible from the live meal · [PR 1165](https://github.com/vulbsti/BioSim/pull/1165)
+
+The primary action in Insulin response follows the pancreas through the circulation. Injected insulin remains available across the route. From the two-source comparison the shared path offers a separate modeled experiment at muscle. Return to the same positions in the shared path, comparison map and original meal. Reduced motion holds for a manual start.
 
 ### 1 January · See both sides of muscle uptake at the same meal minute · [PR 1164](https://github.com/vulbsti/BioSim/pull/1164)
 

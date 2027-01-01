@@ -6475,36 +6475,69 @@ export default function Body() {
               })}
             </div>
             <span className="demoStatus">Synthetic body</span>
-            {investigationStart && investigationStart.index >= 0 && (
+            {hormoneOverview && !pairMode ? (
               <button
                 className="startPath"
                 type="button"
                 disabled={pending}
-                title={investigationStart.path.title}
+                title={
+                  !signalReplay.active
+                    ? "Follow insulin released by the pancreas"
+                    : signalReplay.paths
+                      ? "Compare muscle response with and without an added signal"
+                      : "See insulin enter blood from under the skin"
+                }
+                aria-label={signalReplay.active && signalReplay.paths ? "Compare added insulin" : undefined}
                 onClick={() => {
-                  homeGuide.current = {
-                    path: investigationStart.path.label,
-                    watch,
-                    trace: wholeMetric,
-                    windows,
-                  };
-                  takeStop(investigationStart);
-                  // Only this deliberate start plays a single wave. A link,
-                  // a return trip and the full guide keep their held phase.
-                  if (investigationStart.path.stops[investigationStart.index].view === "cutaway")
-                    enterInside.current?.prepare("cutaway", false, "first-wave");
+                  if (signalReplay.active) {
+                    navigateStudy(
+                      signalReplay.paths ? "insulin-effect~insulin-route" : "insulin-depot~insulin-route",
+                    );
+                  } else if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    signalReplay.seek(0);
+                  } else signalReplay.toggle();
                 }}
               >
-                {
-                  {
-                    run: "Follow a breath",
-                    meal: "Follow this meal",
-                    drink: "Follow the water",
-                    heat: "Follow cooling",
-                  }[id]
-                }
+                {!signalReplay.active
+                  ? "Follow insulin"
+                  : signalReplay.paths
+                    ? "Compare effect"
+                    : "Injected insulin"}
                 <ChevronRight size={14} aria-hidden />
               </button>
+            ) : (
+              investigationStart &&
+              investigationStart.index >= 0 && (
+                <button
+                  className="startPath"
+                  type="button"
+                  disabled={pending}
+                  title={investigationStart.path.title}
+                  onClick={() => {
+                    homeGuide.current = {
+                      path: investigationStart.path.label,
+                      watch,
+                      trace: wholeMetric,
+                      windows,
+                    };
+                    takeStop(investigationStart);
+                    // Only this deliberate start plays a single wave. A link,
+                    // a return trip and the full guide keep their held phase.
+                    if (investigationStart.path.stops[investigationStart.index].view === "cutaway")
+                      enterInside.current?.prepare("cutaway", false, "first-wave");
+                  }}
+                >
+                  {
+                    {
+                      run: "Follow a breath",
+                      meal: "Follow this meal",
+                      drink: "Follow the water",
+                      heat: "Follow cooling",
+                    }[id]
+                  }
+                  <ChevronRight size={14} aria-hidden />
+                </button>
+              )
             )}
             <button
               type="button"
