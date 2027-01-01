@@ -698,6 +698,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[Watch the first surge](TOURS.md#heart-and-blood-vessels).** Compare the visible opening and the valve flow at the start, peak and end of filling or ejection. The faster the stream builds, the sooner the flaps move apart. Rewinding reaches the same pose. Four representative valves share this rule with Pulse. The widths illustrate simulated flow.
+
 **Find the occupied sites.** Inspect a protein from a travelling cell. Drag Surface toward Ribbons and tap a ring on one folded chain. The other three hemes stay in position and fade. Compare the selected site across both samples, then use **Cell** to resume on the original side of the heart. Test looking back through a valve before entering the protein and reopen a saved view inside it.
 
 **Compare two travelling red cells.** Ride through either side, tap the central disc and open it. Pick a protein and compare after tissues or from lungs. The heartbeat, window and selected protein should hold while the oxygen load and the surrounding valve change. Watch the percentage across the sample alongside the four sites of the example.

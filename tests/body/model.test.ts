@@ -224,6 +224,47 @@ test("leaflet movement matches the pressure gradient and every flow window", () 
   }
 });
 
+test("The visible valve is open for the early surge as well as the middle of each stroke", () => {
+  const run = simulate({ id: "run", dose: 60, trial: null }).frames[48];
+  for (const point of [...activities, run]) {
+    const c = heartCycle(point);
+    for (const k of VALVES) {
+      const amount = c.passed[k];
+      let peak = 0,
+        at = 0,
+        obscured = 0;
+      const n = c.samples;
+      for (let i = 0; i < n; i++) {
+        const ml = amount[i + 1] - amount[i],
+          t = (i + 0.5) / n;
+        if (ml > peak) {
+          peak = ml;
+          at = t;
+        }
+        if (swing(c, k, t) < 1 / 3) obscured += ml;
+      }
+      // With a fixed 40 ms ramp the aortic opening was only a
+      // quarter of the full pose at peak ejection during exercise.
+      assert.ok(swing(c, k, at) > 0.9, k + " peak");
+      assert.ok(obscured < amount[n] * 0.06, k + " transport hidden by a nearly closed valve");
+      for (const { start, count } of openings(c.open[k])) {
+        let prev = 0;
+        for (let j = 0; j <= count * 4; j++) {
+          const t = ((start + j / 4) % n) / n;
+          const x = swing(c, k, t);
+          if (j <= 2 * count) assert.ok(x >= prev - 1e-7);
+          else assert.ok(x <= prev + 1e-7);
+          prev = x;
+        }
+      }
+    }
+  }
+  const c = heartCycle(run);
+  assert.equal(swing(c, "aortic", 0.09), 0);
+  assert.ok(swing(c, "aortic", 0.125) > 0.45);
+  assert.equal(swing(c, "aortic", 0.457), 0);
+});
+
 test("only the selected comparison is applied when an experiment is reopened", () => {
   assert.equal(parseTrial("meal", new URLSearchParams("compare=walk")), "walk");
   assert.equal(parseTrial("drink", new URLSearchParams("compare=walk")), null);

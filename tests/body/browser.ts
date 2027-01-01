@@ -52737,4 +52737,49 @@ async function inspectLiveExperiments(
     assert.equal(await branch.inputValue(), "FJ2449");
     assert.equal(await phase.inputValue(), "73");
   }
+  {
+    // The opening surge should be visible through the centre of the valve.
+    // Ignore the surrounding cells, clock and pressure text.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=0.72&angle=in-lv-aortic&cut=93&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=in-lv-aortic][data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await cv.waitFor();
+    await p.waitForTimeout(420);
+    const pose = await cv.getAttribute("data-camera");
+    const view = async (value: number) => {
+      await beat.fill(String(value));
+      await p.waitForFunction(
+        (v) =>
+          Math.abs(Number(document.querySelector<HTMLCanvasElement>(".bodyScene canvas")?.dataset.beat) - v) <
+          0.001,
+        value / 1000,
+      );
+      await p.waitForTimeout(395);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      const box = (await cv.boundingBox())!,
+        r = Math.min(box.width, box.height) * 0.101;
+      return p.screenshot({
+        clip: {
+          x: box.x + 0.5 * box.width - r,
+          y: box.y + 0.5 * box.height - r,
+          width: 2 * r,
+          height: 2 * r,
+        },
+      });
+    };
+    const shut = await view(90),
+      rising = await view(125),
+      peak = await view(149);
+    assert.ok(await frameChanged(shut, rising, 1, 0, 22), "early ejection visible");
+    assert.ok(await frameChanged(shut, peak, 1, 0, 25), "peak ejection visible");
+    assert.ok(await frameChanged(peak, await view(457), 1, 0, 25), "cusps come together");
+    assert.ok(!(await frameChanged(rising, await view(125), 1, 0, 0.4)));
+    await click("Inlet");
+    await p.locator("canvas[data-extent=in-lv-mitral]").waitFor();
+    assert.equal(await beat.inputValue(), "125");
+  }
 }
