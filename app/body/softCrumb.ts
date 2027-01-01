@@ -138,6 +138,10 @@ export function looseCrumb(
   const crumbs = scene.add("loose-crumb", new T.InstancedMesh(g, coat, perPart * 19));
   crumbs.count = 0;
   crumbs.visible = false;
+  // Flakes appear and disappear as the wet edges give way. Keep their
+  // source with each visible instance, not with an earlier packed row.
+  const parents = new Uint8Array(perPart * 19);
+  crumbs.userData.parents = parents;
   const flake = new T.Object3D(),
     to = v3(),
     tint = new T.Color(),
@@ -153,6 +157,7 @@ export function looseCrumb(
     size: number,
     g: T.BufferGeometry,
     pose: T.Matrix4,
+    selectedPiece: number,
   ) {
     const p = g.getAttribute("position");
     Object.assign(q, b);
@@ -183,6 +188,8 @@ export function looseCrumb(
       flake.updateMatrix();
       crumbs.setMatrixAt(crumbs.count, flake.matrix);
       tint.set(noise(seed + 91) > 0.63 ? 0xad5520 : 0xffdb91).multiplyScalar(0.57 + 0.62 * noise(seed + 171));
+      parents[crumbs.count] = j + 1;
+      if (selectedPiece && selectedPiece !== j + 1) tint.multiplyScalar(0.28);
       crumbs.setColorAt(crumbs.count++, tint);
     }
   }
@@ -199,14 +206,16 @@ export function looseCrumb(
 // moving waterline separately for each of its nineteen fragments.
 // Neighbouring pieces block light in the joined bite. Once a piece
 // comes free, the exposed side catches the scope again.
-export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
+export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[], edge = new T.Vector4(0, 0, 0, 0)) {
   const lit = paint.clone(),
     finish = paint.onBeforeCompile;
+  const isolated = { value: 0 };
   const planes = spots.map(() => new T.Vector4(0, 1, 0, 1000));
   lit.customProgramCacheKey = () => "soaked-bite";
   lit.onBeforeCompile = function (sh, r) {
     finish.call(this, sh, r);
     sh.uniforms.foodPlanes = { value: planes };
+    sh.uniforms.examineFace = isolated;
     sh.uniforms.foodSpots = { value: spots };
     sh.vertexShader =
       "attribute float morsel;uniform vec4 foodPlanes[19], foodSpots[19]; varying float shelter;\n" +
@@ -231,7 +240,7 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
       `,
       );
     sh.fragmentShader =
-      "varying float shelter;\n" +
+      "varying float shelter; uniform float examineFace;\n" +
       sh.fragmentShader
         .replace(
           "#include <roughnessmap_fragment>",
@@ -264,7 +273,10 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
       vec3 shine=reflect(-eye,wetNormal);
       float glint=smoothstep(.8,.99,dot(shine,normalize(vec3(-.5,.62,.8))));
       float edge=pow(1.-clamp(dot(eye,wetNormal),0.,1.),3.);
-      outgoingLight*=shelter*mix(vec3(1.),vec3(.48,.32,.19),.87*damp);
+      // Lifting the surrounding food also opens its cast shadow. Keep the
+// submerged face darker than the dry crust and trace the wet rim.
+outgoingLight*=mix(shelter,.88+.12*shelter,examineFace)*mix(vec3(1.),vec3(.48,.32,.19),(.87-.47*examineFace)*damp);
+outgoingLight+=examineFace*vec3(.96,.74,.44)*(.25*damp+.71*edge+.31*glazeLine);
       outgoingLight+=vec3(.96,.83,.64)*(.53*glint+.27*edge+.13*glazeLine)*(.09+.61*damp+.48*glazeLine+.27*soaked);
       #include <opaque_fragment>
       `,
@@ -273,16 +285,27 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
   // All the food in the pool sees the local waterline, including
   // fragments which have not been picked. The larger inspection
   // material above also resolves shadows from its 18 neighbours.
+  const neighbours = { value: -1 };
   paint.customProgramCacheKey = () => "settling-crumb";
   paint.onBeforeCompile = function (sh, r) {
     finish.call(this, sh, r);
+    sh.uniforms.chosenBite = neighbours;
+    sh.uniforms.faceCentre = { value: edge };
     sh.vertexShader =
-      "attribute vec4 poolPlane,crumbCore; varying float shelter;\n" +
+      "attribute vec4 poolPlane,crumbCore; varying float shelter,nearby; uniform float chosenBite; uniform vec4 faceCentre; varying vec2 faceGap;\n" +
       sh.vertexShader.replace(
         "#include <project_vertex>",
         `
       vec4 at=instanceMatrix*vec4(position,1.);
       abovePool=dot(at,poolPlane);
+      nearby=abs(float(gl_InstanceID)-chosenBite)<.5?1.:0.;
+      // Leave the line of sight clear through any overlapping faces.
+      faceGap=vec2(2.);
+      if(faceCentre.w>0.){
+        vec3 c=(modelViewMatrix*vec4(faceCentre.xyz,1.)).xyz;
+        vec3 v=(modelViewMatrix*at).xyz;
+        faceGap=(v.xy-c.xy*v.z/min(-.01,c.z))/faceCentre.w;
+      }
       vec3 delta=(at.xyz-crumbCore.xyz)*crumbCore.w;
       vec3 n=normalize(mat3(instanceMatrix)*normal);
       float exposed=clamp(.56+.64*dot(n,delta)*inversesqrt(.01+dot(delta,delta)),0.,1.);
@@ -293,7 +316,7 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
       `,
       );
     sh.fragmentShader =
-      "varying float shelter;\n" +
+      "varying float shelter,nearby; varying vec2 faceGap;\n" +
       sh.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -313,6 +336,11 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
       float poresOpen=smoothstep(.49,.78,crust*.52+.26*cells+.22*fissure);
       outgoingLight*=shelter*(1.-.74*poresOpen)*mix(vec3(.87,.69,.49),vec3(.29,.105,.04),damp);
       outgoingLight+=vec3(.98,.92,.74)*shelter*((.27*edge+1.23*glint+.37*sheet+.58*streak)*film+lip*(.18+.34*glint));
+      // Retain a faint wet rim on the rest of this mouthful. Deeper
+      // pieces show through their faces as the group pulls apart.
+      outgoingLight+=nearby*vec3(.96,.69,.48)*(.17+.62*edge+.13*glint);
+      diffuseColor.a+=nearby*(.025+.24*edge);
+      diffuseColor.a*=mix(.09,1.,smoothstep(.68,1.48,length(faceGap)));
       #include <opaque_fragment>
       `,
       );
@@ -335,5 +363,5 @@ export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
     if (picked) planes[j].copy(plane);
     return plane;
   }
-  return { lit, reset, wet };
+  return { lit, reset, wet, isolated, neighbours };
 }

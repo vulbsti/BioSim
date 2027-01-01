@@ -6,7 +6,7 @@ import { tearStudy } from "./tearStudy";
 import { foldNumber } from "./gastricFolds";
 import { pitNumber, cutPit, trackedPit, wallSources } from "./gastricPits";
 import { foodLoad } from "./recipe";
-import { biteId, receiving, fillingInlet } from "./receiving";
+import { biteId, pieceId, receiving, fillingInlet } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
@@ -643,6 +643,7 @@ export type Study = {
   fuelStep?: boolean;
   cellFuel?: { source: string; at: number; cell?: ReturnType<typeof heldFold> };
   followBite?: number;
+  bitePiece?: number;
   biteProtein?: number;
   archPosition?: number;
   aboveCusps?: string;
@@ -1517,6 +1518,7 @@ export function studyFor(
       ...cut,
       kind: name,
       biteProtein,
+      bitePiece: (id === "meal" && biteId(cut.target) && pieceId(sample ?? "")) || undefined,
       sites: biteProtein
         ? sites.map((s) => (s.id === "meal" ? { ...s, trace: "stomachPeptides" as const } : s))
         : sites,

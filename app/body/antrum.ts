@@ -462,16 +462,24 @@ export function gastricVista(): InteriorScene {
   const { coat: sauce, move, wake, spots, outlet } = mixingPool(true, tracks),
     water = tissue(0x65b9c7, "fluid", 0.132, 0.54, 0.062);
   const immersed = { value: 0 };
+  const pickedEdge = { value: new T.Vector4(0, 0, 0, 0) };
   const finish = sauce.onBeforeCompile;
   sauce.onBeforeCompile = function (sh, r) {
     finish.call(this, sh, r);
     sh.uniforms.underMeal = immersed;
+    sh.uniforms.pickedEdge = pickedEdge;
     sh.fragmentShader =
-      "uniform float underMeal;\n" +
+      "uniform float underMeal; uniform vec4 pickedEdge;\n" +
       sh.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-    if(underMeal>0.){
+    // The moving meniscus can cover a whole fragment. Thin this view
+// through the liquid only over the selected piece and its wet edge.
+if(pickedEdge.w>0.){
+  float reach=length(posLocal.xz-pickedEdge.xz)/max(.38,pickedEdge.w);
+  diffuseColor.a*=mix(.11,1.,smoothstep(1.25,2.85,reach));
+}
+if(underMeal>0.){
       float lens=1.-smoothstep(0.,10.,length(vViewPosition));
       outgoingLight=outgoingLight/(1.+outgoingLight*vec3(.71,1.23,2.46));
       outgoingLight=mix(outgoingLight,vec3(.32,.136,.044)*(.77+.5*froth),.48*lens);
@@ -708,6 +716,7 @@ export function gastricVista(): InteriorScene {
       wake,
       spots,
       height,
+      pickedEdge: pickedEdge.value,
       release: pulp.release,
     },
   );
@@ -735,7 +744,7 @@ export function gastricVista(): InteriorScene {
     const pit = pitNumber(target),
       juice = pit > 0 || target === "juice";
     chunks.renderOrder = pit ? 2 : 0;
-    const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
+    const picked = bites.focus(pit ? "juice" : target, study?.bitePiece) || pit !== lastPit;
     lastPit = pit;
     if (picked || lastDive < 0 !== dive < 0) {
       const focus = dive < 0 ? layers.find((l) => l.skin.name === target) : undefined;
@@ -846,6 +855,9 @@ export function gastricVista(): InteriorScene {
     bites(load, m.phase);
     pulp.seal();
     if (biteId(target)) food.material.depthWrite = true;
+    if (study?.bitePiece && biteId(target) && load.amountVisible)
+      pickedEdge.value.copy(spots[study.bitePiece - 1]);
+    else pickedEdge.value.w = 0;
     if (tracked) {
       const b = biteAnchor(tracked, load, m.phase);
       surface(section(b.z, wave), b.u, load, wave, follow);
@@ -883,5 +895,5 @@ export function gastricVista(): InteriorScene {
       }
     }
   }
-  return { group, update, follow, dispose, pick: bites.pick };
+  return { group, update, follow, dispose, pick: (ray) => bites.pick(ray, undefined, tracked) };
 }

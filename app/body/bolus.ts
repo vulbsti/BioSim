@@ -110,6 +110,7 @@ export function boluses(
   contactLayer?: {
     wake?: T.Vector4;
     spots?: T.Vector4[];
+    pickedEdge?: T.Vector4;
     height: (p: T.Vector3) => number;
     floats?: (i: number) => boolean;
     touch?: (p: T.Vector3, r: number) => void;
@@ -122,14 +123,15 @@ export function boluses(
   const loose = inside ? looseCrumb(scene, project) : undefined;
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
   const spots = contactLayer?.spots ?? Array.from({ length: 19 }, () => new T.Vector4());
-  const { lit, reset, wet } = wetBite(paint, spots);
+  const { lit, reset, wet, isolated, neighbours } = wetBite(paint, spots, contactLayer?.pickedEdge);
   // Keep selected, soaked fragments readable against the darker folds.
   lit.emissive.setHex(0x663012);
   lit.emissiveIntensity = 0.46;
   const slots: number[] = [];
   const transform = new T.Matrix4(),
     tint = new T.Color();
-  let selected = 0;
+  let selected = 0,
+    part = 0;
   // The organ-scale lens renders these surfaces and their liquid with
   // the same lights. Keep the normal camera and picking on layer 0.
   if (!inside) for (const child of scene.group.children) if (child instanceof T.Light) child.layers.enable(1);
@@ -160,6 +162,7 @@ export function boluses(
     m.userData.crumb = j + 1;
     if (j === 0 && !inside) m.userData.biteIds = slots;
     const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
+    sample.userData.piece = j + 1;
     if (!inside) sample.layers.enable(1);
     sample.visible = false;
     return { p, m, j, sample, soften, waterline, core };
@@ -179,9 +182,11 @@ export function boluses(
   // the meal. They keep their opacity while surrounding material fades.
   function isolate() {
     const slot = slots.indexOf(selected);
-    for (const { m, sample } of pieces) {
-      sample.visible = slot >= 0;
-      if (slot < 0) continue;
+    neighbours.value = part ? slot : -1;
+    for (const { m, sample, j } of pieces) {
+      if (inside) m.renderOrder = part ? 2 : 0;
+      sample.visible = slot >= 0 && (!part || part === j + 1);
+      if (!sample.visible) continue;
       m.getMatrixAt(slot, transform);
       m.getColorAt(slot, tint);
       sample.setMatrixAt(0, transform);
@@ -197,7 +202,8 @@ export function boluses(
     if (slot >= 0) {
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
-      paint.opacity = inside ? 0.055 : 0.106;
+      isolated.value = part ? 1 : 0;
+      paint.opacity = part ? 0.13 : inside ? 0.055 : 0.106;
       if (!inside) {
         const inCavity = !scene.group.matrixAutoUpdate;
         for (const part of scene.group.children) {
@@ -220,19 +226,39 @@ export function boluses(
     }
   }
   let active = "";
-  function focus(target: string) {
-    if (target === active) return false;
+  function focus(target: string, piece = 0) {
+    if (target === active && piece === part) return false;
+    part = piece;
     active = target;
     selected = biteId(target);
     isolate();
     return true;
   }
-  function pick(ray: T.Raycaster, wall?: (uv: T.Vector2) => string | undefined) {
-    const hit = scene.firstHit(ray);
+  function pick(ray: T.Raycaster, wall?: (uv: T.Vector2) => string | undefined, tracking = 0) {
+    const hits = scene.hits(ray);
+    // The selected piece remains solid even through the clear layer.
+    // A ghost face in front of it should not take the second tap.
+    const hit =
+      tracking === selected && part
+        ? (hits.find((h) => h.object.name === "chosen-bite") ?? hits[0])
+        : hits[0];
     if (!hit) return;
     if (hit.object.name === "lining" && hit.uv && wall) return wall(hit.uv) ?? "lining";
     if (hit.object.userData.mouth && hit.instanceId !== undefined) return "pit-" + (hit.instanceId + 1);
     if (hit.object.userData.pitNumber) return "pit-" + hit.object.userData.pitNumber;
+    // The opaque sample and its translucent original share a surface.
+    // Either can be first in the ray result. Other bites stay selectable.
+    if (selected && tracking === selected && hit.instanceId !== undefined) {
+      const part =
+        hit.object.name === "loose-crumb"
+          ? hit.object.userData.parents[hit.instanceId]
+          : hit.object.name === "chosen-bite"
+            ? hit.object.userData.piece
+            : slots[hit.instanceId] === selected
+              ? hit.object.userData.crumb
+              : 0;
+      if (part) return "piece-" + part;
+    }
     if (hit.object.name === "chosen-bite" || hit.object.name === "loose-crumb") return "bite-" + selected;
     if (hit.object.userData.pulpFrom && hit.instanceId !== undefined)
       return "bite-" + hit.object.userData.pulpFrom[hit.instanceId];
@@ -374,7 +400,7 @@ export function boluses(
           contactLayer.release?.(center, r, rank + 1, j, split);
         } else waterline.setXYZW(count, 0, 1, 0, -level.value);
         if (selected === rank + 1 && loose)
-          loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
+          loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix, part);
         color
           .copy(chip ? inclusion : dry[(j + i) % dry.length])
           .lerp(hydrated, load.broken * (chip ? 0.37 : 0.54));

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch a flake leave the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=stomach&scope=body&sampleAt=mix&flakeAt=.19) · [PR 1250](https://github.com/vulbsti/BioSim/pull/1250). Press **Watch**. The left window stays over the outlet while the right follows a small flake past the duct opening and folds. Hold the flake, choose **Follow food → Step inside** and come back to the same instant.
+**Current work.** [Follow a bite as it softens](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=18&organ=stomach&view=antrum~cutaway!cutaway!bite-7!inside~bite-7&angle=at-bite-7&full=1&phase=0&still=1) · [PR 1251](https://github.com/vulbsti/BioSim/pull/1251). Tap a piece or choose Piece 3 from the list. Look through the liquid at its wet edge. Use **Watch breakup** with the squeeze held still, then **One wave** at the same meal minute. **Ride flake** follows a representative example at the outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start inside the stomach with a visible piece of food. Check what remains of it as the meal changes and how well a visitor can make the transition from breakdown to the first bend. Preserve the distinction between a sampled fragment and a measured individual trajectory.
+**Next visible work.** Open the heart through Explore with a request to look inside. Start in a working section that shows both pumps and makes the changing blood and valve action legible. Keep separate visits for the surface vessels, circulation and the electrical rhythm.
 
-**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 62 focused checks passed. Reviewed 15 positions across the gate and two contraction boundaries. At 1366, 390 and 320 px checked local playback, saved position, entry and return, clear and no outflow. Repeated the earlier food and water handoff at those widths. Verified the air sac, working muscle and walking after a meal at all three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 76 focused checks passed. Inspected all 19 pieces of Bite 7 and checked overlapping wet faces. Direct selection, change, clear, saved view, motion and the trip through the outlet passed at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep individual fragments inspectable as a bite comes apart · [PR 1251](https://github.com/vulbsti/BioSim/pull/1251)
+
+A tap on one piece of a followed bite holds it in place and makes the rest translucent. The same selection is available from the bite list. Shed flakes carry their source through repacking. The liquid reveals a submerged face locally. A second tap restores the bite, including after a trip to the outlet.
 
 ### 1 January · Follow one flake across successive contractions from the body · [PR 1250](https://github.com/vulbsti/BioSim/pull/1250)
 
