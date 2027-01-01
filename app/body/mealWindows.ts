@@ -25,7 +25,9 @@ export function crossingSpan(t: number, fat: boolean, showRow = false) {
   const enter = fat ? smoothstep(t, 0.13, 0.315) : smoothstep(t, 0.045, 0.21);
   return lerp(
     fat ? 33 : 31,
-    showRow ? 23.7 : 16.7,
+    // Keep the nearest cells on both sides while the primary sugar
+    // travels about half the diameter of the round opening.
+    showRow ? 19 : 16.7,
     enter * (1 - smoothstep(t, fat ? fatRelease : leaveCell, 0.665)),
   );
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow the contents through one turn](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200) · [PR 1225](https://github.com/vulbsti/BioSim/pull/1225). Move the meal clock through 3, 10, 24 and 106 minutes. The local slice and the coil show the same pocket filling and clearing. All turns restores the larger context.
+**Current work.** [Hold the crossing in view](http://localhost:3016/body/?case=meal&dose=75&t=94&live=1&still=1&readings=brief) · [PR 1226](https://github.com/vulbsti/BioSim/pull/1226). In the intestinal villus move the slider from the brush at 21% to the tissue side at 45%. Watch the larger glucose ring and the smaller examples crossing in neighbouring cells.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Resolve both villus findings from snapshot 1223. Keep the new row in view while making the main glucose cross more of the window. Check actual cell positions through repeated openings. Then make the selected intestinal ring and the liquid inside it worth examining up close.
+**Next visible work.** Enlarge the actual cross section of a selected intestinal ring on demand, without moving the organ. Make the exposed tissue, wet surface and wall movement legible. Hold a contraction, scrub meal time back and forth, then exercise small and large screens.
 
-**Verification so far.** Snapshot 1223 passed 804 of 806 Body and all 21 Pulse checks. Two villus checks flagged a cell count including organelles and a small glucose crossing in the wider tissue window. Checked the mass balance at every sample for a drink and three meals. Compared the view of one turn and its cross section across minutes 3, 24 and 106, scrubbed back, selected another turn and reopened a shared link at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1223 passed 804 of 806 Body and all 21 Pulse checks. Both flagged cases passed after the display and counting changes, along with the other 44 focused checks. The new full snapshot is running. Rechecked the two snapshot findings, neighbouring positions and main crossing span. Followed and rewound the glucose window and selected a passing red cell at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Put the main glucose crossing and both neighbouring cells in the same window · [PR 1226](https://github.com/vulbsti/BioSim/pull/1226)
+
+Adjust the view so the main glucose travels about half the diameter of the window while the nearest cells above and below remain visible. Distinguish whole lining cells from the mitochondria living inside them. Check that opening the wall preserves the positions of every other column.
 
 ### 1 January · Show the meal spreading and thinning across the intestinal coils · [PR 1225](https://github.com/vulbsti/BioSim/pull/1225)
 
