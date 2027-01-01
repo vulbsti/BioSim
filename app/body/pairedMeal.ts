@@ -72,8 +72,9 @@ function frameSample(
   if (ring) {
     // This address is fixed in the membrane, independent of recruitment.
     const { x, z } = finalSite(ring);
-    const span = Math.max(23.8, 11 / lens.aspect);
-    lens.position.set(x, -1.8, z + span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+    // Leave room above and below for a complete ring at either end.
+    const span = Math.max(26, 11 / lens.aspect);
+    lens.position.set(x, -1.45, z + span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
     lens.updateProjectionMatrix();
     return;
   }
