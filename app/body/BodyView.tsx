@@ -5745,16 +5745,37 @@ export function BodyView(props: Props) {
       const other = el.querySelector<HTMLElement>(".openFlow");
       const direction = Math.abs(local?.flow ?? cycle.flow) < 0.001 ? "turn" : inward ? "in" : "out";
       const open = Math.abs(cycle.flow) < 0.0001 ? "turn" : cycle.flow > 0 ? "in" : "out";
+      const arrow = (flow: string) => (flow === "in" ? "↑" : flow === "out" ? "↓" : "–");
+      const levels = other && local && (mode === "bronchiole" || mode === "alveoli");
+      const hereLevel = local ? Math.round(local.fill * 100) + "%" : "";
+      const openLevel = Math.round(cycle.full * 100) + "%";
+      const here = el.querySelector("strong")!;
+      el.toggleAttribute("data-levels", !!levels);
       if (other) {
-        other.textContent = "Open · " + open;
+        other.textContent = levels ? "Open " + openLevel + " " + arrow(open) : "Open · " + open;
+        if (levels && local) {
+          here.style.setProperty("--level", hereLevel);
+          other.style.setProperty("--level", openLevel);
+        }
         other.dataset.flow = open;
       }
-      el.querySelector("strong")!.textContent = other ? "Here · " + direction : label;
+      here.textContent = levels
+        ? "Here " + hereLevel + " " + arrow(direction)
+        : other
+          ? "Here · " + direction
+          : label;
       const range = el.querySelector("input")!;
       range.value = String(Math.round(oldResp * 100));
       range.setAttribute(
         "aria-valuetext",
-        (other ? "Here " + label.toLowerCase() + ", open airway " + open : label) +
+        (other
+          ? "Here " +
+            label.toLowerCase() +
+            (levels ? ", level " + hereLevel : "") +
+            ", open airway " +
+            open +
+            (levels ? ", level " + openLevel : "")
+          : label) +
           " · " +
           Math.round(oldResp * 100) +
           "% of breath",

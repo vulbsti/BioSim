@@ -528,6 +528,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**Air now and over a breath** · Check the level in the magnified tissue before entering its airway. The value above the left bar inside the airway should match. Both bars use the open sample’s change in volume as their scale. At a held instant they can move in opposite directions. Per breath reports the difference between the minimum and maximum over a cycle. Remove the narrowing and check both levels together at the turn.
+
 **Down a branch and back out** · Free exploration pairs the camera’s progress with a slowed replay of one half of a whole breath. Starting the replay sets the breath to match the camera. Either slider still works separately after a pause. Choosing the other main opening at the fork should offer Follow branch before travelling into the new tree. The guided oxygen journey continues its existing inhalation across the fork.
 
 **Stay on a branch** · The airway chooser groups the segments by lobe. A second chooser holds just the tissue samples for the selected branch, including when viewed on the body. Switching between them keeps the breath, camera and selected airway. Clear patch leaves the parent selected. Check the clearance between that button and the sample list at 320 pixels.

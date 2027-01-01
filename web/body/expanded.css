@@ -9747,3 +9747,53 @@ dialog.circuitList {
 .lab.whole .bodyScene.study.dissection.lungWall > .airControl:has(> .tipChoice) > label {
   grid-column: 1 / -1;
 }
+
+/* Keep the amount in the sacs distinct from the position in a cycle. */
+.lab.whole .bodyScene .airwayFlow[data-levels] {
+  gap: clamp(5px, 1vw, 10px);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.lab.whole .bodyScene .airwayFlow[data-levels] > :is(strong, .openFlow) {
+  flex: none;
+  position: relative;
+  display: block;
+  width: 7.3em;
+  text-align: center;
+  font-weight: 550;
+  padding-bottom: 6px;
+}
+.lab.whole .bodyScene .airwayFlow[data-levels] > :is(strong, .openFlow)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(to right, currentColor var(--level, 0%), #304653 var(--level, 0%));
+}
+.lab.whole .bodyScene .airwayFlow[data-levels] > output {
+  display: none;
+}
+.lab.whole .bodyScene .airwayFlow[data-levels] > input {
+  flex: 1;
+  min-width: 46px;
+}
+
+@media (max-width: 370px) {
+  .lab.whole:has(.immersed)
+    > main
+    > .bodyScene.study.depthStudy.maximized.immersed.ductBranch
+    > .depthTop:has([aria-label="Airway viewpoint"]) {
+    gap: 3px;
+    & > :is(button, select) {
+      padding-inline: 5px;
+      font-size: 11px;
+      min-width: 0;
+    }
+    & > select {
+      width: 85px;
+    }
+  }
+}

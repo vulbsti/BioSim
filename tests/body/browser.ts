@@ -49724,4 +49724,48 @@ async function inspectBloodAndTissue(
     assert.deepEqual(await held(), split);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Follow a delayed patch into its small airway. The phase, current
+    // level and amount moved per cycle are three distinct quantities.
+    await p.goto(
+      url + "?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100",
+    );
+    await ready();
+    await click("See delay");
+    await p.locator(".branchLens small", { hasText: "Filling · 82%" }).waitFor();
+    await click("Inspect patch 20");
+    await p.locator(".branchEnds output", { hasText: "Filling · 82%" }).waitFor();
+    await click("Inspect the airway feeding this patch");
+    const panel = p.locator(".airwayFlow[data-levels]"),
+      now = panel.locator("strong"),
+      open = panel.locator(".openFlow"),
+      breath = p.getByLabel("Airway breath phase"),
+      loss = p.getByLabel("Airway diameter loss"),
+      share = p.locator(".pinching small b"),
+      cv = p.locator("canvas[data-tissue=bronchiole]");
+    await now.waitFor();
+    await p.waitForTimeout(360);
+    const camera = await cv.getAttribute("data-camera");
+    assert.equal(await share.textContent(), "70%");
+    assert.equal(await now.innerText(), "Here 82% ↑");
+    assert.equal(await open.innerText(), "Open 98% ↓");
+    assert.match((await breath.getAttribute("aria-valuetext"))!, /level 82%.*level 98%.*48% of breath/);
+    assert.ok((await breath.boundingBox())!.width >= 70);
+    await loss.fill("0");
+    await now.filter({ hasText: "Here 98% ↓" }).waitFor();
+    assert.equal(await share.textContent(), "100%");
+    assert.equal(await open.innerText(), "Open 98% ↓");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await breath.fill("42");
+    await now.filter({ hasText: "100% –" }).waitFor();
+    await loss.fill("40");
+    await panel.locator(".openFlow[data-flow=turn]").waitFor();
+    assert.match(await now.innerText(), /↑$/);
+    assert.equal(await open.innerText(), "Open 100% –");
+    assert.equal(await share.textContent(), "70%");
+    await breath.fill("0");
+    await open.filter({ hasText: "Open 0% –" }).waitFor();
+    assert.ok(parseInt((await now.innerText()).slice(5)) > 0);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
