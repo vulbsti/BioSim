@@ -53094,4 +53094,54 @@ async function inspectLiveExperiments(
     await p.locator(".pulsePhase[data-phase]").waitFor();
     assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "32");
   }
+  {
+    // Look at the thigh, away from both windows and their leaders.
+    // A moving close-up alone must not pass this test.
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=902&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    const at = p.getByLabel("Follow insulin through blood");
+    const time = p.getByLabel("Experiment time");
+    const key = p.locator(".signalAt small");
+    const pose = () => cv.getAttribute("data-camera");
+    await key.filter({ hasText: "Glucose enters" }).waitFor();
+    const home = await pose();
+    const b = (await cv.boundingBox())!,
+      r = b.height;
+    const clip = {
+      x: b.x + b.width / 2 - 0.06 * r,
+      y: b.y + r * (p.viewportSize()!.width < 711 ? 0.65 : 0.56),
+      width: r * 0.12,
+      height: r * 0.07,
+    };
+    const thigh = async (step: number, name: string) => {
+      await at.fill(String(step));
+      await key.filter({ hasText: name }).waitFor();
+      await cv.and(p.locator('canvas[data-signal-at="' + step / 1000 + '"]')).waitFor();
+      await p.waitForTimeout(220);
+      assert.equal(await pose(), home);
+      return p.screenshot({ clip });
+    };
+    const signal = await thigh(826, "Insulin signal"),
+      carriers = await thigh(888, "Carriers added"),
+      sugar = await thigh(902, "Glucose enters");
+    assert.ok(await frameChanged(signal, carriers, 1, 0, 6), "signal gives way to carriers");
+    assert.ok(await frameChanged(carriers, sugar, 1, 0, 6), "glucose enters the limb");
+    await click("Half sensitivity");
+    await ready();
+    const weaker = await thigh(902, "Glucose enters");
+    assert.ok(await frameChanged(sugar, weaker, 1, 0, 2), "fewer sites admit glucose");
+    const stored = await thigh(973, "Stored glucose");
+    assert.ok(await frameChanged(weaker, stored, 1, 0, 2), "stored pool replaces the crossing");
+    assert.equal(await time.inputValue(), "48");
+    await time.fill("0");
+    await ready();
+    await key.filter({ hasText: "Illustrated sequence" }).waitFor();
+    const rest = await thigh(902, "At rest");
+    assert.ok(await frameChanged(rest, weaker, 1, 0, 4), "no glucose enters at rest");
+    await time.fill("8");
+    await ready();
+    await key.filter({ hasText: "Carriers added" }).waitFor();
+    assert.equal(await at.inputValue(), "902");
+  }
 }

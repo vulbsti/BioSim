@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { recruitment, sampleAtSite } from "./recruitment";
+import { recruitment, sampleAtSite, uptakeStop, storeStop, uptakeCue } from "./recruitment";
 import { insulinSplit } from "./iliacStudy";
 import { portalVeinId, portalSection, type SignalWall } from "./insulinRoute";
 import { createPortal } from "react-dom";
@@ -88,20 +88,20 @@ export const signalStops = [
     note: "Blood leaves the left ventricle through the aortic valve. Follow the arteries toward the thighs. In the right window, teal insulin leaves a capillary and reaches the muscle surface. The reading is for arterial blood.",
   },
   {
-    at: 816,
+    at: uptakeStop,
     inside: { label: "Glucose uptake", organ: "muscle", view: "uptake~reserve!inside", metric: "action" },
     metric: "action",
     organ: "muscle",
     title: "Muscle takes up sugar",
-    note: "On the left, teal insulin binds outside the muscle cell. On the right, a sac brings purple carriers to the surface. When gold glucose appears, tap the circled one. Switch sensitivity to see whether it crosses at that spot.",
+    note: "Watch the limbs change with the two close-ups. Teal marks the insulin signal on the left. Purple marks carriers moving to the surface on the right. Gold marks glucose entering muscle. Tap a circled glucose and switch sensitivity to see whether it crosses at that spot.",
   },
   {
-    at: 911,
+    at: storeStop,
     inside: { label: "Muscle storage", organ: "muscle", view: "reserve~inside", metric: "mealMuscle" },
     metric: "mealMuscle",
     organ: "muscle",
     title: "Sugar stored in muscle",
-    note: "Muscle can store sugar as glycogen. When stores build, follow one prepared glucose onto a branch. The gold sugar stays and its green carrier (UDP) leaves. The grams count sugar from this meal across all skeletal muscle.",
+    note: "Gold patches now show sugar from the meal stored as glycogen across muscle. When stores build, follow one prepared glucose onto a branch. The gold sugar stays and its green carrier (UDP) leaves. The grams count sugar from this meal across all skeletal muscle.",
   },
 ] as const satisfies ReadonlyArray<{
   at: number;
@@ -621,6 +621,7 @@ export function RoutePlayer({
     fork || (stage.metric === "portalInsulin" && replay.wall?.id === portalVeinId && portalSection);
   const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
   const selectedSugar = sampleAtSite(replay.site ?? "");
+  const cue = state ? uptakeCue(frame, signalProgress(index, clock.current)) : undefined;
   const title =
     stage.metric === "mealMuscle" && !addingMealSugar(frame)
       ? frame.mealMuscle
@@ -770,11 +771,19 @@ export function RoutePlayer({
           >
             <small>
               {index + 1 - first} of {signalStops.length - first} ·{" "}
-              {replay.paths
-                ? "Shared path · meal only"
-                : nearPortal && index === 3
-                  ? "Teal insulin · enlarged"
-                  : "Illustrated sequence"}
+              {replay.paths ? (
+                "Shared path · meal only"
+              ) : nearPortal && index === 3 ? (
+                "Teal insulin · enlarged"
+              ) : cue ? (
+                <span data-limb-cue={cue.name} style={{ color: cue.colour }}>
+                  {cue.name}
+                </span>
+              ) : stage.metric === "mealMuscle" && frame.mealMuscle > 0 ? (
+                <span style={{ color: "#ffd279" }}>Stored glucose</span>
+              ) : (
+                "Illustrated sequence"
+              )}
             </small>
             <strong>{nearPortal && index === 3 ? "Mixed return" : title}</strong>
           </button>

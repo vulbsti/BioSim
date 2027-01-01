@@ -56,6 +56,7 @@ import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { exposedFace, faceDetails, faceMember, faceMeshes, faceShade, fitPortrait } from "./faceAssets";
 import { bowelCoordinates, gutVertex } from "./gutWaves";
+import { muscleStages } from "./recruitment";
 import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
 import { atlasField, pigmentVolume } from "./atlasField";
 import { archLight } from "./chestArch";
@@ -2043,6 +2044,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
         signalCue: { value: new T.Vector2(1, 0) },
+        musclePhase: { value: new T.Vector4(0, 0, 0, -1) },
         isletSource: { value: new T.Vector3() },
         portion: { value: 0 },
         beat: { value: 0 },
@@ -3076,6 +3078,11 @@ export function paint(
     else u.transfer.value.set(0, 0, 0, 0);
     if (insulinView && (!preview || selectedResponse) && k === "muscle") {
       u.transfer.value.w = insulinStep(signalMetric);
+      const phase = u.musclePhase.value;
+      if (!preview && signalAt >= 0) {
+        const motion = muscleStages(f, signalAt * 1000);
+        phase.set(motion.signal, motion.carriers, motion.crossed, motion.stores);
+      } else phase.set(0, 0, 0, -1);
       if (selectedResponse) ghost = 1;
     }
     if (k === "pancreas") {

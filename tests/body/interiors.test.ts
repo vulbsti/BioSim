@@ -1628,6 +1628,42 @@ test("In muscle, blood and the fibre are separated by an inspectable capillary l
     room.dispose();
   }
 });
+test("The muscle colours wait for the illustrated signal, entry and store", async () => {
+  const { signalProgress, signalIndex } = await import("../../app/body/InsulinJourney");
+  const { muscleStages, uptakeCue, uptakeStop, storeStop } = await import("../../app/body/recruitment");
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const usual = meal[48],
+    weaker = timeline("meal", 75, false, "sensitivity", "mixed")[48];
+  const off = { signal: 0, carriers: 0, crossed: 0, stores: 0 };
+  assert.deepEqual(muscleStages(usual, 734), off);
+  assert.deepEqual(muscleStages(meal[0], 902), off);
+  assert.deepEqual(muscleStages(usual, uptakeStop), off);
+  assert.deepEqual(muscleStages(usual, 826), { ...off, signal: recruitment(usual, 10 / 95).signal });
+  assert.ok(muscleStages(usual, 856).carriers > 0);
+  assert.equal(muscleStages(usual, 888).crossed, 0);
+  assert.equal(muscleStages(meal[8], 902).crossed, 0);
+  assert.equal(muscleStages(usual, storeStop).stores, 0);
+  assert.equal(muscleStages(usual, 965).stores, 1);
+  assert.ok(usual.mealMuscle > weaker.mealMuscle);
+  assert.equal(uptakeCue(meal[0], 1).name, "At rest");
+  assert.equal(uptakeCue(meal[8], 1).name, "Carriers added");
+  assert.equal(uptakeCue(usual, 0.4).name, "Carriers move");
+  let prev = 0;
+  for (let at = uptakeStop; at < storeStop; at++) {
+    const phase = signalProgress(signalIndex(at), at),
+      { recruited } = recruitment(usual, phase);
+    const motion = muscleStages(usual, at);
+    const total = glucoseSamples.reduce(
+      (n, s) => n + (s.index < recruited ? sugarTravel(s.index, phase) : 0),
+      0,
+    );
+    assert.equal(motion.crossed, total / glucoseSamples.length);
+    assert.ok(motion.crossed >= prev && motion.crossed >= muscleStages(weaker, at).crossed);
+    prev = motion.crossed;
+  }
+  assert.ok(prev > 0 && prev < 1);
+  assert.equal(uptakeCue(usual, 1).name, "Glucose enters");
+});
 test("At the muscle stop, insulin binding and glucose uptake share a clock and keep distinct subjects", async () => {
   const { insulinWindows } = await import("../../app/body/mealWindows");
   const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");
