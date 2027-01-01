@@ -49977,4 +49977,45 @@ async function inspectBloodAndTissue(
     assert.equal(await release.inputValue(), "88");
     assert.equal(await cv.getAttribute("data-camera"), at);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&path=Carbs.3&trace=absorption&organ=stomach&view=gastric-fluid~cutaway!cutaway!pit-8!along-8~flake&angle=with-flake&phase=.36&pose=0,.1676,.98585,0,0,0&cut=0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Following a path");
+    await p.locator("canvas[data-extent=with-flake]").waitFor();
+    await click("One protein cut");
+    await click("See the link");
+    await click("pH 4");
+    await ready();
+    const cut = p.getByLabel("One pepsin cut");
+    await cut.fill("62");
+    await p.locator("canvas[data-extent=peptide-bond]").waitFor();
+    await p.waitForTimeout(440);
+    const bond = await cv.getAttribute("data-camera");
+    assert.match(await bar.innerText(), /Carbs/);
+    await click("Follow protein");
+    await bar.getByText("Watch pepsin cut").waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await cv.getAttribute("data-camera"), bond);
+    assert.equal(await cut.inputValue(), "62");
+    const param = (k: string) => new URL(p.url()).searchParams.get(k);
+    assert.equal(param("path"), "Protein.pepsin");
+    assert.equal(param("compare"), "acidity");
+    await click("Watch the outlet");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    assert.match(await p.locator("footer").innerText(), /Protein leaving/i);
+    await click("Enter the intestine");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    assert.match(await p.locator("footer").innerText(), /Gut protein/i);
+    await click("Cut a peptide");
+    await p.locator("canvas[data-tissue=proteolysis]").waitFor();
+    assert.equal(param("t"), "48");
+    assert.equal(param("compare"), "acidity");
+    await click("Reach the lining");
+    await p.locator("canvas[data-tissue=pept1]").waitFor();
+    await bar.getByText("Cross as a pair").waitFor();
+  }
 }

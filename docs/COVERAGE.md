@@ -171,6 +171,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+* **What happens to the protein in a mixed meal?** From a food edge or gland, One protein cut leaves a previous route available. Follow protein keeps the link in view and changes the guide. The next two plots show how fast meal protein passes the outlet and how much is still in the small intestine. A selected duct keeps its own readings.
+
 * **How does a wet piece give way?** The same crumb softens in the magnified current and in Follow edge. Watch the skin swell, a pale centre appear and the seam let go in patches. Rewind to check the fit. One protein cut changes scale and shows a separate process.
 
 **From the open wall to the food.** In the first guided cutaway, **Gastric juice** points to the opening you can also see halfway through the descent. The cue is available in a front view with the wall well open. Pick it, inspect the gland or follow the stream down the same fold. During a meal, look for **Food edge** just where the film spreads. A drink has no food edge. These examples enlarge the pits and trace the liquid. They cannot establish acidity or measure gland output.

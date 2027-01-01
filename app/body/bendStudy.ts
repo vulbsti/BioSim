@@ -213,3 +213,34 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
                   " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
   };
 }
+
+// The outlet belongs to more than one meal guide. Match its plot, units
+// and explanation to the material being followed. Leave the readings of a
+// selected gland, villus or duct local to that structure.
+export function showMealProtein(d: Study) {
+  if (d.target || d.submerged || d.arrival !== undefined) return;
+  const gut = d.kind === "bend";
+  if (!gut && d.kind !== "cutaway" && d.kind !== "antrum") return;
+  d.scope = "Meal protein";
+  d.metrics = gut
+    ? ["gutProtein", "proteinOutflow", "gutPeptides", "proteinReady"]
+    : d.kind === "cutaway"
+      ? ["stomachProtein", "stomachPeptides", "intactProtein", "proteinOutflow"]
+      : ["proteinOutflow", "stomachProtein", "stomachPeptides", "intactProtein"];
+  d.reading = (f) => {
+    if (!f.time) return "The meal starts in the stomach. Advance time to see protein pass the outlet.";
+    const crossing =
+      display(f, "proteinOutflow") +
+      " g/min of meal protein passed through the outlet over the last interval. ";
+    return (
+      crossing +
+      (gut
+        ? display(f, "gutProtein") +
+          " g remains in the small intestine. More cuts make smaller fragments available for uptake."
+        : display(f, "stomachProtein") +
+          " g remains in the stomach, including " +
+          display(f, "stomachPeptides") +
+          " g in shorter chains.")
+    );
+  };
+}
