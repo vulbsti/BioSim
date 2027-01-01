@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow this meal](http://localhost:3016/body/) · [PR 1158](https://github.com/vulbsti/BioSim/pull/1158). Choose Meal, Follow this meal, Watch the outlet, Round the bend and Enter the intestine. After one short current, select the ring and choose Sugar uptake. Go back a step to check the same wave.
+**Current work.** [From brush to blood](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1) · [PR 1159](https://github.com/vulbsti/BioSim/pull/1159). Watch the gold glucose ring leaving this cell. Choose Through a pore and select Pore to inspect the vessel wall. Return to a held position to see the red cells beyond it.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the fitted cell at the actual uptake site. Keep the crossing readable while moving from the section to the pore. Follow the gold ring to the portal branch and look at how a changed meal reaches muscle.
+**Next visible work.** Watch a single opening at reduced speed. See dissolved material pass into the blood loop and compare a package passing between the edges of the lymph vessel without losing the selected fold.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 45 focused checks passed. Browser checks at 1366, 390 and 320 pixels covered the first guided wave, pin, pose and size, return, scrubbing and early entry into sugar uptake. Some angles hide the transfer site, in which case no pin appears. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 48 focused checks passed. Browser checks at 1366, 390 and 320 pixels covered fitting, saved poses, red cell and glucose visibility, lymph, rotation, two types of entry, selection and sharing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Face the open cell on each selected fold · [PR 1159](https://github.com/vulbsti/BioSim/pull/1159)
+
+The first tracking shot uses the cut orientation of the actual villus cell. Scrubbing, choosing a part and opening a saved pose preserve the viewing side. The nearer red cells and overlapping vessels recede while glucose crosses the column. The wall lip and gold ring remain distinct. The phone lens now resolves the coat of a package entering lymph at the same scale as on a wide display.
 
 ### 1 January · Arrive on the moving meal at the intestinal folds · [PR 1158](https://github.com/vulbsti/BioSim/pull/1158)
 

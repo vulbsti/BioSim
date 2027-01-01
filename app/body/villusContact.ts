@@ -506,7 +506,9 @@ export function washContact(
     sugar.visible = k === "glucose" && size > 0.001;
     // The tracer shrinks as it reaches the hairline space between the
     // carriers. Keep the small ring distinct against the warm cut face.
-    gold.emissiveIntensity = 0.28 + 1.37 * smooth(0.11, 0.187, t) * (1 - smooth(0.462, 0.57, t));
+    // The near wall of the loop adds a red tint as the sample enters.
+    // Keep its gold edge visible without enlarging it through the pore.
+    gold.emissiveIntensity = 0.28 + smooth(0.11, 0.187, t) * (1.08 - 0.53 * smooth(0.462, 0.57, t));
     sugar.position.copy(cursor);
     // Keep the enlarged ring inside the brush and away from the
     // nucleus. A contact can sit on differently scaled villi.

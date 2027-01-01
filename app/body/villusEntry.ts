@@ -67,6 +67,7 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
     mesh.renderOrder = rim(mesh) ? 12 : 11;
     mesh.userData.entry = rim(mesh);
     if (rim(mesh)) {
+      if (!fat) mesh.material.color.setHex(0xffc3ac);
       mesh.material.emissive.setHex(fat ? 0x489e86 : 0xf26648);
       mesh.material.emissiveIntensity = 0.47;
     }
@@ -95,7 +96,13 @@ export function vesselEntry(scene: Section, core: T.Group, paths: Network, exit:
       material.opacity =
         exposure *
         (muted ? 0.23 : 1) *
-        (rim(mesh) ? 0.86 - 0.59 * throughPore : focus === "entry" ? 0.21 : fat ? 0.41 : 0.34);
+        (rim(mesh)
+          ? 0.86 - 0.27 * throughPore
+          : focus === "entry"
+            ? 0.21
+            : fat
+              ? 0.41
+              : 0.34 - 0.09 * throughPore);
       if (rim(mesh))
         material.emissiveIntensity = fat
           ? focus === "entry"

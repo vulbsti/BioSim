@@ -6164,6 +6164,7 @@ export function BodyView(props: Props) {
     let entryPoint: (NonNullable<ReturnType<typeof heldBrush>> & { pump?: string }) | undefined;
     let entryView: ReturnType<typeof entryAtCell>;
     let arrivingAtPore = false;
+    let enteringColumn = false;
     props.bookmark.current = () => {
       const v = pose();
       return (
@@ -11087,7 +11088,17 @@ export function BodyView(props: Props) {
         if (!stepping && walker?.active) walker.show(false, strideAt.current);
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
-        if (reframe) arrivingAtPore = !!entryPoint?.poreView && live.current.view === entryPoint.poreView;
+        if (reframe) {
+          arrivingAtPore = !!entryPoint?.poreView && live.current.view === entryPoint.poreView;
+          enteringColumn =
+            mode === "tunnel" &&
+            zone === "gut-contact-track" &&
+            depth?.targetGroup === "villi" &&
+            !depth.crossingPart &&
+            !back &&
+            !entryPoint &&
+            !entryView;
+        }
         if (
           reframe &&
           entryPoint?.pose &&
@@ -11133,6 +11144,7 @@ export function BodyView(props: Props) {
           initialOrbit = undefined;
         }
         if (initialView?.pose && initialView.zone === zone) {
+          enteringColumn = false;
           const v = initialView.pose;
           restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
           initialView = undefined;
@@ -12458,6 +12470,21 @@ export function BodyView(props: Props) {
           center.copy(aim);
           camera.position.add(anchor);
           orbit.target.add(anchor);
+          if (enteringColumn && mode === "tunnel") {
+            enteringColumn = false;
+            // Face the cut of this particular cell once, on the first
+            // tracking shot. On a leaning fold the default view can put
+            // the receiving loop in front of the entire crossing.
+            const frame = details.get(mode)?.group.userData.absorbingFrame as T.Matrix4 | undefined;
+            if (frame) {
+              const side = new T.Vector3().setFromMatrixColumn(frame, 0).normalize();
+              const yaw = T.MathUtils.clamp(Math.atan2(side.x, side.z) * 0.74 - 0.12, -0.82, 0.25);
+              const dir = new T.Vector3(Math.sin(yaw), side.y, Math.cos(yaw)).normalize();
+              const radius = camera.position.distanceTo(orbit.target);
+              camera.position.copy(orbit.target).addScaledVector(dir, radius);
+              orbit.update();
+            }
+          }
           if (arrivingAtPore && mode) {
             arrivingAtPore = false;
             // This is an explicit trip to the pore. If the held enterocyte
@@ -12560,11 +12587,10 @@ export function BodyView(props: Props) {
             T.MathUtils.smoothstep(t, 0.216, 0.31),
           );
           const short = Math.min(canvas.clientHeight, (canvas.clientWidth * 0.83) / 0.96);
-          const more = T.MathUtils.clamp(
-            611 / Math.max(1, short) - 1,
-            0,
-            depth?.transfer === "fat" ? 0.42 : 1.14,
-          );
+          // Looking through the translucent lacteal, keep enough
+          // pixels to resolve the coat after its flaps close.
+          const fat = depth?.transfer === "fat";
+          const more = T.MathUtils.clamp((fat ? 676 : 611) / Math.max(1, short) - 1, 0, fat ? 1.55 : 1.14);
           lensZoom *= 1 + more * T.MathUtils.smoothstep(t, 0.537, 0.694);
         }
       }

@@ -48908,4 +48908,45 @@ async function inspectBloodAndTissue(
     await p.locator('canvas[data-crossing="glucose"][data-target^="villus-"]').waitFor();
     assert.match(p.url(), /!wet-\d+-/);
   }
+  {
+    // Fit a new travel view to this cell. An explicit camera pose, a
+    // selection or a scrub should never trigger a second turn.
+    const cv = p.locator('canvas[data-extent="gut-contact-track"][data-camera]');
+    const phase = p.getByLabel("Scrub contact");
+    const inspect = p.getByLabel("Inspect at the lining");
+    const facing = async () => {
+      const a = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+      return Math.atan2(a[0] - a[3], a[2] - a[5]);
+    };
+    for (const [path, saved] of [
+      [
+        "case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1",
+        false,
+      ],
+      [
+        "case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&still=1&phase=.25&waterline=1",
+        true,
+      ],
+    ] as const) {
+      await p.goto(url + "?" + path);
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(280);
+      const angle = await facing();
+      if (saved) assert.ok(Math.abs(angle + 0.109) < 0.01);
+      else assert.ok(angle < -0.5 && angle > -0.93);
+      await phase.fill("64");
+      await p.waitForTimeout(380);
+      const pose = await cv.getAttribute("data-camera");
+      assert.ok(Math.abs((await facing()) - angle) < 0.01);
+      await inspect.selectOption("entry");
+      await cv.and(p.locator('canvas[data-crossing-part="entry"]')).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await phase.inputValue(), "64");
+      await inspect.selectOption("");
+      await phase.fill("76");
+      await p.waitForTimeout(300);
+      assert.ok(Math.abs((await facing()) - angle) < 0.01);
+    }
+  }
 }
