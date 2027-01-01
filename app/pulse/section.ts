@@ -104,12 +104,14 @@ export const pickGLSL = `
 const leftWall = {
   base: new T.Vector3(8, -27, -18),
   axis: new T.Vector3(29, -24, 32).normalize(),
+  atrium: new T.Vector3(-6, -16, -33),
   taper: new T.Vector2(26, 37),
   bias: 0,
 };
 const rightWall = {
   base: new T.Vector3(-20, -29, 10),
   axis: new T.Vector3(32, -16, 31).normalize(),
+  atrium: new T.Vector3(-35, -19, -4),
   taper: new T.Vector2(37, 50),
   bias: 6,
 };
@@ -128,12 +130,35 @@ export function rightWallOffset(p: T.Vector3, radial: T.Vector3) {
 }
 const innerLeft = new T.Vector3(),
   innerRight = new T.Vector3();
-export function narrowWalls(p: T.Vector3, left: number, right: number) {
+// The valve plane already descends during ejection, increasing the
+// space above it. Only apply the remaining volume change to each atrium.
+// The two factors fit the envelopes of the atlas, not patient data.
+export function atrialPull(c: HeartCycle, t: number, out: T.Vector2) {
+  const full = c.summary.endDiastolic;
+  const base = (atPhase(c.volume.lv, t) - c.summary.endSystolic.lv) / full.lv;
+  const l = atPhase(c.volume.la, t) / full.la;
+  const r = atPhase(c.volume.ra, t) / full.ra;
+  return out.set(
+    1 - Math.pow(Math.min(1, l / (1 - 0.36 * base)), 0.42),
+    1 - Math.pow(Math.min(1, r / (1 - 0.28 * base)), 0.56),
+  );
+}
+const upper = new T.Vector3();
+function atrialOffset(w: typeof leftWall, p: T.Vector3, amount: number) {
+  const height = upper.subVectors(w.base, p).dot(w.axis);
+  upper.subVectors(p, w.atrium);
+  return upper.multiplyScalar(
+    amount * T.MathUtils.smoothstep(height, 1, 11) * (1 - T.MathUtils.smoothstep(upper.length(), 31, 53)),
+  );
+}
+export function narrowWalls(p: T.Vector3, left: number, right: number, atrialDraw: T.Vector2) {
   const weight = T.MathUtils.smoothstep(p.x - p.z, -10, 10);
   // Measure both offsets before moving the point.
   rightWallOffset(p, innerRight);
   wallOffset(leftWall, p, innerLeft);
-  return p.addScaledVector(innerLeft, -left * weight).addScaledVector(innerRight, -right);
+  innerLeft.multiplyScalar(left * weight).add(atrialOffset(leftWall, p, atrialDraw.x * weight));
+  innerRight.multiplyScalar(right).add(atrialOffset(rightWall, p, atrialDraw.y * (1 - weight)));
+  return p.sub(innerLeft).sub(innerRight);
 }
 
 // Both faces belong to one continuous sheet. Follow the outside as a
@@ -206,7 +231,12 @@ function pull(w: typeof leftWall) {
 // The wall, its cut face, attachments, camera and blood share these
 // offsets before the whole heart twists. This illustrates motion only.
 export const sectionMotion = `
-uniform vec2 shortening;
+uniform vec2 shortening,atrialDraw;
+vec3 atrialOffset(vec3 q,vec3 start,vec3 axis,vec3 centre){
+ float rise=dot(start-q,axis);
+ vec3 local=q-centre;
+ return local*(smoothstep(1.,11.,rise)*(1.-smoothstep(31.,53.,length(local))));
+}
 vec3 narrow(vec3 q,vec3 axis,vec2 taper,vec3 bias){
  float along=dot(q,axis);
  vec3 radial=q-along*axis;
@@ -216,11 +246,14 @@ vec3 narrow(vec3 q,vec3 axis,vec2 taper,vec3 bias){
 void wallPose(inout vec3 p,inout vec3 n,float squeeze,float atrium,float facing){
  vec3 l=${pull(leftWall)}*shortening.x;
  vec3 r=${pull(rightWall)}*shortening.y;
- vec3 inner=mix(r,l,smoothstep(-10.,10.,p.x-p.z));
+ float leftWeight=smoothstep(-10.,10.,p.x-p.z);
+ vec3 inner=mix(r,l,leftWeight);
+ vec3 la=atrialOffset(p,${vector(leftWall.base)},${vector(leftWall.axis)},${vector(leftWall.atrium)});
+ vec3 ra=atrialOffset(p,${vector(rightWall.base)},${vector(rightWall.axis)},${vector(rightWall.atrium)});
  vec3 axis=normalize(vec3(.536,-.431,.738)), q=p-vec3(-5.6,-35.9,-5.1);
  float d=dot(q,axis);
  vec3 envelope=(q-axis*d)*(.10*(shortening.x+shortening.y));
- p-=mix(inner,envelope*smoothstep(-12.,22.,d),facing);
+ p-=mix(inner,envelope*smoothstep(-12.,22.,d),facing)+mix(ra*atrialDraw.y,la*atrialDraw.x,leftWeight);
  contract(p,n,squeeze,atrium);
 }
 void deform(inout vec3 p,inout vec3 n,float squeeze,float atrium){

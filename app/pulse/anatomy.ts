@@ -14,6 +14,7 @@ import {
   chamberPartId,
   supportHit,
   contraction,
+  atrialPull,
   cutAt,
   cutSurface,
   cutGLSL,
@@ -428,6 +429,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     focus: { value: 0 },
     squeeze: { value: 0 },
     shortening: { value: new T.Vector2() },
+    atrialDraw: { value: new T.Vector2() },
     atrium: { value: 0 },
     breath: { value: 0 },
     deficit: { value: 0 },
@@ -755,6 +757,8 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       muscles.visible = sectional;
       streams.group.visible = sectional && (wall < 100 || (!!model.inRoom && !model.outlet));
       if (streams.group.visible) streams.update(cycle, phase, model.inRoom);
+      if (sectional) atrialPull(cycle, phase, uniforms.atrialDraw.value);
+      else uniforms.atrialDraw.value.set(0, 0);
       uniforms.shortening.value.set(
         sectional ? contraction(cycle, phase, "lv") : 0,
         sectional ? contraction(cycle, phase, "rv") : 0,

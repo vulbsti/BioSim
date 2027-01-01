@@ -19093,7 +19093,7 @@ async function followThroughTissues(
     await tap(-0.031, -0.15, "FJ2420");
     await heading("Anterior mitral leaflet");
     const anterior = await cv.screenshot();
-    await tap(0.049, 0.045, "FJ2432");
+    await tap(0.135, 0.248, "FJ2432");
     await heading("Posterior mitral leaflet");
     assert.ok(!anterior.equals(await cv.screenshot()));
     await click("Filling");
@@ -19152,7 +19152,7 @@ async function followThroughTissues(
       const box = (await cv.boundingBox())!;
       return [box.x + 0.5 * box.width + dx * box.height, box.y + dy * box.height] as const;
     };
-    const [x, y] = await at(0.049, 0.545),
+    const [x, y] = await at(0.135, 0.748),
       initial = await camera();
     const phone = await p.evaluate(() => navigator.maxTouchPoints > 0);
     const name = async (title: string) => {

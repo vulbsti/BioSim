@@ -3,7 +3,7 @@ import { poseHeart } from "../surfaces/heartMotion";
 import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
 import { valveFor } from "../pulse/chambers";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { contraction, narrowWalls } from "../pulse/section";
+import { atrialPull, contraction, narrowWalls } from "../pulse/section";
 import { station } from "./archPath";
 import { turns, volumeStop, type Ventricle } from "./ventricularBlood";
 
@@ -137,8 +137,9 @@ export function rideClock(c: HeartCycle, side: Ventricle) {
 
 // Mirror the sectionMotion and contract vertex transforms for the eye.
 // A fixed atlas point would drift through a wall as muscle shortens.
+const upperPull = new T.Vector2();
 export function inMovingHeart(p: T.Vector3, c: HeartCycle, t: number) {
-  narrowWalls(p, contraction(c, t, "lv"), contraction(c, t, "rv"));
+  narrowWalls(p, contraction(c, t, "lv"), contraction(c, t, "rv"), atrialPull(c, t, upperPull));
   const squeeze = (1 - atPhase(c.volume.lv, t) / c.summary.endDiastolic.lv) / 0.61;
   const atrium = 1 - atPhase(c.volume.la, t) / c.summary.endDiastolic.la;
   return poseHeart(p, squeeze, atrium);

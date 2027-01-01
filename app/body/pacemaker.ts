@@ -1,14 +1,14 @@
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
-import { sectionMotion, contraction } from "../pulse/section";
+import { sectionMotion, contraction, atrialPull, narrowWalls } from "../pulse/section";
 import { lighting, motion } from "../surfaces/light";
 import { poseHeart } from "../surfaces/heartMotion";
 import { refine } from "../pulse/refine";
 import { activation, atPhase } from "../simulation/heart";
 import { conduction, toWall } from "./conduction";
 import { rhythmAt } from "./rhythm";
-import { smooth, v3, type InteriorScene } from "./tissue";
+import { v3, type InteriorScene } from "./tissue";
 
 export const rhythmIds = ["FJ2428", "FJ2438", "FJ2439"];
 const material = () =>
@@ -17,6 +17,7 @@ const material = () =>
       squeeze: { value: 0 },
       atrium: { value: 0 },
       shortening: { value: new T.Vector2() },
+      atrialDraw: { value: new T.Vector2() },
       elapsed: { value: 0 },
       alpha: { value: 1 },
       kind: { value: 0 },
@@ -73,8 +74,6 @@ ${motion}
    gl_FragColor=vec4(lit,opacity);
  }`,
   });
-const LV = v3(29, -24, 32).normalize(),
-  RV = v3(32, -16, 31).normalize();
 // The shader uses the Pulse section and the undeformed rest attribute.
 // Mirror that deformation on the CPU only when a tap needs raycasting.
 function updatePickGeometry(
@@ -83,24 +82,17 @@ function updatePickGeometry(
   atrium: number,
   left: number,
   right: number,
+  atrialDraw: T.Vector2,
 ) {
   const pos = g.getAttribute("position") as T.BufferAttribute;
   const rest = g.getAttribute("rest");
-  const radial = v3(),
-    l = v3();
-  function narrow(x: number, y: number, z: number, axis: T.Vector3, fraction: number) {
-    radial.set(x, y, z);
-    const along = radial.dot(axis);
-    radial.addScaledVector(axis, -along);
-    return radial.multiplyScalar(fraction * smooth(-3, 18, along) * (1 - smooth(15, 34, radial.length())));
-  }
+  const v = v3();
   for (let k = 0; k < pos.count; k++) {
-    const x = rest.getX(k),
-      y = rest.getY(k),
-      z = rest.getZ(k);
-    l.copy(narrow(x - 8, y + 27, z + 18, LV, left));
-    const shift = narrow(x + 20, y + 29, z - 10, RV, right).lerp(l, smooth(-10, 10, x - z));
-    const moved = poseHeart(l.set(x, y, z).sub(shift), squeeze, atrium);
+    const moved = poseHeart(
+      narrowWalls(v.fromBufferAttribute(rest, k), left, right, atrialDraw),
+      squeeze,
+      atrium,
+    );
     pos.setXYZ(k, moved.x, moved.y, moved.z);
   }
   g.boundingSphere = null;
@@ -162,6 +154,7 @@ export function pacemakerScene(meshes?: BodyMeshes): InteriorScene {
           u.atrium.value,
           u.shortening.value.x,
           u.shortening.value.y,
+          u.atrialDraw.value,
         );
       }
       const hits = ray.intersectObjects(parts, false);
@@ -211,6 +204,7 @@ export function pacemakerScene(meshes?: BodyMeshes): InteriorScene {
         u.squeeze.value = squeeze;
         u.atrium.value = atrium;
         u.shortening.value.set(left, right);
+        atrialPull(cycle, phase, u.atrialDraw.value);
       }
     },
     dispose() {

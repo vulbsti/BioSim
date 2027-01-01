@@ -10,7 +10,13 @@ import { swing } from "./valveTiming";
 
 export function leaflets(
   grain: T.Texture,
-  shared: { focus: T.IUniform; picking: T.IUniform; roomKey: T.IUniform; oxygenShade: T.IUniform },
+  shared: {
+    atrialDraw: T.IUniform;
+    focus: T.IUniform;
+    picking: T.IUniform;
+    roomKey: T.IUniform;
+    oxygenShade: T.IUniform;
+  },
 ) {
   const group = new T.Group();
   const sets = new Map(VALVES.map((k) => [k, new T.Group()] as const));
@@ -18,6 +24,7 @@ export function leaflets(
   const pose = {
     closeView: { value: 0 },
     roomKey: shared.roomKey,
+    atrialDraw: shared.atrialDraw,
     oxygenShade: shared.oxygenShade,
     squeeze: { value: 0 },
     atrium: { value: 0 },

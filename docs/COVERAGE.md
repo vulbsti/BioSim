@@ -698,7 +698,7 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
-**[Watch both ventricles empty](TOURS.md#heart-and-blood-vessels).** The inner walls follow the two calculated volumes. The outer wall contracts around them as a single surface. Compare the section with the numbers hidden, then use the same beat inside both chambers and on a travelling cell. Check the volume enclosed by the moving atlas triangles as well as the labels.
+**[Watch all four chambers](TOURS.md#heart-and-blood-vessels).** As the ventricles empty, look for the atria filling from above. Each inner wall follows its own calculated volume. The outer ventricular wall contracts around them as a single surface. Compare the section with the numbers hidden, then use the same beat inside both chambers and on a travelling cell. Check the volume enclosed by the moving atlas triangles as well as the labels.
 
 **[Watch the first surge](TOURS.md#heart-and-blood-vessels).** Compare the visible opening and the valve flow at the start, peak and end of filling or ejection. The faster the stream builds, the sooner the flaps move apart. Rewinding reaches the same pose. Four representative valves share this rule with Pulse. The widths illustrate simulated flow.
 
