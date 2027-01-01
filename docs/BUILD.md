@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Try a meal from Exercise](http://localhost:3016/body/?case=run&dose=70&t=37&compare=hemoglobin&live=1&still=1) · [PR 1188](https://github.com/vulbsti/BioSim/pull/1188). Select Stomach. Try a mixed meal opens the stomach at minute 12. Use ← Exercise to restore the original time, selection and view. Enter stomach keeps the current run.
+**Current work.** [Start from the skeleton](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&scope=body&live=1&still=1) · [PR 1189](https://github.com/vulbsti/BioSim/pull/1189). Open Knee joint and bend the leg. Use ← Body, then select the face or a vessel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check whether the whole-body selection explains what the other organs do and whether the timeline describes the selection. Start with the unfamiliar parts that keep showing a muscle reading.
+**Next visible work.** Inspect moving tissue across a step, starting with the choices at the body. Compare a held muscle with the joint and the material inside it. Check which change a visitor could actually see without instructions.
 
-**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tried all seven examples and returned at 320 pixels. At 1366, 390 and 320 pixels, turned a framed abdomen and returned from minute 12 of a mixed meal to Exercise with the same camera within 0.01 scene units, time, dose and haemoglobin comparison. Enter retained Exercise. Also replayed the original outlet selection and wall opening. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Reviewed ordinary selections across the main body layers. At 1366, 390 and 320 pixels opened and bent the knee, returned to the original time and camera, selected the face and vessels and checked the scope of the spleen reading. Repeated the temporary meal and the rotated abdomen return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Find an activity from the anatomy you picked · [PR 1189](https://github.com/vulbsti/BioSim/pull/1189)
+
+Show the available interiors beside an ordinary selection on wide screens. On phones add a direct way into the knee, air passage or blood split beside the camera. The empty stomach and intestine identify the missing meal. When a selection has no reading, the experiment trace is labelled with its scope and left out of the local description.
 
 ### 1 January · Make the alternative experiment visible at the body · [PR 1188](https://github.com/vulbsti/BioSim/pull/1188)
 

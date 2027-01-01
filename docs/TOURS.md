@@ -25,6 +25,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 **[Start here](http://localhost:3016/body/)** · Choose one of the four experiments. A button beside it opens a scene at the current time. **Whole body** brings the overview back. The sliders icon opens **All controls** on a phone.
 
+**Start with a part.** Choose Skeleton, then **Knee joint**. Try bending the leg. **← Body** returns to the skeleton. On a phone, find the quick route by the camera and the other activities under **Views**. Pick Face & throat for the air passage, or Blood vessels to see where the blood goes.
+
 **Stay here or try another experiment.** Select Stomach during Exercise. **Enter** keeps the current exercise time. **Try a mixed meal** shows the stomach 12 minutes after a meal. Use **← Exercise** to return to the original selection. The shortcut beside the experiments depends on what you select.
 
 | Experiment | Enter | Try this inside |
