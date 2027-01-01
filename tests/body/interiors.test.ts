@@ -16495,7 +16495,7 @@ test("The two colored bands cross their duct ends at the papilla and move in a f
     room.dispose();
   }
 });
-import { biteSight, biteWindow } from "../../app/body/bolus";
+import { atMouthful, biteSight, biteWindow } from "../../app/body/bolus";
 test("The stomach lens follows the chosen pieces on the liquid and vanishes with them", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");
@@ -27641,6 +27641,53 @@ test("The villus capillaries share open rims and one red cell joins beside the s
       before = p;
     }
     assert.ok(side && down);
+  } finally {
+    scene.dispose();
+  }
+});
+
+test("Over the pool, the marked fragment stays on the same pickable bite as the wave moves", () => {
+  const scene = stomachScene(),
+    ray = new T.Raycaster();
+  const view = studyFor("stomach", "cutaway~cutaway~~inside", "meal")!;
+  const plain = timeline("meal", 75),
+    mixed = timeline("meal", 75, false, null, "mixed");
+  const water = timeline("drink", 600)[48];
+  try {
+    for (const [w, h] of [
+      [1366, 676],
+      [390, 743],
+      [320, 539],
+    ]) {
+      const eye = new T.PerspectiveCamera(passageEye.fov, w / h, 0.024, 500);
+      eye.position.z = passageEye.radius;
+      if (w < 500) eye.setViewOffset(w, h, 0, stomachLift(h), w, h);
+      eye.updateMatrixWorld(true);
+      const at = (frame: typeof water, phase: number) => {
+        scene.update(frame, 0, 0, "", 1, phase * squeezeSeconds, false, view);
+        scene.group.updateMatrixWorld(true);
+        return atMouthful(scene.group, eye, h);
+      };
+      for (const frames of [plain, mixed]) {
+        const held = at(frames[48], 0);
+        assert.ok(held);
+        for (const phase of [0, 0.48, 0.65]) {
+          const p = at(frames[48], phase);
+          assert.ok(p);
+          ray.setFromCamera(new T.Vector2(p.x, p.y), eye);
+          assert.equal(scene.pick(ray), "bite-7");
+          if (phase) assert.ok(held.distanceTo(p) > 0.09);
+        }
+        assert.equal(at(frames[240], 0), undefined);
+        assert.equal(at(water, 0.48), undefined);
+        assert.deepEqual(at(frames[48], 0), held);
+        eye.rotateY(Math.PI);
+        eye.updateMatrixWorld(true);
+        assert.equal(at(frames[48], 0), undefined);
+        eye.rotateY(-Math.PI);
+        eye.updateMatrixWorld(true);
+      }
+    }
   } finally {
     scene.dispose();
   }

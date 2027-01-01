@@ -245,6 +245,8 @@ Eight front and seven rear selections on the body and in Parts, action and suppo
 
 **[Which bite lost this scrap?](TOURS.md#mouth-and-stomach)** Tap a loose edge beside a cluster of food and follow that bite. Compare **Together**, **Splitting** and **Apart**. The smaller pieces should travel with the liquid while the cluster turns. Reverse time to check the original sample. In the Water experiment there should be no food.
 
+**[Pick a floating bite](TOURS.md#mouth-and-stomach)** · The cue rides one fragment while the group comes apart. Select it in place and move the contraction back and forth. The food in the lens and in the pool should agree. Follow through the lens and return at the same time, phase and viewing position. Loose material without a tracked origin selects **Contents**. Water alone has no bite cue.
+
 **[Where the stream lands](TOURS.md#mouth-and-stomach)** The **Juice mixes** marker appears over one spread of fluid at the pool. Tap to isolate the source in place. Compare the same numbered pit at **By folds**. Check the angle, height and clock on the return from **Follow juice**, including a short portrait viewport. This picks one of ten example sites on the visible bank.
 
 **[Where the food meets the wall](TOURS.md#mouth-and-stomach)** Ride inside, then look over the pool. Move the contraction backward. The lift at the edge and the wet patch on the lining should follow the moving folds. Compare a drink, an empty example and the cutaway. Only the cavity has a closed wall around the surface. The contact shading and slight rise are illustrative. The liquid level still comes from the modeled stomach contents.

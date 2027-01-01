@@ -193,7 +193,7 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { atArrival, batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
-import { biteSight, biteState, biteWindow, findBite } from "./bolus";
+import { atMouthful, biteSight, biteState, biteWindow, findBite, poolMouthful } from "./bolus";
 import { bodyBend } from "./bend";
 import {
   currentSpan,
@@ -3037,6 +3037,7 @@ export function BodyView(props: Props) {
   const [wetLanding, offerLanding] = useState("");
   const landingPin = useRef<HTMLButtonElement>(null);
   const sourcePin = useRef<HTMLButtonElement>(null);
+  const mouthfulPin = useRef<HTMLButtonElement>(null);
   const onJuiceBank =
     leadingWave === "cutaway" && !depth?.target && opening >= 88 && gastricState(props.frame).amountVisible;
   const [edgeSite, markEdgeSite] = useState("");
@@ -14716,6 +14717,28 @@ export function BodyView(props: Props) {
             }
           }
         }
+        if (mouthfulPin.current) {
+          const pin = mouthfulPin.current;
+          const cut =
+            zone === "gastric-cavity" && atGastricPool(live.current.opening)
+              ? details.get("cutaway")
+              : undefined;
+          const p = cut && atMouthful(cut.group, camera, canvas.clientHeight);
+          const y = p ? (1 - p.y) * canvas.clientHeight * 0.5 : 0;
+          const x = p ? (1 + p.x) * canvas.clientWidth * 0.5 : 0;
+          const low = canvas.clientHeight - y;
+          // Leave the travel rail and stomach locator usable on short screens.
+          pin.hidden =
+            !p ||
+            y < 130 ||
+            low < (canvas.clientWidth < 711 ? 193 : 132) ||
+            (x < 108 && low < (canvas.clientWidth < 711 ? 286 : 232));
+          if (p && !pin.hidden) {
+            pin.style.left = canvas.offsetLeft + x + "px";
+            pin.style.top = canvas.offsetTop + y + "px";
+            pin.dataset.side = p.x > 0.23 ? "left" : "right";
+          }
+        }
         if (sourcePin.current) {
           const pin = sourcePin.current;
           const outside = pin.hasAttribute("data-juice-pit");
@@ -16557,6 +16580,27 @@ export function BodyView(props: Props) {
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
+      {depth &&
+        inStomach &&
+        props.id === "meal" &&
+        !receivingView &&
+        !travelPit &&
+        (!depth.target || depth.target === "meal") && (
+          <button
+            ref={mouthfulPin}
+            type="button"
+            className="wetVillus poolMouthful"
+            hidden
+            aria-label={"Inspect Bite " + poolMouthful + " in the pool"}
+            onClick={() => {
+              live.current.moving = false;
+              props.freeze();
+              study(variant(depth, "inside", "bite-" + poolMouthful));
+            }}
+          >
+            <span>Bite {poolMouthful} ›</span>
+          </button>
+        )}
       {depth &&
         (onJuiceBank ||
           (inStomach &&

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Two ways into blood](http://localhost:3016/body/?case=meal&dose=75&t=48&trace=absorption&organ=gut&live=1&back=body&still=1&view=villus~passage~~glucose&phase=.64&angle=with-nutrient) · [PR 1222](https://github.com/vulbsti/BioSim/pull/1222). Select the red cell and drag through 54–73%. The red cell rounds a bend into the wider vessel while the glucose crosses a separate pore. Rotate to see where the vessels meet.
+**Current work.** [Select a floating bite](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1) · [PR 1223](https://github.com/vulbsti/BioSim/pull/1223). Over the pool, touch Bite 7. Move the contraction, then the meal clock. Touch the lens and return with Back inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at Meal on both a phone and a wider screen. Pick the stomach and enter. Compare what is immediately visible there with Follow this meal and the deeper views of a wet bite and gastric juice. Make it easier to reach the actual contents from the organ itself.
+**Next visible work.** Let visitors watch the selected group of food split without leaving the pool. Keep their viewing position and the wall phase steady and make the different role of a squeeze visible. Check the route back from the closer study, then review the first view of the whole body across experiments.
 
-**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the shared open boundaries, continuous motion, red cell volume and a second viewpoint. Tapped the moving cell at the pore, scrubbed into blood and back, reopened the held link and checked the whole-body uptake window at three viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the actual ray hit on the same fragment with both meals and its absence in water. Selected, followed through the lens and returned to the same minute, angle and contraction on three viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Pick out one mouthful directly from the moving stomach pool · [PR 1223](https://github.com/vulbsti/BioSim/pull/1223)
+
+Point to a real fragment that belongs to a group of chewed food. Keep the cue on that fragment as its siblings drift apart. Select in place, dim the rest, then use the live lens to follow more closely. Keep untracked material under Contents. Retire the cue at the edge of the view or as the fragment dwindles.
 
 ### 1 January · Bring a red cell in from a side capillary beside the absorbing cell · [PR 1222](https://github.com/vulbsti/BioSim/pull/1222)
 

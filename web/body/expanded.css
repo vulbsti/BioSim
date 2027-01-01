@@ -8186,6 +8186,22 @@ dialog.circuitList {
 .whole .bodyScene.sceneOnly .oxygenArrival:not([hidden]) {
   display: none;
 }
+.whole .bodyScene .wetVillus.poolMouthful:not([hidden]) {
+  color: #ffe0b4;
+  &::before {
+    width: 30px;
+    height: 30px;
+    border-width: 1.5px;
+    box-shadow:
+      0 0 0 1px #451b0eaa,
+      inset 0 0 3px #642b14;
+  }
+  & span {
+    white-space: nowrap;
+    padding: 8px 11px;
+    border-color: #ffbd799c;
+  }
+}
 .whole .bodyScene .wetVillus.juiceSource:not([hidden]) {
   color: #ffdfaa;
   &::before {

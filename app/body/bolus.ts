@@ -158,6 +158,7 @@ export function boluses(
     g.setAttribute("crumbCore", core);
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
+    if (j === 0 && !inside) m.userData.biteIds = slots;
     const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
     if (!inside) sample.layers.enable(1);
     sample.visible = false;
@@ -418,6 +419,30 @@ export function boluses(
     }
   }
   return Object.assign(draw, { pick, focus, wetSelected });
+}
+
+// The mouthful seated beneath the fold breaks up early. Point at the
+// same solid fragment throughout the wave. Its siblings drift apart,
+// so their average position would eventually mark bare liquid.
+// Rows are packed again at every meal minute as other bites disappear.
+export const poolMouthful = arrivalOrder[3] + 1;
+export function atMouthful(group: T.Group, camera: T.PerspectiveCamera, height: number) {
+  const m = group.children.find((o) => o.userData.biteIds);
+  if (!(m instanceof T.InstancedMesh) || !m.visible) return;
+  const slot = m.userData.biteIds.indexOf(poolMouthful);
+  if (slot < 0 || slot >= m.count) return;
+  const matrix = new T.Matrix4();
+  m.getMatrixAt(slot, matrix);
+  matrix.premultiply(m.matrixWorld);
+  if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+  const bounds = m.geometry.boundingSphere!;
+  const p = bounds.center.clone().applyMatrix4(matrix).applyMatrix4(camera.matrixWorldInverse);
+  // Retire the cue as the last visible flakes become specks.
+  const radius =
+    0.5 * height * camera.projectionMatrix.elements[5] * bounds.radius * matrix.getMaxScaleOnAxis();
+  if (p.z >= -camera.near || radius < -5 * p.z) return;
+  p.applyMatrix4(camera.projectionMatrix);
+  if (Math.abs(p.x) < 0.84 && p.y > -0.49 && p.y < 0.38 && Math.abs(p.z) <= 1) return p;
 }
 
 // Share the viewing direction between the moving magnifier and the

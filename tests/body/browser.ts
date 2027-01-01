@@ -52398,4 +52398,50 @@ async function inspectLiveExperiments(
     await caption.filter({ hasText: "red cell bends" }).waitFor();
     assert.equal(await bar.inputValue(), "64");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gastric-cavity][data-camera]");
+    const cue = p.getByRole("button", { name: "Inspect Bite 7 in the pool" }),
+      lens = p.getByRole("button", { name: "Follow Bite 7 inside the stomach" });
+    const clock = p.getByLabel("Experiment time"),
+      bar = p.getByLabel("Scrub stomach contraction");
+    const travel = p.getByLabel("Travel inside stomach");
+    await cue.waitFor();
+    await p.waitForTimeout(390);
+    const held = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const a = (await cue.boundingBox())!;
+    const syrup = (await p.getByRole("button", { name: "Inspect where gastric juice mixes" }).boundingBox())!;
+    assert.ok(syrup && a.y > syrup.y + syrup.height);
+    await bar.fill("65");
+    await p.waitForTimeout(485);
+    assert.ok(Math.abs((await cue.boundingBox())!.y - a.y) > 32);
+    await bar.fill("0");
+    await p.waitForTimeout(440);
+    assert.deepEqual(await cue.boundingBox(), a);
+    if (p.viewportSize()!.width < 711) await cue.tap();
+    else await cue.locator("span").click();
+    await lens.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await cv.getAttribute("data-target"), "bite-7");
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await clock.inputValue(), "48");
+    assert.ok(!(await cue.isVisible()));
+    await lens.click();
+    await p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]").waitFor();
+    await click("Back inside");
+    await lens.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(530);
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await bar.inputValue(), "0");
+    assert.equal(await clock.inputValue(), "48");
+  }
 }
