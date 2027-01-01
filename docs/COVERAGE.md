@@ -344,6 +344,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+* **Where did the meal go?** From the [same intestinal turn](TOURS.md#intestines-and-digestion), compare minutes 3, 10, 24 and 106. The first illustrated pockets spread from the inlet. Later, the contents thin upstream while some remain farther along. The local mixing slider moves these contents both ways. Locations are illustrative. The reported amounts describe the whole small intestine.
+
 * **How can the glucose and a red cell arrive together?** In the enlarged villus watch [two ways into blood](TOURS.md#intestines-and-digestion). One ring crosses an enlarged pore. A red cell arrives along a side capillary. Tap that cell to isolate the blood vessels without changing time or position. The side stream joins the same return vessel. The deformation is an illustration.
 
 * **Can I see absorption speed up?** With a carbohydrate meal hold the glucose crossing in the villus window and change the experiment minute. At the brush, smaller rings pass through the adjacent cells as the modeled uptake rate rises. The large example stays at its own local phase. The number of rings illustrates a whole-intestine rate. Only the large one is tracked through the vessel wall.

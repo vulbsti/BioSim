@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See Bite 7 come apart](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway~cutaway~bite-7~inside&angle=gastric-cavity&cut=100&phase=0&across=0.34&full=1&still=1) · [PR 1224](https://github.com/vulbsti/BioSim/pull/1224). Choose Watch breakup. Look for the first gap in the food, then wait until the last large pieces drift apart. Try One wave at that minute to see what movement alone does.
+**Current work.** [Follow the contents through one turn](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200) · [PR 1225](https://github.com/vulbsti/BioSim/pull/1225). Move the meal clock through 3, 10, 24 and 106 minutes. The local slice and the coil show the same pocket filling and clearing. All turns restores the larger context.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the first views of Exercise, Meal, Water and Heat at rest and in action. Make a change in the living body legible before someone enters a tissue. Look at motion on the body itself and whether touching it leads naturally into the working part.
+**Next visible work.** Resolve both villus findings from snapshot 1223. Keep the new row in view while making the main glucose cross more of the window. Check actual cell positions through repeated openings. Then make the selected intestinal ring and the liquid inside it worth examining up close.
 
-**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked replay, pause, resume, seek, camera, wall phase and the image at the final sample against manual scrubbing at three widths. Repeated early mixing, the passage to the ducts and the closer view at two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1223 passed 804 of 806 Body and all 21 Pulse checks. Two villus checks flagged a cell count including organelles and a small glucose crossing in the wider tissue window. Checked the mass balance at every sample for a drink and three meals. Compared the view of one turn and its cross section across minutes 3, 24 and 106, scrubbed back, selected another turn and reopened a shared link at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Show the meal spreading and thinning across the intestinal coils · [PR 1225](https://github.com/vulbsti/BioSim/pull/1225)
+
+Use the fraction leaving the stomach and the fraction already absorbed to spread and thin the illustrated contents along the actual order of the turns. Keep the stomach wave, local mixing and individual cross sections on the same state. All amounts describe the whole small intestine. The locations illustrate a possible path.
 
 ### 1 January · Replay the breakup of a selected bite from the pool · [PR 1224](https://github.com/vulbsti/BioSim/pull/1224)
 

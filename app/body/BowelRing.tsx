@@ -127,7 +127,7 @@ export function ringWindow() {
     fragmentShader: `
  varying vec3 samplePoint;
  uniform vec4 stomachWave,transfer;
- uniform float travel;
+ uniform float travel,ringAt;
  ${atlasField}
  ${bowelField}
  void main(){
@@ -135,7 +135,7 @@ export function ringWindow() {
    vec4 m=loopAt(q);
    float t=6.2831853*travel/${squeezeSeconds.toFixed(2)};
    float turn=loopPhase(m);
-   float line=levelIn(q,m,t,turn);
+   float line=levelIn(q,m,t,turn,loadInTurn(ringAt));
    float inside=smoothstep(.83,.99,m.r);
    float wet=(1.-smoothstep(-1.06,.86,line))*inside*pocket.w;
    vec3 wall=mix(vec3(.69,.21,.14),vec3(.20,.054,.047),inside);
@@ -160,7 +160,16 @@ export function ringWindow() {
       last = site;
     }
     shape.needsUpdate = true;
-    for (const name of ["bowelMap", "tissueCells", "pocket", "transfer", "stomachWave", "travel"])
+    for (const name of [
+      "bowelMap",
+      "tissueCells",
+      "pocket",
+      "passage",
+      "ringAt",
+      "transfer",
+      "stomachWave",
+      "travel",
+    ])
       material.uniforms[name] = uniforms[name];
     const { width: w, height: h } = viewport;
     mesh.visible = svg.width > 0 && w > 0 && h > 0;
@@ -229,7 +238,7 @@ export function BowelRing({
       </svg>
       <span>Circular muscle</span>
       <strong />
-      <small>Nearby rings take turns squeezing {drink ? "water" : "food"} both ways.</small>
+      <small>Rings squeeze {drink ? "water" : "food"} both ways. The pockets show one possible path.</small>
       <button type="button" onClick={clear} aria-label="Clear muscle ring">
         <X size={15} />
       </button>

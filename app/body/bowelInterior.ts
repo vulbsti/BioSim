@@ -1,6 +1,11 @@
 import { luminalWater } from "./luminalWater";
 import { gutGrid } from "./bowelVolume";
+import { ringRange } from "./gutWaves";
 import { squeezeSeconds } from "./gastric";
+
+const early = ringRange("jejunum")!,
+  late = ringRange("ileum")!;
+const bends = early.end - early.start + late.end - late.start;
 
 // The surface moves around the same atlas coordinates as the cut.
 // Stop at the far wall of this coil, even when another loop sits
@@ -8,6 +13,7 @@ import { squeezeSeconds } from "./gastric";
 export const bowelField = `
 uniform highp sampler3D bowelMap;
 uniform vec4 pocket;
+uniform vec2 passage;
 vec4 loopAt(vec3 q){
  const vec3 origin=vec3(${gutGrid.origin.map((n) => n.toFixed(1)).join(",")});
  const vec3 span=vec3(${[gutGrid.width, gutGrid.height, gutGrid.depth].map((n) => (gutGrid.pitch * n).toFixed(1)).join(",")});
@@ -24,7 +30,21 @@ float ridgeAt(vec3 q,vec4 m){
  float arch=u*14.+1.36*field(.19*q)+.17*sin(q.z*.36);
  return pow(.5+.5*cos(arch),2.6)+.21*field(.73*q);
 }
-float levelIn(vec3 q,vec4 m,float t,float turn){
+// Follow the order of the contours, never world height. At the
+// jejunum/ileum join the last and first contour have the same station.
+// Spreading and thinning are broad display gradients. There is one
+// intestinal inventory and no measurement for an individual turn.
+float loadInTurn(float ring){
+ float along=ring<${late.start}. ? max(0.,ring-${early.start}.) :
+              ring-${late.start}.+${early.end - early.start}.;
+ float s=along/${bends}.;
+ float front=.12+1.12*passage.x;
+ float tail=-.16+.94*passage.y;
+ float reach=1.-smoothstep(front-.16,front+.16,s);
+ float clear=smoothstep(tail-.16,tail+.18,s);
+ return reach*mix(.24,1.,clear);
+}
+float levelIn(vec3 q,vec4 m,float t,float turn,float share){
  float y=(m.a*255.-128.)/6.;
  float crest=sin(turn*2.)*cos(t*2.+.019*q.x-.013*q.y+.01*q.z);
  float rolling=cos(turn-t+4.91);
@@ -33,9 +53,10 @@ float levelIn(vec3 q,vec4 m,float t,float turn){
  // Subsequent contractions alternate between neighboring rings.
  float first=(1.-smoothstep(-61.,0.,q.x))*smoothstep(1081.,1120.,q.y);
  float delivery=sqrt(stomachWave.z)*first;
- float fill=mix(pocket.x,delivery,first);
+ float fill=mix(min(1.,pocket.x*(1.3-.28*passage.x))*share,delivery,first);
  float height=-13.5+20.*fill+mix(3.4*crest+2.8*rolling,10.*rolling,first);
- return y-height+11.*pools+1.52*sin(q.x*.37+1.8*t+q.z*.17);
+ return y-height+11.*pools+1.52*sin(q.x*.37+1.8*t+q.z*.17)
+        +15.*(1.-smoothstep(0.,.25,fill));
 }
 `;
 export const bowelInterior = `
@@ -74,6 +95,7 @@ vec3 alongPocket(vec3 p,vec4 m){
 vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float throughDrink){
  throughDrink=0.;
  bool drink=transfer.w>.5;
+ float share=loadInTurn(contour);
  vec2 liquid=vec2(0.);
  float ds=clamp((depth-1.)/17.,.78,1.46);
  vec3 center=p-eye*(depth*.51);
@@ -91,7 +113,7 @@ vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float thro
    vec3 q=p-s*eye;
    vec4 layer=loopAt(q);
    float at=loopPhase(layer);
-   float line=levelIn(q,layer,t,at);
+   float line=levelIn(q,layer,t,at,share);
    float filled=1.-smoothstep(-1.06,.86,line);
    float mask=smoothstep(.83,.99,layer.r);
    float wet=mask*filled;
@@ -135,7 +157,7 @@ vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float thro
    float d=max(1.,liquid.x/liquid.y-.5*liquid.y);
    vec3 q=p-eye*d;
    vec4 m=loopAt(q);
-   vec3 water=acrossWater(q,eye,levelIn(q,m,t,loopPhase(m)),t,d)*(1.-.33*smoothstep(6.,31.,d));
+   vec3 water=acrossWater(q,eye,levelIn(q,m,t,loopPhase(m),share),t,d)*(1.-.33*smoothstep(6.,31.,d));
    throughDrink=1.-exp(-.63*liquid.y);
    return mix(wall,water,throughDrink);
  }

@@ -34,6 +34,35 @@ test("A nested villus address preserves the exact wall selection and route", () 
   assert.equal(studyFor("gut", targetAddress(next, "uptake"), "meal")!.target, "");
   assert.equal(studyFor("lungs", from, "meal"), null);
 });
+test("Delivered and taken shares leave the amount in the coils on every meal and drink frame", () => {
+  const usual = timeline("meal", 75, false, null, "mixed");
+  const retained = timeline("meal", 75, false, "retention", "mixed");
+  for (const [frames, input] of [
+    [timeline("meal", 75), 75],
+    [usual, 117],
+    [retained, 117],
+    [timeline("drink", 600), 600],
+  ] as const) {
+    let entered = 0,
+      taken = 0;
+    for (const f of frames) {
+      const now = intestinalState(f);
+      assert.ok(now.delivered >= entered - 1e-7 && now.delivered <= 1);
+      assert.ok(now.taken >= taken - 1e-7 && now.taken <= now.delivered);
+      assert.ok(Math.abs(input * (now.delivered - now.taken) - now.amount) < 1e-5);
+      entered = now.delivered;
+      taken = now.taken;
+    }
+  }
+  assert.ok(intestinalState(usual[48]).delivered > intestinalState(retained[48]).delivered);
+  const before = intestinalState(usual[48]),
+    after = intestinalState(usual[200]);
+  assert.ok(after.taken > before.taken + 0.4 && after.delivered > before.delivered + 0.4);
+  const none = intestinalState(timeline("run", 60)[48]);
+  assert.equal(none.delivered, 0);
+  assert.equal(none.taken, 0);
+});
+
 test("Intestinal tissue distinguishes contents, arrival, and absorption", () => {
   const small = timeline("meal", 15),
     large = timeline("meal", 120),
