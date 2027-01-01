@@ -303,8 +303,9 @@ test("body layers preserve parts and packed shading across the 16-bit index limi
 
 test("the assembled body retains every selectable range, group and connection", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string) => {
+    // The server uses the query for cache revisions, never as part of the filename.
     assert.ok(url.startsWith("/models/"));
-    return new Response(new Uint8Array(readFileSync("public" + url)));
+    return new Response(new Uint8Array(readFileSync("public" + new URL(url, "http://localhost").pathname)));
   });
   const body = await loadBody(new AbortController().signal);
   await t.test("The left duct sample changes the strand and leaves the moving bite alone", () => {

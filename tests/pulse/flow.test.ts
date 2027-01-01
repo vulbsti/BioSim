@@ -228,7 +228,7 @@ import { readFileSync } from "node:fs";
 test("both ventricular linings retain closed muscle bundles in the clipped heart", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string) => {
     assert.ok(url.startsWith("/models/"));
-    return new Response(new Uint8Array(readFileSync("public" + url)));
+    return new Response(new Uint8Array(readFileSync("public" + new URL(url, "http://localhost").pathname)));
   });
   const body = await anatomy(new AbortController().signal);
   try {
@@ -463,7 +463,8 @@ test("each valve support reaches the same muscle and two moving leaflets through
   t.mock.method(
     globalThis,
     "fetch",
-    async (url: string) => new Response(new Uint8Array(readFileSync("public" + url))),
+    async (url: string) =>
+      new Response(new Uint8Array(readFileSync("public" + new URL(url, "http://localhost").pathname))),
   );
   const model = await anatomy(new AbortController().signal);
   try {
