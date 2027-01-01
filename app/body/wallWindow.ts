@@ -52,30 +52,32 @@ function coat(color: number, layer: number) {
         bumpHeight+=.28*fibre+.32*bundle;`,
       `// A winding, staggered cell mosaic. Use an integer number of
         // cells around the circumference so the join closes smoothly.
-        vec2 lanes=vec2(48.*surfaceUV.y/6.28318530718, .695*q.x);
-        lanes+=vec2(.39*marbling+.16*medium,.68*medium+.11*pores);
+        float rib=sin(12.*surfaceUV.y+q.x*.7+2.5*medium);
+        vec2 lanes=vec2(43.*surfaceUV.y/6.28318530718, .49*q.x);
+        lanes+=vec2(.75*marbling+.38*medium+.134*rib,1.04*medium+.26*pores);
         vec2 grid=floor(lanes);
         float nearest=5.,nextTo=5.,hue=.5;
         vec2 offset=vec2(0.);
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
           vec2 tile=grid+vec2(float(i),float(j));
-          vec2 seed=vec2(mod(tile.x,48.),tile.y);
+          vec2 seed=vec2(mod(tile.x,43.),tile.y);
           vec2 rand2=fract(sin(vec2(dot(seed,vec2(17.31,19.73)),dot(seed,vec2(5.72,49.37))))*3467.28);
-          vec2 rel=tile+.5+.68*(rand2-.5)-lanes;
+          vec2 rel=tile+.5+.82*(rand2-.5)-lanes;
           float dd=dot(rel,rel);
           if(dd<nearest){
             nextTo=nearest;nearest=dd;offset=rel;hue=rand2.x;
           }else nextTo=min(nextTo,dd);
         }
         float gap=sqrt(nextTo)-sqrt(nearest);
-        float seam=1.-smoothstep(.014,.089,gap);
-        float nuc=length(offset*vec2(.76,1.26));
-        float nucleus=1.-smoothstep(.04,.215,nuc);
-        float bump=1.-smoothstep(.0,.41,nuc);
-        float resolve=1.-smoothstep(.24,.74,length(fwidth(lanes)));
-        diffuseColor.rgb*=1.+resolve*(.155*(hue-.55)-.14*seam-.29*nucleus);
-        diffuseColor.r+=.032*bump*resolve;
-        bumpHeight+=resolve*(.48*bump+.12*nucleus-.13*seam);`,
+        float seam=1.-smoothstep(.0,.087,gap);
+        vec2 core=offset+vec2(.06*sin(19.*hue),.039*cos(48.*hue));
+        float nuc=length(core*vec2(1.25,1.08));
+        float nucleus=(1.-smoothstep(.085,.195,nuc))*smoothstep(0.,.18,gap);
+        float bump=exp(-21.*nuc*nuc)*smoothstep(0.,.21,gap);
+        float resolve=1.-smoothstep(.20,.68,length(fwidth(lanes)));
+        diffuseColor.rgb*=1.+resolve*(.25*(hue-.55)-.16*seam-.33*nucleus+.049*rib+.13*(speck-.5));
+        diffuseColor.rgb+=resolve*(vec3(.011,.004,.012)*nucleus+vec3(.031,.003,.006)*bump);
+        bumpHeight+=resolve*(1.06*bump+.27*nucleus-.16*seam+.09*rib);`,
     ][layer];
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
@@ -85,11 +87,65 @@ function coat(color: number, layer: number) {
   return mat;
 }
 
+// The same biconcave surface turns edge-on and face-on. Keep a faint
+// blush through the thin middle, with a darker band at the thick rim.
+function redMembrane(rich: boolean, marked = false) {
+  const mat = tissue(
+    rich ? (marked ? 0xc42219 : 0xac1716) : marked ? 0xa01220 : 0x891225,
+    "vessel",
+    0.39,
+    15,
+    0.0019,
+  );
+  const original = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => "red-membrane";
+  mat.onBeforeCompile = (shader, renderer) => {
+    original.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      float distFromAxis=length(posLocal.xz)/.48;
+      float dimple=1.-smoothstep(.12,.55,distFromAxis);
+      float hem=1.-smoothstep(.0,.25,abs(distFromAxis-.78));
+      diffuseColor.rgb*=1.-.23*hem;
+      diffuseColor.rgb+=vec3(.18,.032,.014)*dimple;
+      totalEmissiveRadiance+=vec3(.102,.018,.006)*dimple;
+      #include <roughnessmap_fragment>`,
+    );
+  };
+  return mat;
+}
+
+// Suspended cells farther down the open lumen lose contrast. Leave the
+// enlarged cutaway and the selected protein in their normal lighting.
+function inPlasma(mat: T.MeshStandardMaterial, inside: { value: boolean }) {
+  const original = mat.onBeforeCompile,
+    program = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => program + "-plasma";
+  mat.onBeforeCompile = (shader, renderer) => {
+    original.call(mat, shader, renderer);
+    shader.uniforms.inLumen = inside;
+    shader.fragmentShader =
+      "uniform bool inLumen;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      if(inLumen){
+        float through=length(vViewPosition);
+        float veil=1.-exp(-.26*max(0.,through-.57));
+        outgoingLight=mix(outgoingLight,vec3(.035,.0021,.0052),veil);
+      }
+      #include <opaque_fragment>`,
+      );
+  };
+}
+
 export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared") {
   const d = diorama(),
     { track, width } = passage(s);
   const stops = s.vein ? [1, 0.886, 0.822, 0.78] : [1, 0.872, 0.714, 0.662];
-  const colors = s.rich ? [0xc88472, 0x923a35, 0x742027] : [0x946878, 0x774051, 0x61172b];
+  const inside = { value: false };
+  const colors = s.rich ? [0xc88472, 0x923a35, 0x83252a] : [0x946878, 0x774051, 0x70182c];
   const cutColors = s.rich ? [0xf5b98e, 0xe57b63, 0xffae7c] : [0xe0a487, 0xb0696e, 0xe3927e];
   const updates: ((opening: number, ride: boolean) => void)[] = [];
   const length = (2 * s.half) / s.radius;
@@ -98,6 +154,7 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
   for (const [k, name] of ["outer", "media", "lining"].entries()) {
     const mat = coat(colors[k], k),
       edge = tissue(cutColors[k], "edge", 0.47, 9, 0.006);
+    if (k === 2) inPlasma(mat, inside);
     const r0 = stops[k] - 0.002,
       r1 = stops[k + 1];
     for (const side of ["outside", "inside", "top", "bottom", "start", "end"] as const) {
@@ -152,14 +209,13 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
 
   const portal = sample !== undefined || s.id === portalVeinId;
   const count = 72;
-  const red = tissue(s.rich ? 0xcf2419 : 0xa91322, "vessel", 0.43, 5, 0.004);
+  const red = redMembrane(s.rich);
+  inPlasma(red, inside);
   const blood = d.add("blood", new T.InstancedMesh(cellGeometry(), red, count));
   // Use the same insulin fold as the receptor and the muscle. The
   // tracked protein and the smaller examples are separately enlarged.
-  const marker = portal
-    ? tissue(0x34f1d1, "fluid", 0.26, 3, 0.003)
-    : tissue(0xf43b18, "vessel", 0.31, 5, 0.004);
-  marker.emissive.setHex(portal ? 0x0acda8 : 0x5d1100);
+  const marker = portal ? tissue(0x34f1d1, "fluid", 0.26, 3, 0.003) : redMembrane(s.rich, true);
+  marker.emissive.setHex(portal ? 0x0acda8 : 0x3c0704);
   marker.emissiveIntensity = portal ? 0.66 : 1;
   const molecule = (distant: boolean) => {
     const fold = protein("D", distant).center();
@@ -174,7 +230,7 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
   if (!portal) {
     const ring = d.add(
       "traveller",
-      new T.Mesh(new T.TorusGeometry(0.48, 0.026, 8, 64), new T.MeshBasicMaterial({ color: 0xffcc69 })),
+      new T.Mesh(new T.TorusGeometry(0.484, 0.014, 8, 72), new T.MeshBasicMaterial({ color: 0xffcc69 })),
       cell,
     );
     ring.rotation.x = pi * 0.5;
@@ -242,6 +298,7 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
       return first?.object.name;
     },
     pose(target: string, opening: number, phase: number, ride: boolean, signal: number) {
+      inside.value = ride;
       if (opening !== lastCut || ride !== lastRide) {
         lastCut = opening;
         for (const draw of updates) draw(opening, ride);
@@ -255,7 +312,12 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
       track.getPoint(travel, cell.position);
       const size = width(travel, pi * 0.5) * stops[3];
       cell.position.z += 0.55 * size;
-      cell.rotation.set(1.28 + 0.28 * sin(phase * 9), 0.13, -0.38 + 0.28 * cos(phase * 7));
+      cell.rotation.set(
+        1.19 + 0.32 * sin(phase * 7.6),
+        -0.22 + 1.1 * sin(phase * 6.05 + 0.07),
+        -0.34 + 0.27 * cos(phase * 8.5),
+        "YXZ",
+      );
       cell.scale.setScalar((sample ? (sample === "shared" ? 0.3 : 0.39) : portal ? 0.27 : 0.58) * size);
       if (portal) {
         cell.visible = signal > 0;
@@ -275,8 +337,8 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
       // A drag offsets that view relative to the direction of travel.
       far.visible = ride;
       if (ride) {
-        track.getPoint(Math.max(0.038, travel - 0.68 / length), eye);
-        eye.z -= 0.11 * size;
+        track.getPoint(Math.max(0.038, travel - (portal ? 0.68 : 0.84) / length), eye);
+        eye.z += (portal ? -0.11 : 0.25) * size;
         sight.copy(cell.position).sub(eye);
         back.copy(sight).normalize().negate();
         right.set(0, 1, 0).cross(back).normalize();
@@ -287,7 +349,11 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
           .setPosition(pivot)
           .invert()
           .decompose(d.group.position, d.group.quaternion, d.group.scale);
-        inner.position.copy(eye).addScaledVector(sight, 0.24);
+        inner.position
+          .copy(eye)
+          .addScaledVector(sight, 0.3)
+          .addScaledVector(up, 0.32)
+          .addScaledVector(right, 0.32);
         inner.intensity = 0.54;
       } else {
         d.group.position.set(0, 0, 0);
@@ -297,26 +363,37 @@ export function wallModel(s: WallSample, sample?: "pancreas" | "skin" | "shared"
       }
       for (let i = 0; i < count; i++) {
         const lane = i % 6;
-        const u = ((Math.floor(i / 6) + 0.93 * noise(17 * i)) / 12 + phase * (lane === 0 ? 1.32 : 1)) % 1;
+        // Stagger the enlarged neighbours. Keep space between successive
+        // discs on each streamline and let cells in the core move past.
+        const row = Math.floor(i / 6);
+        const drift = lane === 0 ? 1.24 : 0.81 + 0.19 * noise(7 * lane);
+        const u = ((row + noise(39 * lane) + 0.28 * (noise(17 * i) - 0.5)) / 12 + phase * drift) % 1;
         track.getPoint(u, shape.position);
-        const angle = (lane * 2 * pi) / 5 + 0.75 * sin(4 * u + 3 * lane) + 0.47 * noise(i * 71);
+        const angle = (lane * 2 * pi) / 5 + 0.19 * sin(5 * u + 1.1 * lane) + 0.4 * (noise(i * 71) - 0.5);
         const radius = stops[3] * width(u, angle);
-        const offset = radius * (lane === 0 ? 0.093 : 0.44 + 0.2 * noise(31 * i));
+        const offset = radius * (lane === 0 ? 0.051 : 0.53 + 0.16 * noise(31 * i));
         shape.position.y += offset * cos(angle);
         shape.position.z += offset * sin(angle);
-        if (Math.abs(u - travel) < 0.11 && shape.position.z > cell.position.z - 0.31) {
-          shape.position.z -= 0.34 * smooth(0.11, 0, Math.abs(u - travel));
-        }
-        shape.rotation.set(0.55 + 2 * noise(i) + u * 3, 0.54 * cos(angle + 4 * u), angle + 1.48 * u);
-        const scale = Math.min(0.415, radius * 0.56, length * 0.063) * (0.73 + 0.27 * noise(97 * i));
+        shape.rotation.set(
+          0.35 + 1.8 * noise(i) + u * (3 + 4 * noise(21 * i)),
+          0.92 * cos(angle + 5 * u),
+          angle + 2.15 * u,
+        );
+        const scale = Math.min(0.397, radius * 0.51, length * 0.06) * (0.77 + 0.23 * noise(97 * i));
         // Keep enlarged neighbours from crossing the observer or hiding
         // the marked cell. Only scale those near this short sight line.
-        let clear = 1;
+        let clear = portal
+          ? 1
+          : smooth(
+              cell.scale.x * 0.45,
+              cell.scale.x * 0.51 + scale * 0.51,
+              shape.position.distanceTo(cell.position),
+            );
         if (ride) {
           delta.copy(shape.position).sub(eye);
           const at = T.MathUtils.clamp(delta.dot(sight) / sight.lengthSq(), 0, 1);
           const gap = delta.addScaledVector(sight, -at).length();
-          clear = smooth(0.055 + 0.105 * at, 0.3 + 0.095 * at, gap);
+          clear *= smooth(0.06 + 0.105 * at, 0.3 + 0.095 * at, gap);
         }
         if (portal)
           clear *= smooth(

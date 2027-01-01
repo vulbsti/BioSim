@@ -5726,13 +5726,22 @@ async function inspectWorkingSurfaces(
           const sight = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
           const cell = scene.group.getObjectByName("traveller")!;
           const position = new T.Vector3();
+          const faces: number[] = [];
           for (let step = 0; step <= 16; step++) {
             scene.update(f, 0, 0, "", 1, step / 16, false, ride);
             scene.group.updateMatrixWorld(true);
             cell.getWorldPosition(position);
             assert.ok(sight.ray.distanceToPoint(position) < 1e-6);
             assert.equal(scene.pick(sight), "traveller", id + " step " + step);
+            const normal = new T.Vector3(0, 1, 0).applyQuaternion(
+              cell.getWorldQuaternion(new T.Quaternion()),
+            );
+            faces.push(Math.abs(normal.z));
           }
+          assert.ok(
+            Math.min(...faces) < 0.32 && Math.max(...faces) > 0.75,
+            "marked disc shows both face and edge",
+          );
           assert.ok(enter(0.8, 0.5, "media").distanceTo(mid) < 1e-6);
           assert.equal(scene.pick(through), "traveller");
         }

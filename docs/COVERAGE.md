@@ -698,6 +698,9 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+* **What shape is a red cell?** [Ride through an artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) and move through the replay. Watch the golden edge turn. Compare the long cells on the vessel wall with the passing discs. The replay shows the shapes and relative motion at several magnifications.
+
+
 * **From the body to the bloodstream.** Pick a vessel, choose **Open wall** and peel back its near side. Inspect a coat or ride behind an enlarged cell. [Try the left forearm](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242). A wall section is available on 44 of 63 named body routes. The other 19 still show their direction and neighbours.
 
 

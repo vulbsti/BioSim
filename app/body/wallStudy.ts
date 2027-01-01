@@ -22,13 +22,13 @@ const sites: Site[] = [
     id: "lining",
     name: "Inner lining",
     color: "#ffad89",
-    note: "The endothelium is the thin sheet of cells in direct contact with the blood.",
+    note: "These flat cells form the endothelium. Here they stretch along the flow. The darker ovals mark their nuclei.",
   },
   {
     id: "traveller",
     name: "One cell",
     color: "#ffcb76",
-    note: "The gold rim marks one enlarged cell. It travels with the blood and stays inside the lining.",
+    note: "Look at the pale centre as the gold rim turns. The disc dips inward on both sides. Hemoglobin inside carries oxygen.",
   },
   {
     id: "blood",
