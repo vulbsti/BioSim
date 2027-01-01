@@ -27,6 +27,10 @@ const exercise = [
   },
   {
     ...oxygenWindows[1],
+    // The capillary, fibre boundary and receiving folds must be
+    // readable together in the small whole-body window.
+    scale: 4.06,
+    offset: [-0.32, 1.17, 0.63],
     key: "use",
     region: "muscle",
     name: "Muscle fibres",
@@ -178,7 +182,7 @@ export function sectionInfo(s: LiveSection, metric: Metric = s.metric) {
       "Total uptake by both lungs",
     ],
     use: [
-      "Red cells carry oxygen into the capillary. Gold folds brighten with oxygen use across the muscles. A flash marks where a pair arrives.",
+      "Red cells carry oxygen past muscle fibres. Red shading on the body shows how much blood reaches all the muscles together. Gold folds in the close-up brighten as the muscles use more oxygen. A flash marks where a pair arrives.",
       "Total oxygen use by muscle",
     ],
     junction: [
@@ -439,7 +443,11 @@ export function sectionCue(s: LiveSection, f: Frame, metric: Metric = s.metric) 
     case "air":
       return f.uptake > 0 ? "O₂ enters blood. CO₂ leaves it." : "Oxygen can cross the thin wall into blood.";
     case "use":
-      return f.exercise > 0 ? "Gold folds show oxygen use." : "Resting fibres still use oxygen.";
+      if (f.exercise === 0 && f.muscleFlow > 2 && f.muscleUse < 90)
+        return "O₂ use is near rest. Blood flow is still high.";
+      return f.exercise > 0 && f.time > 0
+        ? "Gold folds show oxygen use."
+        : "Resting fibres still use oxygen.";
     case "filter":
       return metric === "gfr"
         ? "Water enters the tubule from blood."

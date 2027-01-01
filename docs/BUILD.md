@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch oxygen reach working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&watch=oxygen&compare=hemoglobin&pair=oxygen) · [PR 1205](https://github.com/vulbsti/BioSim/pull/1205). Slide to **In** and choose **Play transfer**. Watch the gold leave both cells and reach the folds. At **Out** compare the blue oxygen still in each blood sample. Tap a sample to isolate it. Open either Hb label to enter at the held position.
+**Current work.** [Follow blood into working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 1206](https://github.com/vulbsti/BioSim/pull/1206). At eight minutes switch between **60%** and **30%**. Watch the red muscle and the gold folds change at the same pose. Select the close-up, then try **Recovery**. Oxygen use falls before blood flow settles.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At minute eight switch between 60% and 30% effort. Improve how clearly perfusion and oxygen use change in the whole body, keeping the demo gait separate. Check early recovery when the two quantities diverge. Then compare the responses to water and heat.
+**Next visible work.** Compare drinks at the same minute. See whether the kidney and bladder show what is leaving the body and what is held, then try heat and change the fraction of sweat that evaporates.
 
-**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 103 focused checks passed. At 320, 390 and 1366 px checked the visible blue area in both lenses, replay, saving, entering either muscle and returning. Checked the paired layout against the side panels at laptop widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 11 focused checks passed. Tested effort, selection, recovery and the muscle replay at 320, 390 and 1366 px. Checked the readings on short phones including 375 by 667. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See blood flow and oxygen use change independently · [PR 1206](https://github.com/vulbsti/BioSim/pull/1206)
+
+A shared color scale across the exposed muscles shows their combined blood flow. The magnified view brings the capillary and receiving folds closer. Gold responds to oxygen use, which can drop while flow remains elevated. Selecting the muscle keeps both readings available on short portrait phones. Effort and the example gait stay separate.
 
 ### 1 January · Compare what remains in two blood samples · [PR 1205](https://github.com/vulbsti/BioSim/pull/1205)
 

@@ -36143,6 +36143,9 @@ async function inspectLocalReplays(
     await p.locator(".bodyScene canvas[data-camera]").waitFor();
     await pair.locator(".sampleStill").waitFor({ state: "hidden" });
     const at = await camera();
+    const tissue = pair.locator(".glass");
+    await p.waitForTimeout(430);
+    const working = await tissue.screenshot();
     await click("Effort · 30%");
     await ready();
     await flow.locator(".then").waitFor({ state: "attached" });
@@ -36152,7 +36155,7 @@ async function inspectLocalReplays(
     assert.equal(await flow.locator(".now > span:last-child").textContent(), "4.12 L/min");
     assert.equal(await pair.locator("b").textContent(), "446 mL/min");
     const screen = p.viewportSize()!;
-    if (screen.height > 800 || (screen.width > 1190 && screen.height > 650)) {
+    if ((screen.height > 800 && screen.width > 370) || (screen.width > 1190 && screen.height > 650)) {
       const bar = flow.locator(".flowTrack > span");
       assert.ok((await bar.nth(0).boundingBox())!.width > (await bar.nth(1).boundingBox())!.width);
       const box = (await flow.boundingBox())!;
@@ -36161,6 +36164,29 @@ async function inspectLocalReplays(
     await click("Select in place · Muscle fibres");
     await p.getByText("Gold folds show oxygen use.", { exact: true }).first().waitFor();
     assert.equal(await clock.inputValue(), "48");
+    await clock.fill("123");
+    await ready();
+    await pair
+      .getByText("O₂ use is near rest. Blood flow is still high.", { exact: true })
+      .waitFor({ state: "attached" });
+    assert.equal(await pair.locator("b").textContent(), "50 mL/min");
+    assert.equal(await flow.locator(".now > span:last-child").textContent(), "2.83 L/min");
+    assert.equal(await camera(), at);
+    if (screen.height >= 600 && screen.width < screen.height) {
+      const box = await flow.boundingBox();
+      assert.ok(box && box.y > 0 && box.y + box.height < screen.height);
+      const fits = await pair.locator(".fieldCaption").evaluate((container) => {
+        const r = container.getBoundingClientRect();
+        return [
+          ...container.querySelectorAll(
+            ".muscleFlow .now > span:last-child,.muscleFlow .then > span:last-child",
+          ),
+        ].every((el) => el.getBoundingClientRect().right <= r.right + 0.5);
+      });
+      assert.ok(fits, "Both flow units fit within the caption");
+    }
+    await p.waitForTimeout(350);
+    assert.ok(await frameChanged(working, await tissue.screenshot(), 1, 0, 0.4));
     await p.goto(
       url +
         "?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.66&full=1",

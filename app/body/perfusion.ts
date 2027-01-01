@@ -81,11 +81,15 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
   float light=clamp(dot(n,normalize(vec3(-.48,.61,.72))),0.,1.);
   float rim=pow(1.-clamp(dot(n,v),0.,1.),2.);
   float shine=pow(max(0.,dot(n,normalize(vec3(-.48,.61,.72)+v))),15.);
-  float running=clamp((sqrt(flow)-.90)/2.36,0.,1.);
-  float color=clamp(running*(.58+.62*fascicle+.35*grain),0.,1.);
-  vec3 cool=vec3(.201,.317,.439);
-  vec3 warm=mix(vec3(.472,.115,.102),vec3(.806,.239,.134),smoothstep(.37,1.04,color));
-  vec3 tissue=mix(cool,warm,smoothstep(-.08,.63,color));
+  // A litre of additional blood changes all exposed muscles on the
+  // same scale. Keep the middle of the effort range out of saturation.
+  float running=clamp((flow-.92)/12.,0.,1.);
+  float bed=.49*fascicle+.36*grain+.15*fibre;
+  float supply=smoothstep(.25,.68,bed-.31+.76*running);
+  float color=clamp(.63*running+.47*supply,0.,1.);
+  vec3 cool=vec3(.182,.213,.302);
+  vec3 warm=mix(vec3(.406,.066,.082),vec3(.976,.277,.122),smoothstep(.11,.89,color));
+  vec3 tissue=mix(cool,warm,smoothstep(-.01,.48,color));
   tissue=mix(tissue,vec3(.979,.687,.536),.27*seam);
   tissue*=.51+.52*fascicle+.38*grain+.16*fibre;
   tissue*=.316+.752*light+.226*rim;
