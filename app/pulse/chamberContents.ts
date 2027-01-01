@@ -2,7 +2,7 @@ import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
 import { atPhase, crossed, type Valve, type HeartCycle, type Chamber } from "../simulation/heart";
 import { chamberMotion, valveFor } from "./chambers";
-import { valveOrigin } from "./valveSeat";
+import { valveOrigin, valveNormal, seamOffset } from "./valveSeat";
 import { valveFlow } from "./streams";
 import { refine } from "./refine";
 import {
@@ -69,6 +69,8 @@ uniform vec3 centre,entry,exitValve;
 uniform vec2 side,oxygenShade,tracerKeys;
 uniform vec3 tracerTint;
 uniform vec4 through;
+uniform float current;
+varying vec3 flowStart,flowAxis;
 uniform vec3 cycle,wake;
 uniform float keyId;
 varying vec3 samplePos;
@@ -177,15 +179,15 @@ void main(){
  vec3 wine=mix(vec3(.057,.001,.038),vec3(.16,.005,.022),tint);
  vec3 rose=mix(vec3(.342,.035,.139),vec3(.706,.052,.072),tint);
  vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
- vec3 blood=mix(wine,rose,.09+.86*velvet);
- blood+=mix(rose,glint,.32)*(.41*motion+.21*fibre);
- blood*=.74+.47*sheen;
- blood+=glint*(.22*gloss+.38*motion*fibre+.032*curl+(.59*thread+.24*streak)*drive);
+ vec3 blood=mix(wine,rose,.04+.69*velvet);
+ blood+=mix(rose,glint,.29)*(.14*motion+.105*fibre);
+ blood*=.79+.29*sheen;
+ blood+=glint*(.15*gloss+.13*motion*fibre+.032*curl+(.22*thread+.1*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  // Leave a window onto the moving current where the section crosses
  // an open valve. The cords behind it are still visible.
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
- float strength=(.56+.13*drift+.09*motion)*(1.-.4*roots)*(1.-.33*drive*passage);
+ float strength=(.61+.17*drift+.08*motion)*(1.-.4*roots)*(1.-.33*drive*passage);
  // Project from the actual inlet, including during early ejection.
  // The valve closes immediately. Fluid already downstream keeps turning.
  if (ventricle>.5 && wake.x+wake.y>0.) {
@@ -214,6 +216,40 @@ void main(){
    blood+=mix(rose,glint,.56)*(.12*plume.x+.78*plume.y);
    blood+=mix(rose,glint,.31)*channel*(.16+.77*head);
    strength+=.19*plume.x+.12*channel;
+ }
+ // Look through the cut towards the 3D jet beneath the slice. Project
+ // in the direction of the cut, then soften with distance from it.
+ // The direction of travel is shared across adjoining chambers.
+ if(current>0. && tracerKeys.y!=keyId) {
+    vec3 normal=normalize(vec3(.259,.905,.338));
+    vec3 v=samplePos-flowStart;
+    vec3 span=flowAxis-normal*dot(flowAxis,normal);
+    float run=dot(v,span)/max(.12,dot(span,span));
+    float across=dot(v,normalize(cross(flowAxis,normal)));
+    float depth=dot(v-flowAxis*run,normal);
+    float outlet=step(.0001,openOut);
+    float aperture=max(openIn,openOut);
+    float wide=aperture*mix(5.6,4.7,outlet);
+    float f=mix(fill,outflow,outlet);
+    float alongJet=run*mix(.1083,.1122,outlet)-12.56637*f;
+    vec2 pulse=vec2(cos(alongJet),sin(alongJet));
+    float spread=smoothstep(2.,23.,abs(run));
+    float width=(1.+.67*spread)*max(.7,wide);
+    float volume=1.-smoothstep(11.,26.,abs(depth));
+    float edge=1.-smoothstep(12.,31.,abs(run));
+    float bank=across/width+(.21+.3*spread)*(large-.5);
+    vec3 window=vec3(bank*1.6,pulse*1.65);
+    float fold=field(window+.21*large);
+    float wash=field(vec3(bank*4.2,pulse*1.32)+fold*.61);
+    float crest=field(vec3(bank*8.2,pulse*2.4)+wash*.51);
+    float reach=1.-smoothstep(.13,1.48,abs(bank+.51*(fold-.5))+.32*(wash-.5));
+    float light=aperture*volume*edge*reach*min(1.,current*1.42);
+    float beam=smoothstep(.31,.74,.36*fold+.42*wash+.22*crest);
+    vec3 wet=mix(vec3(.78,.036,.17),vec3(1.,.112,.055),tint)*(.64+.61*fold);
+    wet+=glint*(.84*beam*beam+.25*beam*crest+.58*beam*beam*beam*crest);
+    blood=mix(blood,wet,light);
+    // Leave the cord fans visible through the moving highlights.
+    strength=mix(strength,.39+.43*beam,light);
  }
  if(tracerKeys.y==keyId){
       float extent=max(1.,length(seat));
@@ -333,6 +369,11 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
         keyId: { value: partId(id) },
         cycle: { value: new T.Vector3() },
         wake: { value: new T.Vector3() },
+        entryAxis: { value: valveNormal(valveFor(id)[0]) },
+        exitAxis: { value: valveNormal(valveFor(id)[1]) },
+        entryShift: { value: seamOffset(valveFor(id)[0]) },
+        exitShift: { value: seamOffset(valveFor(id)[1]) },
+        current: { value: 0 },
         through: { value: new T.Vector4() },
       },
       side: T.DoubleSide,
@@ -350,8 +391,24 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
        uniform float plane;
        uniform vec3 planeNormal;
        ${sliceVertex}
-       varying vec3 samplePos;
+       ${motion}
+       ${sectionMotion}
+       uniform vec3 entry,exitValve,entryAxis,exitAxis,entryShift,exitShift;
+       uniform vec4 through;
+       uniform float squeeze,atrium;
+       varying vec3 samplePos,flowStart,flowAxis;
        void main(){
+         // Reuse the moving valve centre, seam and tangent of the jet.
+         // Both faces of an inlet meet in the same frame.
+         bool outlet=through.w>0.;
+         float open=outlet?through.w:through.y;
+         vec3 seam=(outlet?exitValve:entry)+(outlet?exitShift:entryShift)*(1.-open);
+         vec3 dir=outlet?exitAxis:entryAxis;
+         vec3 end=seam+dir*8.;
+         deform(seam,dir,squeeze,atrium);
+         deform(end,dir,squeeze,atrium);
+         flowStart=seam;
+         flowAxis=normalize(end-seam);
          vec3 here=onCut(position);
          samplePos=here+cutAxis*(plane-.12);
          gl_Position=projectionMatrix*modelViewMatrix*vec4(here,1.);
@@ -381,6 +438,7 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
           const { fresh, older, turn } = inletWake(c, valveFor(id)[0], phase);
           u.wake.value.set(fresh, older, turn);
         }
+        u.current.value = Math.max(inlet?.light ?? 0, outlet?.light ?? 0);
         u.through.value.set(
           inlet?.travel ?? 0,
           inlet?.aperture ?? 0,

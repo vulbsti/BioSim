@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare one valve during a heartbeat](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1186](https://github.com/vulbsti/BioSim/pull/1186). Choose Open → Four chambers → Left ventricle → Mitral. Switch between Filling and Ejection. Choose the chamber again for the outlet.
+**Current work.** [Follow the incoming blood](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body) · [PR 1187](https://github.com/vulbsti/BioSim/pull/1187). Choose Four chambers → Filling. Drag the small beat graph forward until the flaps meet. Compare the crossing with the turn inside the lower chamber.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the moving liquid easier to read in the ordinary four-chamber view. Check incoming flow, the turn below the valve and what remains when the valve shuts. Compare unselected, selected and tracer views.
+**Next visible work.** Start at the whole body on a fresh laptop and phone. Check whether someone can discover and return from a living organ without knowing a route name or opening a shared link.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Snapshot 1184 found one older shared protein/glucose caption expectation. The corrected replay and glucose control now pass. A full rerun is pending. The ordinary slider and fixed valve comparison passed at 1366, 768, 390 and 320 pixels. Each of four valves was compared at the same depth in both phases at 1366, 390 and 320. Heart surface, trace, muscle selection, pulse return and protein and glucose return routes were exercised. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Snapshot 1184 found one older shared protein/glucose caption expectation. The corrected replay and glucose control now pass. A full rerun is pending. The 21 Pulse tests passed, including the relationship between each reflection and admitted volume. Reviewed the opening and closing sequence at phone size, both outlet cuts and the ordinary section. At 1366, 390 and 320 pixels the browser compared a selected mitral valve and the two meal tracers. The tracers disappear at closure and the blood map retains its time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Show the moving current through the heart wall slider · [PR 1187](https://github.com/vulbsti/BioSim/pull/1187)
+
+The cut now borrows position and direction from the valve jet. The same stroke moves the surface reflections and the three-dimensional current. The incoming stream brightens during forward flow and disappears at closure, while the liquid already beneath the leaflets keeps moving. Both the pressure comparison and nutrient tracers remain separate from this lighting cue.
 
 ### 1 January · Compare both parts of a beat at the same valve · [PR 1186](https://github.com/vulbsti/BioSim/pull/1186)
 

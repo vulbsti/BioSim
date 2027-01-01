@@ -83,7 +83,12 @@ export function valveFlow(cycle: HeartCycle, key: Valve, phase: number) {
     sample = Math.floor(phase * cycle.samples) % cycle.samples;
   const gradient = Math.max(0, cycle.pressure[up][sample] - cycle.pressure[down][sample]);
   const { progress: travel, flux } = transport(cycle, key, phase);
-  return { elapsed, travel, flux, aperture: swing(cycle, key, phase), gradient };
+  // Scale the travelling reflection against the mean forward flow over
+  // a whole beat. The sheet and the stream share this contrast, so the
+  // opening alone cannot light up a crossing when nothing passes.
+  const mean = (cycle.passed[key][cycle.samples] * cycle.point.heartRate) / 60;
+  const light = flux > 0 ? flux / (flux + mean) : 0;
+  return { elapsed, travel, flux, aperture: swing(cycle, key, phase), gradient, light };
 }
 export function bloodStreams(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
@@ -99,6 +104,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
         elapsed: { value: 0 },
         aperture: { value: 0 },
         gradient: { value: 0 },
+        current: { value: 0 },
         linked: { value: linked },
       },
       side: T.DoubleSide,
@@ -135,7 +141,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    ${cutGLSL}
    ${pickGLSL}
    uniform float keyId;
-   uniform float elapsed,aperture,left,gradient,roomKey;
+   uniform float elapsed,aperture,left,gradient,roomKey,current;
    uniform vec2 oxygenShade,tracerKeys,linked;
 uniform vec3 tracerTint;
    varying vec2 st;
@@ -181,9 +187,15 @@ uniform vec3 tracerTint;
       float shine=smoothstep(.39,.81,.53*streak+.33*film+.14*ribbon);
       vec3 dyeColor=mix(vec3(.33,.008,.057),vec3(.62,.025,.022),dye);
       c=dyeColor*(.64+.82*shine)+vec3(.94,.43,.24)*(.48*shine*shine+.21*wave);
+      // Catch light along the moving liquid. Crests and the fine
+      // reflections ride the same station through a wrapping beat.
+      float ridge=field(vec3(radial*4.8+bend*.75,bend.x*1.58)+.35*film);
+      float streaks=smoothstep(.48,.81,.61*ridge+.39*film);
+      vec3 gleam=mix(vec3(1.,.56,.59),vec3(1.,.72,.52),dye);
+      c+=gleam*current*(.28*shine+.91*streaks*shine+.58*streaks*streaks);
       float loose=smoothstep(.09,.38,abs(st.x-.53));
       float blend=deep*(1.-.5*loose)+.38*loose*eddy;
-      alpha=plume*aperture*blend*(.62+.31*min(1.,gradient/4.))*(.51+.45*shine);
+      alpha=plume*aperture*blend*(.61+.43*current)*(.53+.38*shine+.22*streaks);
     }
     if(roomKey>0.){
       // Unwind the valve sample's spin and travel. The angular and
@@ -246,6 +258,7 @@ uniform vec3 tracerTint;
         u.elapsed.value = state.travel;
         u.aperture.value = state.aperture;
         u.gradient.value = state.gradient;
+        u.current.value = state.light;
       }
     },
     dispose() {

@@ -87,6 +87,11 @@ test("each visible current follows its own forward pressure interval at rest and
           const fraction = (a[i] + a[i + 1]) / (2 * a[cycle.samples]);
           assert.ok(Math.abs(state.travel - fraction) < 1e-6);
           assert.ok(state.flux > 0);
+          // Light on the exposed liquid follows the flow through this
+          // valve. Measure it independently from the admitted volume.
+          const relative = ((a[i + 1] - a[i]) * cycle.samples) / a[cycle.samples];
+          assert.ok(state.light > 0 && state.light < 1);
+          assert.ok(Math.abs(state.light / (1 - state.light) - relative) < 1e-5);
         } else {
           closed = true;
           assert.equal(state, null);
