@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Compare nutrients on one fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~passage~villus-5680~wet-0-10000000-10499376-19987523&waveAt=0&mixAt=0&full=1&still=1) · [PR 1248](https://github.com/vulbsti/BioSim/pull/1248). A mixed meal offers glucose, an amino acid and food fat. Select one, open the villus and see which vessel stands out. Switch the nutrient while paused at the crossing and return to this fold.
+**Current work.** [Stay with glucose at entry](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage!villus-5680!wet-0-10000000-10499376-19987523~villus-5680~glucose&waveAt=0&mixAt=0&full=1&still=1&angle=gut-contact-track&phase=.687) · [PR 1249](https://github.com/vulbsti/BioSim/pull/1249). Move the slider past the pore. Follow the ring in plasma between two red cells as the capillary joins the vein. At the final frame switch to food fat and select the package inside the lymph vessel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep a sample visible across the capillary opening and the turn into the draining vein. In the tracking view, cells in adjacent loops can look unattached or cover the sample. Compare blood and lymph through the same part of the replay. Then check continuity back to the whole body and from the stomach into the intestine.
+**Next visible work.** Review a fresh meal from the body, especially the stomach outlet and first bend. Make it possible to watch an actual portion pass to the intestine at this scale, then enter the corresponding event. Keep the existing freedom to inspect the wall, change the meal or follow a nutrient.
 
-**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 51 focused checks passed. At 1366, 390 and 320 px switched the same site and replay, then verified water and zero transfer. The trips to the duct and the liver and back passed at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 51 focused checks passed. Compared matching frames through the opening and bend. The released version lost the final package. The new scene kept it selectable at 1366, 390 and 320 px. The slower pore and flap replays passed on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Keep the sample visible from the pore to the vein · [PR 1249](https://github.com/vulbsti/BioSim/pull/1249)
+
+The tracking view hands attention from the pore to the sample sooner. Neighbouring loops recede without changing positions or replay speed. Return to the wider view for the network. The capillary wall retains its cellular relief around the bend and the fat package stays in reach at the end of its replay.
 
 ### 1 January · Change the nutrient while holding the same villus · [PR 1248](https://github.com/vulbsti/BioSim/pull/1248)
 

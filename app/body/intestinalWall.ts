@@ -651,7 +651,7 @@ export function intestinalWall(
       !!material,
       part,
       phase,
-      close ? { opening, selected: cell === "stroma", intake } : undefined,
+      close ? { opening, selected: cell === "stroma", intake, tracking: study?.trackingContact } : undefined,
     );
     if (close) {
       layer ??= surfaceCells(scene, body);

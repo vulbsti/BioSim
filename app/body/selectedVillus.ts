@@ -647,7 +647,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     tracing = false,
     part?: CrossingPart,
     phase?: number,
-    section?: { opening: number; selected: boolean; intake?: Crossing },
+    section?: { opening: number; selected: boolean; intake?: Crossing; tracking?: boolean },
   ) {
     const exposed = !!section && section.opening > 0 && !tracing;
     if (exposed) support ??= villusStroma(scene, core, contour, inVillus);
@@ -678,6 +678,10 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     // Let the receiving column show through vessels on this side
     // of the fold. Keep nearby branches faint until the sample has
     // cleared the tissue and entered the receiving loop.
+    // Keep the neighbouring capillary loops behind the one in focus
+    // while the lens follows the receiving column around the turn.
+    const withBlood =
+      section?.tracking && throughBlood && !part && phase !== undefined ? smooth(0.62, 0.723, phase) : 0;
     const acrossCell =
       throughBlood && phase !== undefined && !part
         ? smooth(0.09, 0.206, phase) * smooth(0.735, 0.638, phase)
@@ -691,7 +695,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
       const dim =
         surfaceFocus || (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.material));
       const moving = paint === red.material || paint === droplets.material;
-      const behind = preview && towardFat !== (paint === milk || paint === droplets.material);
+      const behind = !!preview && towardFat !== (paint === milk || paint === droplets.material);
       const fade = dim || tracing || !!behind;
       paint.opacity =
         (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
@@ -699,7 +703,8 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
       if (towardFat && paint === milk) paint.opacity = 0.77;
       if (towardBlood && paint === receiver) paint.opacity = 0.79;
       if (paint === red.material && throughBlood && !dim) paint.opacity += 0.21 * receiving;
-      if (paint === cap || paint === artery) paint.opacity *= 1 - 0.57 * receiving;
+      if (paint === cap || paint === artery) paint.opacity *= (1 - 0.57 * receiving) * (1 - 0.54 * withBlood);
+      if (paint === vein) paint.opacity += 0.1 * withBlood;
       // Red cells show which side of the capillary wall is blood.
       // Restore them as cargo approaches the pore. Other branches
       // remain faint so they don't hide the opening.
@@ -730,7 +735,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     }
     run(drain, 12, time * 0.59, 0.055, bloodReplay ? paths.blood.start : 1);
     const isolate = bloodReplay && !part ? smooth(0.49, 0.598, phase) * smooth(0.76, 0.694, phase) : 0;
-    receivingBranch.value.set(count, 1 - 0.94 * isolate);
+    receivingBranch.value.set(count, 1 - Math.max(0.94 * isolate, 0.9 * withBlood));
     if (bloodReplay) alongSample(phase);
     red.count = count;
     red.instanceMatrix.needsUpdate = true;
