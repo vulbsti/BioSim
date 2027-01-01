@@ -62,12 +62,15 @@ export const fatRelease = 0.507;
 export const lactealEntry = 0.625;
 export const capillaryEntry = 0.64;
 export const joinVessel = 0.685;
+// Start just outside the vessel, close enough to see how the sample gets in.
+export const outflowStart = 0.61;
+export const outflowSpeed = 0.47;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
 // A short look at the vessel opening uses the same time axis as the
 // full replay. The sample passes the lip and reaches the moving fluid.
-export const entryWindow = { start: 0.61, end: 0.68, speed: 0.13 } as const;
+export const entryWindow = { start: 0.61, end: 0.688, speed: 0.145 } as const;
 // The flaps begin opening before the package arrives and close behind it.
 export const flapWindow = { start: 0.526, end: 0.74, speed: 0.335 } as const;
 export const atVesselEntry = (k: Crossing) => (k === "fat" ? lactealEntry : capillaryEntry);
@@ -325,7 +328,9 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
         ? "Lymph carries these packages away from the intestine. They reach circulating blood later."
         : water
           ? "Water mixes with plasma and contributes to the body's fluid. The cluster illustrates a route only."
-          : "Blood takes absorbed nutrients from the small intestine toward the liver through the portal vein.",
+          : edge
+            ? "Blood takes absorbed nutrients from the small intestine toward the liver through the portal vein."
+            : "Blood from a neighbouring patch joins here. Both streams flow toward the liver through the portal vein.",
     },
   ];
 }

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { joinVenule, widen, type Tributary } from "./villusDrain";
 import type { Section } from "./cells";
 import { v3, bump, sin, cos, pi, sheet, tissue } from "./tissue";
 
@@ -10,7 +11,7 @@ export function capillaryWall(
   tube: T.Mesh<T.TubeGeometry>,
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
 ) {
-  const patch = capillarySleeve(scene, tube.geometry.parameters, entry);
+  const patch = capillarySleeve(scene, { ...tube.geometry.parameters, collect: true }, entry);
   return {
     ...patch,
     show(active: boolean) {
@@ -22,7 +23,7 @@ export function capillaryWall(
 
 export function capillarySleeve(
   scene: Section,
-  { path, radius }: { path: T.Curve<T.Vector3>; radius: number },
+  { path, radius, collect = false }: { path: T.Curve<T.Vector3>; radius: number; collect?: boolean },
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
   parent?: T.Group,
 ) {
@@ -35,6 +36,7 @@ export function capillarySleeve(
   const rotation = new T.Quaternion(),
     n = v3(),
     p = v3();
+  let tributary: Tributary | undefined;
   const outer = 2.08;
   function surface(x: number, y: number, r = 0) {
     const u = T.MathUtils.clamp((at + y) / along, 0, 1);
@@ -43,7 +45,7 @@ export function capillarySleeve(
       .multiplyScalar(cos(x / radius))
       .addScaledVector(side, sin(x / radius))
       .applyQuaternion(rotation);
-    return path.getPointAt(u, p).addScaledVector(n, radius + r);
+    return path.getPointAt(u, p).addScaledVector(n, radius * (collect ? widen(u) : 1) + r);
   }
   const wall = tissue(0x9c364e, "vessel", 0.37, parent ? 1.23 : 1.7, parent ? 0.022 : 0.09);
   wall.vertexColors = true;
@@ -208,6 +210,10 @@ export function capillarySleeve(
         band.color.setXYZ(idx, light, light - 0.2 * swell, light + 0.59 * swell);
       }
     }
+    if (collect && sign === 1) {
+      mesh.userData.collector = true;
+      tributary = joinVenule(scene, path, band);
+    }
     band.finish();
     return mesh;
   }
@@ -258,7 +264,9 @@ export function capillarySleeve(
     rim,
     wall,
     screenHit,
+    tributary,
     show(active: boolean) {
+      if (tributary) tributary.mesh.visible = active;
       before.visible = after.visible = rim.visible = screens.visible = active;
     },
   };

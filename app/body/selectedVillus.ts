@@ -1,7 +1,7 @@
 import * as T from "three";
 import { vesselEntry, milkRadius, loopRadius, lymphStart } from "./villusEntry";
 import type { CrossingPart } from "./absorptionStudy";
-import { type Section, spot } from "./cells";
+import { type Section, biconcaveDisc, spot } from "./cells";
 import { type Frame } from "./model";
 import { v3, sin, cos, pi, sat, noise, sheet, smooth, tissue } from "./tissue";
 
@@ -458,15 +458,7 @@ export function villusCore(scene: Section, body: T.Group, exit?: T.Vector3) {
     }
   }
   // Keep the biconcave disc in its own frame as the villus leans.
-  // Same normalized Evans and Fung profile as the splenic view.
-  const disc = new T.SphereGeometry(1, 20, 16).rotateX(pi / 2);
-  const points = disc.getAttribute("position");
-  for (let i = 0; i < points.count; i++) {
-    const z = points.getZ(i);
-    const q = 1 - z * z;
-    points.setZ(i, (z * (0.81 + q * (7.83 - 4.39 * q))) / 7.82);
-  }
-  disc.computeVertexNormals();
+  const disc = biconcaveDisc(20, 16).rotateX(pi / 2);
   const red = scene.add(
     "selectedVillus",
     new T.InstancedMesh(disc, atWall ? spot(0xff4826, 0.37) : spot(0xed3623, 0.16), atWall ? 96 : 232),

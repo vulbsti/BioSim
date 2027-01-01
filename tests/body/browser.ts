@@ -48997,7 +48997,7 @@ async function inspectBloodAndTissue(
       assert.equal(await canvas.getAttribute("data-camera"), inPlace);
       await click("Resume this scene");
       await watch.waitFor();
-      assert.equal(await time.inputValue(), fat ? "74" : "68");
+      assert.equal(await time.inputValue(), fat ? "74" : "69");
       assert.equal(await part.inputValue(), "entry");
       if (!fat) assert.equal(await canvas.getAttribute("data-camera"), inPlace);
       await watch.click();
@@ -49008,5 +49008,74 @@ async function inspectBloodAndTissue(
       await part.selectOption("");
       await watch.waitFor({ state: "hidden" });
     }
+  }
+  {
+    // The path's primary action follows blood out, while the cell
+    // inspection and the path arrows retain the held crossing time.
+    const fold = p.getByLabel("Scrub contact");
+    const cell = p.getByLabel("Scrub absorption");
+    const eye = p.locator("canvas[data-tissue=villus][data-extent=with-nutrient]");
+    const edge = p.locator("canvas[data-tissue=tunnel][data-extent=gut-contact-track]");
+    const play = p.getByRole("button", { name: "Ride with blood", exact: true }).first();
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&path=Carbs.contact&trace=absorption&organ=gut&view=tunnel~tunnel!passage!villus-4740!wet-4286-10000000-10499376-19987523~villus-4740~glucose&angle=gut-contact-track&still=1&phase=.25&waterline=1",
+    );
+    await ready();
+    await edge.waitFor();
+    await p.waitForTimeout(490);
+    const parent = await edge.getAttribute("data-camera");
+    if (p.viewportSize()!.width < 711) await play.tap();
+    else await play.click();
+    await eye.waitFor();
+    await click("Pause this scene");
+    const from = Number(await cell.inputValue());
+    assert.ok(from >= 61 && from < 90);
+    await p.waitForTimeout(180);
+    assert.equal(Number(await cell.inputValue()), from);
+    await play.click();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Scrub absorption"]')?.value === "100",
+    );
+    await play.waitFor();
+    await cell.fill("94");
+    await p.waitForTimeout(260);
+    const camera = await eye.getAttribute("data-camera");
+    const box = (await eye.boundingBox())!;
+    const x = box.x + box.width * 0.53,
+      y = box.y + box.height * 0.16;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-tissue=villus][data-target=blood]").waitFor();
+    assert.equal(await cell.inputValue(), "94");
+    assert.equal(await eye.getAttribute("data-camera"), camera);
+    await click("See portal route");
+    await trail.getByText("Follow portal blood", { exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Previous stop");
+    await eye.waitFor();
+    assert.equal(await cell.inputValue(), "94");
+    await p.waitForFunction(
+      (expected) =>
+        document.querySelector("canvas[data-tissue=villus]")?.getAttribute("data-camera") === expected,
+      camera,
+    );
+    await click("Previous stop");
+    await edge.waitFor();
+    assert.equal(await fold.inputValue(), "25");
+    await p.waitForFunction(
+      (expected) =>
+        document.querySelector("canvas[data-tissue=tunnel]")?.getAttribute("data-camera") === expected,
+      parent,
+    );
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await play.click();
+    await eye.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await cell.inputValue(), "61");
+    await play.click();
+    await click("Pause this scene");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
   }
 }

@@ -71,6 +71,19 @@ export function cell(seed: number) {
   g.finish();
   return g.g;
 }
+// Unit radius, centred on the y axis. Both scales of the intestinal
+// crossing use the same Evans and Fung profile as the splenic view.
+export function biconcaveDisc(sides: number, rows: number) {
+  const disc = new T.SphereGeometry(1, sides, rows);
+  const points = disc.getAttribute("position");
+  for (let i = 0; i < points.count; i++) {
+    const y = points.getY(i),
+      q = 1 - y * y;
+    points.setY(i, (y * (0.81 + q * (7.83 - 4.39 * q))) / 7.82);
+  }
+  disc.computeVertexNormals();
+  return disc;
+}
 export function disc(sides = 18) {
   const shape = [
     [0, 0.15],
