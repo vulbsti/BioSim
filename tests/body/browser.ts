@@ -50258,4 +50258,96 @@ async function inspectBloodAndTissue(
     assert.equal(await beat.inputValue(), "715");
     assert.equal(await wall.inputValue(), "100");
   }
+  {
+    // The ordinary selection stays in Exercise. Trying a meal is a
+    // separate choice, with the previous selection, settings and view held.
+    await p.goto(url + "?case=run&dose=70&t=37&compare=hemoglobin&live=1&still=1");
+    await ready();
+    const body = p.locator(".bodyScene canvas[data-camera]"),
+      picker = p.getByLabel("Change anatomy"),
+      time = p.getByLabel("Experiment time"),
+      camera = () => body.getAttribute("data-camera"),
+      action = (name: string) => p.getByRole("button", { name, exact: true }),
+      visible = async (name: string) => {
+        const button = action(name);
+        await button.waitFor();
+        const usable = await button.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            r.bottom <= innerHeight &&
+            r.top >= 0 &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        });
+        assert.ok(usable, name);
+        if (p.viewportSize()!.width < 711) await button.tap();
+        else await button.click();
+      };
+    await body.waitFor();
+    const before = await camera();
+    await picker.selectOption("stomach");
+    await body.and(p.locator("[data-preview=stomach]")).waitFor();
+    await action("Try a mixed meal").waitFor();
+    assert.equal(await camera(), before);
+    assert.equal(await time.inputValue(), "37");
+    if (p.viewportSize()!.width >= 1120)
+      await p.locator(".spotInfo .exampleNote").filter({ hasText: "no meal" }).waitFor();
+    await visible("Frame abdomen");
+    await p.waitForFunction(
+      (v) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== v,
+      before,
+    );
+    await p.waitForTimeout(530);
+    const straight = await camera();
+    const area = (await body.boundingBox())!;
+    const x = area.x + area.width * 0.5,
+      y = area.y + area.height * 0.48;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 34, y + 12, { steps: 8 });
+    await p.mouse.up();
+    // The orbit coasts after pointer-up. Compare the saved view after it settles.
+    await p.evaluate(async () => {
+      const c = document.querySelector(".bodyScene canvas")!;
+      let last = c.getAttribute("data-camera"),
+        stable = 0;
+      for (let j = 0; j < 480 && stable < 12; j++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const current = c.getAttribute("data-camera");
+        stable = current === last ? stable + 1 : 0;
+        last = current;
+      }
+    });
+    const angle = await camera();
+    assert.notEqual(angle, straight);
+    await visible("Try a mixed meal");
+    await ready();
+    await body.and(p.locator("[data-tissue=cutaway]")).waitFor();
+    await p.waitForURL(
+      (u) => u.searchParams.get("case") === "meal" && u.searchParams.get("food") === "mixed",
+    );
+    assert.equal(await time.inputValue(), "24");
+    await action("Contents").waitFor();
+    await visible("Restore Exercise");
+    await ready();
+    await body.and(p.locator("[data-preview=stomach]")).waitFor();
+    await p.waitForURL((u) => u.searchParams.get("case") === "run" && u.searchParams.get("scope") === "body");
+    await p.waitForTimeout(460);
+    // The fitted orbit rounds its coordinates on the return trip.
+    const restored = (await camera())!.split(",").map(Number);
+    assert.equal(restored.length, 6);
+    assert.ok(angle!.split(",").every((v, i) => Math.abs(Number(v) - restored[i]) < 0.01));
+    assert.equal(await picker.inputValue(), "stomach");
+    assert.equal(await time.inputValue(), "37");
+    const q = new URL(p.url()).searchParams;
+    assert.equal(q.get("dose"), "70");
+    assert.equal(q.get("compare"), "hemoglobin");
+    await visible("Enter stomach");
+    await ready();
+    await p.getByLabel("Open stomach wall").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("case"), "run");
+    assert.equal(await time.inputValue(), "37");
+  }
 }

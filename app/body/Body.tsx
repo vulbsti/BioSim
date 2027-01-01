@@ -838,6 +838,7 @@ export default function Body() {
     i: number;
     emptyAt: number;
     emptyMode: OutletMode;
+    fromHome: boolean;
     watch: boolean;
     metric: Metric | null;
     wholeMetric: Metric | null;
@@ -3502,6 +3503,7 @@ export default function Body() {
         i,
         emptyAt,
         emptyMode,
+        fromHome: !!homeOffer,
         watch,
         metric,
         wholeMetric,
@@ -5755,10 +5757,24 @@ export default function Body() {
     step || clip || locateAction || fatAction || next || coronary
       ? undefined
       : exampleHere(id, focus, view, depth?.kind);
+  // A whole-body selection may have no activity in this experiment.
+  // Keep Enter in the current run. Only the named example changes it.
+  const homeOffer =
+    watchHome &&
+    preview &&
+    !watch &&
+    !view &&
+    !position &&
+    !selectedSection &&
+    !currentPart &&
+    !siteAction &&
+    !inPlace
+      ? offer
+      : undefined;
   const restore = original && (
     <button
       type="button"
-      className="restoreRun"
+      className={"restoreRun" + (original.fromHome ? (watchHome ? " startPath" : " toBody") : "")}
       onClick={restoreExample}
       disabled={pending}
       title={
@@ -6566,7 +6582,20 @@ export default function Body() {
               })}
             </div>
             <span className="demoStatus">Synthetic body</span>
-            {hormoneOverview && !pairMode ? (
+            {original?.fromHome ? (
+              restore
+            ) : homeOffer ? (
+              <button
+                className="startPath"
+                type="button"
+                disabled={pending}
+                title={homeOffer.why}
+                onClick={openExample}
+              >
+                {homeOffer.label}
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            ) : hormoneOverview && !pairMode ? (
               <button
                 className="startPath"
                 type="button"
@@ -7225,6 +7254,8 @@ export default function Body() {
                 }
               : undefined
           }
+          exampleNote={homeOffer?.why}
+          returnExample={original?.fromHome && onStage && !watchHome ? restore : null}
           selectionViews={
             onStage && !watch && !selectedSection && !sample?.study.target && !view ? organDoors : null
           }

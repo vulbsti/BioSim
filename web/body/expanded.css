@@ -5700,6 +5700,12 @@ dialog.circuitList {
       line-height: 1.36;
     }
   }
+  & section > p.exampleNote {
+    padding-top: 8px;
+    border-top: 1px solid #95c1cb33;
+    margin-top: 8px;
+    color: #adeadd;
+  }
   & section .organEntries {
     grid-template-columns: 1fr;
     gap: 6px;
