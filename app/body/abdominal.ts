@@ -80,6 +80,7 @@ varying vec3 motility;
 uniform vec4 transfer, stomachWave;
 #ifdef MUSCLE
 uniform vec4 musclePhase;
+uniform float extraStore;
 #endif
 uniform float portion;
 varying float squeeze;
@@ -138,9 +139,18 @@ vec3 tint=mix(tissue,hue,clamp(strengthAt,0.,1.));
    waking=mix(waking,vec3(1.,.72,.13),entry*(.44+.56*pattern));
    // Highlight the pool even at early minutes when very little has
    // accumulated. Leave fibres unmarked when the pool is empty.
-   float reserve=pow(amount,.25);
+   float reserve=pow(amount*(1.-extraStore),.25);
    float grains=smoothstep(.76-.48*reserve,.90-.48*reserve,.58*stores+.42*band)*smoothstep(0.,.12,reserve);
+   // In a paired study only, distinguish extra glucose in either
+   // body. The exact amount is given next to the matched fibre.
    vec3 pool=mix(tissue,mix(gold,vec3(1.,.88,.31),grain),grains);
+   if(extraStore>0.){
+     float more=pow(amount*extraStore,.25);
+     float extra=smoothstep(.76-.52*more,.88-.52*more,.56*fibrils+.44*grain);
+     extra*=smoothstep(.0,.14,more)*(1.-smoothstep(.03,.35,grains));
+     pool=mix(pool,vec3(.11,.92,1.),extra);
+     grains=max(grains,extra);
+   }
    tint=mix(waking,pool,stored);
    lit=mix(max(max(bound,load),entry),grains,stored);
    strength=lit;

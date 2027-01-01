@@ -46317,7 +46317,7 @@ async function inspectBloodAndTissue(
       );
     const before = await site();
     assert.equal(before.length, 2);
-    const ring = "Select glucose 7 · Meal + signal";
+    const ring = "Select glucose 7 · Extra insulin";
     await click(ring);
     await pair.and(p.locator("[data-target=ring-7]")).waitFor();
     assert.deepEqual(await site(), before);
@@ -46412,7 +46412,7 @@ async function inspectBloodAndTissue(
     await frame.and(p.locator("[data-target=beta]")).waitFor();
     await click("Back to comparison");
     await parent.waitFor();
-    await click("Compare muscle stores · Meal + signal");
+    await click("Compare muscle stores · Extra insulin");
     await at("reserve");
     await assertCounts("0.22 g stored", "0.30 g stored");
     await click("One granule");
@@ -53143,5 +53143,62 @@ async function inspectLiveExperiments(
     await ready();
     await key.filter({ hasText: "Carriers added" }).waitFor();
     assert.equal(await at.inputValue(), "902");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&watch=insulin&signalAt=902&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]");
+    const route = cv.and(p.locator('canvas[data-signal-at="0.902"]'));
+    await route.waitFor();
+    const original = await cv.getAttribute("data-camera");
+    await click("Compare added insulin");
+    const pair = cv.and(p.locator("canvas[data-effects]"));
+    await pair.waitFor();
+    const sides = p.locator(".pairedLimb");
+    const local = p.getByLabel("Scrub muscle response");
+    const time = p.getByLabel("Compare meal time");
+    assert.equal(await local.inputValue(), "91");
+    assert.equal(await time.inputValue(), "48");
+    const first = await cv.getAttribute("data-camera");
+    const capture = async (i: number) => p.screenshot({ clip: (await sides.nth(i).boundingBox())! });
+    const sugar = await capture(1);
+    await local.fill("64");
+    await cv.and(p.locator('[data-effects*="/0.640/"]')).waitFor();
+    const transport = await capture(1);
+    assert.ok(await frameChanged(transport, sugar, 1, 0, 4), "the figure responds with its close-up");
+    await local.fill("96");
+    await cv.and(p.locator('[data-effects*="/0.960/"]')).waitFor();
+    const patch = (await sides.first().boundingBox())!;
+    if (p.viewportSize()!.width < 711)
+      await p.touchscreen.tap(patch.x + patch.width / 2, patch.y + patch.height * 0.63);
+    else await click("Inspect muscles · Meal alone");
+    await p.locator(".limbReading").filter({ hasText: "Glucose enters" }).nth(1).waitFor();
+    assert.deepEqual(await sides.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-pressed"))), [
+      "true",
+      "true",
+    ]);
+    assert.equal(await cv.getAttribute("data-camera"), first);
+    assert.equal(await local.inputValue(), "96");
+    await time.fill("0");
+    await pair.and(p.locator('[data-effects^="0/"]')).waitFor();
+    await p.locator(".limbReading").filter({ hasText: "At rest" }).nth(1).waitFor();
+    await click("At peak input");
+    await pair.and(p.locator('[data-effects^="1440/"]')).waitFor();
+    await click("Return to tissue · Extra insulin");
+    assert.deepEqual(await p.locator(".effectRing span").allTextContents(), ["Outside", "Inside"]);
+    await click("Compare muscle stores · Meal alone");
+    await cv.and(p.locator('[data-effects$="/reserve"]')).waitFor();
+    await click("Inspect muscles · Extra insulin");
+    await p.locator(".limbReading").filter({ hasText: "0.26 g" }).waitFor();
+    await p.locator(".limbReading").filter({ hasText: "0.18 g" }).waitFor();
+    await click("One granule");
+    await cv.and(p.locator('[data-effects$="/reserve-detail"]')).waitFor();
+    assert.equal(await sides.count(), 0);
+    await click("Back to comparison");
+    await cv.and(p.locator('[data-effects*="/0.960/"]')).waitFor();
+    await click("Back to route");
+    await route.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

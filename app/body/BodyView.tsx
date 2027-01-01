@@ -99,7 +99,7 @@ import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
 import { SignalPair } from "./SignalPair";
-import { secondResponse } from "./signalEffect";
+import { secondResponse, withLimbs } from "./signalEffect";
 import { drawPairedMeal, pairedRing, matchTissue, type TissuePicker } from "./pairedMeal";
 import { CompareParts, TissueComparison, PairCaption } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -403,6 +403,8 @@ import {
   deliverySeconds,
   deliveryStage,
   membraneSteps,
+  uptakeStop,
+  storeStop,
   uptakeCue,
   recruitment,
   glucoseSamples,
@@ -2725,9 +2727,10 @@ export function BodyView(props: Props) {
   const monitoring = !!props.watch?.active || !!branch;
   const paired = monitoring && !!props.sensitivity?.both;
   const sampleAt = useRef<TissuePicker>(() => "");
-  // The moving stomach and the paired tissue panels supply all their
-  // geometry locally. Request the atlas when the visitor returns to the body.
-  const requiresAtlas = !branch && !paired && !stomachSurface && needsAtlas(depth?.kind);
+  // The two overview rows use the body. Direct links to a single
+  // carrier, islet or granule still need only the local geometry.
+  const requiresAtlas =
+    !branch && !paired && !stomachSurface && (needsAtlas(depth?.kind) || withLimbs(depth?.effect));
   const oxygenResponse = props.watch?.signal === "oxygen";
   const oxygenMatch =
     oxygenResponse && monitoring && props.watch?.match?.active ? props.watch.match : undefined;
@@ -6555,6 +6558,7 @@ export function BodyView(props: Props) {
     let pumpLens: ReturnType<typeof mealWindows> | undefined,
       pumpAt = -Infinity;
     let chestGlass: { id: string; item: ReturnType<typeof chestLens> } | undefined;
+    const limbLens = new T.PerspectiveCamera(23, 1, 10, 12000);
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
     const oilLens = new T.PerspectiveCamera();
     const effortCameras = effortLens(),
@@ -14386,6 +14390,47 @@ export function BodyView(props: Props) {
                     ? "polymer"
                     : "fibre",
               { rotation: camera.quaternion.clone(), scale: orbit.getDistance() / distance },
+              withLimbs(depth.effect)
+                ? (frame, aspect) => {
+                    limbLens.aspect = aspect;
+                    const span = Math.max(1880, 638 / aspect);
+                    limbLens.position.set(0, 889, span / (2 * Math.tan((limbLens.fov * Math.PI) / 360)));
+                    limbLens.updateProjectionMatrix();
+                    const stored = cell === "reserve";
+                    const at = stored ? 1 : (uptakeStop + oldDrop * (storeStop - uptakeStop)) / 1000;
+                    const visible = detail.group.visible;
+                    detail.group.visible = false;
+                    try {
+                      paint(
+                        meshes,
+                        null,
+                        frame,
+                        rest,
+                        beat,
+                        breath,
+                        -1,
+                        "meal",
+                        true,
+                        "Activity",
+                        100,
+                        null,
+                        null,
+                        0,
+                        false,
+                        null,
+                        {
+                          metric: stored ? "mealMuscle" : "action",
+                          at,
+                          shared: Math.min(f.mealMuscle, second.mealMuscle),
+                        },
+                      );
+                      renderer.render(scene, limbLens);
+                    } finally {
+                      meshes.forEach((mesh) => (mesh.visible = false));
+                      detail.group.visible = visible;
+                    }
+                  }
+                : undefined,
             );
             canvas.dataset.effects = [
               f.time,
@@ -27338,6 +27383,7 @@ export function BodyView(props: Props) {
       )}
       {depth?.effect && state === "ready" && props.comparisonTime && (
         <SignalPair
+          key={props.view}
           clock={props.clip}
           view={depth}
           a={props.frame}

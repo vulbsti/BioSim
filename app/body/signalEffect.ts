@@ -45,6 +45,9 @@ export function comparisonOrgan(name: string) {
   if (name === "insulin-effect" || name === "insulin-stores") return "muscle";
 }
 export type ResponsePair = { cell: Sample; at: number; detail: boolean };
+export function withLimbs(pair?: ResponsePair) {
+  return !!pair && !pair.detail && pair.cell !== "islet";
+}
 // The address holds the selected transporter and the paused phase of the
 // parent. The islet replay and the meal clock can then move independently.
 export function pairedView(from: string, other: "islet" | "reserve", phase: number) {

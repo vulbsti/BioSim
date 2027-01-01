@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Insulin reaches muscle](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=826&live=1&still=1) · [PR 1240](https://github.com/vulbsti/BioSim/pull/1240). Hold the meal at 24 min. Drag the route through the last two stops. Match the changing limbs to the receptor, carriers, glucose and the store. Compare Half sensitivity at the same stop.
+**Current work.** [Same meal, two muscle responses](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=muscle&view=insulin-effect~insulin-route&watch=insulin&signalFrom=902&live=1&still=1&phase=0.96&full=1) · [PR 1241](https://github.com/vulbsti/BioSim/pull/1241). The same glucose can stay outside one cell and enter the other. Tap the body to compare the rest of the responding muscle. Look at the cyan difference in Stores.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at Injected insulin from the ordinary meal. Look for a concrete, visible consequence of adding insulin and a way to trace the difference from its source to the muscle at a held meal, including when no extra insulin has arrived. Keep this a fictional illustration.
+**Next visible work.** Review the first minute of a fresh launch. Use Explore, a direct tap or a question in ordinary language to reach one of the new experiences. Check what a visitor can discover about the real working parts inside a vessel, lung or gut and how they come back to the body.
 
-**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Eight targeted checks passed. Compared the same thigh in the whole-body view between stages and between sensitivity examples. Tried resting and early samples on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1236 passed all 811 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Ten focused checks passed. Inspected shared gold and extra cyan on the paired figures. Tested muscle selection, idle and peak input, the crossing, stores and a return at a fixed camera and time on three screen sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See what the extra insulin changes in muscle · [PR 1241](https://github.com/vulbsti/BioSim/pull/1241)
+
+Keep a responding figure beside each of the two muscle sections. Enter a crossing in progress at its held phase, compare muscle action in place and separate common storage from the extra amount in either example. The second run still uses a fictional input already entering blood.
 
 ### 1 January · See the muscle response across the limbs · [PR 1240](https://github.com/vulbsti/BioSim/pull/1240)
 
