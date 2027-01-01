@@ -1,6 +1,6 @@
 import { progress } from "./valveTiming";
 import * as T from "three";
-import { atPhase, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
+import { atPhase, transport, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { refine } from "./refine";
 
 // Rounded atlas coordinates in the same local millimetres used by anatomy.ts.
@@ -13,6 +13,23 @@ const mitral = new T.Vector3(8, -27, -18),
 const z = new T.Vector3(0, 0, 1);
 export const valveFor = (id: Chamber): [Valve, Valve] =>
   id[0] === "l" ? ["mitral", "aortic"] : ["tricuspid", "pulmonary"];
+
+// Share the motion of the cut surface, the cells and the liquid inside.
+// Weight the integrated flows through both ends of this chamber. The
+// residual turn and the weights are illustrative. No local velocities
+// are implied. One complete beat returns the sample to the same angle.
+export function chamberMotion(c: HeartCycle, id: Chamber, phase: number) {
+  const t = phase === 1 ? 0 : phase;
+  const [av, out] = valveFor(id);
+  const ventricle = id[1] === "v";
+  const incoming = transport(c, ventricle ? av : id === "la" ? "toLeft" : "toRight", t).progress;
+  const outgoing = transport(c, ventricle ? out : av, t).progress;
+  const turn = ventricle
+    ? 0.18 * t + 0.44 * incoming + 0.38 * outgoing
+    : 0.26 * t + 0.37 * incoming + 0.37 * outgoing;
+  return { incoming, outgoing, roll: 2 * Math.PI * turn };
+}
+
 export function lengths(id: Chamber, fill: number) {
   const long = fill ** (id[1] === "v" ? 0.21 : 0.38);
   return { long, radial: Math.sqrt(fill / long) };

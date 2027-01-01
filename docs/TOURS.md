@@ -1457,6 +1457,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Watch the whole section fill](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.77&still=1&cut=92&full=1)**. Play the beat. Find the two inlets under the upper chambers. As the pale flaps part, follow the blood toward each opening from above and away from it below. Hold **Ejection**. The inlets shut while blood inside continues to turn. Drag the wall to expose the aortic root. Pick any chamber label to hold its current and compare the changing volume.
+
 **[Look through an open inlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-lv-mitral)**. Follow the edge of the mitral valve between the cords. **Other side** shows it from above. Choose **Ejection** and check which opening closes. Return to the ventricle and look at the **Outlet**. The light and enlarged cells illustrate direction and timing. The rate beside the valve comes from the simulated beat.
 
 **[Look across the cords of the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.765&still=1&angle=cord-mitral-outer&cut=93&full=1)**. The muscle on the left fans out toward both flaps. Choose **Filling** and **Ejection**. Watch the red cells at the opening, then follow a thicker cord to its insertion. At zero mitral flow the cells already on this side can still move. Choose **Anterior** or **Posterior** to locate the corresponding flap without changing the camera.

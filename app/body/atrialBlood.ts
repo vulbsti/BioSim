@@ -1,6 +1,7 @@
 import * as T from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { atPhase, transport, type HeartCycle } from "../simulation/heart";
+import { chamberMotion } from "../pulse/chambers";
+import { atPhase, type HeartCycle } from "../simulation/heart";
 import { noise } from "./tissue";
 
 const sides = (["mitral", "tricuspid"] as const).map((k) => {
@@ -30,9 +31,7 @@ export function atrialCurrent(
   const left = id === "la",
     t = phase === 1 ? 0 : phase;
   const { valve, z, x, y } = sides[left ? 0 : 1];
-  const fromVeins = transport(c, left ? "toLeft" : "toRight", t).progress;
-  const intoVentricle = transport(c, left ? "mitral" : "tricuspid", t).progress;
-  const roll = 2 * Math.PI * (0.26 * t + 0.37 * fromVeins + 0.37 * intoVentricle);
+  const { roll } = chamberMotion(c, id, t);
   const fill = atPhase(c.volume[id], t) / c.summary.endDiastolic[id];
   for (let i = 0; i < atrialCount; i++) {
     const s = seeds[i];

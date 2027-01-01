@@ -1,6 +1,6 @@
 import * as T from "three";
 import { motion } from "../surfaces/light";
-import { pickGLSL, sectionMotion } from "../pulse/section";
+import { cutGLSL, pickGLSL, sectionMotion } from "../pulse/section";
 
 // In the room, accumulate a soft patch of optical density at each
 // sample. Share the instance buffer so the light has exactly the same
@@ -22,6 +22,8 @@ export function bloodLight(source: T.InstancedMesh<T.BufferGeometry, T.ShaderMat
       attribute mat4 samplePose;
       uniform float squeeze,atrium,onRide;
       varying vec2 uvp, offset;
+      uniform float sectionCells;
+      varying vec3 local;
       varying float signal;
       void main(){
         vec3 p=samplePose[3].xyz;
@@ -38,17 +40,30 @@ export function bloodLight(source: T.InstancedMesh<T.BufferGeometry, T.ShaderMat
         vec2 turn=vec2(cos(axis.x*3.),sin(axis.x*3.));
         offset=axis.yz;
         vec2 spread=mat2(turn,vec2(-turn.y,turn.x))*(position.xy*vec2(1.,.78));
-        eye.xy+=spread*r*5.64;
+        // The body section exposes a moving column of blood on each
+        // side of the valve. Clip the whole optical footprint, including
+        // its edge when a cut passes between neighbouring samples.
+        vec2 patchOffset=spread*r*5.64;
+        local=p;
+        if(sectionCells>.5){
+          patchOffset*=1.21*length(modelViewMatrix[0].xyz);
+          signal=1.68*smoothstep(.03,.32,r);
+          local+=vec3(patchOffset,0.)*normalMatrix;
+        }
+        eye.xy+=patchOffset;
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader: `
       ${pickGLSL}
+      ${cutGLSL}
       uniform vec2 oxygenShade;
       uniform float left;
       varying vec2 uvp, offset;
+      uniform float sectionCells;
+      varying vec3 local;
       varying float signal;
       void main(){
-        if(picking>.5) discard;
+        if(picking>.5 || (sectionCells>.5 && acrossCut(local)>0.)) discard;
         float dye=mix(oxygenShade.x,oxygenShade.y,left);
         vec2 p=uvp+.12*offset;
         float envelope=max(0.,1.-dot(uvp,uvp));
@@ -60,7 +75,13 @@ export function bloodLight(source: T.InstancedMesh<T.BufferGeometry, T.ShaderMat
         vec3 wine=mix(vec3(.21,.002,.048),vec3(.42,.012,.009),dye);
         vec3 glow=mix(vec3(.56,.068,.112),vec3(.79,.237,.139),dye);
         vec3 c=wine*(.44+.63*light)+glow*(.39*light*light+.61*fleck);
-        gl_FragColor=vec4(c,signal*envelope*envelope*(.082+.081*light+.112*fleck));
+        float amount=signal;
+        if(sectionCells>.5){
+          float near=1.-smoothstep(1.,18.,-acrossCut(local));
+          c+=glow*(.45+.61*near)*(.37+.63*light);
+          amount*=.65+.7*near;
+        }
+        gl_FragColor=vec4(c,amount*envelope*envelope*(.082+.081*light+.112*fleck));
       }`,
   });
   const layer = new T.Mesh(g, m);
