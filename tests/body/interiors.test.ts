@@ -28122,3 +28122,67 @@ test("Over the pool, the marked fragment stays on the same pickable bite as the 
     scene.dispose();
   }
 });
+
+test("A piece in a followed bite keeps its surface and its own loose flakes throughout breakup", () => {
+  const data = timeline("meal", 75, false, null, "mixed");
+  const scene = gastricVista();
+  const read = (sample = "") =>
+    studyFor("stomach", "antrum~cutaway~bite-7" + (sample ? "~" + sample : ""), "meal", true)!;
+  const selected = scene.group.children.filter((o) => o.name === "chosen-bite") as T.InstancedMesh[];
+  const loose = scene.group.getObjectByName("loose-crumb") as T.InstancedMesh;
+  const frame = (i: number, n = 0) => {
+    const d = read(n ? "piece-" + n : "");
+    assert.equal(d.bitePiece, n || undefined);
+    scene.update(data[i], 0, 0, d.target, 1, 1.38, false, { ...d, followBite: 7 });
+    const visible = selected.filter((o) => o.visible);
+    if (n)
+      assert.deepEqual(
+        visible.map((o) => o.userData.piece),
+        [n],
+      );
+    const parents = Array.from((loose.userData.parents as Uint8Array).slice(0, loose.count));
+    assert.ok(parents.every((id) => id >= 1 && id <= 19));
+    return {
+      faces: visible.map((o) => Array.from(o.instanceMatrix.array)),
+      flakes: Array.from(loose.instanceMatrix.array.slice(0, 16 * loose.count)),
+      colors: Array.from(loose.instanceColor!.array.slice(0, 3 * loose.count)),
+      parents,
+    };
+  };
+  try {
+    assert.equal(read("piece-20").bitePiece, undefined);
+    assert.equal(read("piece-0").bitePiece, undefined);
+    assert.equal(studyFor("stomach", "antrum~cutaway~meal~piece-2", "meal")!.bitePiece, undefined);
+    const whole = frame(18);
+    assert.equal(whole.faces.length, 19);
+    assert.ok(new Set(whole.parents).size > 1);
+    // Pick the exposed surface of one shed flake. Its instance number
+    // in the current frame is unrelated to the source fragment number.
+    scene.group.updateMatrixWorld(true);
+    const face = new T.Triangle();
+    const pose = new T.Matrix4();
+    loose.getMatrixAt(0, pose);
+    pose.premultiply(loose.matrixWorld);
+    face.setFromAttributeAndIndices(loose.geometry.getAttribute("position") as T.BufferAttribute, 0, 1, 2);
+    for (const v of [face.a, face.b, face.c]) v.applyMatrix4(pose);
+    const normal = face.getNormal(new T.Vector3());
+    const eye = face.getMidpoint(new T.Vector3()).addScaledVector(normal, 0.001);
+    assert.equal(scene.pick(new T.Raycaster(eye, normal.negate())), "piece-" + whole.parents[0]);
+    for (const part of [1, 8, 10, 19]) {
+      const chosen = frame(18, part);
+      assert.deepEqual(chosen.faces, [whole.faces[part - 1]]);
+      assert.deepEqual(chosen.parents, whole.parents);
+      assert.deepEqual(chosen.flakes, whole.flakes);
+      for (let j = 0; j < chosen.parents.length; j++) {
+        const r = 3 * j;
+        if (chosen.parents[j] === part) assert.equal(chosen.colors[r], whole.colors[r]);
+        else assert.ok(chosen.colors[r] < whole.colors[r]);
+      }
+      assert.notDeepEqual(frame(24, part).faces, chosen.faces);
+      assert.deepEqual(frame(18, part), chosen);
+    }
+    assert.deepEqual(frame(18), whole);
+  } finally {
+    scene.dispose();
+  }
+});

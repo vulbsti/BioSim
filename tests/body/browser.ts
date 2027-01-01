@@ -53671,4 +53671,85 @@ async function inspectLiveExperiments(
     await flake.waitFor({ state: "hidden" });
     assert.equal(await hold.count(), 0);
   }
+  {
+    // A chip and its wet edges stay in the moving bite. Pick an exposed
+    // piece, transfer to a neighbour, then inspect one below the surface.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=18&organ=stomach&view=antrum~cutaway!cutaway!bite-7!inside~bite-7&angle=at-bite-7&full=1&phase=0&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]"),
+      pick = p.getByLabel("Track a bite"),
+      wave = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    await cv.waitFor();
+    await p.waitForTimeout(530);
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    // The scope fits the bite to the shorter dimension on a phone.
+    const span = Math.min(box.width, box.height * 0.93);
+    const tap = async (x: number, y: number) => {
+      const px = box.x + box.width / 2 + x * span,
+        py = box.y + box.height / 2 + y * span;
+      if (box.width < 711 && (await p.evaluate(() => navigator.maxTouchPoints > 0)))
+        await p.touchscreen.tap(px, py);
+      else await p.mouse.click(px, py);
+      await p.waitForTimeout(390);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await clock.inputValue(), "18");
+      assert.equal(await wave.inputValue(), "0");
+      assert.deepEqual(await cv.boundingBox(), box);
+    };
+    const before = await cv.screenshot();
+    await tap(0.012, -0.046);
+    assert.equal(await pick.inputValue(), "piece-1");
+    await p.locator(".spotInfo summary").filter({ hasText: "Piece 1" }).waitFor();
+    assert.ok(await frameChanged(before, await cv.screenshot(), 1, 0, 1));
+    await tap(-0.284, -0.105);
+    assert.equal(await pick.inputValue(), "piece-10");
+    await tap(-0.284, -0.105);
+    assert.equal(await pick.inputValue(), "bite-7");
+    await pick.selectOption("piece-3");
+    await p.locator(".spotInfo summary").filter({ hasText: "Piece 3" }).waitFor();
+    await p.waitForTimeout(400);
+    // A dimmed face in front must not intercept the tap to clear.
+    await tap(-0.156, 0.015);
+    assert.equal(await pick.inputValue(), "bite-7");
+    await pick.selectOption("piece-8");
+    await p.locator(".spotInfo summary").filter({ hasText: "Piece 8" }).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")!.endsWith("~piece-8"));
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.locator(".spotInfo summary").filter({ hasText: "Piece 8" }).waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await pick.inputValue(), "piece-8");
+    const wet = await cv.screenshot();
+    await wave.fill("45");
+    await p.waitForTimeout(540);
+    assert.ok(await frameChanged(wet, await cv.screenshot(), 1, 0, 5));
+    assert.equal(await pick.inputValue(), "piece-8");
+    assert.equal(await clock.inputValue(), "18");
+    await click("Watch breakup");
+    await p.getByRole("button", { name: "Pause breakup" }).waitFor();
+    await p.getByRole("button", { name: "Watch breakup" }).waitFor({ timeout: 30000 });
+    assert.equal(await clock.inputValue(), "24");
+    assert.equal(await wave.inputValue(), "45");
+    assert.equal(await pick.inputValue(), "piece-8");
+    await click("Ride flake");
+    await p.locator(".spotInfo summary").filter({ hasText: "Example flake" }).waitFor();
+    await p.locator("canvas[data-extent=in-bend]").waitFor();
+    await click("Back inside stomach");
+    await cv.waitFor();
+    await p.waitForTimeout(580);
+    assert.equal(await pick.inputValue(), "piece-8");
+    assert.equal(await wave.inputValue(), "45");
+    assert.equal(await clock.inputValue(), "24");
+    await pick.selectOption("together");
+    await p.waitForTimeout(380);
+    assert.equal(await pick.inputValue(), "bite-7");
+  }
 }

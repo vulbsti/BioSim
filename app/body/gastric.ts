@@ -1199,6 +1199,25 @@ export function describeBite(d: import("./depth").Study, f: Frame) {
         : state === "separating"
           ? "Flakes peel from the softening surface. The larger pieces are moving apart. Play a squeeze to see the liquid carry them."
           : "The pieces have separated. Follow a wave toward the outlet and watch how the larger fragments turn back.";
+  if (d.kind === "antrum" && !d.submerged && !d.biteProtein) {
+    if (d.bitePiece) d.title += " · Piece " + d.bitePiece;
+    if (state && state !== "traces") {
+      if (d.bitePiece) {
+        d.note =
+          state === "together"
+            ? "This piece still fits against its neighbours. Watch the edges soften as liquid reaches them."
+            : state === "separating"
+              ? "The wet edges are giving way. The small flakes beside this piece are washing off its surface."
+              : "This piece moves on its own. Ride flake follows a smaller example at the outlet.";
+      } else
+        d.note =
+          (state === "together"
+            ? "These pieces still fit together."
+            : state === "separating"
+              ? "Flakes are washing off the softened edges."
+              : "The pieces have separated.") + " Tap a piece to hold it in the current.";
+    }
+  }
   if (d.lumen && state && d.kind === "cutaway") {
     d.note =
       (floats(biteSlot(id))

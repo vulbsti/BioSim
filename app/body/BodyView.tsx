@@ -198,7 +198,7 @@ import {
   emptyingTarget,
   OutletWindows,
 } from "./GastricCycle";
-import { atArrival, batches, biteId, fillingFilmPhase, fillingPit } from "./receiving";
+import { atArrival, batches, biteId, pieceId, fillingFilmPhase, fillingPit } from "./receiving";
 import { atMouthful, biteSight, biteState, biteWindow, findBite, poolMouthful } from "./bolus";
 import { bodyBend } from "./bend";
 import {
@@ -2837,11 +2837,13 @@ export function BodyView(props: Props) {
   );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(
-    mealLens && depth ? biteId(depth.target) : biteId(mark?.zone.replace(/^at-/, "") ?? ""),
+    (mealLens || depth?.bitePiece) && depth
+      ? biteId(depth.target)
+      : biteId(mark?.zone.replace(/^at-/, "") ?? ""),
   );
   useEffect(() => {
-    if (depth?.biteProtein) traceBite(biteId(depth.target));
-  }, [depth?.biteProtein, depth?.target]);
+    if (depth?.biteProtein || depth?.bitePiece) traceBite(biteId(depth.target));
+  }, [depth?.biteProtein, depth?.bitePiece, depth?.target]);
   // A portion lasts longer than one contraction. Save the stomach view's
   // phase separately so the return trip does not wrap to an unrelated pose.
   const stomachOrigin =
@@ -9920,6 +9922,14 @@ export function BodyView(props: Props) {
                 return id && waterSite(id) ? id : undefined;
               }, 7) ?? hitTarget)
             : hitTarget;
+        if (d.kind === "antrum" && target && pieceId(target)) {
+          const piece = pieceId(target);
+          return choice("Piece " + piece + " of Bite " + biteId(d.target), () => {
+            live.current.moving = false;
+            live.current.freeze();
+            study(variant(d, d.bitePiece === piece ? "" : target, d.target));
+          });
+        }
         if (d.kind === "sweat" && target && loopNumber(target) !== undefined) {
           const n = loopNumber(target)!;
           return choice("Skin capillary " + (n + 1), () => {
@@ -26396,9 +26406,25 @@ export function BodyView(props: Props) {
                   className="airPocketPicker"
                   aria-label="Track a bite"
                   value={
-                    cutPiece || depth.target === "meal" || depth.targetGroup === "meal" ? depth.target : ""
+                    depth.bitePiece
+                      ? "piece-" + depth.bitePiece
+                      : cutPiece || depth.target === "meal" || depth.targetGroup === "meal"
+                        ? depth.target
+                        : ""
                   }
                   onChange={(event) => {
+                    if (pieceId(event.target.value) || event.target.value === "together") {
+                      live.current.moving = false;
+                      props.freeze();
+                      study(
+                        variant(
+                          depth,
+                          event.target.value === "together" ? "" : event.target.value,
+                          depth.target,
+                        ),
+                      );
+                      return;
+                    }
                     if (props.swallow?.playing) props.swallow.seek(props.swallow.frame);
                     if (event.target.value === "coarse" || event.target.value === "flake") props.freeze();
                     study(
@@ -26417,6 +26443,16 @@ export function BodyView(props: Props) {
                       ? "Clear"
                       : "Pick a bite"}
                   </option>
+                  {biteTour && tracedBite === biteId(depth.target) && (
+                    <optgroup label={"Inside Bite " + tracedBite}>
+                      <option value="together">Whole bite</option>
+                      {Array.from({ length: 19 }, (_, i) => (
+                        <option key={i} value={"piece-" + (i + 1)}>
+                          Piece {i + 1}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                   {(atMealOutlet || cutPiece) && (
                     <optgroup label="At the outlet">
                       <option value="coarse">Coarse piece</option>
