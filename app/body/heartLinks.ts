@@ -5,22 +5,32 @@ import { onHeart } from "./heartSurface";
 import { archLight } from "./chestArch";
 import { lighting } from "../surfaces/light";
 
-// The isolated heart is cropped in scripts/surfaces/build.py at x -43/63
-// and y 1254/1405 mm. Reuse the adjoining atlas walls in the chest. The
-// distance here controls only the fade and the extent of wall motion.
+// Continue from the individual crop planes in scripts/surfaces/build.py.
+// Blend over the last few millimetres of each shaft. Only the visible
+// chest uses these surrounding atlas branches.
 type Role = "aortic" | "pulmonary" | "toLeft" | "svc" | "ivc";
 type End = [Role, "vessels" | "veins", number[], (p: T.Vector3) => number, number, number];
 const neck = (p: T.Vector3) => Math.max(p.y - 1405, Math.abs(p.x) - 30);
 const below = (p: T.Vector3) => 1254 - p.y;
 const hilum = (p: T.Vector3) => Math.hypot(Math.abs(p.x) - 39, p.y - 1336, p.z + 10);
 const branches: End[] = [
-  ["aortic", "vessels", [3417, 3483, 3479, 3579, 3564], neck, 18, 49],
+  ["aortic", "vessels", [3417], (p) => (p.y - 1400 - 0.84 * (p.x - 4) + 0.06 * (p.z - 13)) / 1.31, 22, 51],
+  ["aortic", "vessels", [3483, 3479, 3579, 3564], neck, 18, 49],
   ["aortic", "vessels", [3427], below, 31, 88],
   ["ivc", "veins", [3441], below, 28, 76],
   ["svc", "veins", [3482, 3583], (p) => p.y - 1378, 18, 49],
-  ["pulmonary", "vessels", [3019], (p) => -43 - p.x, 9, 26],
-  ["pulmonary", "vessels", [2924], (p) => p.x - 63, 9, 26],
-  ["toLeft", "veins", [2933], (p) => p.x - 63, 10, 25],
+  [
+    "pulmonary",
+    "vessels",
+    [3019],
+    (p) => (-38 - p.x - 0.48 * (p.y - 1339) - 0.35 * (p.z + 13)) / 1.16,
+    13,
+    34,
+  ],
+  ["pulmonary", "vessels", [2924], (p) => (p.x - 55 - 0.54 * (p.y - 1344) - 0.2 * (p.z + 27)) / 1.15, 15, 37],
+  ["toLeft", "veins", [2925, 2933], (p) => p.x - 49, 17, 32],
+  ["toLeft", "veins", [2944, 2950, 2955], (p) => p.x - 54, 14, 30],
+  ["toLeft", "veins", [3020, 3040], (p) => -25 - p.x, 15, 29],
   ["pulmonary", "vessels", [2896, 2915, 2906, 2902, 2911, 2990, 2991, 2973, 2970], hilum, 23, 61],
   ["toLeft", "veins", [2930, 2937, 2936, 3034, 3030, 3069, 3032], hilum, 21, 55],
 ];

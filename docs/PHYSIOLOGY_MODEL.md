@@ -769,6 +769,12 @@ The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing
 
 ## Inside one heartbeat
 
+### Looking into the returning veins
+
+In the reference heart the superior and inferior venae cavae join the right atrium. A pair of pulmonary veins from each lung reaches the left atrium. People can have other arrangements. See [Cleveland Clinic on the great vessels](https://my.clevelandclinic.org/health/body/17057-your-heart--blood-vessels) and [pulmonary venous anatomy and variation](https://www.ncbi.nlm.nih.gov/books/NBK545205/).
+
+The exterior is an isolated cut specimen. The cut ends show where the rest of the vessels continue in the chest. Each pulmonary vein uses the corresponding inlet axis from the left atrium, with a short bend towards the lung. The wall offsets and light falloff help distinguish the lining from the surrounding muscle. The six rims do not determine flow or pressure. The chamber view samples the existing venous return at separate fitted openings on the inside wall.
+
 **One ventricle, two valves.** The [route through the heart](https://www.nhlbi.nih.gov/health/heart/blood-flow) pairs the mitral inlet with the aortic outlet and the tricuspid inlet with the pulmonary outlet. During parts of [contraction and relaxation](https://www.ncbi.nlm.nih.gov/books/NBK459327/) both valves of a ventricle are closed. The [second view](../app/body/ChamberLabels.tsx) reads both valve states at the same phase. Its flow is the modeled forward rate at that opening. Cells can move within the ventricle while an opening passes no blood. The magnified views use different camera distances and illustrative cell sizes. Cell counts and apparent speeds do not measure flow.
 
 **Storage between beats.** The [arterial reservoir](https://www.ncbi.nlm.nih.gov/sites/books/NBK493197/) accepts blood through the aortic valve and delivers blood to systemic tissues. In [the model](../app/simulation/heart.ts) the difference between these rates changes stored volume and hence pressure. [The outer wall](../app/body/chestArch.ts) moves outward from the same centreline as the interior. Both displays use [the same pressure and flow traces](../app/body/arterialCycle.ts). The two patches of light follow the cumulative volumes at the valve and at the tissues. Their brightness is exaggerated and the travel of the light does not estimate pulse wave speed. The body reading covers all systemic beds, including the upper body. It cannot resolve a branch in the descending aorta.

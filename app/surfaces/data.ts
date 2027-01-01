@@ -57,7 +57,10 @@ export function decodeSurface(buffer: ArrayBuffer) {
   return g;
 }
 async function asset(name: Surface | "layers", signal: AbortSignal) {
-  const r = await fetch("/models/surfaces/" + name + ".bin.gz", { signal });
+  // Heart triangle labels are bundled with the app. Keep the new index
+  // order separate from cached copies of the earlier, capped mesh.
+  const revision = name === "heart" ? "?v=3" : "";
+  const r = await fetch("/models/surfaces/" + name + ".bin.gz" + revision, { signal });
   if (!r.ok) throw new Error("Missing surface");
   const buffer = await r.arrayBuffer();
   const signature = new Uint8Array(buffer);
