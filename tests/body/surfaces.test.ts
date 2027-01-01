@@ -2819,6 +2819,26 @@ test("the assembled body retains every selectable range, group and connection", 
       const tongueAlpha = alpha("tongue"),
         foodAlpha = alpha("bolus");
       const eye = fromLens().position;
+      const enamel = passage.group
+        .getObjectsByProperty("type", "Mesh")
+        .find((m) => m.userData.reference === "FJ1268")!;
+      assert.ok(enamel);
+      const tongue = passage.group.getObjectByName("tongue") as T.Mesh<T.BufferGeometry, T.Material>;
+      const original = [tongue.material.transparent, tongue.material.depthWrite];
+      for (const step of [0, 21, 39]) {
+        const point = beforeThroat(step, drink).p;
+        const ray = new T.Raycaster(new T.Vector3(point.x, point.y, 490), new T.Vector3(0, 0, -1));
+        passage.front(1);
+        assert.ok(!enamel.parent!.visible);
+        assert.equal(alpha("bolus"), foodAlpha);
+        assert.ok(alpha("tongue") < tongueAlpha * 0.4);
+        assert.equal(passage.pickPassage(ray, [{ id: "tongue" }, { id: "bolus" }], true), "bolus");
+        passage.side();
+        assert.ok(enamel.parent!.visible);
+        assert.equal(alpha("tongue"), tongueAlpha);
+        assert.deepEqual([tongue.material.transparent, tongue.material.depthWrite], original);
+      }
+      beforeThroat(0, drink);
       for (const part of ["tongue", "bolus", ""]) {
         passage.update(1, 0, drink, false, first, false, part, true);
         assert.deepEqual(bounds().getCenter(new T.Vector3()), ready.p);
@@ -6258,6 +6278,11 @@ async function inspectWorkingSurfaces(
     },
   );
   await t.test("The two menisci move on their supporting cartilage with their roots fixed", () => {
+    // Measure displacement from full extension, independent of the
+    // angle left by the preceding cut or soft-tissue inspection.
+    movement.knee = kneeAt(0);
+    leg.update(rest, 0, 0, "", 0, 0, false, movement);
+    leg.group.updateMatrixWorld(true);
     const pads = leg.group
       .getObjectsByProperty("name", "meniscus")
       .filter((o) => o.userData.compartment) as T.Mesh[];

@@ -1986,11 +1986,13 @@ export function BodyView(props: Props) {
         : props.swallow.arrivalViewpoint === "surface"
           ? undefined
           : "passage"
-      : localArea === "passage" && mark?.zone === "body-landing"
-        ? "landing"
-        : localArea && mark?.zone === "body-" + localArea
-          ? localArea
-          : undefined,
+      : localArea === "passage" && props.swallow?.sequence && !mark?.zone
+        ? "passage"
+        : localArea === "passage" && mark?.zone === "body-landing"
+          ? "landing"
+          : localArea && mark?.zone === "body-" + localArea
+            ? localArea
+            : undefined,
   );
   const survey =
     localArea === "passage" && framed === "landing"
@@ -8018,9 +8020,15 @@ export function BodyView(props: Props) {
               // A tray beside the organ needs no vertical allowance.
               const edge = area.left + area.width / 2 + (area.height * bounds.width) / (2 * size);
               if (bar.left < edge) {
-                const share = Math.max(0.52, Math.min(1, (bar.top - area.top - 4) / area.height));
+                // At short heights the part selector can cover the tongue.
+                // Reserve the same space through the handoff to filling.
+                const headroom =
+                  live.current.survey === "passage" && live.current.swallow?.sequence
+                    ? Math.max(0, 69 - 0.12 * area.height)
+                    : 0;
+                const share = Math.max(0.52, Math.min(1, (bar.top - area.top - headroom - 4) / area.height));
                 size = Math.max(bounds.height / share, bounds.width / camera.aspect);
-                trayOffset = 0.5 * (1 - share) * area.height;
+                trayOffset = 0.5 * (1 - share) * area.height - headroom;
               }
             }
           }
@@ -9473,7 +9481,19 @@ export function BodyView(props: Props) {
       if (swallowTube?.group.visible) {
         const s = live.current.swallow;
         if (s?.inspection && live.current.openInPlace && swallowTube.windowAt) {
-          const id = swallowTube.pickPassage(ray, s.inspection.sites);
+          // Reach the gold marker through the translucent tongue,
+          // including its lower rim on a small touch screen.
+          const pin = new T.Vector3().fromArray(swallowTube.windowAt.point).project(camera);
+          const gap = Math.hypot(
+            e.clientX - b.left - (b.width * (1 + pin.x)) / 2,
+            e.clientY - b.top - (b.height * (1 - pin.y)) / 2,
+          );
+          const id =
+            s.phase.place < 0 &&
+            gap <= (e.pointerType === "touch" ? 12 : 7) &&
+            (!s.inspection.part || s.inspection.part.id === "bolus")
+              ? "bolus"
+              : swallowTube.pickPassage(ray, s.inspection.sites, true);
           const target = s.inspection.sites.find((part) => part.id === id);
           if (target)
             return choice(target.name, () =>
@@ -11510,6 +11530,7 @@ export function BodyView(props: Props) {
         (!wallDetail || !!board.querySelector("[data-loupe=" + wallDetail + "][data-read]")) &&
         // A quick close and reopen can mount a new magnifier between two
         // renders at the same wall depth. Position it even when paused.
+        (!swallow?.sequence || !board.querySelector('[data-loupe="mouthful"]:not([data-rect])')) &&
         ((mode !== "cutaway" && mode !== "liver-cut") ||
           !board.querySelector(".sampleGlass:not([data-rect],[hidden])")) &&
         (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
@@ -13179,6 +13200,13 @@ export function BodyView(props: Props) {
       }
       const seeTube =
         live.current.openInPlace || (tracking && !onRoute && !atNeck && !foodPlace && !drinkPlace);
+      // The mouth and throat share the opening slider with the esophagus.
+      for (const part of ["skin", "face"] as const) {
+        const portrait = meshes.get(part);
+        if (portrait)
+          portrait.material.uniforms.mouthSection.value =
+            live.current.openInPlace && swallow?.sequence ? reveal / 100 : 0;
+      }
       if (seeTube && meshes.has("stomach")) {
         if (!swallowTube) {
           swallowTube = bodyEsophagus(meshes.get("stomach")!.geometry, meshes);
@@ -13711,6 +13739,13 @@ export function BodyView(props: Props) {
             renderer.setClearColor(0, 0);
             renderer.clear();
             delete canvas.dataset.effects;
+          }
+        } else if (swallowTube?.group.visible && swallow?.sequence && live.current.openInPlace) {
+          swallowTube.front((camera.position.z - center.z) / Math.max(1, camera.position.distanceTo(center)));
+          try {
+            renderer.render(scene, camera);
+          } finally {
+            swallowTube.side();
           }
         } else renderer.render(scene, camera);
       }
