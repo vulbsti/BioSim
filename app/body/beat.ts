@@ -121,10 +121,10 @@ export function beatOrbit(params: URLSearchParams) {
   if (beatAt(params) === undefined) return;
   return cameraOrbit(params.get("orbit"));
 }
-export function cameraOrbit(value: string | null) {
+export function cameraOrbit(value: string | null, minDistance = 0.2) {
   if (!value || value.split(",").some((n) => !n.trim())) return;
   const v = value.split(",").map(Number);
   if (!v || v.length !== 6 || v.some((x) => !Number.isFinite(x) || Math.abs(x) > 6)) return;
   const distance = Math.hypot(v[0] - v[3], v[1] - v[4], v[2] - v[5]);
-  return distance > 0.2 && distance < 2 ? v : undefined;
+  return distance > minDistance && distance < 2 ? v : undefined;
 }

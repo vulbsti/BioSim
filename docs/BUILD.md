@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Tap a structure in the insulin section](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.473&angle=surface) · [PR 1195](https://github.com/vulbsti/BioSim/pull/1195). On a phone choose **Matrix** or **Blood**, tap the short reading below the slider and close it. Try [an airway patch](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.165&organ=lungs&view=activity~FJ2455~wall~spot-20&cut=100) at the same screen size.
+**Current work.** [See blood entering the liver](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&live=1&still=1) · [PR 1196](https://github.com/vulbsti/BioSim/pull/1196). Choose **See portal flow**. Drag toward the liver. Tap **Portal vein** to isolate it in place, then **Go inside** to ride with insulin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the actual route of the blood through the pancreas and liver legible. Review the matrix to portal vein handoff after release. Currently the route can be smaller than either sample, even after choosing Torso. Keep selection in place and any closer journey explicit. Check where the sample labels agree with what the receiving cell is doing.
+**Next visible work.** Follow the rest of the insulin after uptake. Check what the visitor can see between the closed sac and the heart, and whether the difference between liver inflow, removal and mixed venous blood is visible. Test the handoff with a single meal minute held.
 
-**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Opened and closed readings at 320 and 390 pixels for the matrix, a food edge, a lung patch and a valve. Checked the canvas, camera, selected target, rail and time, including a switch to Blood. Rechecked the cut stomach at six sizes and direct taps in the insulin section. Expanded text temporarily covers some controls until closed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested flow along the selected centreline, limits at the islet outlet, phase reversal and changes in simulated insulin. Opened a phone link on desktop and back. Checked the release, vessel, lumen, liver, receptor and return at widths 320, 390 and 1366. Cell sizes and speeds are illustrative. The examples do not track a particular molecule across branches. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow insulin in a moving portal vein · [PR 1196](https://github.com/vulbsti/BioSim/pull/1196)
+
+An optional closer view at the second insulin stop shows red cells and enlarged insulin moving through the atlas vein and into liver branches. A programmed islet outlet limits the highlighted portion. The teal examples respond to the simulated level and the blood keeps moving independently. A selected vein stays in place. Shared close views are relative to the vessel and the route returns to the overview at uptake.
 
 ### 1 January · Read about a structure without losing its position on a phone · [PR 1195](https://github.com/vulbsti/BioSim/pull/1195)
 

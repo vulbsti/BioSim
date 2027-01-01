@@ -50743,4 +50743,57 @@ async function inspectBloodAndTissue(
       }
     }
   }
+  {
+    // Selecting a vessel cannot move the body. Moving into it is explicit.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=pancreas&view=beta-release~islet!!beta-5!network&live=1&still=1&phase=.825&angle=surface",
+    );
+    await ready();
+    await click("Follow to liver");
+    const stage = p.locator(".bodyScene[data-state=ready]:not([data-preparing])");
+    const cv = stage.locator("canvas[data-camera]");
+    const portal = stage.and(p.locator('[data-portal-close="true"]'));
+    const angle = () => cv.getAttribute("data-camera");
+    const rail = p.getByLabel("Follow insulin through blood");
+    await cv.and(p.locator('[data-signal-at="0.076"]')).waitFor();
+    const overview = await angle();
+    await click("See portal flow");
+    await portal.waitFor();
+    await p.waitForTimeout(260);
+    const close = await angle();
+    assert.notEqual(close, overview);
+    await click("Find portal vein");
+    const held = portal.locator('canvas[data-signal-wall="FJ1853"][data-signal-at="0.143"]');
+    await held.waitFor();
+    assert.equal(await angle(), close);
+    await click("Go inside");
+    await cv.and(p.locator('[data-tissue="vessel-wall"]')).waitFor();
+    await click("Back to insulin route");
+    await held.waitFor();
+    assert.equal(await angle(), close);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const target = new URL(saved).searchParams.get("pose")!.split(",").slice(3).map(Number);
+    assert.deepEqual(target, [0, 0, 0], "the vein anchors a shared view independently of the whole-body fit");
+    await p.keyboard.press("Escape");
+    await click("Clear vessel selection");
+    await click("Return to route view");
+    await portal.waitFor({ state: "detached" });
+    await p.waitForTimeout(300);
+    assert.equal(await angle(), overview);
+    await p.goto(saved);
+    await ready();
+    await held.waitFor();
+    assert.equal(await angle(), close);
+    await click("Clear vessel selection");
+    await rail.fill("180");
+    await portal.locator('canvas[data-signal-at="0.18"]').waitFor();
+    assert.equal(await angle(), close);
+    await rail.fill("201");
+    await cv.and(p.locator('[data-signal-at="0.201"]')).waitFor();
+    await portal.waitFor({ state: "detached" });
+    assert.notEqual(await angle(), close);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -5475,6 +5475,8 @@ export function BodyView(props: Props) {
   const neckView = useRef<HTMLSpanElement>(null);
   const referenceLens = useRef<HTMLDivElement>(null);
   const referenceEntry = outside ? props.siteAction : props.nearbyEntry;
+  const [nearPortal, showPortal] = useState(false);
+  const framePortal = useRef<() => void>(() => {});
   const [nearTorso, showTorso] = useState(false);
   const followInsulinRequest = useRef(false);
   const frameTorso = useRef<(followInsulin?: boolean) => void>(() => {});
@@ -6302,6 +6304,12 @@ export function BodyView(props: Props) {
     let enteringColumn = false;
     props.bookmark.current = () => {
       const v = pose();
+      // A whole-body fit moves the target up on a phone. At the portal
+      // stop, save the smaller orbit relative to the vein in atlas space.
+      if (live.current.zone === "insulin" && orbit.getDistance() < 0.23 * distance) {
+        v.target.copy(orbit.target).sub(portalOrigin).divideScalar(distance);
+        v.position.copy(camera.position).sub(portalOrigin).divideScalar(distance);
+      }
       return (
         "beat=" +
         beatPhase.current +
@@ -8100,7 +8108,15 @@ export function BodyView(props: Props) {
       else if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
-      orbit.minDistance = distance * (sideWall || atMouth ? 0.805 : atWall ? 0.78 : 0.25);
+      orbit.minDistance =
+        distance *
+        (sideWall || atMouth
+          ? 0.805
+          : atWall
+            ? 0.78
+            : live.current.zone === "insulin" && live.current.signalReplay?.active
+              ? 0.053
+              : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
       if (mode === "fundus") {
         orbit.minDistance = distance * 0.32;
@@ -8785,6 +8801,40 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     };
+    // Keep the observer's view while selecting. The closer fit is a
+    // separate choice and covers the inlet plus the intrahepatic branches.
+    let beforePortal: Pose | undefined;
+    const portalOrigin = new T.Vector3(-15, 1168, 32);
+    const portalNear = () =>
+      distance > 0 &&
+      orbit.getDistance() < 0.23 * distance &&
+      (beforePortal !== undefined || orbit.target.distanceTo(portalOrigin) < 135);
+    const leavePortal = () => {
+      const prior = beforePortal;
+      beforePortal = undefined;
+      if (prior) restore(prior);
+      else {
+        orbit.target.copy(center);
+        camera.position.copy(center).add(new T.Vector3(0, 0.015, 1).setLength(distance));
+        orbit.update();
+      }
+      dirty = true;
+    };
+    framePortal.current = () => {
+      if (live.current.zone !== "insulin" || !live.current.signalReplay?.active) return;
+      if (portalNear()) return leavePortal();
+      beforePortal = pose();
+      const sight = camera.position.clone().sub(orbit.target).normalize();
+      const height = Math.max(173, 158 / camera.aspect);
+      orbit.minDistance = 0.053 * distance;
+      orbit.target.copy(portalOrigin);
+      camera.position
+        .copy(sight)
+        .setLength(height / (2 * Math.tan((camera.fov * Math.PI) / 360)))
+        .add(orbit.target);
+      orbit.update();
+      dirty = true;
+    };
     frameTorso.current = (followInsulin = false) => {
       // Keep the current viewing direction. Only an explicit choice
       // moves the centre from the full figure to the torso and back.
@@ -8840,6 +8890,7 @@ export function BodyView(props: Props) {
         distance > 0
       )
         showTorso(orbit.getDistance() < distance * 0.78);
+      if (live.current.zone === "insulin") showPortal(portalNear());
       if (approach.current && distance > 0) {
         approachValue.current = Math.max(0, Math.min(100, (1 - orbit.getDistance() / distance) / 0.0075));
         approach.current.value = String(Math.round(approachValue.current));
@@ -11331,7 +11382,13 @@ export function BodyView(props: Props) {
         if (initialView?.pose && initialView.zone === zone) {
           enteringColumn = false;
           const v = initialView.pose;
-          restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
+          const position = new T.Vector3().fromArray(v),
+            target = new T.Vector3().fromArray(v, 3);
+          if (zone === "insulin" && position.distanceTo(target) < 0.23) {
+            orbit.target.copy(target).multiplyScalar(distance).add(portalOrigin);
+            camera.position.copy(position).multiplyScalar(distance).add(portalOrigin);
+            orbit.update();
+          } else restore({ position, target });
           initialView = undefined;
         } else if (initialView && !["close", "urine-ride"].includes(initialView.zone))
           initialView = undefined;
@@ -11343,6 +11400,14 @@ export function BodyView(props: Props) {
         if (routeInsulin && insulinLayer?.active) frameTorso.current(true);
         followInsulinRequest.current = false;
       }
+      // Restore the route as the receptor window opens. A shared
+      // close-up has no previous pose, so return to the full route.
+      const atPortal = routeInsulin && insulinLayer?.active && journeyAt >= 0.076 && journeyAt < 0.201;
+      if (routeInsulin) orbit.minDistance = distance * (atPortal ? 0.053 : 0.25);
+      if (routeInsulin && portalNear() && !atPortal) leavePortal();
+      const portalClose = atPortal && portalNear();
+      if (portalClose) board.dataset.portalClose = "true";
+      else if (board.dataset.portalClose) delete board.dataset.portalClose;
       // Preserve the viewer's pan, zoom and angle as the focus travels.
       if ((zone === "follow" || zone === "at-wall") && swallow) {
         const shift = (
@@ -13395,6 +13460,7 @@ export function BodyView(props: Props) {
             returnTiming,
             outlet,
             !!routeClock?.paths,
+            portalClose ? scene : undefined,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -15166,7 +15232,7 @@ export function BodyView(props: Props) {
             live.current.sensitivity?.match,
             live.current.sensitivity?.site,
           );
-        else {
+        else if (!portalClose) {
           loupes ??= mealWindows(renderer, canvas);
           loupes.draw(
             camera,
@@ -15631,6 +15697,7 @@ export function BodyView(props: Props) {
       carrierLens?.dispose();
       inlet?.dispose();
       outlet?.dispose();
+      flow?.dispose();
       effects?.dispose();
       mealField?.dispose();
       pumpLens?.dispose();
@@ -28609,6 +28676,8 @@ export function BodyView(props: Props) {
                 </div>
               ) : props.signalReplay?.active ? (
                 <RoutePlayer
+                  nearPortal={nearPortal}
+                  portalFit={() => framePortal.current()}
                   liveHeader={props.watchingHome}
                   linkSlot={setWallLink}
                   vein={props.watch?.vein?.study}
