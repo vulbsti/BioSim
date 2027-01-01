@@ -50350,4 +50350,52 @@ async function inspectBloodAndTissue(
     assert.equal(new URL(p.url()).searchParams.get("case"), "run");
     assert.equal(await time.inputValue(), "37");
   }
+  {
+    // Start without a saved view. The exercise chart isn't a local bone
+    // measurement. The knee is reachable without guessing at an info menu.
+    await p.goto(url);
+    await ready();
+    const canvas = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await canvas.waitFor();
+    const picker = p.getByLabel("Change anatomy"),
+      stamp = p.getByLabel("Experiment time"),
+      time = await stamp.inputValue(),
+      original = await canvas.getAttribute("data-camera"),
+      card = p.locator(".spotInfo"),
+      chart = p.locator("footer .readout"),
+      choose = async (part: string) => {
+        await picker.selectOption(part);
+        await canvas.and(p.locator("[data-preview=" + part + "]")).waitFor();
+      },
+      narrow = p.viewportSize()!.width < 711,
+      door = (name: string) =>
+        p.getByRole("button", { name: narrow ? name : "Go inside · " + name, exact: true });
+    await choose("bones");
+    await chart.filter({ hasText: "Exercise · Muscle O₂" }).waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), original);
+    if (!narrow) {
+      await card.locator("section").filter({ hasText: "ribs" }).waitFor();
+      assert.doesNotMatch(await card.innerText(), /Muscle oxygen/);
+    }
+    if (narrow) await door("Knee joint").tap();
+    else await door("Knee joint").click();
+    await canvas.and(p.locator("[data-tissue=joint]")).waitFor();
+    await p.getByLabel("Knee flexion").fill("82");
+    await p.waitForURL((u) => u.searchParams.get("bend") === "82");
+    await click("Back to body");
+    await canvas.and(p.locator("[data-preview=bones]")).waitFor();
+    assert.equal(await stamp.inputValue(), time);
+    assert.equal(await canvas.getAttribute("data-camera"), original);
+    await choose("face");
+    await door("Air passage").waitFor();
+    await choose("vessels");
+    await door("Blood split").waitFor();
+    await chart.filter({ hasText: "Blood pumped" }).waitFor();
+    assert.doesNotMatch(await chart.innerText(), /Exercise ·/);
+    await choose("spleen");
+    if (narrow) await p.getByLabel("About Spleen", { exact: true }).tap();
+    await card.locator("section").filter({ hasText: "worn red cells" }).waitFor();
+    assert.doesNotMatch(await card.innerText(), /Muscle oxygen/);
+    await chart.filter({ hasText: "Exercise · Muscle O₂" }).waitFor();
+  }
 }

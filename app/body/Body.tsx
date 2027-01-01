@@ -5771,6 +5771,18 @@ export default function Body() {
     !inPlace
       ? offer
       : undefined;
+  // An anatomy-only selection leaves the experiment chart running.
+  // Don't present that fallback trace as a measurement of the part.
+  const experimentOnly = !!(
+    watchHome &&
+    preview &&
+    !watch &&
+    !view &&
+    !position &&
+    !selectedSection &&
+    !currentPart &&
+    keys === defaults[id]
+  );
   const restore = original && (
     <button
       type="button"
@@ -6377,7 +6389,12 @@ export default function Body() {
     !watch &&
     !step &&
     !view &&
-    (isLandmark(focus) || (focus === "liver" && id === "meal" && nutrient !== "Fat" && contextNow))
+    (isLandmark(focus) ||
+      focus === "bones" ||
+      focus === "face" ||
+      focus === "vessels" ||
+      (homeOffer && (focus === "stomach" || focus === "gut")) ||
+      (focus === "liver" && id === "meal" && nutrient !== "Fat" && contextNow))
       ? organEntries(focus, id, mixed, frame, nutrient)[0]
       : undefined;
   const organDoors = preview &&
@@ -7665,7 +7682,12 @@ export default function Body() {
                       note:
                         !depth && branch.tip?.unit
                           ? "A smaller opening slows air moving through this passage. Early in exhalation, the sacs it supplies can still be filling. Switch between narrow and open at the same instant to see which way the air moves."
-                          : (atOrgan?.note ?? note),
+                          : homeOffer && focus === "stomach"
+                            ? "The stomach mixes food with gastric juice and pushes small portions into the intestine."
+                            : homeOffer && focus === "gut"
+                              ? "Folds line the intestine. Their tiny projections take up nutrients from the passing meal."
+                              : (atOrgan?.note ?? note),
+                      experimentOnly,
                       scope:
                         !depth && branch.tip?.unit
                           ? "One illustrated airway. The volume reading covers both lungs."
@@ -8761,7 +8783,11 @@ export default function Body() {
                   <>
                     <b>
                       {depth?.cellPair && "Half · "}
-                      {depth?.branch && k === "uptake" ? "O₂ · both lungs" : readingName(k)}
+                      {experimentOnly
+                        ? p.name + " · " + (k === "muscleUse" ? "Muscle O₂" : readingName(k))
+                        : depth?.branch && k === "uptake"
+                          ? "O₂ · both lungs"
+                          : readingName(k)}
                     </b>
                     <strong>{noInterval ? "—" : quantityLabel(frame, k)}</strong>
                   </>

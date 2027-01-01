@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**Read an anatomy selection.** In the full-body view, organs with an activity open their illustrated choices in the space beside the figure on wide screens. The phone keeps them under Views and can offer one by the camera. An anatomy-only selection such as the spleen leaves the experiment chart labelled with its experiment. The spleen card describes the red pulp and its role without attributing the muscle reading to it.
+
 **See a selected organ at work.** During Exercise, select the stomach, intestine, pancreas or liver and try a mixed meal. Kidneys and bladder offer a drink. Skin offers heat. The shortcut only appears when that example applies to the current experiment. Enter keeps the original experiment. Returning from the example restores the previous timeline, comparison, selection and camera.
 
 **Keep the insulin route in frame.** Follow insulin holds one view from the chest to the thigh. Turn around the vessels or return to the full figure. The pancreas is brightest on release. It becomes translucent over the veins as the replay moves on, even without a selected beta cell. Inspect the location at either end of each close-up line during lung transit, muscle uptake and storage.

@@ -775,6 +775,7 @@ type Props = {
     note: string;
     scope?: string;
     protein?: number;
+    experimentOnly?: boolean;
     tubeOrigin?: ReturnType<typeof branchCue>;
   };
   activeSample?: NonNullable<ReturnType<typeof activitySample>> & {
@@ -5040,11 +5041,23 @@ export function BodyView(props: Props) {
     [sectionsShown, livePump, ridgeState, cycleState],
   );
   const companion = props.onBodyLink;
-  const showContext = !!(companion || props.exampleNote) && !together && sectionLayout === "wide";
+  const showContext =
+    !!(companion || props.exampleNote || props.selectionViews) && !together && sectionLayout === "wide";
   const slimContext = !!companion && maximized && !together && sectionLayout === "compact";
   // In the compact view there's space for one action beside the camera.
   // Keep the neighbouring organ available in Views while inside is one tap away.
-  const shortEntry = slimContext && props.preview === "liver" ? props.nearbyEntry : undefined;
+  const shortEntry =
+    slimContext && props.preview === "liver"
+      ? props.nearbyEntry
+      : maximized &&
+          !together &&
+          sectionLayout === "compact" &&
+          !companion &&
+          props.selectionViews &&
+          !isLandmark(props.preview)
+        ? props.nearbyEntry
+        : undefined;
+  const entryCue = companion?.cue ?? (props.exampleNote ? "No meal in this run" : "Look inside");
   const nextTissue = companion && (
     <button
       type="button"
@@ -16166,6 +16179,7 @@ export function BodyView(props: Props) {
                 ) : props.selectionInfo.protein !== undefined ? (
                   <small>Protein in stomach · {display(props.frame, "stomachProtein")} g</small>
                 ) : (
+                  !props.selectionInfo.experimentOnly &&
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
                 {ridgeSide || supportingHead ? null : portalSample ? (
@@ -16178,7 +16192,7 @@ export function BodyView(props: Props) {
                   />
                 ) : pressureAt ? null : props.selectionInfo.protein !== undefined ? (
                   <ChainShare long={props.selectionInfo.protein} />
-                ) : intake ? (
+                ) : props.selectionInfo.experimentOnly ? null : intake ? (
                   <div aria-label="Received before minute zero">
                     {receivedSoFar} of {fullAmount} {props.id === "drink" ? "mL water" : "g carbs"} ·
                     illustrated
@@ -29437,14 +29451,14 @@ export function BodyView(props: Props) {
             <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
-              {shortEntry && companion ? (
+              {shortEntry ? (
                 <button
                   type="button"
                   className="followBody"
                   aria-label={shortEntry.label}
                   onClick={shortEntry.open}
                 >
-                  <small>{companion.cue}</small>
+                  <small>{entryCue}</small>
                   <span>
                     {shortEntry.label} <ChevronRight size={14} />
                   </span>
