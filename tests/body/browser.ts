@@ -50514,4 +50514,49 @@ async function inspectBloodAndTissue(
     assert.equal(await cut.inputValue(), "0");
     assert.equal(await cv.getAttribute("data-camera"), camera);
   }
+  {
+    // Restore a first bite straight from the address bar, before the
+    // camera bookmark is added. Select on the figure itself.
+    const q =
+      "case=meal&dose=75&t=48&organ=stomach&scope=body&live=1&arrival=1&swallow=21&view=surface~esophagus&still=1";
+    await p.goto(url + "?" + q);
+    await ready();
+    const cv = p.locator('canvas[data-extent=body-passage][data-gullet="21"][data-camera]'),
+      wall = p.getByLabel("Open stomach in place"),
+      lens = p.locator(".arrivalGlass[data-rect]"),
+      parts = p.getByLabel("Inspect this swallow"),
+      phone = p.viewportSize()!.width < 711;
+    await lens.waitFor();
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    // A close and reopen between two draws remounts the same lens.
+    for (let step = 0; step < 4; step++) {
+      await wall.fill("0");
+      await lens.waitFor({ state: "hidden" });
+      await wall.fill("100");
+      await lens.waitFor();
+    }
+    await p.waitForTimeout(400);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2 - (11 * b.height) / 580,
+      y = b.y + b.height * (b.height < 440 ? 0.16 : 0.144);
+    const pick = async (dy: number) => {
+      if (phone) await p.touchscreen.tap(x, y + dy);
+      else await p.mouse.click(x, y + dy);
+    };
+    await pick(0);
+    await lens.locator('[data-part="bolus"]').waitFor();
+    assert.equal(await parts.inputValue(), "bolus");
+    await parts.selectOption("");
+    await p.waitForTimeout(420);
+    await pick(phone ? 13 : 16);
+    await lens.locator('[data-part="tongue"]').waitFor();
+    assert.equal(await parts.inputValue(), "tongue");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("First swallow through filling").inputValue(), "-35");
+    await click("Step back");
+    await p.locator('canvas:not([data-extent=body-passage])[data-gullet="21"]').waitFor();
+    await click("Frame passage");
+    await cv.waitFor();
+  }
 }

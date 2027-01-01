@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See the soft tissue around the kneecap](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=joint~inside&live=1&back=body&still=1&bend=13&cut=0&angle=surface&pose=0,0,1,0,0,0) · [PR 1191](https://github.com/vulbsti/BioSim/pull/1191). Choose **Cut at pads**. Select the gold wedge below the kneecap, then bend the knee. Clear it to see the gap narrow beside the shin.
+**Current work.** [Hold the bite above the tongue](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&live=1&arrival=1&swallow=21&view=surface~esophagus&still=1) · [PR 1192](https://github.com/vulbsti/BioSim/pull/1192). Touch the gold ring on the face. Clear it and select the tongue just below the bite. Open and close the wall, then play to follow the swallow into the stomach.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the first minutes of a meal from a fresh whole body. Check which tissues draw the eye, what visibly moves inside the body and whether the route to the stomach and intestine feels continuous.
+**Next visible work.** Make sense of the meal at the default 24 minutes. Check how the liver and pancreas respond on the whole figure, where sugar comes from and how the tissue close-ups connect to that response.
 
-**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels tapped both sides of the patella, changed the angle, chose the third pad by name, cleared and closed the cut. Checked walking, seated and saved selections. Sampled cross sections and hit tests through 82°. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested food and water on the atlas. At 1366, 390 and 320 pixels checked direct taps on the body, lens selection, saved views, quick reopen, stepping back and the route through filling into the intestine. Repeated the formerly intermittent close and reopen ten times at 390 pixels. Reproduced the previous order-dependent meniscus failure and verified both checks together. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow the first bite through the mouth on the body · [PR 1192](https://github.com/vulbsti/BioSim/pull/1192)
+
+The opening slider reveals the tongue and throat on the figure during First bite and First sip. The front looks through the dental arch, while the side lens shows it in section. Both follow the same mouthful, including when tapping it. An address without a saved camera now frames this passage. Closing and reopening the wall while paused redraws the magnifier even between identical frames. A regression check for the menisci now establishes full extension before measuring travel. The preceding fat pad check leaves the joint bent.
 
 ### 1 January · Open the knee through its soft tissues · [PR 1191](https://github.com/vulbsti/BioSim/pull/1191)
 

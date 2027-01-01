@@ -429,6 +429,7 @@ varying float facial;
 uniform vec2 foodTissue;
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 uniform bool showPortrait, quietPortrait, showPituitary, showInlet;
+uniform float mouthSection;
 #ifdef PULL
  uniform vec4 landmark;
  uniform float chosen;
@@ -619,7 +620,18 @@ if(showPortrait && context>=0.){
    alpha*=.61+.21*area;
  }
   float cover=mix(alpha,.988+.012*edgeLight,head);
-  if(showInlet) {
+  if(mouthSection>0.){
+   vec3 dir=normalize(cameraPosition-P);
+   vec3 p=P-vec3(0.,1536.,-4.);
+   vec3 depth=vec3(0.,0.,1.)-dir.z*dir;
+   vec3 down=vec3(0.,-1.,0.)+dir.y*dir;
+   vec3 ray=p-dot(p,dir)*dir;
+   float mouth=length(ray-depth*clamp(dot(ray,depth)/max(.001,dot(depth,depth)),0.,71.));
+   float throat=length(ray-down*clamp(dot(ray,down)/max(.001,dot(down,down)),0.,93.));
+   float opening=1.-smoothstep(15.,39.,min(mouth,throat));
+   cover=mix(cover,.088+.12*edgeLight,opening*mouthSection);
+ }
+ if(showInlet) {
     float throat=1.-smoothstep(1558.,1595.,P.y);
     cover=mix(cover,.17+.19*edgeLight,throat*head);
   }
@@ -1046,7 +1058,8 @@ if(atOutlet&&detail.x<14.5)discard;
  #ifdef FACIAL
  ${faceShade}
  if(showPortrait && context==0.){
-      if(type<=2){
+      if(mouthSection>.4 && P.y<1556. && abs(P.x)<37.)discard;
+  if(type<=2){
         // Soften the upper iris under the rim of the moving lid.
         float r=abs(P.x+.65)-30.4;
         float upper=P.y-1595.85+.019*r*r;
@@ -2002,6 +2015,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         showPortrait: { value: false },
         quietPortrait: { value: false },
         showInlet: { value: false },
+        mouthSection: { value: 0 },
         showPituitary: { value: false },
         legFocus: { value: 0 },
         drained: { value: 0 },

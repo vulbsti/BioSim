@@ -373,6 +373,8 @@ function solid(color: number, kind: "muscle" | "mucosa" | "morsel" | "fluid" = "
 // Both the full figure and side section use the same moving atlas surfaces.
 function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?: BodyMeshes) {
   const { add } = scene;
+  const dentalArch = new T.Group();
+  root.add(dentalArch);
   // These bones, teeth, cartilage and muscles are actual atlas surfaces.
   // Use the far side to retain the opening through the cheek.
   function atlas(id: number, label: string, c: number, alpha = 1, parent = root) {
@@ -399,7 +401,7 @@ function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?:
     material.transparent = alpha < 1;
     material.depthWrite = alpha === 1;
     const form = refine(g, gum ? 2 : 1);
-    const side = add("", new T.Mesh(form, material), root);
+    const side = add("", new T.Mesh(form, material), dentalArch);
     side.userData.reference = "FJ" + id;
     const edge = add(
       "",
@@ -409,7 +411,7 @@ function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?:
           .translate(0.25, 0, 0),
         solid(edgeColor, "muscle"),
       ),
-      root,
+      dentalArch,
     );
     return (riding: boolean) => {
       material.clippingPlanes = riding ? null : [lipCut];
@@ -423,7 +425,7 @@ function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?:
     sagittal(1253, 0xb35755, 0xe58372),
     sagittal(3289, 0xdfbe98, 0xd1aa8a, 0.4),
   ];
-  const arch = atlas(3375, "", 0xcba887, 0.63);
+  const arch = atlas(3375, "", 0xcba887, 0.63, dentalArch);
   if (arch) sectionMaxilla(arch.geometry);
   const toothPaint = new T.MeshStandardMaterial({ color: 0xfff2d9, roughness: 0.263, vertexColors: true });
   const nearCheek: T.Mesh[] = [];
@@ -432,7 +434,7 @@ function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?:
     if (!src) continue;
     const g = refine(src, 1);
     enamel(g, id <= 1260 || (id >= 1268 && id <= 1274));
-    const m = add("", new T.Mesh(g, toothPaint), root);
+    const m = add("", new T.Mesh(g, toothPaint), dentalArch);
     m.userData.reference = "FJ" + id;
     if (id < 1268) nearCheek.push(m);
   }
@@ -525,7 +527,7 @@ function upperPassage(scene: ReturnType<typeof diorama>, root: T.Group, meshes?:
       actual.geometry.boundingSphere = null;
     }
   }
-  return { pose, actual, protect };
+  return { pose, actual, protect, dentalArch };
 }
 export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const scene = diorama();
@@ -831,6 +833,47 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
   let mouth: ReturnType<typeof upperPassage> | undefined;
   let throat: ReturnType<typeof passageLayers> | undefined;
   let lastMouth = "";
+  let activePart = "",
+    aboveThroat = false;
+  const overlying = new Map<
+    T.Material,
+    { opacity: number; transparent: boolean; depthWrite: boolean; name: string }
+  >();
+  // Look through the tongue and voice box from the front. Keep the
+  // original materials for the separate side view through the cheek.
+  function front(cosine: number) {
+    if (!head.visible || !mouth) return;
+    mouth.dentalArch.visible = false;
+    if (activePart) return;
+    if (!overlying.size)
+      head.traverse((o) => {
+        if (o instanceof T.Mesh && o.name) {
+          const m = o.material as T.Material;
+          overlying.set(m, { opacity: 0, transparent: false, depthWrite: true, name: o.name });
+        }
+      });
+    const axial = smooth(0.24, 0.94, Math.abs(cosine));
+    for (const [m, state] of overlying) {
+      state.opacity = m.opacity;
+      state.transparent = m.transparent;
+      state.depthWrite = m.depthWrite;
+      const wall = state.name === "tube";
+      const oral = state.name === "tongue" || state.name === "palate" || wall;
+      m.opacity *= wall ? 0.18 : (oral ? 0.72 : 0.95) * (1 - axial * (oral ? 0.71 : 0.76));
+      m.transparent = true;
+      m.depthWrite = false;
+    }
+  }
+  function side() {
+    if (!head.visible || !mouth) return;
+    mouth.dentalArch.visible = true;
+    if (activePart) return;
+    for (const [m, state] of overlying) {
+      m.opacity = state.opacity;
+      m.transparent = state.transparent;
+      m.depthWrite = state.depthWrite;
+    }
+  }
   let receiver: ReturnType<typeof swallowBasin> | undefined, horizontal: T.BufferGeometry | undefined;
   const pocket = new T.Group();
   group.add(pocket);
@@ -929,6 +972,8 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
       );
     }
     const held = intake?.focus(filling && opening > 0 ? target : "");
+    activePart = part;
+    aboveThroat = s < 0;
     windowAt =
       frame === null || opening === 0
         ? undefined
@@ -1000,6 +1045,8 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
     group,
     // The main view has already positioned this exact tissue for the frame.
     posed: { group, update() {} },
+    front,
+    side,
     get windowAt() {
       return windowAt;
     },
@@ -1010,10 +1057,19 @@ export function bodyEsophagus(stomach: T.BufferGeometry, meshes?: BodyMeshes) {
       receiver?.dispose();
       dispose();
     },
-    pickPassage(ray: T.Raycaster, sites: { id: string }[]) {
+    pickPassage(ray: T.Raycaster, sites: { id: string }[], body = false) {
       if (!head.visible || !group.visible) return;
+      const intersections = hits(ray);
+      if (
+        body &&
+        aboveThroat &&
+        (!activePart || activePart === "bolus") &&
+        sites.some((site) => site.id === "bolus") &&
+        intersections.some((h) => h.object === food || h.object === sip)
+      )
+        return "bolus";
       // Ignore inactive batches and the clipped side of the mouth.
-      for (const h of hits(ray)) {
+      for (const h of intersections) {
         const name = h.object.name;
         if (!sites.some((s) => s.id === name)) continue;
         let item: T.Object3D | null = h.object;
