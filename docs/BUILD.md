@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [One glucose, many crossings](http://localhost:3016/body/?case=meal&dose=75&t=94&live=1&still=1&readings=brief) · [PR 1221](https://github.com/vulbsti/BioSim/pull/1221). Choose **Replay** and look in the intestinal window. The larger glucose stays at the same stage. The small rings respond as the whole intestine absorbs more or less each minute. Tap the window and enter to inspect the main sample.
+**Current work.** [Two ways into blood](http://localhost:3016/body/?case=meal&dose=75&t=48&trace=absorption&organ=gut&live=1&back=body&still=1&view=villus~passage~~glucose&phase=.64&angle=with-nutrient) · [PR 1222](https://github.com/vulbsti/BioSim/pull/1222). Select the red cell and drag through 54–73%. The red cell rounds a bend into the wider vessel while the glucose crosses a separate pore. Rotate to see where the vessels meet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the large ring into blood. Inspect where the smaller vessels meet the collecting vessel. Review the junctions on the ride, with a rotated camera and in the whole villus. A tube ending against a transparent wall can look detached.
+**Next visible work.** Start at Meal on both a phone and a wider screen. Pick the stomach and enter. Compare what is immediately visible there with Follow this meal and the deeper views of a wet bite and gastric juice. Make it easier to reach the actual contents from the organ itself.
 
-**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Compared the same glucose phase at 3, 24, 52 and 120 minutes and inspected the brush, tissue and vessel frames. Checked the geometry and the rate response, then tested the window, switching material, zero uptake and returning from inside on phones and desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1218 passed all 802 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the shared open boundaries, continuous motion, red cell volume and a second viewpoint. Tapped the moving cell at the pore, scrubbed into blood and back, reopened the held link and checked the whole-body uptake window at three viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Bring a red cell in from a side capillary beside the absorbing cell · [PR 1222](https://github.com/vulbsti/BioSim/pull/1222)
+
+Open the nine side capillaries onto the supply and return walls. Correct loose connections in the network. Widen one example to show how a red cell turns and changes shape while the glucose crosses the opposite wall. Keep the two entrances in view together and describe the different routes on selection.
 
 ### 1 January · See the rate of absorption across a row of intestinal cells · [PR 1221](https://github.com/vulbsti/BioSim/pull/1221)
 

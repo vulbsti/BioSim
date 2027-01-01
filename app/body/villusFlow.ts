@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mouthSides, joinFeeders } from "./villusJunctions";
 import { meeting, type Tributary } from "./villusDrain";
 import { type Section, scatter, spot, biconcaveDisc } from "./cells";
 import { noise, v3, smooth, sat, pi, sin, cos, min, tissue } from "./tissue";
@@ -27,7 +28,13 @@ export function crossingPoint(start: { p: T.Vector3; n: T.Vector3 }, to: T.Vecto
   const cell = start.p.clone().addScaledVector(start.n, 10.7 - 14.82 * smooth(0.01, 0.574, t));
   return cell.lerp(to, smooth(0.55, 0.8, t));
 }
-export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>, branch?: Tributary) {
+export function fluidExchange(
+  s: Section,
+  a: T.Curve<T.Vector3>,
+  v: T.Curve<T.Vector3>,
+  branch?: Tributary,
+  sideCell?: ReturnType<typeof feedingCell>,
+) {
   const axis = v3(0, 1, 0);
   const lumen = villusLiquid(s);
   const endings = destinationsOn(a, v);
@@ -62,13 +69,24 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
         plasma === undefined
           ? ((2 * (i + 0.19 * sin(i * 2.83))) / 33 + time * pace) % 2
           : (1 + plasma + (2 * (i + 0.5 + 0.06 * sin(i * 2.83))) / 33) % 2;
-      const p = locus(u);
-      const direction = bloodPath(u).getTangentAt(u % 1);
+      // The cell ahead of the sample enters from the side capillary.
+      // Rejoin its original slot as it clears the turn into the return.
+      const incoming = plasma !== undefined && i === 0 ? sideCell?.(u - 1) : undefined;
+      const p = incoming?.p ?? locus(u);
+      const direction = incoming?.direction ?? bloodPath(u).getTangentAt(u % 1);
       const q = new T.Quaternion().setFromUnitVectors(axis, direction);
-      const tilt = new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.68 + 0.47 * sin(time + 8 * u + i));
+      const squeeze = incoming?.squeeze ?? 0;
+      const tilt = new T.Quaternion().setFromAxisAngle(
+        v3(1, 0, 0),
+        T.MathUtils.lerp(0.68 + 0.47 * sin(time + 8 * u + i), pi / 2, squeeze),
+      );
       const e = new T.Euler().setFromQuaternion(q.multiply(tilt), "ZYX");
       const r = (u < 1 ? 1.6 : 1.84) * Math.min(1, u * 34, (2 - u) * 34);
-      red.put(p.x, p.y, p.z, r, r, r, e.z, e.x, e.y);
+      // Edge-on in the narrow passage. Preserve the volume of the
+      // same biconcave mesh as it rounds out in the wider vessel.
+      const radial = 1 - 0.35 * squeeze,
+        thick = 1 + 0.28 * squeeze;
+      red.put(p.x, p.y, p.z, r * radial, r * thick, r / (radial * thick), e.z, e.x, e.y);
     }
     // Alternate spaces in the moving column accept cells from a
     // neighbour. Leave the gap around the sample itself undisturbed.
@@ -133,6 +151,32 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
     carrier.end();
   };
 }
+// A single incoming capillary is enlarged where the glucose enters.
+const exampleRow = 6;
+function feedingCell(path: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>, mouth: number) {
+  const len = path.getLength(),
+    total = outlet.getLength();
+  const start = path.getPointAt(1 - 4.35 / len),
+    centre = outlet.getPointAt(mouth),
+    end = outlet.getPointAt(mouth + 4.35 / total);
+  const bend = new T.QuadraticBezierCurve3(start, centre, end);
+  function location(d: number) {
+    if (d < -4.35) return path.getPointAt(sat(1 + d / len));
+    if (d > 4.35) return outlet.getPointAt(mouth + d / total);
+    return bend.getPoint((d + 4.35) / 8.7);
+  }
+  return (u: number) => {
+    const d = (u - mouth) * total;
+    if (d > 4.35) return;
+    return {
+      p: location(d),
+      direction: location(d + 0.06)
+        .sub(location(d - 0.06))
+        .normalize(),
+      squeeze: 1 - smooth(-1.67, 3.62, d),
+    };
+  };
+}
 // Cross branches open onto the inlet and outlet paths at matched
 // heights. Interconnecting loops begin and end on those branches.
 export function plexus(inlet: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>) {
@@ -146,17 +190,21 @@ export function plexus(inlet: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>) {
       if (h < y === entry) lo = at;
       else hi = at;
     }
-    return curve.getPointAt((lo + hi) / 2);
+    return (lo + hi) / 2;
   }
+  let mouth = 0;
   const rows = Array.from({ length: 9 }, (_, i) => {
     const y = -39 + 8.32 * i;
-    const a = level(y - 1.7 + sin(i * 11), true),
-      b = level(y + 0.91 + cos(i * 7), false);
+    const u = level(y + 0.91 + cos(i * 7), false);
+    if (i === exampleRow) mouth = u;
+    const a = inlet.getPointAt(level(y - 1.7 + sin(i * 11), true)),
+      b = outlet.getPointAt(u);
     const line = Array.from({ length: 10 }, (_, j) => {
       const t = j / 9,
         arc = sin(t * pi),
         p = a.clone().lerp(b, t);
-      p.y += arc * (1.24 * sin(4 * t * pi + i) + 2.05 * cos(2 * t * pi + i * 2));
+      p.y +=
+        arc * (i === exampleRow ? 0.25 : 1) * (1.24 * sin(4 * t * pi + i) + 2.05 * cos(2 * t * pi + i * 2));
       p.z += arc * (2.74 + 0.75 * sin(5 * t + i));
       return p;
     });
@@ -166,8 +214,8 @@ export function plexus(inlet: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>) {
     i === rows.length - 1
       ? []
       : Array.from({ length: 3 }, (_, j) => {
-          const u = 0.19 + 0.297 * j + noise(i + 8 * j) * 0.071,
-            v = u + 0.19 * (noise(i * 2 + j * 7) - 0.5);
+          const u = 0.232 + 0.223 * j + noise(i + 8 * j) * 0.055,
+            v = u + 0.105 * (noise(i * 2 + j * 7) - 0.5);
           const a = path.getPointAt(u),
             b = rows[i + 1].getPointAt(v);
           return new T.CatmullRomCurve3([
@@ -184,14 +232,16 @@ export function plexus(inlet: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>) {
           ]);
         }),
   );
-  return { rows, edges };
+  return { rows, edges, mouth };
 }
 export function capillaries(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
   const paths = plexus(a, v);
   const phase = { value: 0 };
   const tint = tissue(0xb93535, "vessel", 0.27, 1.1, 0.037),
     compile = tint.onBeforeCompile;
-  tint.customProgramCacheKey = () => "villus-capillary-1";
+  tint.transparent = true;
+  tint.depthWrite = false;
+  tint.customProgramCacheKey = () => "villus-capillary-2";
   tint.onBeforeCompile = (shader, renderer) => {
     compile.call(tint, shader, renderer);
     shader.uniforms.transit = phase;
@@ -205,6 +255,9 @@ export function capillaries(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vect
      float a=sin(22.*x-transit+2.5*sin(x*4.));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.017,.073),smoothstep(.0,.97,x));
      diffuseColor.rgb*=.88+.43*smoothstep(-.81,.6,a);
+float meeting=max(1.-smoothstep(.0,.109,x),smoothstep(.891,1.,x));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.039,.072),meeting);
+diffuseColor.a*=1.-.80*meeting;
    `,
       );
   };
@@ -245,16 +298,45 @@ export function capillaries(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vect
       }
     }
   }
+  const feeders: T.TubeGeometry[] = [];
+  const clear = tissue(0xb7485c, "vessel", 0.34, 1.8, 0.05);
+  clear.transparent = true;
+  clear.depthWrite = false;
+  clear.opacity = 0.43;
   for (const [i, p] of paths.rows.entries()) {
-    const g = new T.TubeGeometry(p, 52, 0.56 + 0.093 * sin(i), 12);
+    const showCell = i === exampleRow;
+    const g = new T.TubeGeometry(p, 52, showCell ? 1.47 : 0.56 + 0.093 * sin(i), showCell ? 48 : mouthSides);
     meet(g, up, 2.08, false);
     meet(g, down, 2.8, true);
     g.computeVertexNormals();
-    s.add("blood", new T.Mesh(g, tint));
+    feeders.push(g);
+    const vessel = s.add("blood", new T.Mesh(g, showCell ? clear : tint));
+    vessel.userData.feeder = i + 1;
+    vessel.renderOrder = 5;
   }
   const side = tissue(0xa0333b, "vessel", 0.31, 1.2, 0.045);
-  for (const p of paths.edges) s.add("blood", new T.Mesh(new T.TubeGeometry(p, 16, 0.385, 9), side));
-  return (t: number) => {
-    phase.value = t;
+  const skin = paths.rows[exampleRow].getSpacedPoints(200);
+  const connections: T.TubeGeometry[][] = [[], []];
+  for (const [i, p] of paths.edges.entries()) {
+    const tube = new T.TubeGeometry(p, 24, 0.385, 16);
+    const source = Math.floor(i / 3);
+    if (source === exampleRow || source + 1 === exampleRow) {
+      meet(tube, skin, feeders[exampleRow].parameters.radius, source !== exampleRow);
+      connections[Number(source === exampleRow)].push(tube);
+    }
+    const link = s.add("blood", new T.Mesh(tube, side));
+    if (source === exampleRow || source + 1 === exampleRow)
+      link.userData.adjoining = source === exampleRow ? "start" : "end";
+  }
+  const sample = feeders[exampleRow];
+  connections.forEach((branches, k) =>
+    joinFeeders(branches, [sample], sample.parameters.radialSegments, k === 1),
+  );
+  return {
+    feeders,
+    sideCell: feedingCell(paths.rows[exampleRow], v, paths.mouth),
+    update(t: number) {
+      phase.value = t;
+    },
   };
 }

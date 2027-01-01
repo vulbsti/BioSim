@@ -1,5 +1,6 @@
 import { illustrateCrossing, trajectory } from "./absorptionSection";
 import { lactealWall } from "./lactealWall";
+import { joinFeeders } from "./villusJunctions";
 import { capillaryWall } from "./capillaryWall";
 import { lactealEntry, capillaryEntry, visibleCrossing, inTransit } from "./absorptionStudy";
 import type { Study } from "./depth";
@@ -85,9 +86,16 @@ export function villusScene(): InteriorScene {
     g.finish();
     add("epithelium", new T.Mesh(g.g, surrounding));
   }
-  function tube(name: string, points: number[][], width: number, material: T.Material) {
+  function tube(
+    name: string,
+    points: number[][],
+    width: number,
+    material: T.Material,
+    rows = max(20, points.length * 12),
+    sides = 11,
+  ) {
     const path = new T.CatmullRomCurve3(points.map(([x, y, z]) => v3(x, y, z)));
-    return add(name, new T.Mesh(new T.TubeGeometry(path, max(20, points.length * 12), width, 11), material));
+    return add(name, new T.Mesh(new T.TubeGeometry(path, rows, width, sides), material));
   }
   const lymphPath = new T.CatmullRomCurve3(
     [
@@ -118,6 +126,8 @@ export function villusScene(): InteriorScene {
     ],
     2.08,
     vessel,
+    288,
+    56,
   );
   const outflow = tube(
     "blood",
@@ -140,6 +150,7 @@ export function villusScene(): InteriorScene {
   const a = inflow.geometry.parameters.path,
     v = outflow.geometry.parameters.path;
   const capillaryActivity = capillaries(section, a, v);
+  joinFeeders(capillaryActivity.feeders, [inflow.geometry], inflow.geometry.parameters.radialSegments, true);
   // Lymph has a blind tip. The stream runs back down to the base,
   // alongside the capillary return. It cannot start at the blood loop.
   const milk = tissue(0xffefab, "fluid", 0.2, 3);
@@ -209,8 +220,13 @@ export function villusScene(): InteriorScene {
   const routeOf = trajectory(v, lymphPath);
   const crossing = illustrateCrossing(section, routeOf);
   const entry = lactealWall(section, lymphPath, lymph, routeOf("fat", lactealEntry));
-  const capillary = capillaryWall(section, outflow, routeOf("glucose", capillaryEntry));
-  const exchange = fluidExchange(section, a, v, capillary.tributary);
+  const capillary = capillaryWall(
+    section,
+    outflow,
+    routeOf("glucose", capillaryEntry),
+    capillaryActivity.feeders,
+  );
+  const exchange = fluidExchange(section, a, v, capillary.tributary, capillaryActivity.sideCell);
   const wallOpacity = capillary.wall.opacity;
   const poreCentre = routeOf("glucose", capillaryEntry).p;
   const bloodFocus = new Set<T.Material>(),
@@ -328,7 +344,7 @@ export function villusScene(): InteriorScene {
     const cut = route ? 1 : sat(opening);
     const neighbours = route === "glucose" && !target && group.userData.zone === "window";
     wall(cut, !!route, neighbours ? f.absorption : 0, elapsed);
-    capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
+    capillaryActivity.update(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
     showSample = !!study?.transfer;
     if (preview || (route && (target === "uptake" || (!target && group.userData.zone === "surface")))) {
       focus("uptake", route === "fat" ? toLymph : toBlood);
@@ -364,6 +380,13 @@ export function villusScene(): InteriorScene {
     group.userData.rideAim = undefined;
     if (traced) {
       group.localToWorld(follow.copy(traced.p));
+      // Show the incoming red cell and the pore together. Let the
+      // sample catch up with the view as it turns into the vessel.
+      if (group.userData.zone === "with-nutrient" && route !== "fat" && elapsed > 0.45 && elapsed < 0.73) {
+        rideAim.copy(traced.p);
+        rideAim.y -= Math.max(0, traced.p.y - poreCentre.y + 2.85) * smooth(0.45, 0.601, elapsed);
+        group.userData.rideAim = group.localToWorld(rideAim);
+      }
       // Use the ordinary brush-to-base path as the common camera track.
       // The fat parcel takes a detour through the ER and Golgi. Follow
       // that parcel again as it leaves, retaining its real position for picks.
