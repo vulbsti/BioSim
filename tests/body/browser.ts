@@ -52355,4 +52355,47 @@ async function inspectLiveExperiments(
     assert.equal(await t.inputValue(), "94");
     assert.equal(await bar.inputValue(), "51");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&trace=absorption&organ=gut&live=1&back=body&still=1&view=villus~passage~~glucose&phase=.64&angle=with-nutrient",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-nutrient][data-crossing=glucose]");
+    const bar = p.getByLabel("Scrub absorption"),
+      caption = p.locator(".currentStep");
+    await cv.waitFor();
+    await caption.filter({ hasText: "a side vessel" }).waitFor();
+    await p.waitForTimeout(490);
+    const held = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const unit = Math.min(box.width / 27, box.height / 23.5) * 1.32;
+    const x = box.x + box.width / 2 - 3.64 * unit,
+      y = box.y + box.height / 2 + 3.69 * unit;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=blood]").waitFor();
+    await caption.filter({ hasText: "red cell bends" }).waitFor();
+    assert.equal(await bar.inputValue(), "64");
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    assert.deepEqual(await cv.boundingBox(), box);
+    const at = await cv.screenshot();
+    await bar.fill("73");
+    await caption.filter({ hasText: "spreads out again" }).waitFor();
+    await p.waitForTimeout(380);
+    assert.ok(await frameChanged(at, await cv.screenshot(), 1, 0, 2));
+    await bar.fill("64");
+    await caption.filter({ hasText: "red cell bends" }).waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await cv.getAttribute("data-camera"), held);
+    assert.ok(!(await frameChanged(at, await cv.screenshot(), 1, 0, 0.17)));
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.locator("canvas[data-target=blood]").waitFor();
+    await caption.filter({ hasText: "red cell bends" }).waitFor();
+    assert.equal(await bar.inputValue(), "64");
+  }
 }

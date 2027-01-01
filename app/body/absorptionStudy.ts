@@ -331,10 +331,13 @@ export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): M
           start: 0.607,
           at: capillaryEntry,
           name: "Through a pore",
-          what:
-            "One possible way into blood. The " +
-            uptakeKinds[k].cue +
-            " passes through a tiny window in the vessel lining. The opening is enlarged here.",
+          what: !edge
+            ? "The " +
+              uptakeKinds[k].cue +
+              " crosses an enlarged pore. Look for a red cell arriving through a side vessel."
+            : "One possible way into blood. The " +
+              uptakeKinds[k].cue +
+              " passes through a tiny window in the vessel lining. The opening is enlarged here.",
         },
     {
       start: joinVessel,
@@ -392,7 +395,7 @@ export const liningChoices: Record<CrossingPart, string> = {
 export function crossingPart(key?: string): CrossingPart | undefined {
   return key && Object.hasOwn(crossingParts, key) ? (key as CrossingPart) : undefined;
 }
-export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
+export function crossingCaption(part: CrossingPart, k: Crossing, t: number, villus = false) {
   const fat = k === "fat";
   switch (part) {
     case "brush":
@@ -431,6 +434,10 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
           ? exitSteps.reduce((what, step) => (t >= step.start ? step.what : what), exitSteps[0].what)
           : "The cell releases material here. Tissue fluid separates it from blood.";
     case "blood":
+      if (villus && !fat && t >= 0.51 && t < 0.76)
+        return t < 0.68
+          ? "A red cell bends through a side vessel. The sample crosses a pore into plasma."
+          : "The red cell spreads out again. Plasma carries the sample along behind it.";
       return fat
         ? "Red cells pass through this loop. The large fat package takes the pale vessel."
         : "Material enters the plasma between red cells. The blood heads to the liver.";

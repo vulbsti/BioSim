@@ -1,4 +1,5 @@
 import * as T from "three";
+import { joinFeeders } from "./villusJunctions";
 import { joinVenule, widen, type Tributary } from "./villusDrain";
 import type { Section } from "./cells";
 import { v3, bump, sin, cos, pi, sheet, tissue } from "./tissue";
@@ -10,8 +11,9 @@ export function capillaryWall(
   scene: Section,
   tube: T.Mesh<T.TubeGeometry>,
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
+  feeders: T.TubeGeometry[],
 ) {
-  const patch = capillarySleeve(scene, { ...tube.geometry.parameters, collect: true }, entry);
+  const patch = capillarySleeve(scene, { ...tube.geometry.parameters, feeders }, entry);
   return {
     ...patch,
     show(active: boolean) {
@@ -23,10 +25,11 @@ export function capillaryWall(
 
 export function capillarySleeve(
   scene: Section,
-  { path, radius, collect = false }: { path: T.Curve<T.Vector3>; radius: number; collect?: boolean },
+  { path, radius, feeders }: { path: T.Curve<T.Vector3>; radius: number; feeders?: T.TubeGeometry[] },
   entry: { u: number; p: T.Vector3; vessel: T.Vector3 },
   parent?: T.Group,
 ) {
+  const collect = !!feeders;
   const axis = path.getTangentAt(entry.u);
   const radial = entry.p.clone().sub(entry.vessel);
   const along = path.getLength(),
@@ -186,7 +189,9 @@ export function capillarySleeve(
         k = (j - 64) / 32;
       const end = Math.abs(k) < 1 ? outer * cos((k * pi) / 2) : 0;
       const near = windows.find((w) => j >= w.first && j <= w.last);
-      const gap = near ? Math.sqrt(Math.max(0, near.r ** 2 - (x - near.x) ** 2)) : 0;
+      const gap = near
+        ? Math.sqrt(Math.max(0, near.r ** 2 - (x - near.x) ** 2))
+        : 0.125 * T.MathUtils.smoothstep(Math.abs(x), 3.6, 5.12);
       const mid = span(x, sign);
       for (let i = 0; i <= band.rows; i++) {
         const upper = i > row;
@@ -219,6 +224,7 @@ export function capillarySleeve(
   }
   const before = sleeve(-1),
     after = sleeve(1);
+  if (feeders) joinFeeders(feeders, [before.geometry, after.geometry], 128);
   const lip = sheet(10, 64);
   const rim = scene.add("pore", new T.Mesh(lip.g, edge), parent);
   rim.renderOrder = 7;

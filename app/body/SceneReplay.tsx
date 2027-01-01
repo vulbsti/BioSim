@@ -518,7 +518,7 @@ export function ReplayPlayer({
                     ? label
                     : crossingParts[part]}
                 </strong>
-                <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
+                <p>{crossingCaption(part, d.transfer!, clock.current, d.kind === "villus")}</p>
               </div>
             ))}
         {d.effect && d.target && (

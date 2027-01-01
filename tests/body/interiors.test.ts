@@ -27551,3 +27551,97 @@ test("The window shows glucose crossing a row of real neighbours at a held phase
   assert.equal(draw(0.68).length, 0);
   scene.dispose();
 });
+
+test("The villus capillaries share open rims and one red cell joins beside the sugar", () => {
+  const scene = villusScene();
+  try {
+    const flows = scene.group.children.filter((o) => o.userData.feeder) as T.Mesh<T.TubeGeometry>[];
+    assert.equal(flows.length, 9);
+    const point = (g: T.BufferGeometry, i: number) =>
+      new T.Vector3().fromBufferAttribute(g.attributes.position, i);
+    const edges = new Set<string>();
+    for (const o of scene.group.children) {
+      if (!(o instanceof T.Mesh)) continue;
+      const r = o.geometry.parameters?.radius;
+      if (!o.geometry.attributes.membrane && r !== 2.08 && r !== 1.47) continue;
+      const g: T.BufferGeometry = o.geometry,
+        idx = g.index!.array;
+      const boundary = new Set<number>(),
+        count = g.attributes.position.count;
+      for (let i = 0; i < idx.length; i += 3)
+        for (let j = 0; j < 3; j++) {
+          const a = idx[i + j],
+            b = idx[i + ((j + 1) % 3)],
+            key = Math.min(a, b) * count + Math.max(a, b);
+          if (!boundary.delete(key)) boundary.add(key);
+        }
+      for (const key of boundary)
+        edges.add(
+          [
+            point(g, Math.floor(key / count))
+              .toArray()
+              .join(),
+            point(g, key % count)
+              .toArray()
+              .join(),
+          ]
+            .sort()
+            .join("|"),
+        );
+    }
+    const rim = (g: T.TubeGeometry, start: number) => {
+      const { radialSegments: n } = g.parameters;
+      for (let j = 0; j < n; j++) {
+        const a = point(g, start + j),
+          b = point(g, start + j + 1);
+        assert.ok(a.distanceTo(b) > 0.018, "no collapsed edge at a vessel mouth");
+        assert.ok(edges.has([a.toArray().join(), b.toArray().join()].sort().join("|")));
+      }
+    };
+    for (const { geometry: g } of flows) {
+      rim(g, 0);
+      rim(g, g.parameters.tubularSegments * (g.parameters.radialSegments + 1));
+    }
+    const sides = scene.group.children.filter((o) => o.userData.adjoining) as T.Mesh<T.TubeGeometry>[];
+    assert.equal(sides.length, 6);
+    for (const link of sides) {
+      const g = link.geometry;
+      rim(
+        g,
+        link.userData.adjoining === "start"
+          ? 0
+          : g.parameters.tubularSegments * (g.parameters.radialSegments + 1),
+      );
+    }
+    const f = timeline("meal", 75)[48],
+      route = studyFor("gut", "villus~~~glucose", "meal")!;
+    const cells = scene.group.children.find(
+      (o) => o.name === "blood" && o instanceof T.InstancedMesh,
+    ) as T.InstancedMesh;
+    const small = flows.find((o) => o.geometry.parameters.radius > 1)!.geometry.parameters;
+    const large = (
+      scene.group.children.find(
+        (o) => o.name === "blood" && o instanceof T.Mesh && o.geometry.parameters?.radius === 2.8,
+      ) as T.Mesh<T.TubeGeometry>
+    ).geometry.parameters;
+    const m = new T.Matrix4();
+    let before: T.Vector3 | undefined;
+    let volume = 0;
+    let side = false,
+      down = false;
+    for (let j = 460; j <= 740; j += 2) {
+      scene.update(f, 0, 0, "", 1, j / 1000, false, route);
+      cells.getMatrixAt(0, m);
+      const p = new T.Vector3().setFromMatrixPosition(m);
+      if (!volume) volume = m.determinant();
+      assert.ok(Math.abs(m.determinant() - volume) < 0.0001);
+      if (before) assert.ok(p.distanceTo(before) < 0.65);
+      if (j === 460) side = small.path.getSpacedPoints(260).some((q) => q.distanceTo(p) < 0.08);
+      if (j === 740) down = large.path.getSpacedPoints(1250).some((q) => q.distanceTo(p) < 0.08);
+      before = p;
+    }
+    assert.ok(side && down);
+  } finally {
+    scene.dispose();
+  }
+});
