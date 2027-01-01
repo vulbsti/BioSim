@@ -9565,6 +9565,7 @@ try {
     await ready();
     await p.locator("canvas[data-extent=at-bite-1][data-target=bite-1]").waitFor();
     assert.equal(await clock.inputValue(), "24");
+    await click("Explore here");
     await click("Face outlet");
     await p.locator("canvas[data-tissue=antrum][data-target=bite-1]").waitFor();
     await click("Back to cutaway");
@@ -9582,6 +9583,7 @@ try {
       minute = p.getByLabel("Meal minute");
     const bar = p.getByLabel("Protein remaining in the stomach");
     await p.locator("canvas[data-extent=at-bite-1]").waitFor();
+    await click("Explore here");
     await click("One protein cut");
     await cut.fill("42");
     await minute.selectOption("24");
@@ -10353,6 +10355,7 @@ try {
     await p.waitForTimeout(440);
     assert.ok(await surfaceChanged(soft, await cv.screenshot()));
     assert.equal(await time.inputValue(), "24");
+    await click("Explore here");
     await click("Face outlet");
     await click("Back to cutaway");
     await p.locator("canvas[data-target=bite-1][data-tissue=cutaway]").waitFor();
@@ -10365,6 +10368,7 @@ try {
         "?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.68&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
     );
     await ready();
+    await click("Explore here");
     await click("Watch sorting");
     const ring = p.locator("canvas[data-extent=pylorus]");
     const clock = p.getByLabel("Experiment time"),
@@ -10396,7 +10400,10 @@ try {
     assert.equal(await wave.inputValue(), "68");
     await clock.fill("0");
     await ready();
+    await click("Explore here");
+    await p.getByRole("dialog", { name: "Around this bite" }).waitFor();
     assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
+    await p.keyboard.press("Escape");
   }
   {
     await p.goto(
@@ -12466,6 +12473,7 @@ try {
     await ready();
     const cv = p.locator(".bodyScene canvas");
     const wave = p.getByLabel("Scrub stomach contraction");
+    await click("Explore here");
     await click("Watch sorting");
     await p.locator("canvas[data-extent=pylorus][data-target=sorting]").waitFor();
     assert.equal(await wave.inputValue(), "52");
@@ -20317,6 +20325,7 @@ async function inspectWorkingStructures(
     assert.ok(!(await mealChanged(rewind, half)), "At twelve minutes the same wet pieces return");
     await click("Follow this bite");
     await p.locator("canvas[data-extent=at-bite-7]").waitFor();
+    await click("Explore here");
     await click("Face outlet");
     await click("Back inside");
     await tilt.waitFor();
@@ -35044,6 +35053,7 @@ async function inspectLocalReplays(
     await p.keyboard.press("Escape");
     await p.getByRole("button", { name: "Hide controls", exact: true }).waitFor();
     assert.equal(await bite.getAttribute("data-camera"), pose);
+    await click("Explore here");
     await click("Face outlet");
     await p.getByLabel("Approach the stomach outlet").waitFor();
   }
@@ -39388,6 +39398,7 @@ async function inspectTissueConnections(
       await restored();
     };
     await back();
+    await click("Explore here");
     await click("Watch sorting");
     await p.locator("canvas[data-extent=pylorus]").waitFor();
     await wave.fill("86");
@@ -51000,5 +51011,78 @@ async function inspectBloodAndTissue(
         });
       }),
     );
+  }
+  {
+    // Selecting a nearby structure must leave the bite where it was,
+    // including when the number of visible actions changes.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=antrum~cutaway!!bite-4~bite-4&angle=at-bite-4&phase=.39&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=at-bite-4][data-target=bite-4]");
+    const time = p.getByLabel("Experiment time"),
+      squeeze = p.getByLabel("Scrub stomach contraction");
+    const menu = p.getByRole("dialog", { name: "Around this bite" });
+    const open = async () => {
+      await click("Explore here");
+      await menu.waitFor();
+      assert.ok(await menu.evaluate((el) => el.scrollWidth === el.clientWidth));
+    };
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    const eye = await cv.getAttribute("data-camera");
+    const bounds = (await cv.boundingBox())!;
+    if (p.viewportSize()!.width <= 390)
+      assert.ok(bounds.height >= Math.min(300, p.viewportSize()!.height * 0.32));
+    await open();
+    assert.equal(await menu.locator("button[aria-pressed]").count(), 6);
+    await p.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    for (const [label, id] of [
+      ["Folds", "lining"],
+      ["Juice", "juice"],
+      ["Outlet", "gate"],
+    ] as const) {
+      await open();
+      await menu.getByRole("button", { name: label, exact: true }).click();
+      const picked = p.locator('canvas[data-extent=at-bite-4][data-target="' + id + '"]');
+      await picked.waitFor();
+      await p.waitForTimeout(280);
+      assert.equal(await picked.getAttribute("data-camera"), eye);
+      assert.deepEqual(await picked.boundingBox(), bounds);
+      await click("Back to Bite 4");
+      await cv.waitFor();
+    }
+    await open();
+    await click("In the juice");
+    await p.locator("canvas[data-tissue=gastric-fluid]").waitFor();
+    await click("Back inside");
+    await cv.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await squeeze.inputValue(), "39");
+    assert.equal(await time.inputValue(), "48");
+    await click("Watch breakup");
+    await p.getByRole("button", { name: "Pause breakup" }).waitFor();
+    await open();
+    const at = await time.inputValue();
+    await p.waitForTimeout(970);
+    assert.equal(await time.inputValue(), at);
+    await click("Close bite choices");
+    await p.getByRole("button", { name: "Watch breakup", exact: true }).waitFor();
+    assert.equal(await squeeze.inputValue(), "39");
+
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=0&path=Carbs.4&trace=absorption&organ=stomach&view=antrum~cutaway!!bite-4~bite-4&angle=at-bite-4&phase=.39&still=1",
+    );
+    await ready();
+    await open();
+    for (const label of ["Watch sorting", "One protein cut"]) {
+      assert.equal(await menu.getByRole("button", { name: label, exact: true }).count(), 0);
+    }
+    await click("Close bite choices");
   }
 }
