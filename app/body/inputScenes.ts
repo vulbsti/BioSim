@@ -39,7 +39,7 @@ export const questions: Question[] = [
     options: ["ldl", "scan"],
     result: "branchSupply",
     outcome: "Supply to one branch",
-    action: "Open artery",
+    action: "See on body",
     at: 48,
   },
   {
@@ -108,8 +108,13 @@ export function sceneFor(series: Series, index: number, key: Condition) {
     trace: q.result,
   });
   if (recipe) query.set("food", "mixed");
-  if (key === "scan" || key === "ldl")
-    return { same, exp, dose, seconds, recipe, href: "/pulse/?" + query + "#artery" };
+  if (key === "scan" || key === "ldl") {
+    const pulse = "/pulse/?" + query + "#artery";
+    query.set("live", "1");
+    query.set("wide", "1");
+    query.set("still", "1");
+    return { same, exp, dose, seconds, recipe, pulse, href: same ? undefined : "/body/?" + query };
+  }
   if (key === "sensitivity") {
     query.set("watch", "insulin");
     query.set("pair", "1");

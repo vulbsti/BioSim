@@ -7094,6 +7094,14 @@ test("each prepared example preserves the active experiment or opens a compatibl
         assert.equal(scene.dose, 30);
         assert.equal(scene.seconds, (39 * scene.exp.minutes) / 4);
       }
+      if (key === "ldl" || key === "scan") {
+        const lab = new URL(scene.pulse!, "http://localhost");
+        assert.equal(lab.pathname, "/pulse/");
+        assert.equal(lab.hash, "#artery");
+        assert.equal(lab.searchParams.get("compare"), key);
+        assert.equal(lab.searchParams.get("t"), String(scene.same ? 39 : q.at));
+        assert.equal(!!scene.href, !scene.same);
+      }
       if (!scene.href) {
         assert.ok(scene.same);
         continue;
@@ -7105,8 +7113,10 @@ test("each prepared example preserves the active experiment or opens a compatibl
       assert.equal(parsed.dose, scene.dose);
       assert.equal(parsed.index, scene.same ? 39 : q.at);
       assert.equal(parseTrial(parsed.id, params), key);
-      if (key === "scan" || key === "ldl") assert.equal(path.hash, "#artery");
-      else if (key === "sensitivity") {
+      if (key === "scan" || key === "ldl") {
+        assert.equal(path.pathname, "/body/");
+        for (const flag of ["live", "wide", "still"]) assert.equal(params.get(flag), "1");
+      } else if (key === "sensitivity") {
         assert.equal(params.get("watch"), "insulin");
         assert.equal(params.get("pair"), "1");
         assert.equal(params.get("food"), "mixed");

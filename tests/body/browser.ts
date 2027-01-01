@@ -5715,7 +5715,7 @@ try {
     assert.match(await finding.innerText(), /Unknown/);
     await click("With a scan");
     assert.match(await finding.innerText(), /60 % diameter loss/);
-    const link = await dlg.getByRole("link", { name: "Open artery" }).getAttribute("href");
+    const link = await dlg.getByRole("link", { name: "Vary narrowing in Pulse" }).getAttribute("href");
     const scan = new URL(link!, url);
     assert.equal(scan.hash, "#artery");
     assert.equal(scan.searchParams.get("compare"), "scan");
@@ -49767,5 +49767,57 @@ async function inspectBloodAndTissue(
     await open.filter({ hasText: "Open 0% –" }).waitFor();
     assert.ok(parseInt((await now.innerText()).slice(5)) > 0);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    // A prepared finding can lead back to the same exercise and the two
+    // sites that it affects. The separate adjustable artery remains linked.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2455!wall~~to-FJ2455&pose=0,0,1,0,0,0&angle=air-inside&cut=95&phase=0.165&still=1",
+    );
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      dlg = p.locator("dialog.inputsPanel"),
+      artery = p.getByRole("button", { name: "Compare · Heart artery", exact: true }),
+      muscle = p.getByRole("button", { name: "Compare · Heart muscle", exact: true });
+    await p.getByLabel("Travel along the bronchus").waitFor();
+    await click("Body inputs");
+    await click("Artery inputs");
+    await click("With a scan");
+    const action = dlg.getByRole("button", { name: "See on body" });
+    const rect = (await action.boundingBox())!;
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= p.viewportSize()!.height, "primary action fits");
+    await action.click();
+    await ready();
+    await artery.waitFor();
+    await muscle.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    const pose = await p.locator("canvas[data-camera]").first().getAttribute("data-camera");
+    await click("Check at rest");
+    await click("Check effort");
+    await click("Use LDL only");
+    await p.getByText("No artery image supplied", { exact: true }).waitFor();
+    await artery.click();
+    await p.getByText("Opening unknown", { exact: true }).waitFor();
+    assert.ok(await p.getByRole("button", { name: "Plaque", exact: true }).isDisabled());
+    await click("Add example scan");
+    await p.locator(".branch-finding", { hasText: "16% area left" }).waitFor();
+    await click("Full body");
+    await muscle.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await p.locator("canvas[data-camera]").first().getAttribute("data-camera"), pose);
+    await p.goto(url + "?case=meal&dose=75&t=66&food=mixed&still=1&live=1");
+    await ready();
+    await click("Body inputs");
+    await click("Artery inputs");
+    await dlg.getByRole("link", { name: "Start Exercise" }).click();
+    await artery.waitFor();
+    await muscle.waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "ldl");
+    await p.getByText("No artery image supplied", { exact: true }).waitFor();
+    await p.goBack();
+    await ready();
+    await clock.waitFor({ state: "attached" });
+    assert.equal(await clock.inputValue(), "66");
   }
 }
