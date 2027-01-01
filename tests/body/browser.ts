@@ -53306,4 +53306,64 @@ async function inspectLiveExperiments(
     assert.equal(await p.getByLabel("Open red cell").inputValue(), "95");
     assert.equal(await p.getByLabel("Blood in the section").inputValue(), "46");
   }
+  {
+    // Start in a meal so an accidental jump to the exercise example is visible.
+    await p.goto(url + "?case=meal&dose=75&t=94&still=1&live=1");
+    await ready();
+    await click("Explore");
+    const field = p.getByLabel("Search activities"),
+      first = p.locator(".explorer .destination:visible").first();
+    await field.fill("airway branches");
+    await first.locator('[data-scene="airway-tree"]').waitFor();
+    const example = new URL((await first.getAttribute("href"))!, url);
+    assert.equal(example.searchParams.get("view"), "activity~~wall");
+    await click("Step inside");
+    await first.locator('[data-scene="airway-fork"]').waitFor();
+    await click("Step inside");
+    await click("This experiment");
+    const tap = async (name: string) => {
+      const btn = p.getByRole("button", { name, exact: true }).first();
+      if (p.viewportSize()!.width < 711) await btn.tap();
+      else await btn.click();
+    };
+    await first.filter({ hasText: "Follow air through lung branches" }).click();
+    const wall = p.getByLabel("Open the lungs", { exact: true }),
+      menu = p.getByLabel("Inspect breathing structure"),
+      phase = p.getByLabel("Scrub one breath"),
+      cv = p.locator('.bodyScene[data-state="ready"] canvas[data-camera]');
+    await p.locator(".lungGuide[data-wall]").waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(660);
+    assert.equal(await wall.inputValue(), "100");
+    const camera = await cv.getAttribute("data-camera");
+    await tap("Right lower branches");
+    await tap("Right lower · Lateral basal");
+    assert.equal(await menu.inputValue(), "FJ2455");
+    await phase.fill("72");
+    await menu.selectOption("FJ2447");
+    await heading("Left posterior");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await menu.selectOption("FJ2455");
+    await tap("Enter right lower branch · base · side");
+    await heading("Right lower · lateral basal");
+    await tap("Small airway");
+    await heading("Inside a small airway");
+    await tap("Air sac ›");
+    await heading("Inside an air sac");
+    await tap("Back to airway");
+    await tap("Back to branch");
+    await tap("Back to lungs");
+    await heading("Right lateral basal");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await menu.inputValue(), "FJ2455");
+    assert.equal(await phase.inputValue(), "72");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("case"), "meal");
+    assert.equal(link.searchParams.get("t"), "94");
+    assert.equal(link.searchParams.get("view"), "activity~FJ2455~wall");
+  }
 }

@@ -28,6 +28,7 @@ export const firstLook = [
   "stomach-swallow",
   "air-sac",
   "gut-bend",
+  "airway-tree",
   "villus-glucose",
   "artery-current",
   "juice-ride",

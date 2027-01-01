@@ -50,6 +50,7 @@ const examples = {
     "Exercise · 8 min",
     "case=run&dose=60&t=48&angle=behind-wall-1&phase=.39&cut=100&pose=0,0,1,0,0,0&still=1",
   ],
+  "airway-tree": ["Five lobes · one breath", run + "&cut=100&phase=.165"],
   "airway-fork": [
     "Inside a small airway",
     "case=run&dose=60&t=48&angle=bore&cut=74&phase=.34&pose=0,0,1,0,0,0&still=1",
@@ -298,6 +299,7 @@ export type Destination = {
     | "bronchi"
     | "inside"
     | "activity"
+    | "activity~~wall"
     | "delivery"
     | "#chambers"
     | "#artery/60/cross";
@@ -1403,11 +1405,21 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Breathing",
-    title: "Find an airway branch",
+    title: "Follow air through lung branches",
+    region: "lungs",
+    view: "activity~~wall",
+    preset: "airway-tree",
+    viewpoint: true,
+    words:
+      "airways airway branches bronchial tree bronchi bronchus lungs lung lobe lobes breathing airflow inhale exhale chest windpipe trachea",
+  },
+  {
+    subject: "Breathing",
+    title: "Map airways beside blood vessels",
     region: "lungs",
     view: "bronchi",
     preset: "exercise",
-    words: "bronchus bronchi air diaphragm lung oxygen trachea",
+    words: "bronchus bronchi air diaphragm lung oxygen trachea airways and pulmonary arteries veins",
   },
   {
     subject: "Breathing",
@@ -2001,7 +2013,7 @@ export const destinations: Destination[] = [
     view: "bronchiole~activity!FJ2458",
     preset: "airway-fork",
     viewpoint: true,
-    words: "branch upper lower airway fork bronchiole inside air split",
+    words: "branch upper lower airways branches bronchial tree airway fork bronchiole inside air split",
   },
   {
     subject: "Breathing",

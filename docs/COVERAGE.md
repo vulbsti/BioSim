@@ -586,7 +586,7 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
-**[Find a working branch](TOURS.md#lungs-and-oxygen).** From Exercise choose Follow a breath and then Inside. The same lung opening can be made gradually from Surface. Pick a lobe and branch, hold an exhale and switch to Layers for the anatomy. Return to Inside with the branch and breath held. Check the selectable labels and the actual camera on narrow screens.
+**[Find a working branch](TOURS.md#lungs-and-oxygen).** In Explore, “airway branches” opens the breathing tree and Step inside takes you into an airway. From Exercise choose Follow a breath and then Inside. The same lung opening can be made gradually from Surface. Pick a lobe and branch, hold an exhale and switch to Layers for the anatomy. Return to Inside with the branch and breath held. Check the selectable labels and the actual camera on narrow screens.
 
 **Air now and over a breath** · Check the level in the magnified tissue before entering its airway. The value above the left bar inside the airway should match. Both bars use the open sample’s change in volume as their scale. At a held instant they can move in opposite directions. Per breath reports the difference between the minimum and maximum over a cycle. Remove the narrowing and check both levels together at the turn.
 

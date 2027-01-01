@@ -1056,6 +1056,12 @@ test("Every Explore example opens a real scene and each in-place destination wor
     }
     assert.equal(query.get("organ"), d.region);
     assert.equal(query.get("view"), d.view);
+    if (d.view === "activity~~wall") {
+      assert.equal(d.region, "lungs");
+      assert.equal(query.get("cut"), "100");
+      assert.equal(query.has("still"), false);
+      continue;
+    }
     if (d.view === "inside" || d.view === "bronchi") continue;
     if (d.view === "delivery" || d.view === "activity") {
       assert.ok(d.region === "vessels" || (d.view === "activity" && d.region === "heart"));
@@ -5973,6 +5979,22 @@ test("each newer viewpoint has one searchable sample without borrowing settings 
   }
   assert.equal(findScenes("Akt2", null, "drink").length, 0);
   assert.ok(findScenes("jet", null, "drink").some((d) => sceneKey(d) === "bladder-floor"));
+});
+test("Lung branch searches open the moving tree before the airway fork and separate vessel layers", () => {
+  for (const q of ["inside my lungs", "airway branches", "bronchi", "bronchial tree", "lung lobes"]) {
+    for (const id of ["meal", "heat", "drink", "run"] as const) {
+      const list = findScenes(q, null, id);
+      assert.equal(sceneKey(list[0]), "airway-tree", q);
+      assert.equal(list[0].view, "activity~~wall");
+      if (q !== "lung lobes") {
+        const within = list.find((d) => insideViews.includes(previewId(d)));
+        assert.ok(within, q);
+        assert.equal(sceneKey(within), "airway-fork");
+      }
+    }
+  }
+  assert.equal(findScenes("airways and arteries", null)[0]?.view, "bronchi");
+  assert.deepEqual(findScenes("inside my lungs with fever", null), []);
 });
 test("The browser shows each activity once in its anatomical area with a distinct preview key", () => {
   const list = anatomicalOrder(destinations);
