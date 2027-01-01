@@ -8,7 +8,7 @@ import { detailsFor } from "./explore";
 import { exerciseDepth, exposedInExercise } from "./perfusion";
 import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
-import { legSegments, lungSide, type LegTrace } from "./legTrace";
+import { legSegments, lungSide, upperAndRenalSegments, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import {
   type IsletOutlet,
@@ -91,6 +91,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   const network = createVesselFlow(graph, new Map());
   const valid = connectedSegments(graph);
   const calf = legSegments(graph, valid),
+    branches = upperAndRenalSegments(graph, valid),
     lungs = lungSide(graph, valid);
   const fibre = meshes.get("muscle")?.material.uniforms.legFocus;
   const clock = new T.Vector4(0, 0, 0, 0);
@@ -178,7 +179,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     signal = 0,
     leg = 0,
     pickedWall = "",
-    paired = false,
+    paired = "",
     count = 0;
   return {
     dispose() {
@@ -388,6 +389,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       outlet?: IsletOutlet,
       joined = false,
       portalScene?: T.Scene,
+      heartRoutes = false,
     ) {
       portalDetail.value = portalScene && mode === 3 && !joined ? (cursor >= 0.301 ? 2 : 1) : 0;
       if (portal) portal.group.visible = !!portalDetail.value;
@@ -401,7 +403,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       else viaRight.x = -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
       const selected = direction || mode === 3 ? chosen : "";
-      const includeBoth = !!returning && mode === 1 && key === "all" && !direction;
+      const includeBoth =
+        returning && mode === 1 && key === "all" && !direction ? (heartRoutes ? "body" : "legs") : "";
       if (fibre) fibre.value = direction;
       // The explicit single-route view follows the selected vessel
       // behind every layer. The ordinary overview respects occlusion.
@@ -448,7 +451,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             if (
               key !== "all" ||
               (insulin && sections[i]) ||
-              (paired && (calf[i] || lungs[i])) ||
+              (paired && (calf[i] || lungs[i] || (paired === "body" && branches[i]))) ||
               (leg && (calf[i] === leg || lungs[i] === leg))
             )
               parts.add(graph.segments[i].part);
@@ -469,7 +472,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
               : insulin
                 ? sections[i]
                 : paired
-                  ? +(!!(calf[i] || lungs[i]) && levels[i] > 0)
+                  ? +(!!(calf[i] || lungs[i] || (paired === "body" && branches[i])) && levels[i] > 0)
                   : +parts.has(graph.segments[i].part);
         // Keep the signed distance and flow cadence of each wall during
         // inspection. The extra bit of emphasis marks just the chosen wall.
