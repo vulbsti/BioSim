@@ -2443,11 +2443,9 @@ export function BodyView(props: Props) {
         depth.canal === undefined &&
         !depth.lumen &&
         (!depth.target || ["central", "blood", "portal", "artery"].includes(depth.target))));
-  const [firstWave, introduceWave] = useState(false);
-  const leadingWave = firstWave && props.guidedPassage && atSurface && !depth.followPit && !maximized;
-  useEffect(() => {
-    if (firstWave && !leadingWave) introduceWave(false);
-  }, [firstWave, leadingWave]);
+  // Only a natural stop transfers playback to the next view. A pause
+  // or a scrub is the visitor choosing to investigate a held moment.
+  const finishedWave = useRef<MealScene | undefined>(undefined);
   const [replaying, replayMeal] = useState<MealScene>();
   const replayHere = mealScene === replaying ? replaying : undefined;
   const wavePlaying = props.localMotion.enabled ? replayHere : undefined;
@@ -2456,12 +2454,13 @@ export function BodyView(props: Props) {
     if (replaying && (!replayHere || (props.moving && !props.localMotion.enabled))) replayMeal(undefined);
   }, [replaying, replayHere, props.moving, props.localMotion.enabled]);
   function playMealScene(scene: MealScene) {
-    if (wavePlaying) {
+    finishedWave.current = undefined;
+    if (wavePlaying === scene) {
       live.current.moving = false;
       props.freeze();
       return;
     }
-    if (!replayHere) gastricTime.current = mealScenes[scene].start;
+    if (replayHere !== scene) gastricTime.current = mealScenes[scene].start;
     stopAt.current = undefined;
     replayMeal(scene);
     props.localMotion.start();
@@ -2844,6 +2843,54 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
+  const [firstWave, introduceWave] = useState(false);
+  const leadingWave: MealScene | undefined =
+    !firstWave || !props.guidedPassage || maximized
+      ? undefined
+      : atSurface && !depth.followPit
+        ? "cutaway"
+        : depth?.kind === "antrum" && !submerged && !withBite && !atPits && depth.parent === "cutaway"
+          ? "antrum"
+          : depth?.kind === "bend" && bendSeat === "in-bend" && !bendTip
+            ? "bend"
+            : undefined;
+  // The longer trip wraps the contraction several times. Returning by
+  // either Back button should show the moment left at each scale.
+  const heldWaves = useRef<Partial<Record<MealScene, number>>>({});
+  useLayoutEffect(() => {
+    const held = heldWaves.current;
+    if (!leadingWave) {
+      heldWaves.current = {};
+      return;
+    }
+    const time = held[leadingWave];
+    if (time !== undefined) {
+      delete held[leadingWave];
+      gastricTime.current = time;
+      replayMeal(undefined);
+      live.current.moving = false;
+      props.freeze();
+    }
+    // A new replay may have claimed the clock in prepare() already.
+    return () => {
+      held[leadingWave] ??= gastricTime.current;
+    };
+  }, [leadingWave]);
+  useEffect(() => {
+    if (firstWave && !leadingWave) introduceWave(false);
+    if (!leadingWave || finishedWave.current !== mealScene || props.moving) finishedWave.current = undefined;
+  }, [firstWave, leadingWave, mealScene, props.moving]);
+  function carryWave(from: MealScene, to: MealScene) {
+    if (
+      !leadingWave ||
+      mealScene !== from ||
+      (!wavePlaying && finishedWave.current !== from) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return false;
+    playMealScene(to);
+    return true;
+  }
   const pit = wallPit(depth) || depth?.gastricPit || 0;
   const travelPit = depth?.followPit ?? 0;
   const underPit = pit || travelPit ? gastricState(props.frame) : undefined;
@@ -3113,12 +3160,18 @@ export function BodyView(props: Props) {
     props.localMotion.start();
   }
   function rideThroughOutlet() {
+    // This optional close pursuit exposes the full set of flake controls.
+    if (leadingWave) introduceWave(false);
     // The stomach repeats. Join the first turn of the longer passage
     // at the same point in the current squeeze, even after many waves.
     gastricTime.current = onWave(gastricTime.current);
     moveInBend("in-bend");
     study(address("bend", props.view, props.id === "drink" ? "" : "flake"));
-    if ((depth?.followCrust && !depth.target) || (props.guidedPassage && props.id === "drink"))
+    if (
+      (depth?.followCrust && !depth.target) ||
+      (props.guidedPassage && props.id === "drink") ||
+      (leadingWave && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    )
       props.localMotion.start();
   }
   function moveInBend(next: string) {
@@ -3383,8 +3436,12 @@ export function BodyView(props: Props) {
           magnifyOriginal(false);
           setOpenings((prev) => ({ ...prev, sweat: 100 }));
         }
-        if (viewpoint === "outlet-open" && followingAllowed(entryAt(props.frame, 0)))
-          gastricTime.current = mealScenes.antrum.end;
+        if (viewpoint === "outlet-open" && followingAllowed(entryAt(props.frame, 0))) {
+          if (leadingWave === "cutaway") {
+            heldWaves.current.cutaway = gastricTime.current;
+            carryWave("cutaway", "antrum");
+          } else gastricTime.current = mealScenes.antrum.end;
+        }
         if (viewpoint === "villus-glucose" || viewpoint === "tunnel") {
           seeLining(false);
           followContact(viewpoint === "villus-glucose");
@@ -3519,7 +3576,11 @@ export function BodyView(props: Props) {
         // The contraction repeats. Start the longer passage on the same
         // phase of the current contraction, even after several waves.
         const crossing = followingAllowed(entryAt(props.frame, 0));
-        if (fromOutlet && crossing) gastricTime.current = onWave(gastricTime.current);
+        if (fromOutlet && crossing) {
+          if (leadingWave === "antrum") heldWaves.current.antrum = gastricTime.current;
+          if (destination !== "bend~antrum!cutaway" || !carryWave("antrum", "bend"))
+            gastricTime.current = onWave(gastricTime.current);
+        }
         moveInBend(crossing ? "in-bend" : "duodenum");
       }
     },
@@ -11498,6 +11559,7 @@ export function BodyView(props: Props) {
             if (cue.current.textContent !== message) cue.current.textContent = message;
           }
           if (next >= end) {
+            finishedWave.current = guided;
             live.current.moving = false;
             replayMeal(undefined);
             live.current.freeze();
@@ -15436,7 +15498,7 @@ export function BodyView(props: Props) {
       }
       ref={root}
       data-state={state}
-      data-first-wave={leadingWave || undefined}
+      data-first-wave={leadingWave}
       inert={props.drawing}
       aria-busy={props.drawing || undefined}
     >
@@ -17435,10 +17497,21 @@ export function BodyView(props: Props) {
                 )}
               </>
             )}
+            {leadingWave && (
+              <button
+                type="button"
+                className="depthBack primaryVisit"
+                data-first-action=""
+                onClick={() => introduceWave(false)}
+              >
+                Inspect parts
+              </button>
+            )}
             {depth.kind === "bend" && !bendTip && (
               <>
                 {depth.targetGroup === "villi" ? (
                   <button
+                    data-first-action=""
                     className="depthBack"
                     onClick={() => {
                       if (besideLeaf) {
@@ -17560,6 +17633,7 @@ export function BodyView(props: Props) {
                   <button
                     type="button"
                     className="depthBack primaryVisit"
+                    data-first-action=""
                     title="Stay beside a villus where this wave touches the lining"
                     onClick={() => {
                       live.current.moving = false;
@@ -21207,16 +21281,7 @@ export function BodyView(props: Props) {
                       {followJuice ? "Follow juice" : "Watch release"} <ChevronRight size={13} aria-hidden />
                     </button>
                   )}
-                {leadingWave && (
-                  <button
-                    type="button"
-                    className="depthBack primaryVisit"
-                    data-first-action=""
-                    onClick={() => introduceWave(false)}
-                  >
-                    Inspect parts
-                  </button>
-                )}
+
                 {suggestedBite && (
                   <button
                     data-first-action=""
@@ -21281,8 +21346,9 @@ export function BodyView(props: Props) {
                   </button>
                 ) : outletRide && (!canSeeSorting || depth.target === "gate") ? (
                   <button
-                    className="depthBack primaryVisit"
+                    className="depthBack"
                     title="Stay inside as a portion crosses the ring into the small intestine"
+                    data-first-action=""
                     onClick={rideThroughOutlet}
                   >
                     {props.id === "drink" ? "Ride water" : "Ride flake"}
@@ -24783,6 +24849,7 @@ export function BodyView(props: Props) {
             props.freeze();
             if (depth?.targetGroup === "villi" && wallSeat(bendSeat) === undefined) leaveVillus();
             stopAt.current = undefined;
+            finishedWave.current = undefined;
             replayMeal(undefined);
             gastricTime.current = part * portionSeconds;
           }}
@@ -24806,6 +24873,7 @@ export function BodyView(props: Props) {
             props.freeze();
             slowSplit.current = false;
             watchSorting.current = false;
+            finishedWave.current = undefined;
             replayMeal(undefined);
             gastricTime.current = (percent / 100) * squeezeSeconds;
           }}

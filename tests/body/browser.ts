@@ -48671,4 +48671,89 @@ async function inspectBloodAndTissue(
     assert.equal(await phase.inputValue(), held);
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // Local replays meet at the release. Let them finish on the meal
+    // route and interrupt them on the water route.
+    const button = (name: string) => p.getByRole("button", { name, exact: true }).first();
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      portion = p.getByLabel("Follow one portion"),
+      clock = p.getByLabel("Experiment time", { exact: true }),
+      image = p.locator(".bodyScene canvas");
+    const begin = async (drink: boolean) => {
+      await p.goto(url);
+      await ready();
+      await p
+        .getByRole("group", { name: "Live experiments" })
+        .getByRole("button", { name: drink ? "Water" : "Meal", exact: true })
+        .click();
+      await p
+        .locator(
+          ".whole[data-updating=false] .bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]",
+        )
+        .waitFor();
+      const t = await clock.inputValue();
+      await click(drink ? "Follow the water" : "Follow this meal");
+      await button("Pause this scene").waitFor();
+      return t;
+    };
+    const enter = async (scene: string, action: string, playing: boolean) => {
+      await click(action);
+      await p
+        .locator(".bodyScene[data-first-wave=" + scene + "] canvas[data-tissue=" + scene + "]")
+        .waitFor();
+      await button(playing ? "Pause this scene" : "Play this scene").waitFor();
+      assert.ok(!(await p.locator(".bodyScene > .sites").isVisible()));
+      assert.equal(await button("Inspect parts").count(), 1);
+    };
+    const t = await begin(false);
+    await button("Play this scene").waitFor();
+    await enter("antrum", "Watch the outlet", true);
+    await button("Play this scene").waitFor();
+    assert.equal(await wave.inputValue(), "68");
+    await enter("bend", "Round the bend", true);
+    await button("Play this scene").waitFor();
+    assert.equal(await portion.inputValue(), "1000");
+    assert.equal(await clock.inputValue(), t);
+    const pick = "Select the villus touching this wave";
+    await button(pick).waitFor();
+    const pose = await image.getAttribute("data-camera"),
+      box = await image.boundingBox();
+    await click(pick);
+    await p.locator('canvas[data-target^="leaf-"]').waitFor();
+    await p.waitForTimeout(300);
+    assert.ok(pose);
+    assert.equal(await image.getAttribute("data-camera"), pose);
+    assert.deepEqual(await image.boundingBox(), box);
+    assert.equal(await portion.inputValue(), "1000");
+    await click("Open this villus");
+    await button("Follow uptake").waitFor();
+    assert.equal(await clock.inputValue(), t);
+
+    await begin(false);
+    await enter("antrum", "Watch the outlet", true);
+    await enter("bend", "Round the bend", true);
+    await click("Enter the intestine");
+    await p.locator("canvas[data-tissue=tunnel]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Carbs.6");
+    const w = await begin(true);
+    await click("Pause this scene");
+    await wave.fill("27");
+    await enter("antrum", "Watch the outlet", false);
+    assert.equal(await wave.inputValue(), "27");
+    await wave.fill("59");
+    await enter("bend", "Move into the gut", false);
+    await portion.fill("915");
+    await p.waitForTimeout(220);
+    await enter("antrum", "Back inside stomach", false);
+    assert.equal(await wave.inputValue(), "59");
+    await enter("cutaway", "Back to cutaway", false);
+    assert.equal(await wave.inputValue(), "27");
+    await enter("antrum", "Watch the outlet", false);
+    assert.equal(await wave.inputValue(), "59");
+    await enter("bend", "Move into the gut", false);
+    assert.equal(await portion.inputValue(), "915");
+    await click("Inspect parts");
+    await p.getByLabel("Magnify duodenum").waitFor();
+    assert.equal(await clock.inputValue(), w);
+  }
 }

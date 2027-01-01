@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Try a meal in the live body](http://localhost:3016/body/) · [PR 1154](https://github.com/vulbsti/BioSim/pull/1154). Choose Meal → Follow this meal. Pause the contraction, find a bite in the cutaway and follow it inside, or open Inspect parts to see the full key. Water has its own version of the wave.
+**Current work.** [Follow a meal past the outlet](http://localhost:3016/body/) · [PR 1155](https://github.com/vulbsti/BioSim/pull/1155). Choose Meal → Follow this meal. After one squeeze, Watch the outlet and Round the bend. Look for the moving boundary between the liquid and the lining. Tap Villus or go to the wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue through the outlet to the first fold. Keep visitors oriented when a wall opens and a portion crosses into the intestine. Check the transition on a phone, including pausing, going back and an empty stomach.
+**Next visible work.** Inspect the surface meeting the fluid in the bend, both from the ride and at the wall. Improve the repeated shapes and lighting. Check that the same tip can be selected and opened during a wave. Continue into the cell from the nearby view.
 
-**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. Verified one wave and the held body clock, pause, replay, scrubbing, a bite selection in place, full controls, a frozen visit, reduced motion and all four live investigation launches in production at 1366, 390 and 320 pixels. The revised file loader found the 17 heart regions using the versioned surface URL. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. In production at 1366, 390 and 320 pixels a meal ran to the outlet and the first wet villus, selection preserved its camera and canvas, the villus opened and Enter the intestine stayed on the guide. Three separate held phases returned in both directions on the water route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Ride through the open ring · [PR 1155](https://github.com/vulbsti/BioSim/pull/1155)
+
+One deliberate step from the live stomach starts the opening of the outlet. The next starts the passage on the same crest. A pause or a scrub keeps the next step still. Return to the held moment at each scale. On the meal route Enter the intestine now keeps the camera inside the passage. The outside section remains available in free exploration.
 
 ### 1 January · Open on a working stomach · [PR 1154](https://github.com/vulbsti/BioSim/pull/1154)
 
