@@ -337,6 +337,7 @@ const resumeBeat =
 // The plot and the short replay stop on the same half-minute sample.
 const mixingStop = 12 * 2;
 function Plot({
+  destination,
   samples = false,
   marker,
   waterRates = false,
@@ -354,6 +355,7 @@ function Plot({
   k: Metric;
   i: number;
   seek: (n: number) => void;
+  destination?: number;
   moments: ExperimentMoment[];
   samples?: boolean;
   marker?: (withScan: boolean) => void;
@@ -454,6 +456,13 @@ function Plot({
           {other && <path className={extraClass} d={line(extra)} strokeWidth="2.3" fill="none" />}
           <path className={activeClass} d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
+        {destination !== undefined && (
+          <i
+            className="replayTarget"
+            aria-hidden="true"
+            style={{ left: (100 * destination) / steps + "%" }}
+          />
+        )}
         {observed.map(
           (o) =>
             o.glucose !== null && (
@@ -732,9 +741,14 @@ export default function Body() {
   const [matching, selectPair] = useState(() =>
     paired || (watch && start.id === "meal" && launchMetric === "action") ? (params.get("match") ?? "") : "",
   );
-  const [playback, run] = useState<boolean | { view: string; to: number; ms: number; wave?: boolean }>(false);
-  const play = !!playback,
-    breakup = typeof playback === "object" ? playback : undefined;
+  // Only a timeline pause can retain a chosen destination. Every other
+  // stop (scrub, new experiment, entering a replay) drops it as usual.
+  const [playback, run] = useState<
+    boolean | { view: string; to: number; ms: number; wave?: boolean } | { until: number; paused: boolean }
+  >(false);
+  const replayTo = typeof playback === "object" && "until" in playback ? playback : undefined;
+  const play = replayTo ? !replayTo.paused : !!playback,
+    breakup = typeof playback === "object" && "view" in playback ? playback : undefined;
   const [bodyMoving, animate] = useState(
     !markedView?.frozen &&
       initialSignal === undefined &&
@@ -1181,7 +1195,16 @@ export default function Body() {
     );
     return () => clearTimeout(timer);
   }, [nextId, nextDose, workerTrial, nextRecipe, pending, switchTo, peripheral]);
+  // Keep the experiment switcher across selections and responses.
+  // Entering tissue gives that space to the scene, with a way back.
+  const liveStage = showHome && layout !== "small" && !maximized && !step && !position;
+  const watchHome = liveStage && (!focus || preview);
+  const replayHome = watchHome && !focus && !watch && !pending;
   useEffect(() => {
+    if (replayTo && (!replayHome || i >= replayTo.until)) {
+      run(false);
+      return;
+    }
     if (
       breakup &&
       (breakup.view !== view || pending || focus !== "stomach" || id !== "meal" || i >= breakup.to)
@@ -1194,9 +1217,11 @@ export default function Body() {
       run(false);
       return;
     }
-    const t = setTimeout(() => move(i + 1), breakup?.ms ?? 100);
+    // A short trip still needs a few seconds for the change to read.
+    const ms = replayTo ? Math.max(100, Math.min(550, 6000 / replayTo.until)) : (breakup?.ms ?? 100);
+    const t = setTimeout(() => move(i + 1), ms);
     return () => clearTimeout(t);
-  }, [play, pending, i, focus, view, id, breakup]);
+  }, [play, pending, i, focus, view, id, breakup, replayHome, replayTo]);
   function choose(r: Region | null) {
     holdBlood(undefined);
     pinSection("");
@@ -1435,10 +1460,6 @@ export default function Body() {
     poolSample,
   );
   const holdingPool = poolSample && replay.filling;
-  // Keep the experiment switcher across selections and responses.
-  // Entering tissue gives that space to the scene, with a way back.
-  const liveStage = showHome && layout !== "small" && !maximized && !step && !position;
-  const watchHome = liveStage && (!focus || preview);
   const onOverview =
     (maximized || watchHome) && windows && layout !== "small" && !step && !view && preview && focus && !watch;
   // Both magnified ends belong to the active branch. Inspecting a
@@ -4450,6 +4471,10 @@ export default function Body() {
   const samplesShown = recordShown && k === "glucose" && !pending;
   const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
   const insideBeat = usesHeartbeat(depth?.kind);
+  const destination = replayHome && replayTo && i < replayTo.until ? replayTo.until : undefined;
+  const replayTime = timeLabel(data.frames[destination ?? i].time);
+  const replayAction =
+    destination !== undefined ? "Return to " + replayTime : "Replay from start to " + replayTime;
   const selectedBite =
     !pending &&
     !preview &&
@@ -8754,7 +8779,12 @@ export default function Body() {
         </footer>
       ) : (
         <footer className={insideBeat ? "bodyDuringBeat" : undefined}>
-          <div className="transport" role="group" aria-label="Experiment clock">
+          <div
+            className="transport"
+            role="group"
+            aria-label="Experiment clock"
+            data-replay-clock={replayHome || undefined}
+          >
             <button
               className="pause"
               aria-label={play ? "Pause timeline" : "Play timeline"}
@@ -8768,30 +8798,62 @@ export default function Body() {
                 if (i === steps) move(0);
                 if (insideBeat) animate(false);
                 enterInside.current?.pauseRoute();
-                run(!play);
+                run(replayTo ? { ...replayTo, paused: !replayTo.paused } : !play);
               }}
             >
               {play ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
             </button>
-            <div>
-              <b>
-                {timeLabel(frame.time)}
-                {!insideBeat && <em className="msUnit">m:s</em>}
-              </b>
-              <small>
-                {insideBeat ? (
-                  <>
-                    <span>Body</span> · m:s
-                  </>
-                ) : play ? (
-                  "Time running"
-                ) : (
-                  "Time paused"
-                )}
-              </small>
-            </div>
+            {replayHome && (destination !== undefined || (!play && i > 0)) ? (
+              <button
+                className="replayTime"
+                aria-label={replayAction}
+                aria-describedby="bodyClockHint"
+                title={replayAction + (destination === undefined ? " and stop here" : " now")}
+                onClick={() => {
+                  if (destination !== undefined) return seek(destination);
+                  enterInside.current?.pauseRoute();
+                  run({ until: i, paused: false });
+                  move(0);
+                }}
+              >
+                <b>
+                  {timeLabel(frame.time)}
+                  <em className="msUnit">m:s</em>
+                </b>
+                <small>
+                  {destination !== undefined ? (
+                    <>
+                      <span>→</span> {replayTime}
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw size={12} /> Replay
+                    </>
+                  )}
+                </small>
+              </button>
+            ) : (
+              <div>
+                <b>
+                  {timeLabel(frame.time)}
+                  {!insideBeat && <em className="msUnit">m:s</em>}
+                </b>
+                <small>
+                  {insideBeat ? (
+                    <>
+                      <span>Body</span> · m:s
+                    </>
+                  ) : play ? (
+                    "Time running"
+                  ) : (
+                    "Time paused"
+                  )}
+                </small>
+              </div>
+            )}
           </div>
           <Plot
+            destination={destination}
             marker={
               emptyingPair(data.trial) &&
               (focus === "stomach" || focus === "gut" || transfer || focus === "liver" || portalPair) &&
@@ -8990,11 +9052,12 @@ export default function Body() {
             </button>
           </div>
           <p>
-            Choose an experiment. Drag the timeline or play through it in 24 seconds. Tap a label to select an
-            organ in place. Choose Enter to move closer. Select any reading to draw its curve. Follow the
-            links below the comparison to move between organs without changing the time. In Meal, “From this
-            meal” counts only carbohydrate currently stored as glycogen in that organ from this particular
-            meal. The dashed line follows the comparison printed beside it.
+            Choose an experiment. Drag the timeline or play through it. On the overview, pause and tap Replay
+            to watch from the start to this minute. The body can keep moving while time is paused. Tap a label
+            to select an organ in place. Choose Enter to move closer. Select any reading to draw its curve.
+            Follow the links below the comparison to move between organs without changing the time. In Meal,
+            “From this meal” counts only carbohydrate currently stored as glycogen in that organ from this
+            particular meal. The dashed line follows the comparison printed beside it.
           </p>
           <p>
             Use the coral play button to advance the experiment by minutes. Pause it to study one moment.

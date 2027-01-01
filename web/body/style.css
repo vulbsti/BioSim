@@ -21561,3 +21561,66 @@ body:has(.whereAtlas[open]) {
     font-size: 12px;
   }
 }
+
+/* Replay ends at the chosen minute. The live handle still scrubs freely. */
+.whole .transport .replayTime {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 42px;
+  gap: 1px;
+  color: inherit;
+  white-space: nowrap;
+}
+.whole .transport .replayTime small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: #93e6d9;
+  font-variant-numeric: tabular-nums;
+}
+.whole .transport .replayTime:hover small {
+  text-decoration: underline;
+  color: #c7fff5;
+}
+.whole .plot .replayTarget {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  transform: translateX(-1px);
+  background: #8becd8;
+  pointer-events: none;
+}
+.whole .plot .replayTarget::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border-top: 6px solid #8becd8;
+  border-inline: 5px solid transparent;
+}
+
+/* The plot and its hit area must stay put from 0:00 to 120:00. */
+@media (min-width: 711px) {
+  .whole footer .transport[data-replay-clock] {
+    min-width: 132px;
+  }
+}
+@media (min-width: 961px) {
+  .whole footer .transport[data-replay-clock] {
+    min-width: 154px;
+  }
+}
+@media (max-width: 344px) {
+  .whole footer .transport[data-replay-clock] .pause {
+    flex: none;
+    height: 32px;
+    width: 32px;
+  }
+  .whole footer .transport[data-replay-clock]:has(.msUnit) {
+    gap: 3px;
+  }
+  .whole footer .transport[data-replay-clock]:has(.msUnit) b {
+    font-size: 13px;
+  }
+}

@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+* [How did the meal get here?](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief) Look at how much food remains in the stomach and how much has crossed the intestine. Tap **Replay** under 24:00. Watch the amount change from the start to the green mark. **Pause timeline** stops the trip. Press play to continue, or tap **→ 24:00** to return early. Moving the graph yourself cancels the replay. **Resume motion** repeats the much shorter contractions at the chosen minute. A shared link opens at the time on screen.
+
 * [Try the phone overview](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief). Choose **Readings** by the camera to bring back the readings, sliders and the breakdown of the meal. **Less** restores the simpler view. A link remembers the choice. A wider screen has room to show these together. Older saved views keep the detailed controls.
 
 **[Start here](http://localhost:3016/body/)** · Choose one of the four experiments. A button beside it opens a scene at the current time. **Whole body** brings the overview back. The sliders icon opens **All controls** on a phone.
