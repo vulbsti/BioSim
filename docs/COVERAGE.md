@@ -171,6 +171,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**Go from a first swallow into the moving stomach.** In Meal or Water, open the first bite or sip. At the end of filling the new time on the button is the first sampled outflow for that meal or drink. It keeps the selected dose and recipe. A person can instead start the body clock at zero, return to the original minute, or inspect the filling stomach. The portions illustrate the intake once. The model does not measure or track each swallowed particle after it has mixed.
+
 **Travel inside the lower esophagus.** In **Look down** slide from **Above** to the ring. The far label changes to **Juice** as the front blocks the path. The position is relative to the available space. The view stays on the air side of the rising pool and can pass the sensor when the column drops. Turn in place to check the lining. The section, tube, and enlarged patch each keep their own control during the visit. The linked view reopens the current position and event time.
 
 **Where the two linings meet.** The lower esophagus and stomach share a continuous moving edge. Follow the paler tube past the fine vessels to the deeper red folds. Compare the same phase with and without the separate endoscopy example. Only the example adds a local break. The [landmarks and limits](PHYSIOLOGY_MODEL.md) describe what the illustration can show.

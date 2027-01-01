@@ -3433,8 +3433,10 @@ export function BodyView(props: Props) {
         }
         return;
       }
-      if (viewpoint === "first-wave") {
-        if (!followingAllowed(entryAt(props.frame, 0))) return;
+      if (viewpoint === "first-wave" || viewpoint === "first-outflow") {
+        // From filling, props still describe the old body time until
+        // the next render. The destination was checked before travel.
+        if (viewpoint === "first-wave" && !followingAllowed(entryAt(props.frame, 0))) return;
         introduceWave(true);
         setOpenings((prev) => ({ ...prev, cutaway: 100 }));
         if (props.moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
