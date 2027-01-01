@@ -2418,19 +2418,29 @@ export function BodyView(props: Props) {
     opening >= 65 &&
     !maximized &&
     gastricState(props.frame).amountVisible;
+  const [firstWave, introduceWave] = useState(false);
+  const firstCurrent =
+    firstWave &&
+    props.guidedFold &&
+    !maximized &&
+    depth?.kind === "tunnel" &&
+    !depth.transfer &&
+    intestinalState(props.frame).visible;
   const mealScene: MealScene | undefined =
-    props.guidedPassage &&
-    (props.id === "meal" || props.id === "drink") &&
-    !depth?.target &&
-    followingAllowed(entryAt(props.frame, 0))
-      ? atSurface && opening >= 65
-        ? "cutaway"
-        : depth?.kind === "antrum" && props.view === "antrum~cutaway"
-          ? "antrum"
-          : depth?.kind === "bend" && bendSeat === "in-bend"
-            ? "bend"
-            : undefined
-      : undefined;
+    firstCurrent && !depth.target
+      ? "tunnel"
+      : props.guidedPassage &&
+          (props.id === "meal" || props.id === "drink") &&
+          !depth?.target &&
+          followingAllowed(entryAt(props.frame, 0))
+        ? atSurface && opening >= 65
+          ? "cutaway"
+          : depth?.kind === "antrum" && props.view === "antrum~cutaway"
+            ? "antrum"
+            : depth?.kind === "bend" && bendSeat === "in-bend"
+              ? "bend"
+              : undefined
+        : undefined;
   const showHepaticFlow =
     props.guidedPassage &&
     !maximized &&
@@ -2460,7 +2470,8 @@ export function BodyView(props: Props) {
       props.freeze();
       return;
     }
-    if (replayHere !== scene) gastricTime.current = mealScenes[scene].start;
+    const time = scene === "tunnel" ? mixAt : gastricTime;
+    if (replayHere !== scene) time.current = mealScenes[scene].start;
     stopAt.current = undefined;
     replayMeal(scene);
     props.localMotion.start();
@@ -2843,7 +2854,6 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
-  const [firstWave, introduceWave] = useState(false);
   const leadingWave: MealScene | undefined =
     !firstWave || !props.guidedPassage || maximized
       ? undefined
@@ -2853,33 +2863,39 @@ export function BodyView(props: Props) {
           ? "antrum"
           : depth?.kind === "bend" && bendSeat === "in-bend" && !bendTip
             ? "bend"
-            : undefined;
+            : firstCurrent
+              ? "tunnel"
+              : undefined;
   // The longer trip wraps the contraction several times. Returning by
   // either Back button should show the moment left at each scale.
   const heldWaves = useRef<Partial<Record<MealScene, number>>>({});
+  // A crossing is a close-up of this very fold. Keep the compact rail
+  // and the held frames available for either return button.
+  const crossingFromWave = firstWave && depth?.kind === "tunnel" && !!depth.transfer;
   useLayoutEffect(() => {
     const held = heldWaves.current;
     if (!leadingWave) {
-      heldWaves.current = {};
+      if (!crossingFromWave) heldWaves.current = {};
       return;
     }
+    const clock = leadingWave === "tunnel" ? mixAt : gastricTime;
     const time = held[leadingWave];
     if (time !== undefined) {
       delete held[leadingWave];
-      gastricTime.current = time;
+      clock.current = time;
       replayMeal(undefined);
       live.current.moving = false;
       props.freeze();
     }
     // A new replay may have claimed the clock in prepare() already.
     return () => {
-      held[leadingWave] ??= gastricTime.current;
+      held[leadingWave] ??= clock.current;
     };
-  }, [leadingWave]);
+  }, [leadingWave, crossingFromWave]);
   useEffect(() => {
-    if (firstWave && !leadingWave) introduceWave(false);
+    if (firstWave && !leadingWave && !crossingFromWave) introduceWave(false);
     if (!leadingWave || finishedWave.current !== mealScene || props.moving) finishedWave.current = undefined;
-  }, [firstWave, leadingWave, mealScene, props.moving]);
+  }, [firstWave, leadingWave, mealScene, props.moving, crossingFromWave]);
   function carryWave(from: MealScene, to: MealScene) {
     if (
       !leadingWave ||
@@ -3202,7 +3218,9 @@ export function BodyView(props: Props) {
       // Keep an intentional selection, even when the wave has passed.
       // Otherwise use the touch point visible in this exact frame.
       const chosen = depth.targetGroup === "villi" ? villusPart(depth.target).key : undefined;
-      const spot = showContact ? markedContact.current : undefined;
+      // Next can arrive before the end marker appears.
+      // Use the visible contact in the last drawn frame.
+      const spot = showContact ? (markedContact.current ?? findContact.current()) : undefined;
       const key = chosen ?? spot?.key;
       if (!key) return;
       const fold = spot ? variant(depth, spot.stamp, spot.key) : props.view;
@@ -3384,6 +3402,15 @@ export function BodyView(props: Props) {
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
+      if (viewpoint === "surface-current") {
+        if (leadingWave === "bend" && intestinalState(props.frame).visible) {
+          lowerEye(true);
+          seeLining(false);
+          lookInTip(false);
+          carryWave("bend", "tunnel");
+        }
+        return;
+      }
       if (viewpoint === "first-wave") {
         if (!followingAllowed(entryAt(props.frame, 0))) return;
         introduceWave(true);
@@ -10271,6 +10298,7 @@ export function BodyView(props: Props) {
       lastWave = -1,
       lastMix = -1,
       lastLowered = false,
+      wasSeekingContact = false,
       landingTip = new T.Vector2(),
       previousLanding = "",
       previousEdgeSite = "",
@@ -11243,9 +11271,13 @@ export function BodyView(props: Props) {
           gastricTime.current = mealTurn.origin + 2 * squeezeSeconds;
         mealTurn = undefined;
       }
+      // Pausing can leave the camera and clock identical to the last
+      // moving frame. Draw once more to locate the newly stationary tip.
+      const seekContact = (mode === "tunnel" || mode === "passage") && !moving && !!landingPin.current;
       if (
         !moving &&
         !dirty &&
+        wasSeekingContact === seekContact &&
         !softening?.next &&
         previous === f &&
         (canvas.dataset.bloodAt ?? "") === (foodAt < 0 ? "" : foodAt.toFixed(5)) &&
@@ -11550,13 +11582,18 @@ export function BodyView(props: Props) {
         }
         if (mode === "body-water") mixedWaterAt.current = (mixedWaterAt.current + dt / 11.25) % 1;
         travel += dt;
-        if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
-          mixAt.current += dt;
         const guided = live.current.wavePlaying;
+        if (
+          (mode === "passage" || mode === "tunnel" || mode === "colon-path") &&
+          !depth?.transfer &&
+          guided !== "tunnel"
+        )
+          mixAt.current += dt;
         if (guided) {
           const { end, speed } = mealScenes[guided];
-          const next = Math.min(end, gastricTime.current + dt * speed);
-          gastricTime.current = next;
+          const clock = guided === "tunnel" ? mixAt : gastricTime;
+          const next = Math.min(end, clock.current + dt * speed);
+          clock.current = next;
           if (cue.current) {
             const message = mealCue(guided, next, id === "drink");
             if (cue.current.textContent !== message) cue.current.textContent = message;
@@ -13791,11 +13828,11 @@ export function BodyView(props: Props) {
       // At the end of either ride, offer a real contact only when it is
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
-      markedContact.current =
-        mode === "tunnel" && !moving && landingPin.current ? findContact.current(landingTip) : undefined;
+      wasSeekingContact = seekContact;
+      markedContact.current = mode === "tunnel" && seekContact ? findContact.current(landingTip) : undefined;
       const landing =
         markedContact.current?.key ??
-        (mode === "passage" && !moving && (target === "uptake" || target === "contents") && landingPin.current
+        (mode === "passage" && seekContact && (target === "uptake" || target === "contents")
           ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
           : (mode === "bend" &&
                 zone === "in-bend" &&
@@ -16455,11 +16492,13 @@ export function BodyView(props: Props) {
                 !depth.portalReturn ? null : (
                 <button
                   aria-label={
-                    previousSide && inlets
-                      ? "Back to atrium"
-                      : fromFace(depth.parent)
-                        ? "Back to face"
-                        : depth.back
+                    firstCurrent && depth.parent === "passage"
+                      ? "Intestinal cutaway"
+                      : previousSide && inlets
+                        ? "Back to atrium"
+                        : fromFace(depth.parent)
+                          ? "Back to face"
+                          : depth.back
                   }
                   className="depthBack"
                   data-ride-label={depth.kind === "villus" && depth.transfer ? "‹ Back" : undefined}
@@ -16521,7 +16560,8 @@ export function BodyView(props: Props) {
                   }}
                 >
                   ‹{" "}
-                  {(withBite || submerged) && depth.back === "Back to cutaway"
+                  {(firstCurrent && depth.parent === "passage") ||
+                  ((withBite || submerged) && depth.back === "Back to cutaway")
                     ? "Cutaway"
                     : previousSide && inlets
                       ? "Atrium"
@@ -21660,6 +21700,7 @@ export function BodyView(props: Props) {
                   tipNutrients.length > 0 &&
                   (depth.targetGroup === "villi" || depth.target === "uptake") && (
                     <button
+                      data-first-action=""
                       className="depthBack membraneEntry"
                       onClick={() => followNutrient(tipNutrients[0])}
                     >
@@ -24799,6 +24840,7 @@ export function BodyView(props: Props) {
             {props.moving ? <Pause size={13} /> : <Play size={13} />}{" "}
             {props.id === "meal" || props.id === "drink" ? "Current" : "Folds"}
           </button>
+          {mealScene === "tunnel" && <span>Current</span>}
           <input
             type="range"
             aria-label="Scrub intestinal current"
@@ -24809,6 +24851,7 @@ export function BodyView(props: Props) {
             onInput={(e) => {
               live.current.moving = false;
               props.freeze();
+              if (replayHere === "tunnel") replayMeal(undefined);
               const index = Math.floor(mixAt.current / mixSpan);
               mixAt.current = (index + Math.min(0.99999, Number(e.currentTarget.value) / 100)) * mixSpan;
             }}
@@ -26530,7 +26573,11 @@ export function BodyView(props: Props) {
           {wavePlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
           <span ref={cue}>
             {wavePlaying
-              ? mealCue(mealScene, gastricTime.current, props.id === "drink")
+              ? mealCue(
+                  mealScene,
+                  mealScene === "tunnel" ? mixAt.current : gastricTime.current,
+                  props.id === "drink",
+                )
               : replayHere
                 ? "Resume scene"
                 : mealScenes[mealScene].label}

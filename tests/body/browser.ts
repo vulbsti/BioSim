@@ -48822,4 +48822,90 @@ async function inspectBloodAndTissue(
     assert.ok(Number(await phase.inputValue()) <= 8);
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // Start from the public experiment launcher. Hold a real meeting between a villus and the wave.
+    const button = (name: string) => p.getByRole("button", { name, exact: true }).first();
+    const clock = p.getByLabel("Experiment time", { exact: true }),
+      image = p.locator(".bodyScene canvas");
+    const begin = async (drink: boolean) => {
+      await p.goto(url);
+      await ready();
+      await p
+        .getByRole("group", { name: "Live experiments" })
+        .getByRole("button", { name: drink ? "Water" : "Meal", exact: true })
+        .click();
+      await p
+        .locator(
+          ".whole[data-updating=false] .bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]",
+        )
+        .waitFor();
+      const t = await clock.inputValue();
+      await click(drink ? "Follow the water" : "Follow this meal");
+      await button("Pause this scene").waitFor();
+      return t;
+    };
+    const enter = async (scene: string, action: string, playing: boolean) => {
+      await click(action);
+      await p
+        .locator(".bodyScene[data-first-wave=" + scene + "] canvas[data-tissue=" + scene + "]")
+        .waitFor();
+      await button(playing ? "Pause this scene" : "Play this scene").waitFor();
+      assert.ok(!(await p.locator(".bodyScene > .sites").isVisible()));
+      assert.equal(await button("Inspect parts").count(), 1);
+    };
+    const contact = button("Select the villus touching this wave");
+    const current = p.getByLabel("Scrub intestinal current");
+    const low = button("Waterline");
+    const start = async () => {
+      const t = await begin(false);
+      await enter("antrum", "Watch the outlet", true);
+      await enter("bend", "Round the bend", true);
+      await enter("tunnel", "Enter the intestine", true);
+      assert.equal(await low.getAttribute("aria-pressed"), "true");
+      return t;
+    };
+    const t = await start();
+    await button("Play this scene").waitFor();
+    await contact.waitFor();
+    assert.equal(await current.inputValue(), "96");
+    const selected = await contact.getAttribute("data-leaf");
+    assert.match(selected!, /^villus-\d+$/);
+    assert.equal(await clock.inputValue(), t);
+    const pose = await image.getAttribute("data-camera");
+    const box = await image.boundingBox();
+    await contact.click();
+    const selectedTip = p.locator('canvas[data-target="' + selected + '"]');
+    await selectedTip.waitFor();
+    await button("Follow uptake").waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await image.getAttribute("data-camera"), pose);
+    assert.deepEqual(await image.boundingBox(), box);
+    await click("Sugar uptake");
+    await selectedTip.and(p.locator('[data-crossing="glucose"]')).waitFor();
+    await click("Previous stop");
+    await button("Follow uptake").waitFor();
+    await button("Inspect parts").waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await image.getAttribute("data-target"), selected);
+    assert.equal(await image.getAttribute("data-camera"), pose);
+    assert.deepEqual(await image.boundingBox(), box);
+    assert.equal(await clock.inputValue(), t);
+    assert.equal(await current.inputValue(), "96");
+    assert.equal(await low.getAttribute("aria-pressed"), "true");
+    await start();
+    await click("Pause this scene");
+    // Only a visible transfer site should have a pin. At some angles
+    // the crest blocks the whole row. Scrub until it is visible again.
+    await current.fill("56");
+    await button("Play this scene").waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await current.inputValue(), "56");
+    const chosen = await contact.getAttribute("data-leaf");
+    await click("Sugar uptake");
+    await p.locator('canvas[data-crossing="glucose"][data-target="' + chosen + '"]').waitFor();
+    await start();
+    await click("Sugar uptake");
+    await p.locator('canvas[data-crossing="glucose"][data-target^="villus-"]').waitFor();
+    assert.match(p.url(), /!wet-\d+-/);
+  }
 }

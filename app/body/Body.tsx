@@ -4860,6 +4860,8 @@ export default function Body() {
           );
         }
       }
+      if (!prior && destination === "tunnel~passage" && label === "Carbs" && depth?.kind === "bend")
+        enterInside.current?.prepare(destination, false, "surface-current");
       if (!prior && destination === "antrum~cutaway")
         enterInside.current?.prepare(destination, false, "outlet-open");
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
