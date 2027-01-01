@@ -78,29 +78,86 @@ def shell(ids, voxel, iterations, triangles):
     return obj
 
 
-def vessel(ids):
-    obj = shell(ids, .65, 8, 9200)
-    # Open the great vessels outside the heart, with a small wall at each rim.
+def vessel(ids, budget, *cuts):
+    # Each plane lies across one visible shaft, before its distal cap
+    # or a tight bend. Keep adjacent vessels separate even at contact.
+    obj = shell(ids, .55, 8, budget)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    for axis, limit, sign in [(1, 1405, 1), (1, 1254, -1), (0, -43, -1), (0, 63, 1)]:
-        plane, normal = Vector(), Vector()
-        plane[axis], normal[axis] = limit, sign
+    for center, normal in cuts:
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
-                               plane_co=plane, plane_no=normal, clear_outer=True)
+                               plane_co=Vector(center), plane_no=Vector(normal).normalized(),
+                               clear_outer=True)
+    # Redistribute short cut edges so the wall reads evenly around the rim.
+    border = [v for v in bm.verts if v.is_boundary]
+    bmesh.ops.remove_doubles(bm, verts=border, dist=.32)
+    for _ in range(2):
+        move = {}
+        for v in bm.verts:
+            if not v.is_boundary:
+                continue
+            pair = [e.other_vert(v).co for e in v.link_edges if e.is_boundary]
+            if len(pair) == 2:
+                move[v] = .55*v.co + .225*(pair[0]+pair[1])
+        for v, pos in move.items():
+            v.co = pos
     bm.to_mesh(obj.data)
     bm.free()
-    modify(obj, "SOLIDIFY", thickness=.78, offset=-1)
+    modify(obj, "SOLIDIFY", thickness=1.2, offset=-1)
     return obj
+
+
+def pulmonary_return(port, length, seat, bend):
+    # The atlas branches fork and terminate at uneven distances. Continue
+    # each inlet along the resting axis used for the inner left atrium,
+    # turning back under the cut edge to give the viewer a true lumen.
+    origin = Vector(port["origin"]) + Vector((20, 1332, 22))
+    axis = Vector(port["vector"]).normalized()
+    up = axis.cross(Vector((0, 0, 1))).normalized()
+    side = axis.cross(up)
+    radius = port["radius"]
+    count = 36
+    verts, faces = [], []
+    # Distances from the mouth and wall offsets in display millimetres.
+    middle = .5*(length+seat)
+    rings = [(seat-2, 1.35), (seat, 1.95), (seat+2, 1.65), (middle, 1.13),
+             (length-1, 1.1), (length-.24, 1.19), (length, .96),
+             (length, .29), (length-.21, .08), (length-1, 0),
+             (middle, -.08), (seat+2, 0), (seat, .1), (seat-2, .39)]
+    for i, (distance, offset) in enumerate(rings):
+        turn = max(0, (distance-seat)/(length-seat))
+        center = origin + axis*distance + Vector(bend)*turn**2
+        for j in range(count):
+            a = 2*math.pi*j/count
+            radial = 1.04*math.cos(a)*up + .95*math.sin(a)*side
+            fold = .09*math.sin(3*a+.13*distance) + .06*math.sin(5*a+.24*distance)
+            verts.append(center + radial*(radius+offset+fold))
+            x, y = i*count+j, i*count+(j+1)%count
+            faces.append((x, y, (y+count) % (count*len(rings)), (x+count) % (count*len(rings))))
+    mesh = bpy.data.meshes.new("Venous inlet")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return bpy.data.objects.new("Venous inlet", mesh)
 
 
 def heart():
     wall = extract([2428, 2438, 2439])
     modify(wall, "SUBSURF", levels=1)
     modify(wall, "DECIMATE", ratio=.48, use_collapse_triangulate=True)
+    inlets = json.loads(Path("app/body/atriumShell.json").read_text())["inlets"]
     yield 0, wall
-    yield 1, vessel([3413, 3411, 3417, 3483, 3479, 3427, 2925, 2933, 3020])
-    yield 2, vessel([2966, 3019, 2924, 3645, 3441])
+    below = ((0, 1254, 0), (0, -1, 0))
+    yield 1, vessel([3413, 3411, 3417, 3483, 3479, 3427], 9400, below,
+                     ((4, 1400, 13), (-.84, 1, .06)), ((0, 1405, 0), (0, 1, 0)))
+    # Follow the short existing atrial sleeves without extending into
+    # the chamber cut. The bends ease the outer lip toward the lung.
+    yield 1, pulmonary_return(inlets["leftUpper"], 23, 10, (0, 1, -.6))
+    yield 1, pulmonary_return(inlets["leftLower"], 15, 1, (0, .6, -2))
+    yield 1, pulmonary_return(inlets["rightUpper"], 22, 7, (0, .4, 1))
+    yield 1, pulmonary_return(inlets["rightLower"], 26, 13, (0, -1, .4))
+    yield 2, vessel([2966, 3019, 2924], 7800,
+                     ((55, 1344, -27), (1, -.54, -.2)), ((-38, 1339, -13), (-1, -.48, -.35)))
+    yield 2, vessel([3645, 3441], 2950, below, ((-15, 1383, 17), (0, 1, .16)))
     # Preserve the original foreground branch used by the coronary experiment.
     ids = [i for i in range(2632, 2738) if i in parts]
     for vein in [False, True]:
@@ -146,6 +203,7 @@ def check_turns(records, triangles):
 
 def build(name, groups):
     coords, normals, kinds, triangles = [], [], [], []
+    lining = set()
     for kind, obj in groups:
         m = obj.data
         m.update()
@@ -154,6 +212,11 @@ def build(name, groups):
         coords.extend(v.co.copy() for v in m.vertices)
         normals.extend(v.normal.copy() for v in m.vertices)
         kinds.extend([kind] * len(m.vertices))
+        if kind in (1, 2):
+            # Solidify and the folded pulmonary cuffs both put the inner
+            # face in the second half. Its light comes through the mouth,
+            # even when the opposite wall lies beyond the short fold rays.
+            lining.update(range(base+len(m.vertices)//2, base+len(m.vertices)))
         triangles.extend(tuple(base + i for i in t.vertices) for t in m.loop_triangles)
     print(name, len(coords), len(triangles), flush=True)
     bvh = BVHTree.FromPolygons(coords, triangles, all_triangles=True)
@@ -173,10 +236,11 @@ def build(name, groups):
         orientation = n.to_track_quat("Z", "Y")
         shadow = 0
         caster = loops if kind in (15, 16) else bvh
+        reach = 64 if len(records) in lining else 13
         for direction in rays:
-            hit = caster.ray_cast(offset, orientation @ direction, 13)[3]
+            hit = caster.ray_cast(offset, orientation @ direction, reach)[3]
             if hit is not None:
-                shadow += 1 - hit / 13
+                shadow += 1 - hit / reach
         fat = 0
         if kind == 0:
             distance = tree.find_nearest(p, 10)[3]

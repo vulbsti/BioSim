@@ -107,7 +107,7 @@ import { connectSupply, forkView } from "../../app/body/coronarySurface";
 import { chestArch } from "../../app/body/chestArch";
 import { outflowAt, recoilPhase } from "../../app/body/arterialCycle";
 import { heartLinks } from "../../app/body/heartLinks";
-import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
+import { heartRanges, heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute, locate, wallIndex } from "../../app/body/vascular";
@@ -3622,7 +3622,7 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     await t.test("the great vessels carry the same surface selection across a moving crop", () => {
       const joins = heartLinks(body);
-      assert.equal(joins.group.children.length, 28);
+      assert.equal(joins.group.children.length, 34);
       const cast = (x: number, y: number) =>
         joins.pick(new T.Raycaster(new T.Vector3(x, y, 180), new T.Vector3(0, 0, -1)));
       joins.update(0);
@@ -7076,6 +7076,60 @@ import { inlets as atrialInlets } from "../../app/pulse/atrialInlets";
 import { fitInnerRim } from "../../app/pulse/valveSeat";
 import { seatFor as returnSeat, inSight as visibleInChamber } from "../../app/body/heartVisit";
 import { chamberPartId } from "../../app/pulse/section";
+
+test("The six veins on the whole heart are open tubes with selectable walls", () => {
+  const g = decodeSurface(asset("heart"));
+  g.userData.details = heartRanges(g);
+  const mesh = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  const ports: [string, number[], number[], number][] = [
+    ["svc", [-15, 1383, 17], [0, 1, 0.16], 10],
+    ["ivc", [-15, 1254, 15], [0, -1, 0], 10],
+  ];
+  const { inlets } = JSON.parse(readFileSync("app/body/atriumShell.json", "utf8"));
+  for (const [name, length] of Object.entries({
+    leftUpper: 23,
+    leftLower: 15,
+    rightUpper: 22,
+    rightLower: 26,
+  })) {
+    const { origin, vector } = inlets[name];
+    const mouth = new T.Vector3()
+      .fromArray(origin)
+      .add(new T.Vector3(20, 1332, 22))
+      .addScaledVector(new T.Vector3().fromArray(vector).normalize(), length);
+    ports.push(["toLeft", mouth.toArray(), vector, 5]);
+  }
+  for (const [part, at, axis, r] of ports) {
+    const a = new T.Vector3().fromArray(axis).normalize(),
+      p = new T.Vector3().fromArray(at);
+    const across = a
+      .clone()
+      .cross(new T.Vector3(0, 0, 1))
+      .normalize();
+    const inward = a.clone().negate();
+    for (let i = 0; i < 8; i++) {
+      const n = across.clone().applyAxisAngle(a, (Math.PI * i) / 4);
+      const start = p
+        .clone()
+        .addScaledVector(a, 1.5)
+        .addScaledVector(n, r * 0.38);
+      assert.equal(
+        new T.Raycaster(start, inward, 0, 8).intersectObject(mesh).length,
+        0,
+        part + " must be open",
+      );
+      const hits = new T.Raycaster(p.clone().addScaledVector(inward, 2.8), n, 0, r * 1.65).intersectObject(
+        mesh,
+      );
+      assert.ok(
+        hits.some((hit) => hit.distance > r * 0.56 && picked(g, hit.faceIndex!)?.id === "surface~" + part),
+        part + " needs a selectable wall",
+      );
+    }
+  }
+  mesh.material.dispose();
+  g.dispose();
+});
 
 test("The six returning streams cross the actual openings and reverse with the corresponding atrium", () => {
   const g = decodeSurface(asset("heart")).translate(-20, -1332, -22);
