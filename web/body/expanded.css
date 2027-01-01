@@ -3183,6 +3183,22 @@
   border-radius: 24px;
   gap: 4px;
 }
+.whole .liveTissue.workingOrgan button.sampleCell {
+  min-height: 29px;
+  padding: 3px;
+  font-size: inherit;
+  font-weight: 550;
+  color: #deebe8;
+  background: #091721d9;
+  border-color: transparent;
+  gap: 3px;
+  white-space: normal;
+  line-height: 1.12;
+}
+.whole .liveTissue.workingOrgan button.sampleCell svg {
+  flex: none;
+  color: #88e3cf;
+}
 .whole .liveTissue.workingOrgan button:hover {
   color: white;
   background: #21464a;

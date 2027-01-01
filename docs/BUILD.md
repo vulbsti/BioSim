@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Hold the bite above the tongue](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&live=1&arrival=1&swallow=21&view=surface~esophagus&still=1) · [PR 1192](https://github.com/vulbsti/BioSim/pull/1192). Touch the gold ring on the face. Clear it and select the tongue just below the bite. Open and close the wall, then play to follow the swallow into the stomach.
+**Current work.** [Find an insulin-releasing cell](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 1193](https://github.com/vulbsti/BioSim/pull/1193). Choose **Find beta cell → Islet → One release**. Compare Hold this sac with Allow fusion. From the [liver](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&organ=liver&scope=body), try **Find liver cell → Glycogen → Inside cell**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make sense of the meal at the default 24 minutes. Check how the liver and pancreas respond on the whole figure, where sugar comes from and how the tissue close-ups connect to that response.
+**Next visible work.** Review the single insulin release at section scale and along the path into blood. Ground the granules, neighbouring cytoplasm and vessel edge in microscopy. Hold one release and check that blood and the rest of the cell stay alive.
 
-**Verification so far.** Snapshot 1186 passed all 782 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested food and water on the atlas. At 1366, 390 and 320 pixels checked direct taps on the body, lens selection, saved views, quick reopen, stepping back and the route through filling into the intestine. Repeated the formerly intermittent close and reopen ten times at 390 pixels. Reproduced the previous order-dependent meniscus failure and verified both checks together. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1192 passed all 784 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the release and storage readings at zero and 24 minutes. At 1366, 390 and 320 pixels selected a beta cell and a liver cell, entered and returned at the same camera and time. Verified direct taps including separate valve and leaflet targets on the heart preview. Two tests cover the handoff and the islet section. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Find cells in a working islet or liver plate before entering · [PR 1193](https://github.com/vulbsti/BioSim/pull/1193)
+
+On the meal overview, the pancreatic reading shows release relative to rest, while the insulin chart beside the selected organ shows the blood level. The liver pin identifies sugar stored from this meal. The islet sample now opens on its branching vessels. Select any visible part directly or use a representative cell as a starting point. Both approaches keep the cell on entry and return. The granule and stores illustrate activity at the current meal minute. No cell has its own measured reading.
 
 ### 1 January · Follow the first bite through the mouth on the body · [PR 1192](https://github.com/vulbsti/BioSim/pull/1192)
 

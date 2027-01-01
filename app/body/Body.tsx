@@ -7326,7 +7326,7 @@ export default function Body() {
                     pinSection(sample.pin);
                     enteredPatch.current = "";
                     rememberEntry(focus);
-                    study(address(sample.study.kind, "", sample.study.target));
+                    study(sample.view);
                     pick(siteTrace(sample.study) ?? null);
                   },
                 }
