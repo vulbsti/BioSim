@@ -528,6 +528,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**Stay on a branch** · The airway chooser groups the segments by lobe. A second chooser holds just the tissue samples for the selected branch, including when viewed on the body. Switching between them keeps the breath, camera and selected airway. Clear patch leaves the parent selected. Check the clearance between that button and the sample list at 320 pixels.
+
 **Find an airway without a name** · At the end of Open the lungs the five lobe labels point to vertices of their own airway trees. Choose a lobe and the same space shows its branches. Check all five groups with touch, including the base of each lower lobe. Selecting one must leave the camera alone and make room for the local lens. Closing the cut partway removes these labels so they never point through the remaining wall. Use the list for offscreen structures.
 
 **[Where does the oxygen go?](TOURS.md#lungs-and-oxygen)** From a red cell passing the air sac, follow its blood sample through the left heart to working muscle. The trip starts at the same oxygen content. The circuit uses illustrative timing, each close-up has its own cell numbering and a narrowed branch changes the local air comparison only.

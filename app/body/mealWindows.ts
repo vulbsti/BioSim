@@ -892,7 +892,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // both the airway chooser above and the breath control below.
       const flank = named && h < 410 && w > 450;
       const low = flank ? 19 : 54;
-      const tail = flank ? (site ? 35 : 99) : site ? (h < 245 ? 63 : 112) : w < 450 ? 134 : 155;
+      // The in-place airway view has a separate tissue picker above
+      // the breath bar. Leave room for it below Clear patch.
+      const tail = flank ? (site ? 35 : 99) : site ? (h < 245 ? 63 : 112) : w < 450 ? 175 : 196;
       // On a phone the lobe labels can leave just one thumb-width
       // above the breath slider. Reuse its flow label in that gap.
       // In a wide, shallow window the cutaway fits beside the labels.

@@ -42934,6 +42934,8 @@ async function inspectMovingTissue(
       url + "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2455~wall&phase=.45&still=1&cut=100&full=1",
     );
     await ready();
+    const tipMenu = p.getByLabel("Choose tissue on this branch", { exact: true });
+
     const cv = p.locator(".bodyScene canvas[data-air-spot='-1']"),
       branches = p.getByLabel("Inspect breathing structure"),
       phase = p.getByLabel("Scrub one breath"),
@@ -42953,7 +42955,8 @@ async function inspectMovingTissue(
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
     else await p.mouse.click(x, y);
     await lens.locator("small", { hasText: "Emptying" }).waitFor();
-    assert.equal(await branches.inputValue(), "patch-19");
+    assert.equal(await branches.inputValue(), "FJ2455");
+    assert.equal(await tipMenu.inputValue(), "19");
     assert.equal(await phase.inputValue(), "45");
     assert.equal(await camera(), start);
     await click("See delay");
@@ -42973,9 +42976,13 @@ async function inspectMovingTissue(
     assert.equal(await camera(), start);
     assert.equal(await phase.inputValue(), held);
     assert.equal(await wall.inputValue(), "100");
-    await branches.selectOption("patch-0");
+    assert.equal(await branches.locator("optgroup").count(), 5);
+    assert.equal(await branches.locator("option[value^=patch-]").count(), 0);
+    assert.match(await branches.locator("option:checked").innerText(), /lower · Base · side/);
+    await tipMenu.selectOption("0");
+    assert.equal(await branches.inputValue(), "FJ2455");
     await lens.locator("small", { hasText: "Emptying" }).waitFor();
-    await branches.selectOption("patch-19");
+    await tipMenu.selectOption("19");
     await lens.locator("small", { hasText: "Filling" }).waitFor();
     await click("Clear patch");
     await cv.waitFor();
@@ -42984,7 +42991,8 @@ async function inspectMovingTissue(
     await p.goto(link);
     await ready();
     await lens.locator("small", { hasText: "Filling" }).waitFor();
-    assert.equal(await branches.inputValue(), "patch-19");
+    assert.equal(await branches.inputValue(), "FJ2455");
+    assert.equal(await tipMenu.inputValue(), "19");
     assert.equal(await phase.inputValue(), held);
     assert.equal(await camera(), start);
     await click("Close lung wall");
@@ -42993,6 +43001,8 @@ async function inspectMovingTissue(
   {
     await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&phase=.45&still=1&full=1");
     await ready();
+    const tipMenu = p.getByLabel("Choose tissue on this branch", { exact: true });
+
     const cv = p.locator(".bodyScene canvas[data-camera]"),
       wall = p.getByLabel("Open the lungs"),
       menu = p.getByLabel("Inspect breathing structure"),
@@ -43016,7 +43026,8 @@ async function inspectMovingTissue(
       .locator(".branchLens[data-segment=FJ2451]")
       .getByRole("button", { name: "Inspect patch 13" })
       .waitFor();
-    assert.equal(await menu.inputValue(), "patch-12");
+    assert.equal(await menu.inputValue(), "FJ2451");
+    assert.equal(await tipMenu.inputValue(), "12");
     assert.equal(await camera(), start);
     assert.equal(await phase.inputValue(), "45");
     await click("Clear patch");
@@ -43038,13 +43049,16 @@ async function inspectMovingTissue(
         "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2446~wall~spot-45&phase=.45&still=1&cut=100&full=1&angle=surface&pose=0,0,-1,0,0,0",
     );
     await ready();
+    const tipMenu = p.getByLabel("Choose tissue on this branch", { exact: true });
+
     const canvas = p.locator(".bodyScene canvas"),
       control = p.getByLabel("Inspect breathing structure"),
       lens = p.locator(".branchLens[data-segment=FJ2446]");
     await lens.getByRole("button", { name: "Inspect patch 45" }).waitFor();
     await p.locator('.bodyScene[data-state="ready"]').waitFor();
     const start = await canvas.getAttribute("data-camera");
-    assert.equal(await control.inputValue(), "patch-44");
+    assert.equal(await control.inputValue(), "FJ2446");
+    assert.equal(await tipMenu.inputValue(), "44");
     await click("See delay");
     await lens.locator("small", { hasText: "Filling" }).waitFor();
     await click("Inspect patch 45");
@@ -43072,7 +43086,8 @@ async function inspectMovingTissue(
     await p.locator(".branchEnds output", { hasText: "Filling" }).waitFor();
     await click("Return to lungs");
     await lens.locator("small", { hasText: "Filling" }).waitFor();
-    assert.equal(await control.inputValue(), "patch-44");
+    assert.equal(await control.inputValue(), "FJ2446");
+    assert.equal(await tipMenu.inputValue(), "44");
     assert.equal(await canvas.getAttribute("data-camera"), start);
   }
   {
@@ -43297,6 +43312,8 @@ async function inspectMovingTissue(
       url + "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&view=activity~FJ2454&still=1&phase=.12",
     );
     await ready();
+    const tipMenu = p.getByLabel("Choose tissue on this branch", { exact: true });
+
     const canvas = p.locator(".bodyScene canvas"),
       select = p.getByLabel("Choose an airway", { exact: true }),
       window = p.locator(".branchLens[data-segment=FJ2454][data-rect]"),
@@ -43310,7 +43327,8 @@ async function inspectMovingTissue(
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
     else await p.mouse.click(x, y);
     await window.getByRole("button", { name: "Inspect patch 109" }).waitFor();
-    assert.equal(await select.inputValue(), "patch-108");
+    assert.equal(await select.inputValue(), "FJ2454");
+    assert.equal(await tipMenu.inputValue(), "108");
     assert.equal(await slider.inputValue(), "12");
     assert.equal(await canvas.getAttribute("data-camera"), before);
     await click("See delay");
@@ -43337,13 +43355,14 @@ async function inspectMovingTissue(
     await window.waitFor();
     await p.waitForTimeout(300);
     assert.equal(await window.locator("small").innerText(), reading);
-    assert.equal(await select.inputValue(), "patch-108");
+    assert.equal(await select.inputValue(), "FJ2454");
+    assert.equal(await tipMenu.inputValue(), "108");
     assert.equal(await slider.inputValue(), phase);
     assert.equal(await canvas.getAttribute("data-camera"), restored);
-    await select.selectOption("patch-1");
+    await tipMenu.selectOption("1");
     await window.getByRole("button", { name: "Inspect patch 2" }).waitFor();
     await window.locator("small", { hasText: "Emptying" }).waitFor();
-    await select.selectOption("patch-108");
+    await tipMenu.selectOption("108");
     await window.locator("small", { hasText: "Filling" }).waitFor();
     await click("Reopen");
     await window.locator("small", { hasText: "Emptying" }).waitFor();

@@ -2,6 +2,8 @@ import { LungSignals, signalView } from "./LungSignals";
 import { ribView, layerNumber, intercostals } from "./chestWall";
 import { type RefObject, useLayoutEffect, useState, useRef } from "react";
 
+import { lobes } from "./bronchialRoutes";
+import { branchCue } from "./LungGuide";
 import type { Detail } from "./explore";
 import type { Breath } from "./breathing";
 export function breathingView(target: string) {
@@ -25,15 +27,55 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
 }
 type PatchChoice = { count: number; index: number; choose: (n: number) => void };
 
-function PatchOptions({ count }: { count: number }) {
+// Keep a branch selected when moving between the samples it supplies.
+// A segment can have over a hundred tips. Give them their own control.
+function TissuePicker({ choice }: { choice: PatchChoice }) {
   return (
-    <optgroup label="Tissue on this branch">
-      {Array.from({ length: count }, (_, i) => (
-        <option key={i} value={"patch-" + i}>
+    <select
+      className="tipChoice"
+      aria-label="Choose tissue on this branch"
+      value={choice.index}
+      onChange={(e) => choice.choose(Number(e.target.value))}
+    >
+      <option value={-1}>Pick tip</option>
+
+      {Array.from({ length: choice.count }, (_, i) => (
+        <option key={i} value={i}>
           Patch {i + 1}
         </option>
       ))}
-    </optgroup>
+    </select>
+  );
+}
+
+function AirwayOptions({ parts }: { parts: Detail[] }) {
+  const choices = new Map(parts.map((p) => [p.id, p.name]));
+  const main = parts.filter((p) => !branchCue(p.id));
+  return (
+    <>
+      {main.map((p) => (
+        <option key={p.id} value={p.id} title={p.name}>
+          {p.id === "FJ2541" ? "Windpipe" : p.id === "FJ2539" ? "Right main bronchus" : p.name}
+        </option>
+      ))}
+      {lobes.map(([code, lobe, numbers]) => {
+        const segments = numbers.map((n) => "FJ" + n).filter((id) => choices.has(id));
+        if (!segments.length) return null;
+        return (
+          <optgroup key={code} label={lobe + " lobe"}>
+            <option value={"tree-" + code}>{lobe} · All</option>
+            {segments.map((id) => {
+              const region = branchCue(id)!.region;
+              return (
+                <option key={id} value={id} title={choices.get(id)} aria-label={lobe + " · " + region}>
+                  {lobe.replace("Right ", "R ").replace("Left ", "L ") + " · " + region}
+                </option>
+              );
+            })}
+          </optgroup>
+        );
+      })}
+    </>
   );
 }
 export function BreathControls({
@@ -70,30 +112,23 @@ export function BreathControls({
           <>
             <select
               aria-label="Inspect breathing structure"
-              value={patches && patches.index >= 0 ? "patch-" + patches.index : target}
-              onChange={(e) => {
-                const id = e.target.value;
-                if (patches && id.startsWith("patch-")) patches.choose(Number(id.slice(6)));
-                else onChoose(id);
-              }}
+              value={target}
+              onChange={(e) => onChoose(e.target.value)}
             >
               <option value="">All airways</option>
               {!wall && <option value="diaphragm">Diaphragm</option>}
-              {parts.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-              {patches && <PatchOptions count={patches.count} />}
+              <AirwayOptions parts={parts} />
             </select>
+            {patches && <TissuePicker choice={patches} />}
             {tips ? (
               <button
                 type="button"
                 className="openBranchEnds"
+                aria-label="Branch tips ›"
                 onClick={tips}
                 title="See tissue at the ends of the illustrated branches"
               >
-                Branch tips ›
+                {patches ? "Tips ›" : "Branch tips ›"}
               </button>
             ) : compare ? (
               <button
@@ -130,10 +165,12 @@ export function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
   );
 }
 export function LungVolume({
+  patches,
   panel,
   onInput,
   compare,
 }: {
+  patches?: PatchChoice;
   compare?: { view: string; choose: (view: string) => void };
   panel: RefObject<HTMLDivElement | null>;
   onInput: (phase: number) => void;
@@ -144,7 +181,10 @@ export function LungVolume({
       {reading && compare ? (
         <LungSignals reading={reading} choose={compare.choose} hold={onInput} />
       ) : (
-        <small>Both lungs</small>
+        <>
+          <small>Both lungs</small>
+          {patches && <TissuePicker choice={patches} />}
+        </>
       )}
       <BreathRange onInput={onInput} />
     </div>
@@ -192,25 +232,17 @@ export function LungsInPlace({
                   ? "Choose an airway"
                   : "Lobes & windpipe"
           }
-          value={
-            signalView(view)
-              ? "belt"
-              : patches && patches.index >= 0
-                ? "patch-" + patches.index
-                : (wall ?? target)
-          }
+          value={signalView(view) ? "belt" : (wall ?? target)}
           onChange={(e) =>
-            patches && e.target.value.startsWith("patch-")
-              ? patches.choose(Number(e.target.value.slice(6)))
-              : choose(
-                  e.target.value === "belt"
-                    ? "activity~belt"
-                    : wall !== undefined
-                      ? ribView(e.target.value)
-                      : branches
-                        ? breathingView(e.target.value)
-                        : e.target.value,
-                )
+            choose(
+              e.target.value === "belt"
+                ? "activity~belt"
+                : wall !== undefined
+                  ? ribView(e.target.value)
+                  : branches
+                    ? breathingView(e.target.value)
+                    : e.target.value,
+            )
           }
         >
           {sheet ? (
@@ -226,12 +258,15 @@ export function LungsInPlace({
           )}
           {wall === undefined && panel && <option value="belt">Compare sides</option>}
           {branches && <option value="diaphragm">Diaphragm</option>}
-          {(wall !== undefined ? ribs : parts).map((part) => (
-            <option key={part.id} value={part.id}>
-              {part.name}
-            </option>
-          ))}
-          {patches && <PatchOptions count={patches.count} />}
+          {branches && wall === undefined ? (
+            <AirwayOptions parts={parts} />
+          ) : (
+            (wall !== undefined ? ribs : parts).map((part) => (
+              <option key={part.id} value={part.id}>
+                {part.name}
+              </option>
+            ))
+          )}
         </select>
         {wall !== undefined && (
           <button
@@ -252,7 +287,7 @@ export function LungsInPlace({
           Full body
         </button>
       </div>
-      {panel && <LungVolume panel={panel} onInput={onInput} compare={{ view, choose }} />}
+      {panel && <LungVolume patches={patches} panel={panel} onInput={onInput} compare={{ view, choose }} />}
     </div>
   );
 }

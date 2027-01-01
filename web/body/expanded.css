@@ -9679,3 +9679,71 @@ dialog.circuitList {
     min-width: 72px;
   }
 }
+
+/* The full tree and the samples at the selected tip are separate scales. */
+.lab.whole .lungPhase > .tipChoice,
+.lab.whole .airControl > .tipChoice {
+  position: absolute;
+  left: 112px;
+  bottom: calc(100% + 5px);
+  min-height: 33px;
+  min-width: 78px;
+  max-width: 92px;
+  padding: 4px 5px;
+  border-radius: 17px;
+  border: 1px solid #52787e;
+  color: #bafff2;
+  background: #112633;
+  font: inherit;
+  font-size: 12px;
+}
+.lab.whole .lungPhase > .tipChoice {
+  inset: auto 3px calc(100% + 5px) auto;
+}
+.lab.whole .lungPhase > .tipChoice {
+  font-size: 11px;
+  width: 84px;
+}
+@media (max-width: 710px) {
+  .lab.whole .bodyScene.breathView:not(.lungWall) > .airControl:has(> .tipChoice) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 83px auto;
+    gap: 4px;
+  }
+  .lab.whole
+    .bodyScene.breathView:not(.lungWall)
+    > .airControl:has(> .tipChoice)
+    > :is(select, .openBranchEnds) {
+    position: static;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    padding-inline: 4px;
+    font-size: 11px;
+    min-height: 33px;
+  }
+  .lab.whole .bodyScene.breathView:not(.lungWall) > .airControl:has(> .tipChoice) > label {
+    grid-column: 1 / -1;
+  }
+}
+.lab.whole .bodyScene.study.dissection.lungWall > .airControl:has(> .tipChoice) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 83px auto;
+  gap: 8px 5px;
+}
+.lab.whole
+  .bodyScene.study.dissection.lungWall
+  > .airControl:has(> .tipChoice)
+  > :is(select, .openBranchEnds) {
+  position: static;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 33px;
+  font-size: clamp(11px, 3vw, 12px);
+  padding-inline: 4px;
+}
+.lab.whole .bodyScene.study.dissection.lungWall > .airControl:has(> .tipChoice) > label {
+  grid-column: 1 / -1;
+}
