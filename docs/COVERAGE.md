@@ -698,6 +698,9 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+* **Where does oxygen attach?** Choose **Sites** on the [isolated protein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside-media&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1&cut=64). Select a vacant site and switch to **From lungs**. The same ring shows what changed in the example. **Back to red cell** returns to the original blood sample.
+
+
 * **What is a red cell carrying?** Open the red cell as you ride. Tap one of the folded proteins. Compare the example in [an artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) with [the return sample](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95). The blue pairs show oxygen bound to hemoglobin. The samples represent blood in the model as a whole. A specific vessel has no independent oxygen reading.
 
 

@@ -245,7 +245,7 @@ import { liverCellNumber, liverCells, sectionCell, sectionOrigin } from "./liver
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber, betaPerBank } from "./isletSites";
-import { intoLiver, heartWallId } from "./wallStudy";
+import { intoLiver, heartWallId, insideDisc } from "./wallStudy";
 import { portalVeinId } from "./insulinRoute";
 import { arrivalStep, afterArtery, atBinding } from "./insulinArrivalStudy";
 import { captureMoments } from "./insulinCaptureStudy";
@@ -1577,7 +1577,7 @@ export function BodyView(props: Props) {
         ? heads[depth.target].valve
         : (valveIn(depth.target) ?? heartVisit.to)
       : undefined;
-  const fromHeartCell = depth?.kind === "hemoglobin" && props.focus === "heart";
+  const fromHeartCell = depth?.kind === "hemoglobin" && (props.focus === "heart" || !!depth.discReturn);
   const fromCell = arch || outlet || fromHeartCell ? heldRide(depth.parent) : undefined;
   function enterHeartProtein() {
     if (!riding || !depth || !heartVisit || !activeGlobin) return;
@@ -8552,7 +8552,7 @@ export function BodyView(props: Props) {
       else if (patch) {
         const side = new T.Vector3(0, 1, 0).cross(patch.normal).normalize();
         camera.position.copy(patch.normal).addScaledVector(side, 0.19).setLength(distance).add(center);
-      } else if (focus === "heart" && mode === "hemoglobin")
+      } else if ((focus === "heart" || live.current.depth?.discReturn) && mode === "hemoglobin")
         camera.position.set(-0.104, 0.105, 0.989).setLength(distance).add(center);
       else if (!mode && focus === "heart" && live.current.zone === "surface") {
         // One view for the closed heart and the oblique window below the arch.
@@ -11882,11 +11882,12 @@ export function BodyView(props: Props) {
         } else if (back) restore(back);
         else if (
           reframe &&
-          mode === "chambers" &&
-          rideRoom(zone) &&
           ridePose.current &&
           props.depth?.kind === "hemoglobin" &&
-          heldRide(props.depth.parent)?.zone === zone
+          ((mode === "chambers" && rideRoom(zone) && heldRide(props.depth.parent)?.zone === zone) ||
+            (mode === "vessel-wall" &&
+              zone === "wall-current" &&
+              props.depth.discReturn?.view === live.current.view))
         ) {
           const v = ridePose.current;
           restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
@@ -14758,7 +14759,7 @@ export function BodyView(props: Props) {
           trackTract(board, canvas, camera, tractNumber(zone));
         else if (mode === "sinusoids" && zone === "lobule-map" && depth?.portalCargo)
           trackLobuleSamples(board, canvas, camera);
-        if (mode === "hemoglobin" && focus === "heart")
+        if (mode === "hemoglobin" && (focus === "heart" || depth?.discReturn))
           placeGlobinSites(board, canvas, camera, details.get(mode)?.oxygenSites);
         if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
         if (mode === "principal" && zone === "principal-cell") {
@@ -17561,7 +17562,7 @@ export function BodyView(props: Props) {
                   }
                   onClick={() => study(depth.parent)}
                 >
-                  {depth.kind === "vessel-wall" ? "‹ Back to vessel" : "‹ Trip"}
+                  {depth.kind === "vessel-wall" ? (vesselRide ? "‹ Vessel" : "‹ Back to vessel") : "‹ Trip"}
                 </button>
               ) : fromCell ? (
                 <button
@@ -17698,6 +17699,8 @@ export function BodyView(props: Props) {
                       study(depth.wetOrigin);
                       return;
                     }
+                    if (depth.discReturn)
+                      setOpenings((prev) => ({ ...prev, "vessel-wall": depth.discReturn!.cut }));
                     if (depth.portalReturn) {
                       setOpenings((prev) => ({ ...prev, "vessel-wall": depth.portalReturn!.cut }));
                     }
@@ -23577,6 +23580,7 @@ export function BodyView(props: Props) {
               <>
                 <button
                   className={"depthBack" + (depth.lumen ? "" : " primaryVisit")}
+                  aria-label={vesselRide ? "Back to cut" : undefined}
                   onClick={() =>
                     study(
                       depth.lumen
@@ -23585,7 +23589,13 @@ export function BodyView(props: Props) {
                     )
                   }
                 >
-                  {depth.lumen ? "Back to cut" : depth.portalSignal ? "Ride with insulin" : "Ride inside"}
+                  {depth.lumen
+                    ? vesselRide && !heartWallId(depth.parent)
+                      ? "‹ Cut"
+                      : "Back to cut"
+                    : depth.portalSignal
+                      ? "Ride with insulin"
+                      : "Ride inside"}
                 </button>
                 {openedDisc && cellCut >= 38 && depth.wallSample && (
                   <button
@@ -23602,6 +23612,24 @@ export function BodyView(props: Props) {
                   >
                     {depth.wallSample.rich ? "Arterial" : "Mixed return"} · Hb{" "}
                     {boundSites(props.frame, depth.wallSample.rich ? "arterial" : "venous")}/4
+                  </button>
+                )}
+                {openedDisc && activeGlobin > 0 && cellCut >= 38 && depth.wallSample && (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    aria-label={"Inspect hemoglobin " + activeGlobin}
+                    onClick={() => {
+                      props.clip?.pause();
+                      ridePose.current = cameraOrbit(
+                        new URLSearchParams(props.bookmark.current?.()).get("orbit"),
+                      );
+                      study(
+                        insideDisc(props.view, props.clip?.current ?? 0.46, opening, depth.wallSample!.rich),
+                      );
+                    }}
+                  >
+                    Sites ›
                   </button>
                 )}
                 {depth.portalSignal && (
@@ -30932,6 +30960,7 @@ export function BodyView(props: Props) {
                   pumping ||
                   conduction ||
                   (depth?.kind === "vessel-wall" && heartWallId(depth.parent)) ||
+                  (depth?.discReturn && heartWallId(depth.discReturn.source)) ||
                   heartSurface ||
                   cardiac
                 )
@@ -31079,7 +31108,7 @@ export function BodyView(props: Props) {
                     : undefined,
                   sacCut: fromAirSac ? (openings["air-sac"] ?? 100) : undefined,
                   ridePose: fromHeartCell ? ridePose.current : undefined,
-                  rideCut: fromHeartCell ? (openings.chambers ?? 93) : undefined,
+                  rideCut: fromHeartCell && !depth.discReturn ? (openings.chambers ?? 93) : undefined,
                   cellCut:
                     (inRedCell || fromHeartCell || (fromAirSac && seat)) && cellCut ? cellCut : undefined,
                   globin:

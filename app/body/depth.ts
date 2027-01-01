@@ -127,7 +127,7 @@ import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { portalParent } from "./insulinRoute";
-import { wallStudy, heartWallId } from "./wallStudy";
+import { wallStudy, heartWallId, discReturn } from "./wallStudy";
 import { insulinParent, iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy, rideStudy } from "./circuitStudy";
 import { mealLungStudy } from "./mealLung";
@@ -490,6 +490,7 @@ export type Study = {
   wallReturn?: string;
   wallSample?: import("./wallSample").WallSample;
   portalSignal?: boolean;
+  discReturn?: ReturnType<typeof discReturn>;
   portalReturn?: ReturnType<typeof import("./wallStudy").portalReturn>;
   branches?: import("./circuitNetwork").CircuitAtlas;
   branchFrame?: string;
@@ -1210,6 +1211,19 @@ export function studyFor(
     return coronaryStudy(parent, target, narrow, inside);
   }
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
+  if (name === "hemoglobin" && parent.startsWith("vessel-wall~")) {
+    const held = discReturn(parent);
+    if (
+      !held ||
+      (sample && sample !== "return") ||
+      (heartWallId(held.source) ? focus !== "heart" : focus !== "vessels" || id !== "run")
+    )
+      return null;
+    const protein = hemoglobinStudy("heart", parent, target, sample === "return");
+    protein.discReturn = held;
+    protein.back = "Back to red cell";
+    return protein;
+  }
   if (focus === "heart" && name === "hemoglobin") {
     const ride = heldRide(parent);
     if (

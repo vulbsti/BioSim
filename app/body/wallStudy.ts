@@ -81,6 +81,28 @@ export function intoLiver(view: string, phase: number, cut: number) {
   return address("sinusoids", held, "portal") + "~inflow";
 }
 
+// The protein and vessel have independent cuts. Keep the blood replay
+// at its own instant while the visitor switches oxygen samples.
+export function insideDisc(view: string, phase: number, cut: number, rich: boolean) {
+  const held = view + "~held-" + Math.round(phase * 1e6) + "-" + Math.round(cut);
+  return address("hemoglobin", held) + (rich ? "" : "~~return");
+}
+export function discReturn(parent: string) {
+  const match = /^(vessel-wall~[^~]+~traveller~inside(?:-[a-z]+)?)~held-(\d{1,7})-(\d{1,3})$/.exec(parent);
+  if (!match || +match[2] > 1e6 || +match[3] > 100) return;
+  const view = match[1],
+    { parent: source, target, sample } = unpackStudy(view);
+  const d = wallStudy(source, target, sample);
+  if (
+    !d?.lumen ||
+    d.portalSignal ||
+    d.target !== "traveller" ||
+    sample !== "inside" + (d.wallReturn ? "-" + d.wallReturn : "")
+  )
+    return;
+  return { view, phase: +match[2] / 1e6, cut: +match[3], source };
+}
+
 export function portalReturn(parent: string) {
   if (!parent.startsWith(portalSection)) return;
   const match = /^(.*)~held-(\d{1,7})-(\d{1,3})$/.exec(parent);
