@@ -241,8 +241,12 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
  #endif
  #endif
  #ifdef ABDOMINAL
- float line=870.+36.*sqrt(amount)+.68*sin(.18*p.x+travel);
- return mix(c,gold*(.8+.35*field(p*.22)),smoothstep(0.,.08,amount)*(1.-smoothstep(line-1.,line+1.,p.y))*(1.-.6*edge)*.84);
+ // Urine is enclosed by the expanding wall. Its amber tint shows
+ // through the tissue across the sac, with the edge left readable.
+ float depth=1.-smoothstep(.14,1.,edge);
+ float film=field(.22*p+.18*field(.12*p));
+ float held=smoothstep(0.,.06,amount)*(.57+.31*sqrt(amount));
+ return mix(c,gold*(.71+.39*film),held*(.25+.75*depth));
  #else
  return c;
  #endif

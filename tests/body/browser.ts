@@ -35912,6 +35912,7 @@ async function inspectLocalReplays(
   {
     await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
     await ready();
+    await click("Watch inlet jets");
     const inWindow = p.getByLabel("Inflow in the bladder window");
     await inWindow.waitFor();
     assert.equal(await inWindow.inputValue(), "25");
@@ -51340,5 +51341,57 @@ async function inspectBloodAndTissue(
     assert.equal(await contact.inputValue(), held);
     await p.getByRole("button", { name: "Play this scene", exact: true }).first().waitFor();
     await p.emulateMedia({ reducedMotion: "no-preference" });
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=109&live=1&still=1");
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const glass = p.locator("[data-loupe=filling] .glass");
+    const fill = p.locator("[data-loupe=filling] .fieldCaption b");
+    const jets = p.getByRole("button", { name: "Watch inlet jets", exact: true });
+    const slider = p.getByLabel("Inflow in the bladder window");
+    const scene = p.locator(".bodyScene canvas[data-camera]");
+    await jets.waitFor();
+    const pose = await scene.getAttribute("data-camera");
+    assert.equal(await fill.textContent(), "256.2 mL");
+    await p.waitForTimeout(530);
+    const fuller = await glass.screenshot();
+    await click("Water (mL) · 300");
+    await ready();
+    await p.waitForTimeout(610);
+    assert.equal(await time.inputValue(), "109");
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.equal(await fill.textContent(), "118.2 mL");
+    const smaller = await glass.screenshot();
+    assert.ok(await frameChanged(fuller, smaller, 1, 0, 3));
+    await click("Watch inlet jets");
+    await slider.waitFor();
+    await click("Hold left jet");
+    await p.locator('canvas[data-inlet="0.7500"]').waitFor();
+    assert.equal(await slider.inputValue(), "75");
+    assert.equal(await fill.textContent(), "118.2 mL");
+    await click("Show bladder filling");
+    await jets.waitFor();
+    assert.equal(await slider.count(), 0);
+    await p.waitForTimeout(440);
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(shared).searchParams.get("jetAt"), "0.75");
+    assert.equal(new URL(shared).searchParams.get("bladderWindow"), "filling");
+    await p.goto(shared);
+    await ready();
+    await jets.waitFor();
+    assert.equal(await time.inputValue(), "109");
+    assert.equal(await fill.textContent(), "118.2 mL");
+    await click("Watch inlet jets");
+    await slider.waitFor();
+    assert.equal(await slider.inputValue(), "75");
+    await click("Show bladder filling");
+    await click("Enter · Bladder");
+    await p.getByRole("button", { name: "At inlets", exact: true }).waitFor();
+    await click("Back to body");
+    await jets.waitFor();
+    assert.equal(await time.inputValue(), "109");
   }
 }

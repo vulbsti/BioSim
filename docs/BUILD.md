@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow blood into working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 1206](https://github.com/vulbsti/BioSim/pull/1206). At eight minutes switch between **60%** and **30%**. Watch the red muscle and the gold folds change at the same pose. Select the close-up, then try **Recovery**. Oxygen use falls before blood flow settles.
+**Current work.** [Compare two drinks](http://localhost:3016/body/?case=drink&dose=600&t=109&live=1&still=1) · [PR 1207](https://github.com/vulbsti/BioSim/pull/1207). Change **600** to **300** and watch how far the bladder wall reaches with the outlet held still. **Watch jets** brings the two ureter openings into view. Pause either one. **Filling** takes you back to the section at that minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare drinks at the same minute. See whether the kidney and bladder show what is leaving the body and what is held, then try heat and change the fraction of sweat that evaporates.
+**Next visible work.** Check the other side of the same comparison. Make the collecting duct show why two drinks can produce very different urine flows. Then compare sweat production and evaporation through a heat exposure.
 
-**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 11 focused checks passed. Tested effort, selection, recovery and the muscle replay at 320, 390 and 1366 px. Checked the readings on short phones including 375 by 667. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1202 passed all 790 Body and 21 Pulse checks. The long browser tour has been exercised in sections. 22 focused checks passed. At 320, 390 and 1366 px checked the visible volume difference, holding a jet, entering the selected view, restoring a link and returning. Also checked the kidney window and the individual inlet view at 390 and 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the bladder fill around what it holds · [PR 1207](https://github.com/vulbsti/BioSim/pull/1207)
+
+The Water window opens on a fixed cut through the expanding bladder. The atlas and section both show urine inside the deforming wall. Switch to the inlets, hold an individual jet or enter the matching view. Links remember both the view and pulse. Older jet links still open at their saved inlet.
 
 ### 1 January · See blood flow and oxygen use change independently · [PR 1206](https://github.com/vulbsti/BioSim/pull/1206)
 
