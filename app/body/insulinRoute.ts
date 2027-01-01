@@ -128,7 +128,7 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
-uniform float liverOut,lungLevel,signalTime,entryMm,cavaEntry,sharedPath;
+uniform float liverOut,lungLevel,signalTime,entryMm,cavaEntry,sharedPath,portalDetail;
 varying float signalPosition;
 // On the venous side only the inferior cava carries the heart mask.
 // Cut at the actual hepatic join, never interpolate section labels
@@ -189,6 +189,12 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
    float outline=(portal||hepatic)?.56:mix(.19,.5,major);
    float detail=portal||hepatic?1.:mix(.24,1.,major);
    float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
+   if(portalDetail>0. && portal){
+     // Keep a dark red lumen while the band of plasma moves past.
+     vec3 wet=mix(vec3(.34,.115,.149),vec3(.88,.47,.43),edge)*(.71+.45*relief);
+     vec3 flush=mix(wet,signal,.059*arrived+.14*trail)+vec3(.01,.11,.084)*front;
+     return inspectWall(flush,wet,.24*signal,edge,major,.71+.26*edge);
+   }
    // Hold the selected wall in place, with the original moving band.
    // One named vessel either side supplies context at the branch.
    return inspectWall(lit,wall,signal,edge,major,show);

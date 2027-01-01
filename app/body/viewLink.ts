@@ -9,7 +9,10 @@ function bounded(params: URLSearchParams, name: string, max: number) {
   if (Number.isFinite(x) && x >= 0 && x <= max) return x;
 }
 export function readView(params: URLSearchParams) {
-  const pose = cameraOrbit(params.get("pose"));
+  // Only the portal stop offers a magnified fit within a whole-body orbit.
+  const at = Number(params.get("signalAt"));
+  const portal = params.get("angle") === "insulin" && at >= 76 && at < 201;
+  const pose = cameraOrbit(params.get("pose"), portal ? 0.05 : undefined);
   const frozen = params.get("still") === "1";
   const tubeSite = params.get("tubeSite");
   const skinPass = bounded(params, "skinPass", 1),

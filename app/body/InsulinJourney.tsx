@@ -470,6 +470,8 @@ export function RouteToggle({
 }
 
 export function RoutePlayer({
+  nearPortal,
+  portalFit,
   liveHeader,
   linkSlot,
   vein,
@@ -480,6 +482,8 @@ export function RoutePlayer({
 }: {
   study: (view: string) => void;
   liveHeader: boolean;
+  nearPortal: boolean;
+  portalFit: () => void;
   linkSlot: (el: HTMLDivElement | null) => void;
   vein?: import("./depth").Study;
   replay: SignalReplay;
@@ -510,6 +514,13 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
+      {index === 1 && !replay.paths && !replay.wall && (
+        <button type="button" className="depotStart portalFit" onClick={portalFit}>
+          {nearPortal && <span aria-hidden="true">Teal insulin · Enlarged</span>}
+          {nearPortal ? "Return to route view" : "See portal flow"}{" "}
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
       {!(liveHeader && replay.paths) &&
         (stage.metric === "action" || stage.metric === "mealMuscle") &&
         !replay.site && (

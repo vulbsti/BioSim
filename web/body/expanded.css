@@ -9872,3 +9872,18 @@ dialog.circuitList {
     }
   }
 }
+
+/* The anatomical route occupies the middle of the view at this
+   scale. Keep the two outer samples for the overview. */
+.whole .compareInsulin[data-portal-close] .liveTissue,
+.whole .compareInsulin[data-portal-close] .liveLink {
+  display: none;
+}
+
+.whole .signalReplay .portalFit span {
+  border-right: 1px solid #87dacf52;
+  padding-right: 6px;
+  margin-right: 2px;
+  font-size: 11px;
+  color: #dbf8ef;
+}

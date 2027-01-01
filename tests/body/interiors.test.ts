@@ -26741,3 +26741,83 @@ test("The granule faces a real vessel opening, with separate reserves and moving
   }
   s.dispose();
 });
+
+test("Portal cutaway follows the selected vein and its signed outlet during the insulin replay", async () => {
+  const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  const { portalBlood, portalPhase } = await import("../../app/body/portalBlood");
+  const { insulinSections, portalVeinId, veinAt, trunkAt } = await import("../../app/body/insulinRoute");
+  const { stations, connectedSegments, locate } = await import("../../app/body/vascular");
+  const paths = stations(g),
+    connected = connectedSegments(g),
+    marks = insulinSections(g, connected);
+  const levels = new Float32Array(marks.length).fill(1),
+    sample = portalBlood(g, paths);
+  const route = paths.get(portalVeinId)!;
+  const at = (phase: number) => sample.draw(phase, marks, levels, 7.25, undefined, portalVeinId);
+  function positions(batch: T.InstancedMesh) {
+    const mat = new T.Matrix4();
+    return Array.from({ length: batch.count }, (_, i) => {
+      batch.getMatrixAt(i, mat);
+      const p = new T.Vector3().setFromMatrixPosition(mat);
+      const nearest = locate(p, route);
+      const line = route.find(
+        (l) =>
+          l.segment === nearest.segment &&
+          Math.abs(nearest.mm) >= l.base - 1e-4 &&
+          Math.abs(nearest.mm) <= l.base + l.span + 1e-4,
+      )!;
+      const foot = line.from.clone().addScaledVector(line.dir, Math.abs(nearest.mm) - line.base);
+      assert.ok(p.distanceTo(foot) < g.segments[line.segment].radiusMm);
+      return nearest.mm;
+    });
+  }
+  at(0.076);
+  assert.ok(sample.cells.count > 0);
+  assert.equal(sample.insulin.count, 0);
+  at(0.143);
+  const positionsA = positions(sample.cells);
+  assert.ok(positions(sample.insulin).length > 1);
+  at(0.145);
+  assert.notDeepEqual(positions(sample.cells), positionsA);
+  at(0.143);
+  assert.deepEqual(positions(sample.cells), positionsA);
+  at(0.198);
+  assert.equal(sample.insulin.count, 0);
+  sample.draw(0.198, marks, levels, 7.25);
+  assert.ok(sample.insulin.count > 0, "the pulse is still in downstream branches");
+  const span = route.at(-4)!;
+  const via = { segment: span.segment, mm: span.sign * (span.base + 0.5 * span.span) };
+  const arm = insulinSections(g, connected, via);
+  assert.equal(portalPhase(g.segments[via.segment], via.mm, via.mm), veinAt);
+  assert.equal(portalPhase(g.segments[via.segment], 0, via.mm), trunkAt);
+  sample.draw(0.125, arm, levels, 7.25, via, portalVeinId);
+  for (const batch of [sample.cells, sample.insulin]) {
+    assert.ok(batch.count > 0);
+    assert.ok(positions(batch).every((mm) => mm >= via.mm - 0.2 && mm <= 0));
+  }
+  sample.draw(0.18, marks, levels, 1);
+  const baseline = sample.insulin.count,
+    cells = sample.cells.count;
+  sample.draw(0.18, marks, levels, 7.25);
+  assert.ok(sample.insulin.count > baseline && baseline > 0);
+  assert.equal(sample.cells.count, cells);
+  sample.draw(0.18, marks, levels, 0);
+  assert.equal(sample.insulin.count, 0);
+  assert.equal(sample.cells.count, cells);
+  sample.draw(0.143, marks, levels.fill(0), 7.25);
+  assert.equal(sample.cells.visible, false);
+  assert.equal(sample.insulin.visible, false);
+  sample.dispose();
+});
+
+test("Only the portal stop can reopen a magnified route pose", () => {
+  const q = new URLSearchParams("pose=0,0,.094,0,0,0&angle=insulin&signalAt=143");
+  assert.ok(readView(q)?.pose);
+  q.set("signalAt", "201");
+  assert.equal(readView(q), undefined);
+  q.set("signalAt", "143");
+  q.set("angle", "pump");
+  assert.equal(readView(q), undefined);
+});

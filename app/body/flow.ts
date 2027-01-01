@@ -1,4 +1,5 @@
 import * as T from "three";
+import { portalBlood } from "./portalBlood";
 import { createVesselFlow, type VesselGraph } from "../physical/vessel-flow";
 import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
@@ -103,6 +104,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     signalTime = { value: -1 },
     sharedPath = { value: 0 };
   const entryMm = { value: 0 };
+  const portalDetail = { value: 0 };
+  let portal: ReturnType<typeof portalBlood> | undefined;
   const pancreaticHead = insulinSections(graph, valid);
   let sections = pancreaticHead,
     source: IsletOutlet | undefined;
@@ -160,6 +163,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
     wall.material.uniforms.signalTime = signalTime;
+    wall.material.uniforms.portalDetail = portalDetail;
     wall.material.uniforms.sharedPath = sharedPath;
     wall.material.uniforms.entryMm = entryMm;
     wall.material.uniforms.cavaEntry = { value: cavaEntry };
@@ -177,6 +181,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     paired = false,
     count = 0;
   return {
+    dispose() {
+      portal?.dispose();
+    },
     // Intersect the same connected vessel stations that the replay lights.
     // A keyboard selection instead finds a large branch near the leading edge.
     pickSignal(
@@ -373,7 +380,10 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       returning?: ReturnType<typeof routeBeat>,
       outlet?: IsletOutlet,
       joined = false,
+      portalScene?: T.Scene,
     ) {
+      portalDetail.value = +(!!portalScene && mode === 3 && !joined);
+      if (portal) portal.group.visible = !!portalDetail.value;
       // In food mode the cursor covers gut to muscle only. The same
       // registered walls continue through to 0.85 in signalStation.
       sharedPath.value = +(mode === 3 && joined);
@@ -527,6 +537,13 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
               : key === "all"
                 ? 0
                 : 1;
+      if (portalDetail.value && portalScene) {
+        if (!portal) {
+          portal = portalBlood(graph, paths);
+          portalScene.add(portal.group);
+        }
+        portal.draw(cursor, sections, levels, f.portalInsulin, via, chosen);
+      }
       return count;
     },
   };
