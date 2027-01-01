@@ -52844,4 +52844,65 @@ async function inspectLiveExperiments(
     await p.locator('canvas[data-tissue="chambers"][data-beat="0.32"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      dial = p.getByLabel("Scrub one heartbeat"),
+      menu = p.getByLabel("Inspect heart surface"),
+      note = p.getByRole("group", { name: "Selected vessel" }),
+      pose = () => cv.getAttribute("data-camera");
+    await p.locator(".workingOrgan[data-rect]").waitFor();
+    await menu.locator("option[value=FJ2294]").waitFor({ state: "attached" });
+    await p.waitForTimeout(450);
+    const eye = await pose(),
+      box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2 - box.height * 0.1358,
+      y = box.y + box.height * 0.4134;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const check = async (id: string, name: string) => {
+      await note.and(p.locator('[data-wall="' + id + '"]')).waitFor();
+      await p.waitForTimeout(420);
+      assert.equal(await note.locator("b").innerText(), name);
+      const bounds = (await note.boundingBox())!;
+      const tip = await note.locator("i").evaluate((e) => {
+        if (!(e instanceof HTMLElement)) throw Error("missing vessel pointer");
+        const m = new DOMMatrix(getComputedStyle(e).transform);
+        return [m.a * e.offsetWidth, m.b * e.offsetWidth + e.offsetTop];
+      });
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= p.viewportSize()!.width);
+      assert.ok(Math.abs(tip[0]) > 10, "pointer leaves caption");
+      return bounds.y + tip[1];
+    };
+    const hand = await check("FJ2294", "Right radial artery");
+    assert.equal(await pose(), eye);
+    assert.equal(await dial.inputValue(), "32");
+    await click("From Right brachial artery");
+    const upper = await check("FJ2271", "Right brachial artery");
+    assert.ok(hand - upper > 0.07 * box.height, "pointer follows the arm toward the shoulder");
+    await dial.fill("73");
+    await click("Flow");
+    await check("FJ2271", "Right brachial artery");
+    assert.equal(await pose(), eye);
+    await click("To Right radial artery");
+    await check("FJ2294", "Right radial artery");
+    await click("Surface");
+    await menu.selectOption("FJ2272");
+    await check("FJ2272", "Right cephalic vein");
+    await note.getByLabel("To connected vessel").selectOption("FJ2269");
+    await check("FJ2269", "Right axillary vein");
+    await p.locator(".pulsePhase[data-part=ra]").waitFor();
+    assert.equal(await pose(), eye);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await check("FJ2269", "Right axillary vein");
+    assert.equal(await dial.inputValue(), "73");
+    await click("Clear vessel");
+    await note.waitFor({ state: "hidden" });
+    await p.locator(".workingOrgan[data-rect]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

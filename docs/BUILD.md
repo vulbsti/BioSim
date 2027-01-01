@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See where a beat goes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32) · [PR 1234](https://github.com/vulbsti/BioSim/pull/1234). Drag the small beat slider. Follow a forearm or a leg. Open Chambers, hold a different instant, choose Body and look at those vessels again.
+**Current work.** [Follow a forearm vessel](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242) · [PR 1235](https://github.com/vulbsti/BioSim/pull/1235). Choose From to trace the supply toward the shoulder. Drag the beat, turn the body or try a return vein. A copied link keeps the selected branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the bright peripheral vessels selectable where they are. Keep the same beat, make direction clear and show what is being supplied or drained. Check the result on a narrow phone and with the body turned.
+**Next visible work.** Use that selected vessel as the way into the wall itself. Carry the held beat and body selection into a fitted section, distinguish local flow from a measured value, and return from inside to the exact branch. Only offer this where the model can fit the section.
 
-**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 36 focused checks passed. Scrubbed in place, checked changing and repeatable flow in the lower legs, switched to both pumps and isolated the aorta at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 14 focused checks passed. Used real pointer and touch picks and checked the saved view, connected steps, labels, clock and camera at three widths. Inspected turned views and the calf on a 320 pixel screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Select a systemic vessel in place and follow its neighbours · [PR 1235](https://github.com/vulbsti/BioSim/pull/1235)
+
+Make the bright arm, leg, kidney and neck vessels around the selected heart touchable. Name the wall, dim the rest, keep the pulse visible and offer connected steps in the direction of flow. A screen pointer tracks a centreline sample as the body turns. Keep the heart reading separate from the vessel description.
 
 ### 1 January · Keep the circulation visible around a heart selected on the body · [PR 1234](https://github.com/vulbsti/BioSim/pull/1234)
 

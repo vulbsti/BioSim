@@ -350,6 +350,7 @@ import { chestArch } from "./chestArch";
 import { outflowAt, recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl, HeartViewpoint, ValvePressure } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
+import { heartPaths, heartPathView, placeVesselNote, type BodyVessel } from "./heartPaths";
 import { heartLinks } from "./heartLinks";
 import { heartHit, heartNetwork, pumpLink, surfaceReading, heartChoices, surfaceInlet } from "./heartSurface";
 import { heartReturn } from "./pump";
@@ -1968,11 +1969,18 @@ export function BodyView(props: Props) {
   const signalBar = useRef<HTMLDivElement>(null);
   const heartWindow = props.preview === "heart" && !props.watch?.active;
   const pumpWindow = heartWindow && view.split("~")[0] === "activity";
+  const [routeGraph, setRouteGraph] = useState<VesselGraph>();
+  const heartWalls = useMemo(
+    () => (heartWindow && routeGraph ? heartPaths(routeGraph, parts) : new Map<string, BodyVessel>()),
+    [heartWindow, routeGraph, parts],
+  );
+  const namedWall = view.split("~")[1] === "route" ? heartWalls.get(view.split("~")[2]) : undefined;
   const heartSurface = organ === "heart" && !depth && !pumping;
   const sectionBar = useRef<HTMLDivElement>(null);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
   const signalArrived = useRef(false);
   const pumpBar = useRef<HTMLDivElement>(null);
+  const wallNote = useRef<HTMLDivElement>(null);
   function setHeartTime(phase: number) {
     beatPhase.current = phase;
     live.current.moving = false;
@@ -5847,6 +5855,8 @@ export function BodyView(props: Props) {
       survey,
       heartWindow,
       pumpWindow,
+      heartWalls,
+      namedWall,
       slowWalk,
       detail: false,
       tractOpen,
@@ -5936,6 +5946,8 @@ export function BodyView(props: Props) {
     survey,
     heartWindow,
     pumpWindow,
+    heartWalls,
+    namedWall,
     slowWalk,
     detail,
     tractOpen,
@@ -6097,7 +6109,6 @@ export function BodyView(props: Props) {
           : "Water lost";
   const [profileSkin, setProfileSkin] = useState<T.BufferGeometry>();
   const [lungSurface, setLungSurface] = useState<T.BufferGeometry>();
-  const [routeGraph, setRouteGraph] = useState<VesselGraph>();
   function showBreathingControls(
     cycle: ReturnType<typeof breathAt>,
     local: ReturnType<typeof regionAt> | undefined,
@@ -9644,9 +9655,22 @@ export function BodyView(props: Props) {
           key && key !== live.current.view.split("~")[1] ? "delivery~" + key : "delivery",
         );
       }
+      const touchVessel = () => {
+        const px = e.pointerType === "touch" ? 5 : 1.5;
+        const tolerance = (2 * px * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+        const id = flow?.pickLeg(ray.ray, tolerance, undefined, camera);
+        const wall = id ? live.current.heartWalls.get(id) : undefined;
+        if (wall)
+          return path(
+            wall.name,
+            heartPathView(live.current.pumpWindow, live.current.namedWall?.id === wall.id ? "" : wall.id),
+          );
+      };
       if (zone === "pump" || live.current.pumpWindow) {
         const target = pump?.pick(ray);
         if (!target && live.current.pumpWindow) {
+          const vessel = touchVessel();
+          if (vessel) return vessel;
           const lungs = meshes.get("lungs");
           if (lungs && respiratoryHits(ray, [lungs])[0]) {
             return choice("Lungs", () => live.current.inspect("lungs"));
@@ -10135,6 +10159,8 @@ export function BodyView(props: Props) {
             return path(title(part), part?.id && part.id !== selection?.id ? part.id : "");
           }
         }
+        const vessel = touchVessel();
+        if (vessel) return vessel;
       }
       if (
         (focus === "lungs" || (live.current.preview === "lungs" && !live.current.watch?.active)) &&
@@ -11022,6 +11048,7 @@ export function BodyView(props: Props) {
     let readyForInsulin: (() => boolean) | undefined;
     let openingStudy: { kind: StudyKind; zone: string; ready: () => boolean } | undefined;
     let lastView: string | undefined, lastZone: string | undefined;
+    let shownVessel: BodyVessel | undefined;
     let deferred: { view: string; zone: string; pick: () => void } | undefined;
     whenDrawn.current = (pick) => {
       const { view, zone, opening, clip } = live.current;
@@ -11461,6 +11488,12 @@ export function BodyView(props: Props) {
         airLink = routeKey;
         if (link) canvas.dataset.airLink = link;
         else delete canvas.dataset.airLink;
+        dirty = true;
+      }
+      // Changing branch leaves the organ and camera alone. Redraw its
+      // label even while both clocks are paused.
+      if (shownVessel !== live.current.namedWall) {
+        shownVessel = live.current.namedWall;
         dirty = true;
       }
       const inChest = live.current.pumpWindow;
@@ -12787,7 +12820,14 @@ export function BodyView(props: Props) {
         signalArrived.current = true;
         const key = pumpKey(live.current.view.split("~")[1]);
         pump.update(c, t, key);
-        readBeat(pumpBar.current, c, t, key, undefined, pickedHeart);
+        readBeat(
+          pumpBar.current,
+          c,
+          t,
+          live.current.namedWall?.returning ? "ra" : key,
+          undefined,
+          pickedHeart,
+        );
         const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
@@ -12850,7 +12890,14 @@ export function BodyView(props: Props) {
             (live.current.bloodVisit?.sample === "returning" ? "rv" : undefined);
           const arch = key === "aortic" ? outflowAt(c, beatPhase.current) : undefined;
           if (arch) archLight = archMotion?.(arch);
-          readBeat(pumpBar.current, c, beatPhase.current, key, arch, pickedHeart);
+          readBeat(
+            pumpBar.current,
+            c,
+            beatPhase.current,
+            live.current.namedWall?.returning ? "ra" : key,
+            arch,
+            pickedHeart,
+          );
         }
         const t = beatPhase.current;
         oldCycle = c;
@@ -13978,7 +14025,11 @@ export function BodyView(props: Props) {
             live.current.metric,
             delivery ? foodAt : journeyAt,
             live.current.legTrace,
-            routeInsulin ? insulinLayer?.wall?.id : live.current.legSite,
+            routeInsulin
+              ? insulinLayer?.wall?.id
+              : heartRoutes
+                ? live.current.namedWall?.id
+                : live.current.legSite,
             timing,
             returnTiming,
             outlet,
@@ -16092,6 +16143,12 @@ export function BodyView(props: Props) {
         if (selection?.key === "muscle" && selectionNote.current?.open)
           placeMuscleNote(selectionNote.current, canvas, p);
       }
+      if (dirty && wallNote.current && live.current.namedWall)
+        placeVesselNote(
+          wallNote.current,
+          canvas,
+          anchor.fromArray(live.current.namedWall.position).project(camera),
+        );
       if (dirty && trace) projectFlow(board, canvas, camera);
       const lungPins = lungHost.current,
         lungShell = meshes.get("lungs"),
@@ -16152,6 +16209,7 @@ export function BodyView(props: Props) {
                             : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            !!live.current.namedWall ||
             !!(live.current.openInPlace && swallow) ||
             !!host ||
             live.current.preview === "lungs" ||
@@ -27329,6 +27387,10 @@ export function BodyView(props: Props) {
         <HeartInPlace
           panel={pumpBar}
           flow={pumpWindow}
+          wallNote={wallNote}
+          walls={heartWalls}
+          wall={namedWall}
+          follow={(id) => study(heartPathView(pumpWindow, id))}
           parts={surfaces}
           selected={pumpWindow ? (pumpKey(view.split("~")[1]) ?? "") : (outside?.id ?? "")}
           compare={
@@ -27341,7 +27403,9 @@ export function BodyView(props: Props) {
                 }
               : undefined
           }
-          switchView={() => study(pumpLink(view, !pumpWindow))}
+          switchView={() =>
+            study(namedWall ? heartPathView(!pumpWindow, namedWall.id) : pumpLink(view, !pumpWindow))
+          }
           choose={(k) => study(pumpWindow ? breathingView(k) : k)}
           seek={setHeartTime}
           leave={() => props.inspect("heart")}
