@@ -3321,6 +3321,13 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
+        if (viewpoint === "skin-supply" || viewpoint === "skin-gland") {
+          magnifyLoop(
+            viewpoint === "skin-supply" ? studyFor("skin", destination, props.id)?.skinLoop : undefined,
+          );
+          magnifyOriginal(false);
+          setOpenings((prev) => ({ ...prev, sweat: 100 }));
+        }
         if (viewpoint === "outlet-open" && followingAllowed(entryAt(props.frame, 0)))
           gastricTime.current = mealScenes.antrum.end;
         if (viewpoint === "villus-glucose" || viewpoint === "tunnel") {
@@ -3644,6 +3651,7 @@ export function BodyView(props: Props) {
   );
   const heatBar = useRef<HTMLDivElement>(null),
     nervePhase = useRef(heatRoute ? (mark?.moment ?? 0.019) : 0.019);
+  const oneSignal = useRef(false);
   const [ductTravel, moveDuct] = useState(mark?.ductAt ?? 0);
   const [lookDuct, seeDuct] = useState(
     mark?.ductAt !== undefined || mark?.zone === "down-duct" || mark?.zone.startsWith("at-rim-end-") === true,
@@ -11578,7 +11586,15 @@ export function BodyView(props: Props) {
                 : "End of the example",
         );
       }
-      if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
+      if (moving && mode === "heat-path") {
+        const t = nervePhase.current + dt / 9.2;
+        if (oneSignal.current && t >= 0.99) {
+          nervePhase.current = 0.99;
+          oneSignal.current = false;
+          live.current.moving = false;
+          live.current.freeze();
+        } else nervePhase.current = t % 1;
+      }
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
@@ -22459,6 +22475,15 @@ export function BodyView(props: Props) {
           )}
           {heatRoute && (
             <HeatProgress
+              moving={props.moving}
+              toggle={() => {
+                if (props.moving) props.freeze();
+                else {
+                  oneSignal.current = true;
+                  if (nervePhase.current >= 0.98) nervePhase.current = 0;
+                  props.localMotion.start();
+                }
+              }}
               control={heatBar}
               seek={(t) => {
                 live.current.moving = false;
