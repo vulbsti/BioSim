@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [From the wrist into blood](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.32&view=surface~route~FJ2242) · [PR 1236](https://github.com/vulbsti/BioSim/pull/1236). Open wall, slide the cut and choose Ride inside. Inspect the lining. Back to cut keeps the layer and opening. Body returns to the selected branch at the held beat.
+**Current work.** [Ride beside a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) · [PR 1237](https://github.com/vulbsti/BioSim/pull/1237). Scrub across the section. Look for the dip on each side as the gold rim turns. Drag sideways to inspect the lining.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the blood view at ride distance. The marked cell currently looks like a smooth sphere, nearby red cells overlap and the lining looks tiled. Make the disc profile, turning and flow direction legible. Keep the section clock illustrative and inspect the insulin route that uses this wall too.
+**Next visible work.** Make the cell itself openable in this ride. Let the visitor see the hemoglobin inside, select a protein and tell a model arterial or mixed venous example apart from a local reading. Keep the angle, section and beat through selection, scrub, close and return.
 
-**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 46 focused checks passed. Reviewed the opening and return in a turned body, and checked an artery and a vein, shared ride, layer and beat at three browser widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1232 passed all 809 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 47 focused checks passed. The central ray hit the marked cell at 21 points on each of 44 rides. Reviewed both types of vessel and the insulin example across the replay. Tested touch, mouse and return links at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Show the shape of a passing red cell and the wall sliding by · [PR 1237](https://github.com/vulbsti/BioSim/pull/1237)
+
+Align the eye with more of the vessel, stagger the moving discs and give their thick rims and thinner centres different shading. Follow a turning red cell through the fitted section. Make the lining and nuclei easier to read. Reuse the same illustrated blood in the portal vein.
 
 ### 1 January · Open a real stretch of the vessel under the pointer · [PR 1236](https://github.com/vulbsti/BioSim/pull/1236)
 

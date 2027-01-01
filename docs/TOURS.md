@@ -1535,6 +1535,9 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Ride behind a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1) · Scrub from the first mark to the last. The gold rim turns from a thin line to a circle as the cell shows the dip in its middle. Look sideways to see the long cells in the lining pass by. Touch the wall or the red cell to keep one clear while the rest fade.
+
+
 [Open a section of the left radial artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242&beat=0.32&cut=84&phase=0.46&full=1&still=1) · Close the wall, slide it open and follow the gold rim. Select **Muscle layer**, then **Ride inside**. Drag to the side to see the lining pass. **Back to cut** returns to the layer. **Body** brings you back to that stretch of forearm. Choose **Open wall** on a return vein to compare.
 
 

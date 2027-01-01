@@ -96,13 +96,13 @@ export function stepsOf(d: Study): Moment[] {
         start: 0,
         at: 0.09,
         name: "Inside the vessel",
-        what: "Ride behind the gold rim. The other red cells pass at different speeds.",
+        what: "Watch the gold rim turn. The red cell has a thick edge and a dip on each face.",
       },
       {
         start: 0.33,
         at: 0.5,
         name: "Along the lining",
-        what: "Drag to see the wall slip by. Tap the lining to find the cells that touch the blood.",
+        what: "Drag to look sideways. Tap the lining to see the long, flat cells that touch the blood.",
       },
       {
         start: 0.67,
