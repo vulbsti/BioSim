@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**Into the portal vein.** The guided sugar and amino acid routes sweep once over the small intestinal veins, up the trunk and out into the liver. Pause or drag the short gold timeline. The arrival stays visible. The experiment time, meal amount and body camera stay fixed. Show meal amounts returns to the regular display. A minute with no new uptake still allows inspection of any solute remaining in blood.
+
 **Start from the living body.** The primary action next to the four live experiments starts a guided investigation at the current time. It opens the breathing airways, a meal in the stomach, water at the outlet or the response to warmth. Whole body returns to the starting overview, including the previously open comparison and the current minute. Free organ selection, **First bite**, **First sip** and the close-ups remain separate. On narrow screens the sliders icon opens **All controls**.
 
 **[Look into the portal vein](TOURS.md#insulin-and-storage)** · Select **Portal vein** in the insulin route or tap the lit vessel. Inspect the teal protein, red cells and lining beside the liver. Play or pause that sample without moving the body clock, then enter the cut and ride with the protein. **Into liver** continues to a lobule, a pore and a receptor. Return to the same vessel at the same meal minute. The cut follows the vessel surface. The layers are illustrated and the number of small folds responds to the simulated portal insulin level.

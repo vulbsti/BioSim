@@ -49078,4 +49078,100 @@ async function inspectBloodAndTissue(
     await click("Pause this scene");
     await p.emulateMedia({ reducedMotion: "no-preference" });
   }
+  {
+    // Look for the front in the rendered body, not just a moving label.
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      slider = p.getByLabel("Scrub portal flow");
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const play = p.getByRole("button", { name: "Play portal flow", exact: true });
+    const portal = async (q: string) => {
+      await p.goto(url + "?" + q);
+      await ready();
+      await play.waitFor();
+    };
+    const hold = async (t: number, region: string) => {
+      await slider.fill(String(t));
+      await p.waitForFunction(
+        (t) =>
+          document.querySelector("canvas[data-portal-at]")?.getAttribute("data-portal-at") ===
+          (t / 1000).toFixed(4),
+        t,
+      );
+      assert.equal(await slider.getAttribute("aria-valuetext"), region);
+      assert.equal(await time.inputValue(), "48");
+      await p.waitForTimeout(195);
+    };
+    await portal(
+      "case=meal&dose=75&food=mixed&still=1&t=48&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    const eye = await cv.getAttribute("data-camera");
+    await play.click();
+    await slider.waitFor();
+    await click("Pause portal flow");
+    await hold(280, "Gut veins");
+    const gut = await cv.screenshot();
+    await hold(595, "Portal vein");
+    await play.click();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Scrub portal flow"]')?.value === "1000",
+    );
+    await play.waitFor();
+    assert.equal(await play.innerText(), "Replay");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await time.inputValue(), "48");
+    const spots = await p.evaluate(
+      async ([before, after]) => {
+        const c = document.createElement("canvas"),
+          ctx = c.getContext("2d")!;
+        const screens: Uint8ClampedArray[] = [];
+        for (const src of [before, after]) {
+          const img = new Image();
+          img.src = "data:image/png;base64," + src;
+          await img.decode();
+          c.width = img.width;
+          c.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          screens.push(ctx.getImageData(0, 0, c.width, c.height).data);
+        }
+        return screens.map((x, j) => {
+          const y = screens[1 - j];
+          let n = 0,
+            sum = 0;
+          for (let i = 0; i < x.length; i += 4) {
+            if (x[i] > 189 && x[i + 1] > 135 && x[i + 1] - x[i + 2] > 51 && x[i] - y[i] > 55) {
+              sum += Math.floor(i / (4 * c.width));
+              n++;
+            }
+          }
+          return { n, y: sum / (n * c.height) };
+        });
+      },
+      [gut.toString("base64"), (await cv.screenshot()).toString("base64")],
+    );
+    assert.ok(spots.every((s) => s.n >= 40) && spots[0].y > spots[1].y + 0.085, JSON.stringify(spots));
+    await hold(680, "Portal vein");
+    await click("Open the liver");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    await click("Previous stop");
+    await slider.waitFor();
+    assert.equal(await slider.inputValue(), "680");
+    await click("Show meal amounts");
+    await slider.waitFor({ state: "hidden" });
+    await p
+      .getByRole("button", { name: /^Protein$/ })
+      .first()
+      .waitFor();
+    await portal(
+      "case=meal&dose=75&food=mixed&still=1&t=48&path=Protein.drainage&trace=proteinPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    await play.click();
+    await slider.waitFor();
+    await hold(870, "Liver branches");
+    await portal(
+      "case=meal&dose=75&food=mixed&still=1&t=48&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    await time.fill("0");
+    await p.getByRole("button", { name: "No uptake", exact: true }).waitFor();
+    assert.equal(await slider.count(), 0);
+  }
 }

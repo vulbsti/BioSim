@@ -9,6 +9,20 @@ import type { VesselGraph } from "../physical/vessel-flow";
 import type { Intake } from "./mealRoute";
 import type { Frame } from "./model";
 
+// Use the same station coordinates as the beginning of the trip to
+// muscle. Start on the illustrated tributaries and hold the fan of
+// branches in the liver while blood is still visible there.
+export function portalStation(t: number, region?: Territory) {
+  const start = region === "jejunum" ? 0.076 : 0.032;
+  return t <= 0.5
+    ? start + (0.135 - start) * t * 2
+    : t <= 0.77
+      ? 0.135 + ((0.19 - 0.135) * (t - 0.5)) / 0.27
+      : 0.19 + ((0.241 - 0.19) * (t - 0.77)) / 0.23;
+}
+export function portalRegion(t: number) {
+  return t < 0 ? undefined : t < 0.5 ? "gut" : t < 0.77 ? "vessels" : t >= 1 ? "arrived" : "liver";
+}
 // Color travels along centerlines on named atlas veins. The marks are
 // whole-compartment rates or concentrations. Flow speed and emphasis are illustrative.
 // Use the same enlarged lymph collectors as the view inside the route.

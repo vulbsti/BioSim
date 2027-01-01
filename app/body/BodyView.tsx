@@ -523,7 +523,7 @@ import {
   browSkin,
 } from "./skinSite";
 import { transfers } from "./transfers";
-import { absorptionField } from "./absorbed";
+import { absorptionField, portalRegion, portalStation } from "./absorbed";
 import { PortalSample } from "./MealMarker";
 import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins, shareReading, tracerReading } from "./mealBlood";
@@ -615,6 +615,7 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   ArrowLeft,
+  X,
   ChevronLeft,
   ChevronRight,
   Grid2x2,
@@ -4485,6 +4486,36 @@ export function BodyView(props: Props) {
   };
   const portalFlow = props.guidedPassage && props.routeActive && props.id === "meal" && portion !== "Fat";
   const portalInput = portion === "Protein" ? props.frame.proteinUptake : props.frame.absorption;
+  // The illuminated section follows the first stretch of the blood
+  // journey. Its clock is local to one held meal and one territory.
+  const portalKey =
+    portalFlow && portalInput > 0 && (!props.moving || props.localMotion.enabled)
+      ? [portion, props.territory, props.frame.time, props.frame.fatIn, portalInput].join("/")
+      : "";
+  const portalAt = useRef(-1);
+  const portalBar = useRef<HTMLInputElement>(null);
+  const [portalStage, markPortal] = useState<ReturnType<typeof portalRegion>>();
+  const portalOrgan = portalStage === "arrived" ? "liver" : portalStage;
+  const lastDrain = useRef("");
+  const portalProgress = (t: number) => {
+    const input = portalBar.current;
+    if (!input || t < 0) return;
+    input.value = String(Math.round(t * 1000));
+    input.style.setProperty("--at", Math.round(t * 100) + "%");
+    input.setAttribute("aria-valuetext", t < 0.5 ? "Gut veins" : t < 0.77 ? "Portal vein" : "Liver branches");
+  };
+  const tracePortal = (t: number) => {
+    if (portalRegion(portalAt.current) !== portalRegion(t)) markPortal(portalRegion(t));
+    portalAt.current = t;
+    portalProgress(t);
+  };
+  useLayoutEffect(() => {
+    if (portalKey && portalKey !== lastDrain.current) {
+      lastDrain.current = portalKey;
+      tracePortal(-1);
+    }
+    portalProgress(portalAt.current);
+  }, [portalKey, portalStage]);
   const routeChoice =
     props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
@@ -5402,6 +5433,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      portalKey,
       veinCut: openings["vessel-wall"] ?? 82,
       cellWindow: ridingWindow,
       moving: props.moving || waterPlayback.playing,
@@ -5485,6 +5517,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    portalKey,
     veinCut: openings["vessel-wall"] ?? 82,
     cellWindow: ridingWindow,
     moving: props.moving || waterPlayback.playing,
@@ -10540,6 +10573,15 @@ export function BodyView(props: Props) {
       if ((canvas.dataset.drinkPlace ?? "") !== drinkPlace) dirty = true;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const foodAt = delivery ? live.current.trip.advance(dt) : -1;
+      if (live.current.portalKey && moving && board.dataset.state === "ready" && !!vessels) {
+        const t = portalAt.current;
+        tracePortal(Math.min(1, (t < 0 || t === 1 ? 0 : t) + dt / 7.3));
+        if (portalAt.current >= 1) {
+          live.current.moving = false;
+          live.current.freeze();
+        }
+      }
+      const portalFrame = live.current.portalKey ? portalAt.current : -1;
       const chestPass =
         foodAt >= 0 && live.current.trip.available ? foodPassage(live.current.trip.clock.current) : undefined;
       const pumpPass = live.current.windows ? chestPass : undefined;
@@ -11301,6 +11343,7 @@ export function BodyView(props: Props) {
         wasSeekingContact === seekContact &&
         !softening?.next &&
         previous === f &&
+        (canvas.dataset.portalAt ?? "") === (portalFrame < 0 ? "" : portalFrame.toFixed(4)) &&
         (canvas.dataset.bloodAt ?? "") === (foodAt < 0 ? "" : foodAt.toFixed(5)) &&
         (canvas.dataset.paired === "true") === showPair &&
         (canvas.dataset.cellComparison === "both") ===
@@ -12960,8 +13003,10 @@ export function BodyView(props: Props) {
           foodPlace === "used" ||
           drinkPlace === "water" ||
           drinkPlace === "intestinalWater",
-        foodAt,
+        portalFrame < 0 ? foodAt : portalStation(portalFrame, live.current.territory),
       );
+      if (portalFrame >= 0) canvas.dataset.portalAt = portalFrame.toFixed(4);
+      else if (canvas.dataset.portalAt) delete canvas.dataset.portalAt;
       if (drinkPlace) canvas.dataset.drinkPlace = drinkPlace;
       else if (canvas.dataset.drinkPlace) delete canvas.dataset.drinkPlace;
       if (foodPlace) canvas.dataset.mealPlace = foodPlace;
@@ -28390,7 +28435,7 @@ export function BodyView(props: Props) {
               (k === (props.preview ?? (!selectedPlace && marked)) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
-            data-trip-stop={bloodSpot && atStop ? "active" : undefined}
+            data-trip-stop={(bloodSpot && atStop) || (portalKey && portalOrgan === k) ? "active" : undefined}
             aria-description={
               samplePool && showOrigin
                 ? tracerReading(mealBlood[samplePool]) +
@@ -28804,7 +28849,40 @@ export function BodyView(props: Props) {
                 </div>
               )}
             <div className="sum">
-              {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
+              {portalKey && portalStage ? (
+                <div className="portalTrace">
+                  <button
+                    type="button"
+                    aria-label="Show meal amounts"
+                    onClick={() => {
+                      props.freeze();
+                      tracePortal(-1);
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                  <strong aria-live="polite">
+                    {portalOrgan === "gut"
+                      ? "Gut veins"
+                      : portalOrgan === "liver"
+                        ? "Liver branches"
+                        : "Portal vein"}
+                  </strong>
+                  <input
+                    type="range"
+                    aria-label="Scrub portal flow"
+                    min="0"
+                    max="1000"
+                    defaultValue={Math.round(portalAt.current * 1000)}
+                    ref={portalBar}
+                    onChange={(e) => {
+                      live.current.moving = false;
+                      props.freeze();
+                      tracePortal(Number(e.currentTarget.value) / 1000);
+                    }}
+                  />
+                </div>
+              ) : !bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
                 <div className="portions" role="group" aria-label="Trace one nutrient">
                   {(["Carbs", "Protein", "Fat"] as const).map((n) => (
                     <button
@@ -28921,7 +28999,12 @@ export function BodyView(props: Props) {
                     </>
                   ) : (
                     <>
-                      Watch flow <Play size={13} fill="currentColor" />
+                      {portalKey && portalStage
+                        ? portalStage === "arrived"
+                          ? "Replay"
+                          : "Resume"
+                        : "Watch flow"}{" "}
+                      <Play size={13} fill="currentColor" />
                     </>
                   )}
                 </button>
