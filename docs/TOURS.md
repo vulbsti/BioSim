@@ -283,6 +283,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[Travel with the current](http://localhost:3016/body/).** Choose **Meal → Follow this meal**. Let the wave finish, then choose **Watch the outlet**. Watch the ring part. **Round the bend** starts with the same opening, looking ahead over the moving food. When you see **Villus**, tap it to pick the projection without moving, then open it. Try **Water** at the same minute and compare how the liquid reaches the wall.
+
 **[Watch a bite move](http://localhost:3016/body/).** Choose **Meal → Follow this meal**. Watch the wall squeeze while the clock stays at 24 minutes. Pause the scene or drag the contraction slider back. **Find a bite** picks a piece right there. Choose **Follow this bite** to travel with it or **Inspect parts** to find the juice, folds and outlet. **First bite** on the body starts earlier, before the stomach has filled.
 
 **[From a flake to the intestinal wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake!crust~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=.06949468&still=1&cut=100&full=1)**. Choose **Watch outlet**. As the flake reaches the ring, the location reads **Pylorus**. **To the ducts** stops at the opening in the first part of the intestine. Try **Face the ducts** and **Follow food** to look across the two streams. Choose **To the folds**, then **Meet the lining**. The highlighted villus touches this wave. **Follow uptake** looks at a dissolved nutrient, while **Rejoin flow** returns to the flake. The small play button by Food makes the full trip without these stops.

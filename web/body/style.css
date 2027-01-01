@@ -20855,8 +20855,8 @@ body:has(.whereAtlas[open]) {
   }
 }
 
-/* A first visit from the live body introduces one contraction. The
-   cut, time controls and scene remain interactive with the key tucked away. */
+/* Introduce the wall, outlet and bend one event at a time. Keep
+   the cut, time controls and the tissue interactive throughout. */
 .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave] {
   & > .depthTop > :not(:first-child, [data-first-action]),
   & > .sites,
@@ -20884,5 +20884,14 @@ body:has(.whereAtlas[open]) {
       padding-inline: 4px;
       min-width: 0;
     }
+  }
+}
+
+@media (min-width: 961px), (min-width: 711px) and (min-height: 521px) {
+  .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave] > canvas {
+    height: calc(100% - 155px);
+  }
+  .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave="bend"] > canvas {
+    height: calc(100% - 124px);
   }
 }

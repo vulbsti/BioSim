@@ -5808,7 +5808,11 @@ export default function Body() {
     position &&
     !position.detour &&
     (cellStop ||
-      (position.path.label === "Water" && depth?.kind === "bend" && !depth.target) ||
+      // The free-explore action opens an outside section. While
+      // following material, stay inside the passage to reach the wall.
+      (depth?.kind === "bend" &&
+        !depth.target &&
+        (position.path.label === "Water" || position.path.label === "Carbs")) ||
       // The molecular replay still belongs to the liver storage stop.
       // Its main exit should follow the blood rather than jump upstream.
       (position.path.label === "Carbs" && position.path.stops[position.index].metric === "mealLiver") ||

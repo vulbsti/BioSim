@@ -300,6 +300,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**From the ring to the wall.** On a live meal or water visit, choose **Watch the outlet**, then **Round the bend** or **Move into the gut**. On the first trip the ring opens and the next scene begins on the same crest. When a projection meets the passing surface, tap its label to select it or choose **Meet the lining** for a seat at the wall. Pause or scrub to keep further steps still. Each of the three views remembers its own moment while in the short introduction. **Inspect parts** opens all controls for independent exploration. The travelling portion is an example from the current meal or drink, with no claim of molecular identity.
+
 **[A crossing on a visible wet villus](TOURS.md#intestines-and-digestion)** · While following carbohydrate through the passage, the ring and the local crossing use the same villus. The marker depends on the liquid surface, the wall and the view. The whole-intestine rate cannot tell us how much one villus absorbed. An ordinary example remains available when no wet contact is visible.
 
 **[From the brush to the far side of a cell](TOURS.md#intestines-and-digestion)** · The four guided transfers follow the selected material into a larger cell view at the same replay time. Select the brush for entry or the opposite face for exit. Going back recovers the earlier local view. The quantities describe transport across the whole small intestine.
