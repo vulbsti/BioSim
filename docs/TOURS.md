@@ -1433,6 +1433,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[Watch blood enter from the lower left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1&view=surface~leftLower)** · The short visible cuff is the selected vein. Choose **Close-up** and play the beat. Compare its opening with the upper one, then use **‹ Vein**. **Enter atrium** shows the same inlet from the chamber. Scrub from filling to ejection and turn toward the mitral valve. The incoming rate covers all four veins.
+
 **[Where does blood come back?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1)** · Look into the large dark vein at upper left. Turn the heart sideways to find the smaller red veins behind the pulmonary artery. Pick a wall, then use **See flow**. Follow which upper chamber it reaches and move the heartbeat slider. **Surface** returns to the same vessel.
 
 **[If the mitral valve is shut, where is the blood going?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.268&still=1&cut=93&full=1&angle=in-lv-mitral)** The cords in front of you hold the inlet closed. Watch the red cells leave through the open aortic valve in the small circle. Tap **Aortic ›** to turn without advancing the beat. Scrub forward until **Both closed** appears. Keep going until blood flows in through the mitral valve. Try the [right ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.268&still=1&cut=93&full=1&angle=in-rv-tricuspid) and see which valve opens toward the lungs.

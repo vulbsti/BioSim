@@ -5215,7 +5215,7 @@ try {
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose(),
       box = (await cv.boundingBox())!;
-    assert.equal(await sel.locator("option").count(), 15);
+    assert.equal(await sel.locator("option").count(), 19);
     for (const [x, y, id] of [
       [-0.012, 0.21, "aortic"],
       [-0.011, 0.41, "pulmonary"],
@@ -45056,6 +45056,16 @@ async function inspectMovingTissue(
     await field.waitFor();
     assert.equal(await info.count(), 0);
   }
+  await inspectBloodAndTissue(p, click, ready, heading, frameChanged);
+}
+
+async function inspectBloodAndTissue(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+  frameChanged: FrameChanged,
+) {
   {
     // A dissolved nutrient passes the lining, the red cell does not.
     // The camera inside the channel resumes at the same red cell.
@@ -48506,5 +48516,87 @@ async function inspectMovingTissue(
     }
     await click("All controls");
     await p.getByRole("navigation", { name: "Body layers" }).waitFor({ state: "attached" });
+  }
+  {
+    // Enter the atrium from each vein. Switching to the inside view
+    // should preserve the same instant and the outside camera.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.72&still=1&full=1&live=1&back=body");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      menu = p.getByLabel("Heart structures");
+    await menu.waitFor();
+    await p.waitForTimeout(390);
+    const pose = () => cv.getAttribute("data-camera");
+    const outside = await pose();
+    const box = (await cv.boundingBox())!;
+    for (const [x, y, id] of [
+      [0.19, 0.397, "leftUpper"],
+      [0.227, 0.488, "leftLower"],
+    ] as const) {
+      const a = box.x + box.width / 2 + x * box.height,
+        b = box.y + y * box.height;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await p.locator('canvas[data-part="surface~' + id + '"]').waitFor();
+      assert.equal(await pose(), outside);
+      assert.equal(await menu.inputValue(), "surface~" + id);
+      await click("Clear");
+      await p.locator('canvas[data-part=""]').waitFor();
+    }
+    let phase = "0.72";
+    for (const [vessel, target, seat] of [
+      ["svc", "upper", "in-ra-above"],
+      ["ivc", "cava", "in-ra-below"],
+      ["leftUpper", "leftUpper", "in-la-left"],
+      ["leftLower", "leftLower", "in-la-left"],
+      ["rightUpper", "rightUpper", "in-la-right"],
+      ["rightLower", "rightLower", "in-la-right"],
+    ]) {
+      const part = "surface~" + vessel;
+      await menu.selectOption(part);
+      await p.locator('canvas[data-part="' + part + '"]').waitFor();
+      assert.equal(await pose(), outside);
+      if (target === "upper" || target === "rightLower") {
+        await click("Close-up");
+        const zoom = target === "upper" ? "0.16" : "0.84";
+        await p.locator('canvas[data-vein-position="' + zoom + '"][data-target="' + target + '"]').waitFor();
+        assert.equal(await cv.getAttribute("data-beat"), phase);
+        await click("Back to vein on heart");
+        await p.locator('canvas[data-part="' + part + '"]').waitFor();
+        assert.equal(await pose(), outside);
+      }
+      await click("Enter atrium");
+      await p.locator('canvas[data-tissue=chambers][data-target="' + target + '"]').waitFor();
+      assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), seat);
+      assert.equal(await p.getByLabel("Inspect a heart structure").inputValue(), target);
+      assert.notEqual(await pose(), outside);
+      assert.equal(await cv.getAttribute("data-beat"), phase);
+      if (target === "leftUpper") {
+        await p.getByLabel("Scrub one heartbeat").fill("364");
+        await p.locator('canvas[data-beat="0.364"]').waitFor();
+        phase = "0.364";
+      }
+      if (target === "rightLower") {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        await p.goto(link);
+        await ready();
+        await p
+          .locator('canvas[data-target="rightLower"][data-extent="in-la-right"][data-beat="0.364"]')
+          .waitFor();
+      }
+      await click("Back to vein on heart");
+      await p.locator('canvas[data-part="' + part + '"]').waitFor();
+      assert.equal(await menu.inputValue(), part);
+      assert.equal(await cv.getAttribute("data-beat"), phase);
+      if (target !== "rightLower") assert.equal(await pose(), outside);
+      if (target === "leftLower") {
+        await click("See flow");
+        await p.locator('canvas[data-extent="pump"][data-target="toLeft"]').waitFor();
+        await click("Surface");
+        await p.locator('canvas[data-part="surface~leftLower"]').waitFor();
+        assert.equal(await pose(), outside);
+      }
+    }
   }
 }

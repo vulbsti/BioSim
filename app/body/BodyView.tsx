@@ -342,7 +342,7 @@ import { outflowAt, recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl, HeartViewpoint, ValvePressure } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartLinks } from "./heartLinks";
-import { heartHit, heartNetwork, pumpLink, surfaceReading } from "./heartSurface";
+import { heartHit, heartNetwork, pumpLink, surfaceReading, heartChoices, surfaceInlet } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { mealHeart } from "./mealPump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
@@ -1604,19 +1604,23 @@ export function BodyView(props: Props) {
     if (next.to ? valveIn(id) === next.to : id === "ridges" || id === "wall") return;
     study(variant(depth, depth.surfaceWall ? "wall" : "", next.to ?? ""));
   }
+  function inspectInlet(id: string, parent: string, rightAtrium: boolean, fromRightLung = false) {
+    seeAtrialWall(false);
+    showPairOfVeins(id.startsWith("right") || (!id && fromRightLung) ? "la-right" : "la-left");
+    approachVein(!id ? 0.5 : id === "upper" || id.endsWith("Upper") ? 0.16 : 0.84);
+    study(address(rightAtrium ? "caval-mouths" : "vein-mouths", parent, id));
+  }
   function compareValve() {
     if (!depth || !heartVisit) return;
     if (pickedInlet || (towardVeins && !sampleRoom)) {
       const id = pickedInlet ? depth.target : "";
-      const right = heartVisit.from === "ra";
       setHeartTime(beatPhase.current);
-      seeAtrialWall(false);
-      showPairOfVeins(
-        id.startsWith("right") || (!id && heartVisit.zone === "in-la-right") ? "la-right" : "la-left",
+      inspectInlet(
+        id,
+        variant(depth, heartVisit.zone, depth.target),
+        heartVisit.from === "ra",
+        heartVisit.zone === "in-la-right",
       );
-      approachVein(!id ? 0.5 : id === "upper" || id.endsWith("Upper") ? 0.16 : 0.84);
-      const parent = variant(depth, heartVisit.zone, depth.target);
-      study(address(right ? "caval-mouths" : "vein-mouths", parent, id));
       return;
     }
     if (enterCell) {
@@ -2026,6 +2030,7 @@ export function BodyView(props: Props) {
   const tubeOnBody = props.id === "drink" && props.preview === "kidneys" && !!localArea;
   const surfaces = useMemo(() => {
     const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal", renalPanel, tubeOnBody);
+    if (surfaceRegion === "heart") return heartChoices(list);
     if (surfaceRegion === "brain" && !brainPanel) return list.filter((p) => !deepBrainSite(p.id));
     if (beneath) return list.filter((p) => !outerFace(p.id)).map((p) => ({ ...p, id: beneathView(p.id) }));
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
@@ -2257,6 +2262,19 @@ export function BodyView(props: Props) {
     slideLung(amount);
     if (!lungWall) study(lungView(view));
   }
+  const inletOnHeart = !depth && organ === "heart" && selection ? surfaceInlet(selection.id) : undefined;
+  // A small header still needs to distinguish the pair on each side.
+  // The full anatomical name stays in the disclosure and screen reader label.
+  const returningInlet =
+    inletOnHeart ?? (depth && (heartVisit || inlets) && inletRoom(depth.target) ? depth.target : undefined);
+  const veinCue = returningInlet
+    ? returningInlet === "upper" || returningInlet === "cava"
+      ? { from: "Vena cava", part: returningInlet === "upper" ? "From above" : "From below" }
+      : {
+          from: returningInlet.startsWith("left") ? "Left lung" : "Right lung",
+          part: returningInlet.endsWith("Upper") ? "Upper vein" : "Lower vein",
+        }
+    : undefined;
   const openOnSurface = !!depth?.surfaceWall && !heartVisit;
   const wallKind =
     openOnSurface || (!depth && !close && lens === "Surface")
@@ -15706,7 +15724,7 @@ export function BodyView(props: Props) {
                     ? "oxygenTitle"
                     : actionCue
                       ? "muscleTitle"
-                      : openLobe || regionCue || props.selectionInfo.tubeOrigin
+                      : openLobe || regionCue || veinCue || props.selectionInfo.tubeOrigin
                         ? "branchTitle"
                         : undefined
                 }
@@ -15724,6 +15742,8 @@ export function BodyView(props: Props) {
                   </>
                 ) : openLobe ? (
                   <b>{props.selectionInfo.title}</b>
+                ) : veinCue ? (
+                  <b>{veinCue.from}</b>
                 ) : regionCue ? (
                   <b>{regionCue.name}</b>
                 ) : actionCue ? (
@@ -15750,6 +15770,7 @@ export function BodyView(props: Props) {
                 {!exchange && actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
                 {openLobe && <small>Tap a branch</small>}
                 {regionCue && <small>{regionCue.region}</small>}
+                {veinCue && <small>{veinCue.part}</small>}
                 {props.selectionInfo.tubeOrigin && (
                   <small>
                     {props.selectionInfo.tubeOrigin.name} · {props.selectionInfo.tubeOrigin.region}
@@ -16296,6 +16317,18 @@ export function BodyView(props: Props) {
               ) : insideArch ? (
                 <button className="depthBack" aria-label="Back to arch" onClick={() => travelArch(undefined)}>
                   ‹ Arch
+                </button>
+              ) : (heartVisit || inlets) && surfaceInlet(depth.parent) ? (
+                <button
+                  className="depthBack"
+                  aria-label="Back to vein on heart"
+                  onClick={() => {
+                    beforeCord.current = beforeCell.current = "";
+                    goInHeart("");
+                    study(depth.parent);
+                  }}
+                >
+                  ‹ Vein
                 </button>
               ) : heartVisit && depth.parent.startsWith("lung-outlet") ? (
                 <button className="depthBack" aria-label="Back to pulmonary outlet" onClick={backToOutlet}>
@@ -24999,19 +25032,36 @@ export function BodyView(props: Props) {
           >
             {organ === "heart" ? "Open" : organ === "liver" ? "Vessels" : "Ducts"}
           </button>
-          {wallKind === "chambers" && (
+          {wallKind === "chambers" && inletOnHeart ? (
             <button
               className="heartAngle"
-              title={
-                heartAngle ? "Restore your view without moving the wall" : "Look straight into the open heart"
-              }
+              title="Look back at this vein from inside the atrium"
               onClick={() => {
-                if (!heartAngle && (!depth || opening < 74)) moveWall(93);
-                faceSection.current(heartAngle);
+                beforeCord.current = beforeCell.current = "";
+                goInHeart(seatFor(inletOnHeart).zone);
+                setOpenings((prev) => ({ ...prev, chambers: 93 }));
+                study(address("chambers", view, inletOnHeart));
               }}
             >
-              {heartAngle ? "Return angle" : "Four chambers"}
+              Enter atrium
             </button>
+          ) : (
+            wallKind === "chambers" && (
+              <button
+                className="heartAngle"
+                title={
+                  heartAngle
+                    ? "Restore your view without moving the wall"
+                    : "Look straight into the open heart"
+                }
+                onClick={() => {
+                  if (!heartAngle && (!depth || opening < 74)) moveWall(93);
+                  faceSection.current(heartAngle);
+                }}
+              >
+                {heartAngle ? "Return angle" : "Four chambers"}
+              </button>
+            )
           )}
         </div>
       )}
@@ -25536,6 +25586,13 @@ export function BodyView(props: Props) {
               }}
               ride={onTube}
               zoom={() => {
+                // The cut isolates a short cuff. Inspect the moving blood
+                // and lining at this same end instead of a detached tube.
+                if (inletOnHeart && !close) {
+                  goInHeart("");
+                  inspectInlet(inletOnHeart, view, inletRoom(inletOnHeart) === "ra");
+                  return;
+                }
                 if (selection?.key === "ureters") {
                   if (onTube) {
                     chooseTube("");

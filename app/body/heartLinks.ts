@@ -2,6 +2,7 @@ import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor } from "./explore";
 import { onHeart } from "./heartSurface";
+import { pulmonaryGroup } from "./pulmonaryBranches";
 import { archLight } from "./chestArch";
 import { lighting } from "../surfaces/light";
 
@@ -117,7 +118,7 @@ export function heartLinks(body: BodyMeshes) {
       .map((d) => {
         const g = closeUp(source, d);
         const pose = tether(g, span, near, far);
-        const tag = "surface~" + role;
+        const tag = "surface~" + (role === "toLeft" ? pulmonaryGroup(d.id) : role);
         const wall = role === "aortic" || role === "toLeft" ? 1 : 2;
         const strength = { value: 1 };
         const mat = new T.ShaderMaterial({
@@ -135,16 +136,16 @@ export function heartLinks(body: BodyMeshes) {
         m.name = d.id;
         m.renderOrder = 4;
         group.add(m);
-        return { m, pose, tag, name: d.name, strength };
+        return { m, pose, tag, role, name: d.name, strength };
       });
   });
   let last = -1;
   return {
     group,
     update(beat: number, id = "", outflow?: T.Vector4) {
-      for (const { m, pose, tag, strength } of layers) {
+      for (const { m, pose, tag, role, strength } of layers) {
         if (last !== beat) pose(beat);
-        const dim = !!id && id !== tag;
+        const dim = !!id && id !== tag && id !== "surface~" + role;
         strength.value = dim ? 0.115 : id ? 1 : 0.84;
         m.material.depthWrite = !dim;
         const pulse = m.material.uniforms.outflow?.value;

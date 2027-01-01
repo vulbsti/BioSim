@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Inspect the great vessels](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&full=1&back=body&live=1) · [PR 1152](https://github.com/vulbsti/BioSim/pull/1152). Rotate the heart and look into the open upper vena cava and four short pulmonary returns. Follow a wall back to the chest and compare the two atria while filling and ejecting.
+**Current work.** [Follow a return from the left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1&view=surface~leftLower) · [PR 1153](https://github.com/vulbsti/BioSim/pull/1153). Select a vein in place, choose Close-up to watch blood cross its opening, or Enter atrium to look back from the receiving chamber. Return to the same wall and heartbeat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From a single returning vein, enter the matching atrium facing the same inlet. Preserve time, the surrounding anatomy and the selection on the way back. Then revisit the meal and small bowel from a first-time visitor’s perspective.
+**Next visible work.** Follow a meal from a fresh start on a phone and desktop. Check which events are visible as a bite reaches the stomach, changes, empties and touches the intestinal lining. Make the first confusing transition easier to investigate.
 
-**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. The heart review included six rotations, the chest, both phases of the chamber cut, an inlet and 94 targeted checks with a further three on the final mesh. Production picking, Pulse, flow and chest return passed at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. 51 focused checks passed. Direct taps, all six entrances, changing the beat, sharing, two inlet close-ups, inside picking and the existing Pulse and chest routes were exercised in production at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow six individual returning veins into the atria · [PR 1153](https://github.com/vulbsti/BioSim/pull/1153)
+
+The surface distinguishes all four pulmonary veins as well as the two venae cavae. A compact heading identifies the source and opening. Close-up shows blood moving through that inlet. Enter atrium looks back from the chamber. Each way in keeps the vein on return. See flow retains the combined chamber rate. The previous shared pulmonary selection remains available for overview routes. The browser walkthrough continues in smaller functions so type checking can finish.
 
 ### 1 January · Open the great vessels and align the four pulmonary returns · [PR 1152](https://github.com/vulbsti/BioSim/pull/1152)
 
