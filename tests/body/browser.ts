@@ -53038,4 +53038,60 @@ async function inspectLiveExperiments(
     assert.equal(await cut.inputValue(), "0");
     await protein.waitFor({ state: "hidden" });
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside-media&beat=0.32&angle=wall-current&phase=0.68&full=1&still=1&cellCut=95&globin=1&cut=64",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]"),
+      pose = () => cv.getAttribute("data-camera"),
+      selected = p.locator('[data-in-cell="1"]'),
+      full = p.locator(".globinSites [data-loaded=true]");
+    await selected.waitFor();
+    await cv.and(p.locator('[data-replay-at="0.68"]')).waitFor();
+    await p.waitForTimeout(280);
+    const rect = (await cv.boundingBox())!,
+      x = rect.x + 0.53 * rect.width,
+      y = rect.y + 0.63 * rect.height;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x - 21, y + 7, { steps: 8 });
+    await p.mouse.up();
+    await p.waitForTimeout(1200);
+    const turned = await pose();
+    await click("Inspect hemoglobin 1");
+    await cv.and(p.locator("[data-tissue=hemoglobin][data-sample=venous]")).waitFor();
+    await p.waitForTimeout(300);
+    const eye = await pose();
+    assert.equal(await full.count(), 2);
+    const pocket = p.getByRole("button", { name: "Site 2 · Vacant" });
+    if (p.viewportSize()!.width < 711) await pocket.tap();
+    else await pocket.click();
+    await cv.and(p.locator("[data-target=site-2]")).waitFor();
+    const vacant = await cv.screenshot();
+    await click("From lungs");
+    await cv.and(p.locator("[data-target=site-2][data-sample=arterial]")).waitFor();
+    assert.equal(await full.count(), 4);
+    assert.equal(await pose(), eye);
+    assert.ok(await frameChanged(vacant, await cv.screenshot(), 1));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.and(p.locator("[data-target=site-2][data-sample=arterial]")).waitFor();
+    await click("Back to red cell");
+    await selected.waitFor();
+    await cv.and(p.locator('[data-replay-at="0.68"]')).waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await pose(), turned);
+    assert.match(await selected.innerText(), /Mixed return.*2\/4/);
+    assert.equal(await p.getByLabel("Open red cell").inputValue(), "95");
+    await click("Back to cut");
+    await cv.and(p.locator('[data-target=media][data-opened="64"]')).waitFor();
+    await click("Back to body");
+    await p.locator('[data-wall="FJ2272"]').first().waitFor();
+    await p.locator(".pulsePhase[data-phase]").waitFor();
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "32");
+  }
 }

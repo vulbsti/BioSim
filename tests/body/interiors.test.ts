@@ -27422,6 +27422,39 @@ test("a window into the riding cell holds the protein and its oxygen inside the 
   }
 });
 
+test("A site reached through a vessel keeps the cell, its wall and the blood clock", async () => {
+  const { insideDisc } = await import("../../app/body/wallStudy");
+  for (const [focus, source, rich] of [
+    ["heart", "surface~route~FJ2272", false],
+    ["heart", "activity~route~FJ2242", true],
+    ["vessels", "oxygen-loop~exercise~FJ2143~held-450000", true],
+  ] as const) {
+    const view = address("vessel-wall", source, "traveller") + "~inside-media";
+    const path = insideDisc(view, 0.687175, 64, rich);
+    const d = studyFor(focus, path, "run")!;
+    assert.equal(d.kind, "hemoglobin");
+    assert.equal(d.sample, rich ? "arterial" : "venous");
+    assert.equal(d.back, "Back to red cell");
+    const site = studyFor(focus, targetAddress(d, "site-2"), "run")!;
+    const other = studyFor(focus, sampleAddress(site, rich), "run")!;
+    assert.equal(other.target, "site-2");
+    assert.equal(other.sample, rich ? "venous" : "arterial");
+    assert.deepEqual(other.discReturn, { view, phase: 0.687175, cut: 64, source });
+    const ride = studyFor(focus, other.discReturn!.view, "run")!;
+    assert.equal(ride.wallReturn, "media");
+    assert.equal(ride.target, "traveller");
+    assert.equal(ride.parent, source);
+    assert.equal(studyFor(focus === "heart" ? "vessels" : "heart", path, "run"), null);
+    for (const bad of [
+      path.replace("traveller", "blood"),
+      path.replace("inside-media", "inside-x"),
+      path.replace("687175", "1000001"),
+      path.replace("-64", "-131"),
+    ])
+      assert.equal(studyFor(focus, bad, "run"), null);
+  }
+});
+
 test("a site inside a riding red cell stays on its own chain across blood samples", () => {
   const f = timeline("run", 60, false)[48];
   for (const side of ["rv", "lv"]) {

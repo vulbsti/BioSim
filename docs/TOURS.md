@@ -1535,6 +1535,9 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Look for oxygen on one protein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside-media&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1&cut=64) · Choose **Sites**. The four rings mark the four places where oxygen can bind. Tap site 2, then switch to **From lungs**. Look at that same ring again. You can switch back, inspect the folded chains with **Ribbons**, then go back to your red cell at the same point in its ride.
+
+
 [Inside the passing cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95) · Choose a folded protein. Count the blue oxygen pairs on it. Move the **Cell** slider left and right. It changes the view of the cell, while the lower replay moves the blood. Compare the [mixed venous example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2272~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95&globin=1). Look at the sample percentage under **One cell**. A single protein illustrates four binding sites.
 
 

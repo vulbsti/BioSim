@@ -1,6 +1,6 @@
 import { tissueSites } from "./branchTissue";
 import { selectedPatch, pinnedPatch } from "./BranchEnds";
-import { viaPortalVein, wallStudy, showWall, heartWallId } from "./wallStudy";
+import { viaPortalVein, wallStudy, showWall, heartWallId, discReturn } from "./wallStudy";
 import { fromArtery, previousScale } from "./insulinArrivalStudy";
 import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
@@ -332,6 +332,7 @@ const resumeBeat =
         "caval-mouths",
         "lung-outlet",
         "vessel-wall",
+        "hemoglobin",
       ].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
     : undefined;
@@ -808,7 +809,13 @@ export default function Body() {
   // A replay launched from the balance strip starts with no organ selected.
   // Preserve that return point through the outlet and deeper views.
   const wallParent =
-    focus === "heart" && !preview && view.startsWith("vessel-wall~") ? unpackStudy(view).parent : "";
+    focus !== "heart" || preview
+      ? ""
+      : view.startsWith("vessel-wall~")
+        ? unpackStudy(view).parent
+        : view.startsWith("hemoglobin~")
+          ? (discReturn(unpackStudy(view).parent)?.source ?? "")
+          : "";
   const fromBranch = !!heartWallId(wallParent);
   const [entered, rememberEntry] = useState<Region | "body" | null>(
     fromBranch
@@ -2540,6 +2547,13 @@ export default function Body() {
       study(next);
       pick("portalInsulin");
       clockFor(replays, inlet, false)?.seek(0.08);
+      return;
+    }
+    if (depth?.discReturn && next === depth.parent) {
+      const held = depth.discReturn;
+      pauseClocks();
+      study(held.view);
+      clockFor(replays, studyFor(focus, held.view, id), false)?.seek(held.phase);
       return;
     }
     if (depth?.portalReturn && next === depth.parent) {
