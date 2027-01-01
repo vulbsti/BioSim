@@ -102,6 +102,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**From the membrane to the whole muscle response.** Follow a numbered ring, then choose Compare. Both windows keep exactly the same patch of muscle membrane in view through binding and release. Change the meal minute to see when this ring reaches both cells, only one, or neither. The amounts below the windows cover storage from this meal across all skeletal muscle, including uptake elsewhere. Press either amount to see both stores. On the Carbs route use Resume here to return to the held crossing.
+
 **[How much oxygen has left the blood here?](TOURS.md#muscle-and-movement)** · Enter from the thigh in the oxygen circuit. The current reading follows the pairs as they separate from the red cell. Step back to see what reaches the vein.
 
 **[Where a muscle gets ATP](TOURS.md#muscle-and-movement)** · Pick a section between the stripes, open one of its membrane folds, remove the driving gradient at the motor, then restore it and follow ATP to a pull. Return through the same section to the held meal.

@@ -16839,6 +16839,30 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+.whole .tissueComparison.oneCrossing .tissueTrial:has(.resultStores) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  & .resultStores {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 0;
+    min-height: 26px;
+    font-size: clamp(11px, 2.9vw, 13px);
+    border-radius: 8px;
+    color: #d3e2ed;
+    background: #172631;
+    white-space: nowrap;
+  }
+  & .resultStores b {
+    font-weight: 550;
+    color: #ffda94;
+  }
+  & .resultStores:hover,
+  & .resultStores:focus-visible {
+    background: #253e4b;
+  }
+}
 .whole .tissueComparison.oneCrossing {
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));

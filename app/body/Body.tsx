@@ -7717,6 +7717,9 @@ export default function Body() {
                     run(false);
                     animate(false);
                     choose(null);
+                    // Compare the same ring without discarding the path's
+                    // return address or the held crossing.
+                    if (position?.path.label === "Carbs") setPathTag(currentTag);
                     setWatch(true);
                     setPaired(true);
                     setPairLens(fixed ? "" : site);

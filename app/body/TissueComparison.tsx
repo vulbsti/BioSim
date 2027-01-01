@@ -230,6 +230,18 @@ export function TissueComparison({
                   );
                 })}
               </div>
+              {crossingSite && (
+                <button
+                  type="button"
+                  className="resultStores"
+                  aria-label={name + " muscle stores, " + mealStoreLabel(f.mealMuscle) + " from this meal"}
+                  title="Compare sugar from this meal stored across all skeletal muscles"
+                  onClick={() => trace("mealMuscle")}
+                >
+                  Muscles stored <b>{mealStoreLabel(f.mealMuscle)}</b>
+                  <ArrowUpRight size={12} />
+                </button>
+              )}
             </div>
           );
         })}

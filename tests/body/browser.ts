@@ -49218,4 +49218,65 @@ async function inspectBloodAndTissue(
     await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // From a tracked ring, compare without leaving the meal path.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&path=Carbs.11&trace=absorption&organ=muscle&view=uptake~reserve!blood-trip~ring-5&angle=track-ring-5&phase=1&still=1",
+    );
+    await ready();
+    const focus = p.locator("canvas[data-target=ring-5][data-extent=track-ring-5]");
+    const rail = p.getByLabel("Scrub transporter delivery");
+    const compare = p.getByLabel("Scrub both muscle membranes");
+    const both = p.locator(".oneCrossing .resultStores");
+    const progress = p.getByLabel("Experiment time", { exact: true });
+    await focus.waitFor();
+    const pose = await focus.getAttribute("data-camera");
+    assert.equal(await rail.inputValue(), "100");
+    await click("Compare both");
+    await compare.waitFor();
+    assert.equal(await compare.inputValue(), "100");
+    assert.deepEqual(await both.allTextContents(), ["Muscles stored 0.18 g", "Muscles stored 0.11 g"]);
+    const readings = p.locator("[data-tissue-slot=uptake] strong");
+    assert.deepEqual(await readings.allTextContents(), ["Inside cell", "Stays outside"]);
+    await click("Outside");
+    await p.locator("[data-tissue-slot=uptake]").first().getByText("Outside", { exact: true }).waitFor();
+    await click("Result");
+    await p.locator("[data-tissue-slot=uptake]").first().getByText("Inside cell", { exact: true }).waitFor();
+    const at = await compare.inputValue();
+    assert.ok(Number(at) >= 93);
+    assert.equal(await progress.inputValue(), "48");
+    assert.ok(
+      await both.evaluateAll((nodes) =>
+        nodes.every((n) => {
+          const b = n.getBoundingClientRect();
+          return (
+            n.clientWidth >= n.scrollWidth &&
+            n.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+          );
+        }),
+      ),
+    );
+    await both.last().click();
+    const total = p.locator("[data-tissue-slot=reserve] strong");
+    await total.first().waitFor();
+    assert.deepEqual(await total.allTextContents(), ["0.18 g stored", "0.11 g stored"]);
+    await click("Resume here");
+    await focus.waitFor();
+    assert.equal(await rail.inputValue(), at);
+    await p.waitForFunction(
+      (saved) =>
+        document
+          .querySelector("canvas[data-target=ring-5][data-extent=track-ring-5]")
+          ?.getAttribute("data-camera") === saved,
+      pose,
+    );
+    assert.equal(await progress.inputValue(), "48");
+    await click("Store glucose");
+    await p.getByLabel("Prepare glucose for storage").waitFor();
+    await p
+      .getByRole("navigation", { name: "Following a path" })
+      .getByText("Look in muscle", { exact: true })
+      .waitFor();
+  }
 }

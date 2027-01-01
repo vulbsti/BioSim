@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow glucose into a liver cell](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&path=Carbs.9&trace=absorption&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521portal!portal&angle=with-solute&phase=.1) · [PR 1163](https://github.com/vulbsti/BioSim/pull/1163). Choose Follow into cell. Rewind across the cell surface to see when storage becomes available. Choose Store this sugar, Watch sugar attach and See stores to return to the selected cell.
+**Current work.** [Compare glucose at one muscle fibre](http://localhost:3016/body/?case=meal&dose=75&t=48&path=Carbs.11&trace=absorption&organ=muscle&view=uptake~reserve!blood-trip~ring-5&angle=track-ring-5&phase=1&still=1) · [PR 1164](https://github.com/vulbsti/BioSim/pull/1164). Press Compare, then Outside and Result. Compare the ring’s location against the same membrane in both examples. Open either amount to see stores across muscle and use Resume here to return to the ring.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At the muscle end of the same route, keep the membrane and time aligned when changing sensitivity. Make the change in a local sugar’s fate easy to connect to the amount stored across muscle.
+**Next visible work.** Try reaching insulin from the ordinary Meal experiment. Find the pancreas, compare with a sample under the skin and follow the signal into the receiving muscle. Check whether the whole-body view shows where the sample is travelling.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. All 21 targeted interior checks passed, including the fixed glucose ring scale. At 1366, 390 and 320 pixels the browser followed the wall crossing to storage, rewound across the cell, tapped the vein junction and returned to both preceding views. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser compared glucose 5, moved back outside, showed the result and opened both sets of stores. Resume here recovered the ring, phase, camera and meal minute. The ordinary insulin response comparison also passed at all three sizes. On a 390 pixel layout, a fresh launch followed the meal from the outlet through absorption and liver storage to muscle, compared uptake and completed muscle storage at the same minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See both sides of muscle uptake at the same meal minute · [PR 1164](https://github.com/vulbsti/BioSim/pull/1164)
+
+In the paired glucose view each aligned membrane now has a live link to the sugar stored in all skeletal muscles in that example. Both ends of the crossing fit the frame. Compare retains the Carbs route and its selected glucose. Resume here brings that ring back to the phase just examined.
 
 ### 1 January · Follow a glucose ring from sinusoid to liver stores · [PR 1163](https://github.com/vulbsti/BioSim/pull/1163)
 
