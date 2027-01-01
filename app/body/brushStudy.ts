@@ -13,9 +13,13 @@ export function brushEntry(
   wall = false,
   exit = false,
 ) {
+  const pair = !exit && unpackStudy(view).sample?.split("-")[0] === "amino";
   return address(
-    exit ? "glut2" : "brush",
-    view + (exit ? "~exit-" : "~entry-") + (wall ? "wall-" : "") + cellPosition(phase, close, orbit),
+    exit ? "glut2" : pair ? "pept1" : "brush",
+    view +
+      (exit ? "~exit-" : pair ? "~pair-" : "~entry-") +
+      (wall ? "wall-" : "") +
+      cellPosition(phase, close, orbit),
   );
 }
 function cellPosition(phase: number, close: boolean | "cell", orbit?: string | null) {
@@ -56,24 +60,30 @@ export function heldFold(parent: string) {
 }
 
 export function heldBrush(parent: string) {
-  const stop = /~(?:entry|exit)-(?:wall-)?(cell|whole|fixed)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
+  const stop = /~(?:entry|exit|pair)-(?:wall-)?(cell|whole|fixed)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(
+    parent,
+  );
   if (!stop || Number(stop[2]) > 1e7) return;
   const view = parent.slice(0, stop.index);
   const { name, parent: source, target, sample } = unpackStudy(view);
   const exit = stop[0].startsWith("~exit-");
+  const pair = stop[0].startsWith("~pair-");
   const wall = stop[0].includes("-wall-");
   if (wall && name !== "tunnel") return;
   if (stop[1] === "fixed" && name !== "villus") return;
   // Only these three study kinds can be parents. The study reader
   // checks the villus and the held wave against the active scenario.
   const face = exit ? "base" : "brush";
+  const material = pair ? "amino" : "glucose";
+  const bend = /^(amino|glucose)-\d{1,7}-(brush|base)$/.exec(sample ?? "");
   const atCarrier =
-    (name === "villus" && target === face && sample === "glucose") ||
-    (name === "tunnel" && sample === "glucose-" + face) ||
-    (name === "bend" && /^glucose-\d{1,7}-(brush|base)$/.exec(sample ?? "")?.[1] === face);
+    (name === "villus" && target === face && sample === material) ||
+    (name === "tunnel" && sample === material + "-" + face) ||
+    (name === "bend" && bend?.[1] === material && bend[2] === face);
   if (!atCarrier) return;
   return {
     view,
+    ...(pair && { pair: true as const }),
     // Only a validated glucose exit has an onward stop. In a villus
     // the pore is a site. On a fold it is a part of the same contact,
     // including the exact held wave and leaf in the source address.

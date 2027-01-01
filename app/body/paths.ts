@@ -1,3 +1,4 @@
+import { heldBrush } from "./brushStudy";
 import { address, unpackStudy } from "./studyAddress";
 import { circuitAt, circuitSource } from "./circuitStudy";
 import { heldCircuit } from "./circuitStops";
@@ -1012,6 +1013,12 @@ export function pathAt({ path, index }: PathPosition) {
 export function onPath(mark: PathPosition | undefined, focus: Region | null, view: string, watch: boolean) {
   if (!mark) return;
   const { path, index } = mark;
+  // A pocket opened from a lining cell stays with that cell. The
+  // independent carrier stop keeps its own route and return address.
+  if (path.label === "Protein" && view.startsWith("pept1~")) {
+    const held = heldBrush(unpackStudy(view).parent);
+    if (held?.pair) view = held.view;
+  }
   const [kind, , , material] = view.split("~");
   if (path.label === "Oxygen") {
     if (focus === "muscle" && (kind === "crista" || kind === "synthase") && sourceCarrier(view))

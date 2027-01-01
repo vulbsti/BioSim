@@ -50054,4 +50054,75 @@ async function inspectBloodAndTissue(
     await flow.fill("76");
     assert.equal(await flow.getAttribute("aria-valuetext"), "Into blood");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const travel = p.getByLabel("Scrub absorption"),
+      gate = p.getByLabel("Dipeptide entry");
+    await p.locator("canvas[data-extent=with-nutrient]").waitFor();
+    await travel.fill("21");
+    await click("Brush border");
+    await p.waitForTimeout(490);
+    const camera = await cv.getAttribute("data-camera");
+    await click("Inside PepT1");
+    await p.locator("canvas[data-extent=peptide-pocket]").waitFor();
+    assert.equal(await gate.inputValue(), "33");
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Protein.7");
+    await p.waitForTimeout(360);
+    const play = await p.getByRole("button", { name: "Watch release", exact: true }).first().boundingBox();
+    const key = await p.locator(".bodyScene > .sites").first().boundingBox();
+    assert.ok(play && key && play.y + play.height <= key.y, "Watch release leaves the carrier selectable");
+    await click("Watch release");
+    await p.locator("canvas[data-extent=peptide-release]").waitFor();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('input[aria-label="Dipeptide entry"]')?.value === "78",
+    );
+    await p.waitForTimeout(380);
+    const showing = await cv.getAttribute("data-camera"),
+      through = await cv.screenshot();
+    await click("Hold closed");
+    await p.locator("canvas[data-peptide=held]").waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await gate.inputValue(), "78");
+    assert.equal(await cv.getAttribute("data-camera"), showing);
+    assert.ok(await frameChanged(through, await cv.screenshot()));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-peptide=held][data-extent=peptide-release]").waitFor();
+    await click("Back to cell");
+    await p.locator("canvas[data-extent=with-nutrient][data-target=brush]").waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await travel.inputValue(), "21");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&path=Protein.5&compare=acidity&trace=proteinUptake&organ=gut&view=proteolysis~passage",
+    );
+    await ready();
+    await click("Reach the lining");
+    await gate.fill("83");
+    await click("See in cell");
+    const contact = p.getByLabel("Scrub contact");
+    await p.locator("canvas[data-crossing=amino][data-extent=gut-contact-track]").waitFor();
+    assert.equal(await contact.inputValue(), "29");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "acidity");
+    await contact.fill("34");
+    await p.getByLabel("Inspect at the lining").selectOption("brush");
+    await p.waitForTimeout(420);
+    const stop = await cv.getAttribute("data-camera");
+    await click("Inside PepT1");
+    await p.locator("canvas[data-extent=peptide-release]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Protein.contact");
+    await click("Return to cell");
+    await p.locator("canvas[data-extent=gut-contact-track]").waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await contact.inputValue(), "34");
+    assert.equal(await cv.getAttribute("data-camera"), stop);
+  }
 }

@@ -26567,3 +26567,31 @@ test("Ala-Phe meets PepT1 as a pair, splits in the cell and reaches the vessel a
     }
   }
 });
+
+import { pairPhase } from "../../app/body/pept1Study";
+test("PepT1 keeps the chosen cell, selected branch of the fold and clock on a return from a held gate", () => {
+  for (const view of [
+    "villus~passage~brush~amino",
+    "tunnel~tunnel!passage~uptake~amino-brush",
+    "tunnel~tunnel!!villus-5680!wet-184~villus-5680~amino-brush",
+    "bend~bend!antrum%21cutaway!leaf-27321!open~leaf-27321~amino-972300-brush",
+  ]) {
+    const angle = view.startsWith("villus") ? "cell" : true;
+    const entry = brushEntry(view, 0.247, angle, "0.85,0,0.45,0,0,0");
+    const active = studyFor("gut", entry, "meal", true)!;
+    assert.equal(active.kind, "pept1");
+    const paused = studyFor("gut", variant(active, "locked", "phe"), "meal", true)!;
+    assert.ok(paused.blocked);
+    const source = heldBrush(paused.parent)!;
+    assert.deepEqual(source.pose, [0.85, 0, 0.45, 0, 0, 0]);
+    assert.equal(source.view, view);
+    assert.ok(source.pair && source.close);
+    assert.equal(source.phase, 0.247);
+    assert.equal(studyFor("gut", source.view, "meal", true)!.transfer, "amino");
+    assert.equal(studyFor("gut", entry, "meal", false), null);
+    assert.equal(studyFor("gut", entry.replace("amino", "glucose"), "meal", true), null);
+  }
+  assert.equal(pairPhase(0.21), 0.326);
+  assert.equal(pairPhase(0.293), 0.83);
+  for (let i = 0; i <= 100; i++) assert.ok(Math.abs(pairPhase(pairPhase(i / 100), true) - i / 100) < 1e-7);
+});

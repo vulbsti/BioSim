@@ -4,6 +4,7 @@ import { portalParent, portalSection, portalVeinId } from "./insulinRoute";
 import { insulinParent, insulinSplit } from "./iliacStudy";
 import { MarkerTimes } from "./MealMarker";
 import { signalNote, signalView } from "./LungSignals";
+import { pairPhase } from "./pept1Study";
 import { heldBrush, entryAtCell } from "./brushStudy";
 import { onVillusClock } from "./energy";
 import { movingAttachment, pullSites } from "./MusclePull";
@@ -2405,22 +2406,30 @@ export default function Body() {
       clockFor(replays, studyFor("kidneys", next, id, mixed), false)?.seek(0.14);
     }
     if (
-      depth?.transfer === "glucose" &&
-      ((depth.crossingPart === "brush" && next.startsWith("brush~")) ||
-        (depth.crossingPart === "base" && next.startsWith("glut2~")))
+      (depth?.transfer === "amino" && depth.crossingPart === "brush" && next.startsWith("pept1~")) ||
+      (depth?.transfer === "glucose" &&
+        ((depth.crossingPart === "brush" && next.startsWith("brush~")) ||
+          (depth.crossingPart === "base" && next.startsWith("glut2~"))))
     ) {
       const entry = studyFor("gut", next, id, mixed);
       if (entry && heldBrush(entry.parent)) {
         pauseClocks();
         const phase = clip?.current ?? 0.45;
         clockFor(replays, entry, false)?.seek(
-          entry.kind === "glut2" ? Math.max(0.11, Math.min(0.91, 0.5 + (phase - 0.45) * 5.5)) : 0.47,
+          entry.kind === "pept1"
+            ? pairPhase(phase)
+            : entry.kind === "glut2"
+              ? Math.max(0.11, Math.min(0.91, 0.5 + (phase - 0.45) * 5.5))
+              : 0.47,
         );
         study(next);
         return;
       }
     }
-    if ((depth?.kind === "brush" || depth?.kind === "glut2") && next === depth.parent) {
+    if (
+      (depth?.kind === "brush" || depth?.kind === "glut2" || depth?.kind === "pept1") &&
+      next === depth.parent
+    ) {
       const stop = heldBrush(next);
       if (stop) {
         pauseClocks();
@@ -3604,8 +3613,17 @@ export default function Body() {
               ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
               : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
-  // A cut can be explored on the way through a carbohydrate guide.
-  // Let the visitor switch routes here without losing the held link.
+  // Inside PepT1 returns to its own cell. The independent carrier
+  // on the protein guide has a separate onward step.
+  const pairedCell = depth?.kind === "pept1" && heldBrush(depth.parent)?.pair;
+  const fromCarrier =
+    depth?.kind === "pept1" &&
+    !pairedCell &&
+    position?.path.label === "Protein" &&
+    !position.detour &&
+    !depth.blocked &&
+    position.path.stops[position.index + 1]?.key === "contact";
+  // Stay at the held link when switching from a carbohydrate guide.
   // The first mouthful still belongs to its own pre-meal replay.
   const atProteinCut = mixed && depth?.kind === "pepsin" && !poolSample;
   const startProtein =
@@ -3930,6 +3948,8 @@ export default function Body() {
         study(address("pept1", depth.parent, depth.target));
         return;
       }
+      if (pairedCell) return navigateStudy(depth.parent);
+      if (fromCarrier && position) return takeStop({ path: position.path, index: position.index + 1 });
       clip?.pause();
       study(depth.parent.startsWith("villus") ? depth.parent : "villus~passage~uptake");
       pick("proteinUptake");
@@ -4899,7 +4919,11 @@ export default function Body() {
           animate(false);
           enterInside.current?.prepare(destination, false, "track-absorption");
           clockFor(replays, crossing, false)?.seek(
-            crossing.atTip && crossing.transfer === "glucose" ? 0.25 : crossing.replay.start,
+            fromCarrier && clip && crossing.transfer === "amino"
+              ? pairPhase(clip.current, true)
+              : crossing.atTip && crossing.transfer === "glucose"
+                ? 0.25
+                : crossing.replay.start,
           );
         }
       }
@@ -5704,7 +5728,14 @@ export default function Body() {
                                                                                                                                   ? "See bile flow"
                                                                                                                                   : "Locate in body"
                                                                                                                           : undefined));
-  const locateAction = startProtein ? "Follow protein" : (afterProtein?.name ?? localAction);
+  const locateAction =
+    pairedCell && !depth?.blocked
+      ? "Return to cell"
+      : fromCarrier
+        ? "See in cell"
+        : startProtein
+          ? "Follow protein"
+          : (afterProtein?.name ?? localAction);
   const offer =
     step || clip || locateAction || fatAction || next || coronary
       ? undefined

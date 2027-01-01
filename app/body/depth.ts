@@ -1368,8 +1368,15 @@ export function studyFor(
     name === "hemoglobin"
   )
     return hemoglobinStudy(focus, parent, target, sample === "return", sample === "here");
-  if (focus === "gut" && name === "pept1" && id === "meal")
+  if (focus === "gut" && name === "pept1" && id === "meal") {
+    const saved = heldBrush(parent);
+    if (saved || parent.includes("~pair-")) {
+      if (!saved?.pair || !mixed) return null;
+      const site = studyFor("gut", saved.view, id, mixed);
+      if (site?.transfer !== "amino" || site.crossingPart !== "brush") return null;
+    }
     return peptideStudy(parent, target, sample === "locked");
+  }
   if (focus === "gut" && name === "glut2" && id === "meal") {
     const saved = heldBrush(parent);
     if (!saved?.exit || (sample && sample !== "reverse")) return null;
