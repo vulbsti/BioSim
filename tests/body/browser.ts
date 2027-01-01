@@ -32292,7 +32292,13 @@ async function followEventsFromBody(
     await p.locator('canvas[data-target="traveller"]').waitFor();
     await click("Muscle layer");
     await p.locator('canvas[data-target="media"]').waitFor();
-    assert.match(await p.locator(".scenePlayer .currentStep").innerText(), /narrow the passage/);
+    await p
+      .locator(
+        ".scenePlayer .currentStep p:visible, .spotInfo[open] > section > p:visible, .intro > p:visible, .pickedReading p:visible",
+      )
+      .filter({ hasText: "narrow the passage" })
+      .first()
+      .waitFor();
     await click("Inner lining");
     await p.locator('canvas[data-target="lining"]').waitFor();
     assert.equal(await phase.inputValue(), "50");
@@ -53032,7 +53038,13 @@ async function inspectLiveExperiments(
     await cut.fill("95");
     await protein.waitFor();
     assert.match(await protein.innerText(), /Mixed return.*2\/4/);
-    assert.match(await p.locator(".scenePlayer .currentStep").innerText(), /mixed venous sample/);
+    await p
+      .locator(
+        ".scenePlayer .currentStep p:visible, .spotInfo[open] > section > p:visible, .intro > p:visible, .pickedReading p:visible",
+      )
+      .filter({ hasText: "mixed venous sample" })
+      .first()
+      .waitFor();
     await click("Inner lining");
     await view.and(p.locator("[data-target=lining]")).waitFor();
     assert.equal(await cut.inputValue(), "0");
@@ -53250,5 +53262,48 @@ async function inspectLiveExperiments(
     await p.locator('[data-wall="FJ2272"]').first().waitFor();
     await p.locator(".pulsePhase[data-phase]").waitFor();
     assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "32");
+  }
+  {
+    // The selected structure stays put as the replay describes the
+    // changing event. Closing a panel should not lose the explanation.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&still=1&cellCut=95",
+    );
+    await ready();
+    const view = p.locator(
+      ".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-target=traveller]",
+    );
+    const step = p.locator(".scenePlayer .stepCaption .currentStep p");
+    const note = p
+      .locator(
+        ".scenePlayer .currentStep p:visible, .spotInfo[open] > section > p:visible, .intro > p:visible, .pickedReading p:visible",
+      )
+      .filter({ hasText: "model arterial sample" });
+    await view.waitFor();
+    await step.filter({ hasText: "midway along" }).waitFor();
+    assert.equal(await note.count(), 1);
+    const pose = await view.getAttribute("data-camera");
+    await click("Next replay step");
+    await step.filter({ hasText: "far end" }).waitFor();
+    assert.equal(await note.count(), 1);
+    assert.equal(await view.getAttribute("data-camera"), pose);
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&live=1&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&full=1&still=1&cellCut=95",
+    );
+    await ready();
+    await view.waitFor();
+    const box = p.locator("details.spotInfo:visible");
+    const summary = box.locator('summary[aria-label="About One cell"]');
+    await summary.waitFor();
+    if (!(await box.evaluate((el) => el.hasAttribute("open")))) await summary.click();
+    await step.filter({ hasText: "midway along" }).waitFor();
+    assert.equal(await note.count(), 1);
+    await summary.click();
+    await step.filter({ hasText: "model arterial sample" }).waitFor();
+    assert.equal(await note.count(), 1);
+    assert.equal(await p.getByLabel("Open red cell").inputValue(), "95");
+    assert.equal(await p.getByLabel("Blood in the section").inputValue(), "46");
   }
 }

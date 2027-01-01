@@ -96,13 +96,18 @@ export function stepsOf(d: Study): Moment[] {
         start: 0,
         at: 0.09,
         name: "Inside the vessel",
-        what: "Watch the gold rim turn. The red cell has a thick edge and a dip on each face.",
+        what:
+          d.target === "traveller"
+            ? "The cell enters this stretch of vessel. Look past its rim to see the wall around it."
+            : "Watch the gold rim turn. The red cell has a thick edge and a dip on each face.",
       },
       {
         start: 0.33,
         at: 0.5,
         name: "Along the lining",
-        what: "Drag to look sideways. Tap the lining to see the long, flat cells that touch the blood.",
+        what: d.target
+          ? "The red cell is midway along this stretch. Watch the ridges of the lining slide past it."
+          : "Drag to look sideways. Tap the lining to see the long, flat cells that touch the blood.",
       },
       {
         start: 0.67,

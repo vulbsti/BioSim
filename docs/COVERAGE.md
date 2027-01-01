@@ -801,6 +801,8 @@ The chest joins 28 atlas vessel parts to the heart in place, including the arch 
 
 ## Vessels and blood
 
+**[One cell, two kinds of information](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&back=heart&view=vessel-wall~surface!route!FJ2242~traveller~inside&beat=0.32&angle=wall-current&phase=0.46&still=1&cellCut=95).** A selected vessel layer or red cell has a description that stays with it. When that description is visible the replay can describe motion. If the only information panel is closed, the description of the selected part moves to the replay. This also applies under the skin, on insulin paths and in the tissue comparisons.
+
 **[Ride with a red cell](TOURS.md#how-to-explore).** Explore and **Step inside** include the left radial artery, right cephalic vein and the opened cell. The selected route uses an enlarged example moving through a local wall section. **This experiment** carries the current state, including a meal or drink. No blood test is added by this trip.
 
 **[Select the vessel before starting a route](TOURS.md#insulin-and-storage)** On the insulin overview the three blood readings let you pick highlighted, named, flowing walls. The pulse travels in the same blood pool. A selection distinguishes its walls and immediate connected branches. The held marker is a replay position. It carries neither a local concentration nor measured travel time.
