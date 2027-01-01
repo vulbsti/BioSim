@@ -1,11 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { SceneClock } from "./SceneReplay";
 import { mealStoreLabel, type Frame } from "./model";
 import { extraPackets } from "./isletSites";
-import { pairedView, resumePair } from "./signalEffect";
+import { pairedView, resumePair, withLimbs } from "./signalEffect";
 import { type Study, targetAddress, variant } from "./depth";
 import { matchTissue, pairedRing } from "./pairedMeal";
-import { recruitment, sampleAtSite, sampleStage } from "./recruitment";
+import { recruitment, sampleAtSite, sampleStage, uptakeCue } from "./recruitment";
 import { exampleInputRate } from "../simulation/peripheral";
 
 const idle = () => () => {};
@@ -30,6 +30,7 @@ export function SignalPair({
   time: (index: number) => void;
 }) {
   useSyncExternalStore(clock?.watch ?? idle, clock?.tick ?? still);
+  const [limbs, showLimbs] = useState(false);
   if (!b)
     return (
       <div className="awaitSignal" role="status">
@@ -98,9 +99,10 @@ export function SignalPair({
       </div>
       <div className="effectCells">
         {[a, b].map((f, i) => {
-          const title = i ? "Meal + signal" : "Meal alone";
+          const title = i ? "Extra insulin" : "Meal alone";
           const available = recruitment(f, 1);
           const active = site && available.sugar;
+          const cue = uptakeCue(f, t);
           const count = extraPackets(f.release, pair.detail ? (i ? a : b).release : 0, view.target);
           const label = islet
             ? count + (count === 1 ? " release" : " releases")
@@ -116,26 +118,67 @@ export function SignalPair({
                 <span>{f.insulin.toFixed(2)}× insulin</span>
                 <em>{label}</em>
               </div>
-              <div
-                className="effectImage"
-                role="group"
-                aria-label={group + " · " + title}
-                data-tissue-slot={cell}
-                data-half={!!i}
-                data-focused={!!view.target}
-              >
-                {active && (
+              <div className="effectView">
+                {withLimbs(pair) && (
                   <button
-                    className="effectRing"
                     type="button"
-                    data-pair-probe={site.id}
-                    aria-label={"Select " + site.name.toLowerCase() + " · " + title}
-                    aria-pressed={view.target === site.id}
-                    onClick={() => inspect(site.id)}
-                  >
-                    <span />
-                  </button>
+                    className="pairedLimb"
+                    data-added={!!i}
+                    aria-label={"Inspect muscles · " + title}
+                    title={limbs ? "Show the tissue again" : "Compare muscle activity"}
+                    aria-pressed={limbs}
+                    onClick={() => {
+                      clock?.pause();
+                      showLimbs(!limbs);
+                    }}
+                  />
                 )}
+                <div
+                  className="effectImage"
+                  role="group"
+                  aria-label={group + " · " + title}
+                  data-tissue-slot={cell}
+                  data-half={!!i}
+                  data-focused={!!view.target}
+                >
+                  {withLimbs(pair) && limbs && (
+                    <button
+                      type="button"
+                      className="limbReading"
+                      aria-label={"Return to tissue · " + title}
+                      onClick={() => showLimbs(false)}
+                    >
+                      <strong style={{ color: uptake ? cue.colour : "#ffd279" }}>
+                        {uptake ? cue.name : "Stored from this meal"}
+                      </strong>
+                      {uptake && available.sugar && t >= 0.83 ? (
+                        <span>
+                          {available.recruited === 1 ? "1 site" : available.recruited + " sites"} can take up
+                          sugar
+                        </span>
+                      ) : (
+                        <span>
+                          Muscle action <b>{f.action.toFixed(2)}×</b> resting
+                        </span>
+                      )}
+                      <span>
+                        <b>{mealStoreLabel(f.mealMuscle)}</b> stored across muscle
+                      </span>
+                    </button>
+                  )}
+                  {active && (
+                    <button
+                      className="effectRing"
+                      type="button"
+                      data-pair-probe={site.id}
+                      aria-label={"Select " + site.name.toLowerCase() + " · " + title}
+                      aria-pressed={view.target === site.id}
+                      onClick={() => inspect(site.id)}
+                    >
+                      <span />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="effectFoot">
                 <span>

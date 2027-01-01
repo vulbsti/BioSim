@@ -2045,6 +2045,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
         signalCue: { value: new T.Vector2(1, 0) },
         musclePhase: { value: new T.Vector4(0, 0, 0, -1) },
+        extraStore: { value: 0 },
         isletSource: { value: new T.Vector3() },
         portion: { value: 0 },
         beat: { value: 0 },
@@ -2204,7 +2205,7 @@ export function paint(
   travel = 0,
   close = false,
   preview: Region | null = null,
-  insulinView = false,
+  signal: boolean | { metric: "action" | "mealMuscle"; at: number; shared: number } = false,
   ventilation?: Breath,
   supply?: import("./flow").FlowRegion,
   alone = false,
@@ -2228,6 +2229,11 @@ export function paint(
   walkingMeal = false,
   heartRoutes = false,
 ) {
+  const insulinView = !!signal;
+  if (typeof signal === "object") {
+    signalMetric = signal.metric;
+    signalAt = signal.at;
+  }
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const chestWall = lungWindow && rib !== undefined;
@@ -3078,6 +3084,10 @@ export function paint(
     else u.transfer.value.set(0, 0, 0, 0);
     if (insulinView && (!preview || selectedResponse) && k === "muscle") {
       u.transfer.value.w = insulinStep(signalMetric);
+      u.extraStore.value =
+        typeof signal === "object" && signalMetric === "mealMuscle" && f.mealMuscle > signal.shared + 0.00005
+          ? 1 - signal.shared / f.mealMuscle
+          : 0;
       const phase = u.musclePhase.value;
       if (!preview && signalAt >= 0) {
         const motion = muscleStages(f, signalAt * 1000);

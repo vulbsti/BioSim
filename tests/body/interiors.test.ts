@@ -25693,6 +25693,7 @@ test("Added insulin pairs the same muscle address even when the earlier or later
   const start = "insulin-effect~insulin-route";
   const both = at(start);
   assert.equal(both.kind, "insulin-effect");
+  assert.ok(withLimbs(both.effect));
   assert.equal(studyFor("muscle", start, "run", true), null);
   const a = timeline("meal", 75, false, null, "mixed"),
     b = timeline("meal", 75, false, null, "mixed", "peripheral-example");
@@ -25706,6 +25707,7 @@ test("Added insulin pairs the same muscle address even when the earlier or later
   assert.equal(sampleStage(b[48], 0.99, ring.id), "Inside cell");
   const close = at(variant(both, ring.id, ""));
   const point = at(targetAddress(close, "carrier"));
+  assert.equal(withLimbs(point.effect), false);
   assert.equal(point.effectSite, ring.id);
   assert.equal(point.parent, "insulin-route");
   assert.equal(point.target, "carrier");
@@ -25718,7 +25720,7 @@ test("Added insulin pairs the same muscle address even when the earlier or later
   assert.equal(sampleStage(d[240], 0.99, later.id), "Stays outside");
 });
 
-import { pairedView, matchedRelease, comparisonOrgan } from "../../app/body/signalEffect";
+import { pairedView, matchedRelease, comparisonOrgan, withLimbs } from "../../app/body/signalEffect";
 test("Added insulin outcomes keep the chosen site and muscle instant independently of islet replay and zoom", () => {
   const source = "insulin-effect~insulin-route~ring-7~ring-7";
   const a = timeline("meal", 75, false, null, "mixed");
@@ -25732,6 +25734,8 @@ test("Added insulin outcomes keep the chosen site and muscle instant independent
     assert.equal(studyFor(organ, v, "run"), null);
     assert.equal(d.parent, source);
     assert.deepEqual(d.effect, { cell, at: 0.907324, detail: false });
+    assert.equal(withLimbs(d.effect), cell === "reserve");
+    assert.equal(withLimbs(at(v + "-detail").effect), false);
     const closer = at(v + "-detail");
     assert.ok(closer.effect!.detail);
     assert.equal(at(v.replace("907324", "1000001")), null);

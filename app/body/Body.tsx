@@ -33,6 +33,7 @@ import { matchTissue, pairedRing } from "./pairedMeal";
 import {
   useSignalReplay,
   signalBookmark,
+  signalProgress,
   signalIndex,
   signalStops,
   signalPart,
@@ -2404,7 +2405,13 @@ export default function Body() {
       choose("muscle");
       study(next);
       pick("action");
-      clockFor(replays, studyFor("muscle", next, id), false)?.seek(0.789);
+      // Stay with a crossing already in view. Elsewhere the comparison
+      // opens just before glucose enters so both rings are visible.
+      const phase =
+        signalReplay.stage.metric === "action"
+          ? signalProgress(signalReplay.index, signalReplay.clock.current)
+          : 0;
+      clockFor(replays, studyFor("muscle", next, id), false)?.seek(phase >= 0.76 ? phase : 0.789);
       return;
     }
     if (depth?.effect && id === "meal") {

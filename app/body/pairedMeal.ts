@@ -165,6 +165,7 @@ export function drawPairedMeal(
   match?: TissueMatch,
   site = "",
   pose?: { rotation: T.Quaternion; scale: number },
+  drawLimb?: (frame: Frame, aspect: number) => void,
 ): TissuePicker {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -209,6 +210,19 @@ export function drawPairedMeal(
   }
   const slots = board.querySelectorAll<HTMLElement>("[data-tissue-slot]");
   try {
+    if (drawLimb) {
+      for (const side of board.querySelectorAll<HTMLElement>(".pairedLimb")) {
+        const box = side.getBoundingClientRect(),
+          width = Math.round(box.width),
+          height = Math.round(box.height);
+        if (width <= 0 || height <= 0) continue;
+        const left = Math.round(box.left - bounds.left),
+          bottom = h - Math.round(box.bottom - bounds.top);
+        renderer.setScissor(left, bottom, width, height);
+        renderer.setViewport(left, bottom, width, height);
+        drawLimb(side.dataset.added === "true" ? half : usual, width / height);
+      }
+    }
     for (const slot of slots) {
       const islet = slot.dataset.tissueSlot === "islet",
         second = slot.dataset.half === "true";

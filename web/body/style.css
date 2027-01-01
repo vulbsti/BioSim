@@ -21032,7 +21032,52 @@ body:has(.whereAtlas[open]) {
       font-size: 0.94em;
     }
   }
+  & .effectView {
+    min-height: 0;
+    display: flex;
+    container-type: size;
+  }
+  & .pairedLimb {
+    flex: none;
+    width: max(38px, min(39cqh, 27cqw));
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    border-right: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+    &:hover,
+    &[aria-pressed="true"] {
+      box-shadow:
+        inset 0 0 0 1px var(--tone),
+        inset 0 0 16px #65e1d23b;
+    }
+    background: radial-gradient(ellipse at 50% 42%, #42758c30, transparent 75%);
+  }
+  & .limbReading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 5px;
+    color: #d5e7ef;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    background: #07101ac4;
+    & strong {
+      font-size: 1.22em;
+      font-weight: 600;
+    }
+    & b {
+      color: white;
+    }
+    & ~ .effectRing {
+      display: none;
+    }
+  }
   & .effectImage {
+    flex: 1;
+    min-width: 0;
     position: relative;
     min-height: 0;
     isolation: isolate;
