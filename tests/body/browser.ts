@@ -53603,4 +53603,72 @@ async function inspectLiveExperiments(
     assert.equal(await p.getByLabel("Inspect at the lining").inputValue(), "cargo");
     assert.equal(await step.inputValue(), "100");
   }
+  {
+    // Track a real pulse without leaving the body, then cross scales with it.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    const scene = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      flake = p.getByLabel("Scrub a flake on the body"),
+      hold = p.getByRole("button", { name: "Hold flake in place" }),
+      wave = p.getByLabel("Contraction in the stomach window"),
+      gut = p.getByLabel("Absorption in the villus window"),
+      clock = p.getByLabel("Experiment time");
+    await gut.waitFor();
+    await click("Select in place · Stomach");
+    await flake.waitFor();
+    await p.waitForTimeout(520);
+    const pose = await scene.getAttribute("data-camera");
+    await flake.fill("26");
+    await p.waitForTimeout(380);
+    assert.match((await flake.getAttribute("aria-valuetext"))!, /open pylorus/);
+    assert.equal(await wave.inputValue(), "67");
+    const outlet = await hold.screenshot();
+    await flake.fill("66");
+    await p.waitForTimeout(420);
+    assert.match((await flake.getAttribute("aria-valuetext"))!, /duct opening/);
+    assert.ok(await frameChanged(outlet, await hold.screenshot(), 1, 0, 7));
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("flakeAt"), "0.66");
+    await p.goto(saved);
+    await ready();
+    await flake.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await flake.inputValue(), "66");
+    assert.equal(await clock.inputValue(), "48");
+    await click("Follow food");
+    const trip = p.getByLabel("Follow one portion", { exact: true });
+    await trip.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await trip.inputValue(), "660");
+    await trip.fill("870");
+    await click("Step inside");
+    await p.locator('canvas[data-extent="in-bend"]').waitFor();
+    await click("Back to body");
+    await flake.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await flake.inputValue(), "87");
+    assert.match((await flake.getAttribute("aria-valuetext"))!, /intestinal folds/);
+    await flake.fill("12");
+    await click("Watch one flake");
+    await p.getByRole("button", { name: "Pause one flake" }).waitFor();
+    await p.waitForTimeout(610);
+    await hold.click();
+    await p.getByRole("button", { name: "Watch one flake" }).waitFor();
+    await p.waitForTimeout(300);
+    const kept = await flake.inputValue();
+    assert.ok(+kept > 12 && +kept < 99);
+    await p.waitForTimeout(360);
+    assert.equal(await flake.inputValue(), kept);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Clear");
+    await gut.waitFor();
+    assert.equal(await flake.count(), 0);
+    await click("Select in place · Stomach");
+    await flake.waitFor();
+    await clock.fill("0");
+    await flake.waitFor({ state: "hidden" });
+    assert.equal(await hold.count(), 0);
+  }
 }

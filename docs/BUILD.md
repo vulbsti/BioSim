@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Stay with glucose at entry](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage!villus-5680!wet-0-10000000-10499376-19987523~villus-5680~glucose&waveAt=0&mixAt=0&full=1&still=1&angle=gut-contact-track&phase=.687) · [PR 1249](https://github.com/vulbsti/BioSim/pull/1249). Move the slider past the pore. Follow the ring in plasma between two red cells as the capillary joins the vein. At the final frame switch to food fat and select the package inside the lymph vessel.
+**Current work.** [Watch a flake leave the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=stomach&scope=body&sampleAt=mix&flakeAt=.19) · [PR 1250](https://github.com/vulbsti/BioSim/pull/1250). Press **Watch**. The left window stays over the outlet while the right follows a small flake past the duct opening and folds. Hold the flake, choose **Follow food → Step inside** and come back to the same instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review a fresh meal from the body, especially the stomach outlet and first bend. Make it possible to watch an actual portion pass to the intestine at this scale, then enter the corresponding event. Keep the existing freedom to inspect the wall, change the meal or follow a nutrient.
+**Next visible work.** Start inside the stomach with a visible piece of food. Check what remains of it as the meal changes and how well a visitor can make the transition from breakdown to the first bend. Preserve the distinction between a sampled fragment and a measured individual trajectory.
 
-**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 51 focused checks passed. Compared matching frames through the opening and bend. The released version lost the final package. The new scene kept it selectable at 1366, 390 and 320 px. The slower pore and flap replays passed on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1246 passed all 818 Body and 21 Pulse checks. The full browser tour has been exercised in sections. 62 focused checks passed. Reviewed 15 positions across the gate and two contraction boundaries. At 1366, 390 and 320 px checked local playback, saved position, entry and return, clear and no outflow. Repeated the earlier food and water handoff at those widths. Verified the air sac, working muscle and walking after a meal at all three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow one flake across successive contractions from the body · [PR 1250](https://github.com/vulbsti/BioSim/pull/1250)
+
+Selecting the stomach during outflow pairs the outlet with a moving view of a small flake. The leader stays on the actual stream through the first bend. The two scales use the same moving surface and clock. Visitors can hold a point, open the full passage and share the moment. Clearing the selection brings the villus back.
 
 ### 1 January · Keep the sample visible from the pore to the vein · [PR 1249](https://github.com/vulbsti/BioSim/pull/1249)
 
