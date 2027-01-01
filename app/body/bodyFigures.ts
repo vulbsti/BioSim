@@ -38,10 +38,17 @@ export function bodyFigures() {
     const landscape = width >= 610 && height < 345;
     const small = width < 710 && !landscape;
     const cooling = root.classList.contains("coolingPair");
+    const meal = root.classList.contains("mealPair");
     const close = root.dataset.sweatScale === "skin";
     w = width / 2;
     top = landscape ? 0 : cooling ? 54 : small ? 39 : width > 1110 ? 48 : 8;
     h = Math.max(10, height - top - (small ? (cooling ? 107 : 100) : landscape ? 25 : cooling ? 108 : 76));
+    if (meal) {
+      const beside = landscape || (width >= 900 && width > height * 2);
+      root.dataset.beside = String(beside);
+      top = landscape ? 33 : 48;
+      h = Math.max(10, height - top - (beside ? 25 : small ? 136 : 147));
+    }
     if (close) {
       top = landscape ? 0 : 57;
       h = Math.max(10, height - top - (landscape ? 30 : 111));
@@ -60,7 +67,11 @@ export function bodyFigures() {
     lens.copy(camera);
     lens.aspect = viewed / h;
     const f = Math.max(1890, 1040 / camera.aspect);
-    lens.zoom = close ? camera.zoom : (camera.zoom * f) / Math.max(1890, 762 / lens.aspect);
+    lens.zoom = meal
+      ? (camera.zoom * 408) / Math.max(408, 272 / lens.aspect)
+      : close
+        ? camera.zoom
+        : (camera.zoom * f) / Math.max(1890, 762 / lens.aspect);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
     const prevClip = renderer.getScissorTest();

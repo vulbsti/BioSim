@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Inspect the wet trail](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=skin-near&sweatPair=usual&still=1&trackedPore=35&phase=.68&sweatSpot=1-trail) · [PR 1216](https://github.com/vulbsti/BioSim/pull/1216). From Heat choose **Compare → One bead → Magnify both**. Tap the wisp or streak. Drag the bead back to its pore, play both endings and use **Both bodies** to see the site on the outside again.
+**Current work.** [Two meals at 24 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&meals=carbs&trace=gut&mealSite=gut&angle=meal-pair&cut=100) · [PR 1217](https://github.com/vulbsti/BioSim/pull/1217). From Meal choose **Compare**. Tap either organ and open one meal. **Meals** brings the two back together. Try moving the experiment to 80 minutes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open Meal without a saved link. Make it clear what a mixed meal contains, what stays in the stomach and what has crossed the gut at the same minute. Let the visitor inspect the tissue behind the difference.
+**Next visible work.** Make Uptake inside a villus show what the lining and blood do. Isolating the sugar currently dims the surrounding tissue so heavily that the markers lose their context. Preserve one continuous crossing and a quiet control at zero transfer.
 
-**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked 41 surface and assembly tests, including the shared contact point, divergent wet tracks and an absent bead. Inspected portrait, landscape and desktop layouts. At 320, 390 and 1366 px the browser picked the thin film and pore, reopened the held selection, played both beads, inspected the running side and returned to the starting camera. Rechecked the overview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked mass balance at every time for 15, 75 and 120 g, the rate reversal, link filtering and four related tests. Inspected the tissue join and controls in portrait, landscape and desktop. At 320, 390 and 1366 px the browser tapped both organs on each side, played and cut both, restored a link, entered all three studies, returned to the held view and checked the original recipe. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow equal carbohydrate doses through two meals · [PR 1217](https://github.com/vulbsti/BioSim/pull/1217)
+
+Compare two digestive tracts with shared orbit, time, wall opening and mixing. The contents include the whole meal. Three rows account for carbohydrate. Select either side in place, step into a stomach, intestinal passage or villus and return to the held comparison. Links keep the original recipe and selected row.
 
 ### 1 January · Inspect the pore, bead, wet trail and vapor · [PR 1216](https://github.com/vulbsti/BioSim/pull/1216)
 
