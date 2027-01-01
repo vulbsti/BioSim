@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Trace water loss](http://localhost:3016/body/?case=heat&dose=38&t=48&still=1&organ=skin&view=sweat~sweat-duct!sweat-coil%2521sweat~~sliding&path=Cooling.5&cut=100&phase=.72) · [PR 1150](https://github.com/vulbsti/BioSim/pull/1150). From runoff, inspect water exchange between blood and tissue. Open the totals to account for the losses. Follow the response to the pituitary and the collecting duct.
+**Current work.** [Start from the living body](http://localhost:3016/body/) · [PR 1151](https://github.com/vulbsti/BioSim/pull/1151). Each experiment offers a guided first step beside its selector. Follow a breath, this meal, the water or cooling without searching through the catalogue. Whole body restores the overview at the new minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review a fresh visit on a phone and a laptop. Make an inviting first investigation easy to start, keep the whole body available, and make the distinction between experiment time and local motion easy to understand. Check with real selections and returns.
+**Next visible work.** Review the visible cut ends on the heart surface and the transition to the four chambers. Check the anatomy at rotation, during a beat and joined to the torso. Look for a meaningful inside action at any location that still reads as a sealed stub.
 
-**Verification so far.** The #1148 suites passed 766 of 768 Body tests and 20 Pulse tests. The two issues were duplicate previews and an outdated expectation about Water.pool. Both pass in the focused rerun. The long browser tour was exercised in sections. 28 focused checks passed. At 320, 390 and 1366 pixels both Heat and Water returned to the correct source. At 12 minutes the example's sweat and total water loss were 68 and 80 mL. The guide reached the paired response, pituitary and duct. Rerunning the full suites on #1150. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The #1148 suites passed 766 of 768 Body tests and 20 Pulse tests. The two issues were duplicate previews and an outdated expectation about Water.pool. Both pass in the focused rerun. The long browser tour was exercised in sections. On a fresh visit at 320, 390 and 1366 pixels, all four actions opened the correct guide at the same time. Returning from a changed minute preserved the new time and removed any guide-only comparison. Checked the header and Water controls across 31 widths and short landscape layouts. The #1150 full suite is running. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Enter every main investigation from a fresh visit · [PR 1151](https://github.com/vulbsti/BioSim/pull/1151)
+
+Place the investigation beside the live experiments. Give the narrow view enough room for the action, free the clipped water controls and preserve the original overview on return. Retain First bite, First sip, direct selection, the Inputs menu and All controls.
 
 ### 1 January · Connect sweat loss to tissue water, hormone release and kidney recovery · [PR 1150](https://github.com/vulbsti/BioSim/pull/1150)
 
