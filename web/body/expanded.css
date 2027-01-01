@@ -10766,3 +10766,144 @@ dialog.biteSheet {
     padding: 0 2px;
   }
 }
+
+.whole .coolingPair :is(button, select).bothPores {
+  pointer-events: auto;
+  color: #a5f6e5;
+  background: #0f2b36;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid #406064;
+  border-radius: 24px;
+  line-height: 1.1;
+  padding: 5px 14px;
+  min-height: 28px;
+  white-space: nowrap;
+  justify-self: center;
+  cursor: pointer;
+}
+.whole .coolingPair button.bothPores:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+.whole .coolingPair .sweatTime {
+  gap: 8px;
+}
+.whole .coolingPair .sweatTime button.bothPores {
+  padding-inline: 10px;
+  width: 58px;
+}
+.whole .coolingPair[data-source] .effortHeading {
+  top: 1px;
+}
+.whole .coolingPair[data-sweat-scale="skin"]::before {
+  display: none;
+}
+@container (width<710px) {
+  .whole .coolingPair .sweatTime input[type="range"] {
+    width: min(39cqw, 220px);
+  }
+  .whole .coolingPair .sweatTime span {
+    font-size: 11px;
+  }
+  .whole .coolingPair .sweatTime {
+    gap: 5px;
+  }
+}
+@container (width>=610px) and (height<345px) {
+  .whole .coolingPair[data-source] .effortHeading {
+    max-width: 40%;
+    top: 3px;
+    font-size: 12px;
+  }
+  .whole .coolingPair .sweatTime input[type="range"] {
+    width: 14cqw;
+    min-width: 76px;
+  }
+  .whole .coolingPair .sweatTime button.bothPores {
+    font-size: 11px;
+    min-width: 48px;
+    width: 48px;
+    padding-inline: 4px;
+  }
+  .whole .coolingPair[data-source] .sweatTime {
+    bottom: 13px;
+  }
+}
+
+.whole .bodyScene.pairedEfforts:has(.coolingPair[data-sweat-scale="skin"]) > canvas {
+  --glass: calc(var(--pore-width) * 0.5) calc(var(--pore-height) * 0.5);
+  mask-image:
+    radial-gradient(ellipse var(--glass) at var(--pore-axis) var(--pore-mid), #000 99%, transparent 100%),
+    radial-gradient(
+      ellipse var(--glass) at calc(100% - var(--pore-axis)) var(--pore-mid),
+      #000 99%,
+      transparent 100%
+    );
+}
+.whole .coolingPair .sweatAperture {
+  position: absolute;
+  pointer-events: none;
+  top: var(--pore-mid);
+  left: var(--pore-axis);
+  width: var(--pore-width);
+  height: var(--pore-height);
+  border: 1px solid #afc4cd85;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 54%, #11101a28 85%, #020d1d77);
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 4px #7584981c,
+    0 0 34px #02030e60;
+}
+.whole .coolingPair .sweatAperture + .sweatAperture {
+  left: calc(100% - var(--pore-axis));
+}
+@container (width>=610px) and (height <345px) {
+  .whole .coolingPair[data-sweat-scale="skin"] .effortAmounts {
+    left: 31%;
+    width: 38%;
+  }
+  .whole .coolingPair[data-sweat-scale="skin"] .effortAmounts button {
+    padding: 0 3px;
+  }
+}
+
+.whole .coolingPair .beadActions {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+}
+.whole .coolingPair select.bothPores {
+  padding: 4px 7px;
+  background: #182837;
+  color: #d7f8f8;
+  max-width: 152px;
+}
+.whole .coolingPair .wetFeature {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.4px solid #a5fffa;
+  box-shadow:
+    0 0 0 2px #16313bd4,
+    0 0 11px #70fff88a;
+}
+.whole .coolingPair[data-picked^="0"] .sweatAperture + .sweatAperture,
+.whole .coolingPair[data-picked^="1"] .sweatAperture:first-child {
+  background: #06172282;
+}
+.whole .coolingPair[data-picked] .effortHeading span {
+  font-size: 13px;
+  color: #e6f8fa;
+}
+@container (width < 390px) or ((width>=610px) and (height<345px)) {
+  .whole .coolingPair[data-picked] .effortHeading span {
+    font-size: 11px;
+  }
+  .whole .coolingPair .beadActions :is(button, select).bothPores {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}

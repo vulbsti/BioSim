@@ -686,6 +686,14 @@ if(showPortrait && context>=0.){
      paint*=.92+.105*grain+.051*micro+.07*band-.091*crease-.148*pore;
      float glint=pow(max(0.,dot(skinNormal,normalize(light+v))),41.);
      paint+=vec3(.72,.786,.867)*(.021+.15*skinHeat.z)*glint*(1.-.63*pore);
+     if(skinHeat.y>1.5){
+       // A fine lip and depression mark the selected emission at its
+       // exact origin after the drop has slid away or dried.
+       float radius=distance(P,skinSpot.xyz)*(1.+.23*(grain-.5));
+       float pit=1.-smoothstep(.085,.264,radius);
+       float lip=1.-smoothstep(.0,.097,abs(radius-.29));
+       paint=paint*(1.-.55*pit)+lip*vec3(.115,.081,.074);
+     }
      // The request to view this area already gives it the frame.
      // Keep a soft falloff at the edge so the drops are legible.
      fade=skinSpot.w>0.?smoothstep(.91,1.65,spot):0.;

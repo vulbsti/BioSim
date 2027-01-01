@@ -411,6 +411,7 @@ export function magnifiedDrops(skin: Skin) {
     evaporating: number,
     selected?: number,
     source?: number,
+    isolate = false,
   ) {
     group.visible = !!center;
     if (!center) return;
@@ -419,7 +420,7 @@ export function magnifiedDrops(skin: Skin) {
       last.copy(center);
     }
     water.count = shade.count = film.count = mist.count = 0;
-    const total = beadCount(sweat);
+    const total = isolate ? Math.min(1, beadCount(sweat)) : beadCount(sweat);
     const absent = !beadPresent(0, sweat, source);
     if (selected !== undefined && selected >= total) selected = undefined;
     for (let i = 0; i < total; i++) {

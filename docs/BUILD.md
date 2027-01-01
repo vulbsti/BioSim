@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch one bead on two bodies](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=surface&sweatPair=usual&still=1&trackedPore=35&phase=.68) · [PR 1215](https://github.com/vulbsti/BioSim/pull/1215). In Heat choose **Compare**, then **One bead**. Drag under the figures and switch between **Sweat**, **Cooling** and **Runoff**. Choose either outcome to inspect the site, then **Compare** to return.
+**Current work.** [Inspect the wet trail](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=skin-near&sweatPair=usual&still=1&trackedPore=35&phase=.68&sweatSpot=1-trail) · [PR 1216](https://github.com/vulbsti/BioSim/pull/1216). From Heat choose **Compare → One bead → Magnify both**. Tap the wisp or streak. Drag the bead back to its pore, play both endings and use **Both bodies** to see the site on the outside again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the two sweat outcomes a shared close-up so the liquid and its wet trail can be compared directly. Then review the first meal and absorption under a changed input.
+**Next visible work.** Open Meal without a saved link. Make it clear what a mixed meal contains, what stays in the stomach and what has crossed the gut at the same minute. Let the visitor inspect the tissue behind the difference.
 
-**Verification so far.** Snapshot 1212 passed all 797 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the clock for all 780 sampled sites, an absent bead and malformed links. Inspected four portrait and three landscape or desktop sizes. At 320, 390 and 1366 px the browser picked from both bodies, switched readings, restored a link, followed both outcomes and returned. Rechecked the paired exercise view and the single sweat gland. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1215 passed all 800 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked 41 surface and assembly tests, including the shared contact point, divergent wet tracks and an absent bead. Inspected portrait, landscape and desktop layouts. At 320, 390 and 1366 px the browser picked the thin film and pore, reopened the held selection, played both beads, inspected the running side and returned to the starting camera. Rechecked the overview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Inspect the pore, bead, wet trail and vapor · [PR 1216](https://github.com/vulbsti/BioSim/pull/1216)
+
+Magnify both sites on the paired Heat figures. The same two skin samples show the shared growth, shrinkage and downhill trail. Tap one feature or use the picker to freeze motion, identify the structure and dim the other patch. The local clock, experiment minute, chosen feature and camera survive a link. Return to the same body position.
 
 ### 1 January · Track one sweat bead under two evaporation settings · [PR 1215](https://github.com/vulbsti/BioSim/pull/1215)
 
