@@ -213,26 +213,43 @@ function segments(family: string) {
 }
 export function LungGuide({
   inner = false,
+  wall = false,
   host,
   selected,
   choose,
 }: {
   inner?: boolean;
+  wall?: boolean;
   host: RefObject<HTMLDivElement | null>;
   selected: string;
   choose: (view: string) => void;
 }) {
   const family = inner && branches.find((b) => b.id === selected || b.group === selected);
-  const landmarks = family ? segments(family.group) : inner ? groups : outer;
+  const landmarks = family
+    ? segments(family.group)
+    : wall
+      ? groups.filter((g) => g.id.startsWith("tree-"))
+      : inner
+        ? groups
+        : outer;
   return (
     <div
       ref={host}
       role="group"
-      aria-label={family ? family.lobe + " branches" : inner ? "Airways on the body" : "Lobes on the body"}
+      aria-label={
+        family
+          ? family.lobe + " branches"
+          : wall
+            ? "Branches by lobe"
+            : inner
+              ? "Airways on the body"
+              : "Lobes on the body"
+      }
       className="lungGuide"
       key={family ? family.group : inner ? "airways" : "surface"}
       data-family={family ? family.group : undefined}
       data-tree={inner || undefined}
+      data-wall={wall || undefined}
     >
       {landmarks.map(({ id, title, side, level, hint }) => {
         const current = selected === id;
@@ -316,7 +333,8 @@ function anchor(mesh: T.Mesh, part: Detail, side: number, rear: boolean, neighbo
 
 export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, bronchi: T.Mesh) {
   const inner = !!host.dataset.tree,
-    family = host.dataset.family;
+    family = host.dataset.family,
+    wall = !!host.dataset.wall;
   const tree = inner ? groupBranches(detailsFor(bronchi.geometry)) : [];
   const facing = new T.Vector3();
   const frontPins = family ? ([] as T.Vector3[]) : undefined;
@@ -356,23 +374,27 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     const small = w < 645 || h < 370;
-    const gap = family
-      ? Math.min((h - 116) / Math.max(1, points.length - 1), Math.max(small ? 41 : 54, h * 0.114))
-      : Math.max(small ? 40 : 54, h * (chest ? 0.15 : 0.117));
-    const centre = chest ? 0.421 : 0.288;
-    const indent = Math.min(
-      w / 2 - (small ? (family ? 67 : 66) : 141),
-      h * (chest ? 0.34 : 0.235),
-      0.293 * w,
-    );
+    // The cutaway is centred in its own canvas, sometimes only 177 px tall.
+    // Reserve the middle for direct branch and tissue hits.
+    const gap = wall
+      ? Math.min(h / (family ? points.length : 3), Math.max(small ? 40 : 60, h * (family ? 0.15 : 0.245)))
+      : family
+        ? Math.min((h - 116) / Math.max(1, points.length - 1), Math.max(small ? 41 : 54, h * 0.114))
+        : Math.max(small ? 40 : 54, h * (chest ? 0.15 : 0.117));
+    const centre = wall ? 0.5 : chest ? 0.421 : 0.288;
+    const indent = wall
+      ? Math.min(w / 2 - (small ? 68 : 137), 0.466 * h)
+      : Math.min(w / 2 - (small ? (family ? 67 : 66) : 141), h * (chest ? 0.34 : 0.235), 0.293 * w);
     host.dataset.size = small ? "small" : "normal";
-    const start = Math.max(
-      family && small ? 20 : 24,
-      Math.min(
-        h - (family && small ? 96 : 78) - (points.length - 1) * gap,
-        centre * h - ((points.length - 1) * gap) / 2,
-      ),
-    );
+    const start = wall
+      ? (h - (points.length - 1) * gap) / 2
+      : Math.max(
+          family && small ? 20 : 24,
+          Math.min(
+            h - (family && small ? 96 : 78) - (points.length - 1) * gap,
+            centre * h - ((points.length - 1) * gap) / 2,
+          ),
+        );
     let index = 0;
     for (const { button, part, mesh, side, row, front, back, pixel } of rear ? fromBack : points) {
       const { point, weight } = rear ? back : front;
@@ -384,18 +406,21 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
         x = w * (0.5 + 0.5 * pixel.x),
         y = h * (0.5 - 0.5 * pixel.y);
       const left = w * 0.5 + dir * indent,
-        top = family ? start + index++ * gap : Math.max(25, centre * h + (row - 1) * gap);
+        top = family
+          ? start + index++ * gap
+          : Math.max(wall ? 19 : 25, centre * h + (wall && row === 0.55 ? -0.63 : row - 1) * gap);
       button.hidden =
         Math.abs(facing.z) < 0.6 ||
-        h < 210 ||
+        h < (wall ? 170 : 210) ||
         pixel.z > 1 ||
         x < 0 ||
         x > w ||
         y < 0 ||
         y > h ||
-        (rear && (part.id === "surface~BP3D3-FMA7383" || part.id === "surface~FJ2541")) ||
+        (rear &&
+          (part.id === "tree-7383" || part.id === "surface~BP3D3-FMA7383" || part.id === "surface~FJ2541")) ||
         dir * (left - x) < -4 ||
-        Math.abs(top - y) > h * (family ? 0.58 : 0.28);
+        Math.abs(top - y) > h * (family ? (wall ? 0.82 : 0.58) : wall ? 0.53 : 0.28);
       if (button.hidden) continue;
       button.dataset.side = dir < 0 ? "left" : "right";
       button.style.left = canvas.offsetLeft + left + "px";
