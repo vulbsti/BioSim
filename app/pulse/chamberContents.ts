@@ -290,12 +290,12 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
       ${motion}
       ${sectionMotion}
       uniform float squeeze,atrium;
-      attribute float kind;
+      attribute float kind,wallSide;
       varying float tissue;
       varying vec3 local;
       void main(){
         vec3 p=position,n=normal;
-        deform(p,n,squeeze,atrium);
+        wallPose(p,n,squeeze,atrium,wallSide);
         tissue=kind;local=p;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,

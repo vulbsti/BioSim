@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the first surge through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.125&angle=in-lv-aortic&cut=93&full=1&still=1) · [PR 1230](https://github.com/vulbsti/BioSim/pull/1230). Rewind until the three flaps meet. Scrub forward slowly and compare the opening to the stream. Switch to Inlet for the other half of the beat.
+**Current work.** [See the squeeze](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.45&pose=.1619126,.8995144,.4057809,0,0,0&angle=four-chambers&cut=93&full=1&still=1) · [PR 1231](https://github.com/vulbsti/BioSim/pull/1231). Slide the beat between its beginning and the middle. The two lower chambers get smaller and the walls thicken. Tap a chamber, then its valve. Use Enter to look back through the opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the four-chamber section at the fullest and emptiest part of the same beat. Check whether the wall squeeze and change in volume are clear with the numbers hidden. Work on the biggest break in visual continuity.
+**Next visible work.** Look at the upper chambers during that same beat. Make it clear when the atria are receiving blood and when they empty. Keep the veins continuous on entry. Revisit the transitions from the moving heart back to the whole-body circulation.
 
-**Verification so far.** Snapshot 1226 passed all 807 Body and 21 Pulse checks, including the two earlier villus findings. The long browser tour has been exercised in sections. Checked the three-screen view through the aortic valve against the prior build. Measured cell clearance on opening and closing. All 59 focused checks, 21 Pulse checks and the Pulse browser walkthrough passed. The full snapshot is running. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1230 passed all 808 Body and 21 Pulse checks. The full browser tour has been exercised in sections. Compared the volume of both moving meshes with two complete beats. All 64 focused checks and the Pulse walkthrough passed. Checked touches on a blood cell, a ridge and the lining, switching sides, opening valves, and the wall slider at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Fit the moving inner walls to the change in volume in both ventricles · [PR 1231](https://github.com/vulbsti/BioSim/pull/1231)
+
+Fit separate tapers to the two ventricular casts. Share the wall motion with the blood, fibres, moving eye and picks. Move the outside as a common envelope so the skin of the heart stays smooth while the inside squeezes. The atlas shows relative volume changes. It retains its own scale.
 
 ### 1 January · Let the arriving stream open the valve in time for the early surge · [PR 1230](https://github.com/vulbsti/BioSim/pull/1230)
 

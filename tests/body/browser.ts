@@ -14889,7 +14889,8 @@ async function inspectSharedControls(
       b = (await panel.boundingBox())!;
     assert.equal(await seat.inputValue(), "in-lv-apex");
     assert.equal(await beat.inputValue(), "775");
-    // Tap the face of the broad disc just above and left of the view axis.
+    // Tap the broad disc below the view axis on the left and the raised
+    // bundle on the opposite side of the recess.
     // In portrait the ventricle is framed above the controls.
     const span = Math.min(b.height, b.width / 0.82);
     const middle = b.height / 2 - (b.width < b.height ? Math.min(85, 0.103 * b.height) : 0);
@@ -14898,8 +14899,8 @@ async function inspectSharedControls(
         y = middle + dy * span;
       return b.width < 711 ? p.touchscreen.tap(b.x + x, b.y + y) : panel.click({ position: { x, y } });
     };
-    const cell = () => tap(-0.086, -0.079);
-    const ridge = () => tap(0, 0.06);
+    const cell = () => tap(-0.111, 0.182);
+    const ridge = () => tap(0.075, 0.032);
     await cell();
     await p.locator('canvas[data-target="lv-blood"]').waitFor();
     const fullStop = p.getByLabel("When the ventricle is full");

@@ -3,7 +3,7 @@ import { poseHeart } from "../surfaces/heartMotion";
 import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
 import { valveFor } from "../pulse/chambers";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { contraction } from "../pulse/section";
+import { contraction, narrowWalls } from "../pulse/section";
 import { station } from "./archPath";
 import { turns, volumeStop, type Ventricle } from "./ventricularBlood";
 
@@ -12,7 +12,7 @@ export const traceSide = (target: string) =>
   target === "lv-cell" ? "lv" : target === "rv-cell" ? "rv" : undefined;
 export const heartRideSeconds = 10;
 export const chaseDistance = 7;
-const { clamp, lerp, smoothstep } = T.MathUtils;
+const { clamp, lerp } = T.MathUtils;
 
 // One illustrative direct route. Join the actual two valve axes to
 // the ventricular turn. Keep room for the eye behind the enlarged cell.
@@ -137,23 +137,8 @@ export function rideClock(c: HeartCycle, side: Ventricle) {
 
 // Mirror the sectionMotion and contract vertex transforms for the eye.
 // A fixed atlas point would drift through a wall as muscle shortens.
-const rightAxis = new T.Vector3(32, -16, 31).normalize(),
-  leftAxis = new T.Vector3(29, -24, 32).normalize(),
-  R = new T.Vector3(-20, -29, 10),
-  L = new T.Vector3(8, -27, -18),
-  r = new T.Vector3(),
-  l = new T.Vector3();
-function narrow(v: T.Vector3, p: T.Vector3, base: T.Vector3, axis: T.Vector3, f: number) {
-  v.copy(p).sub(base);
-  const a = v.dot(axis);
-  v.addScaledVector(axis, -a).multiplyScalar(
-    smoothstep(a, -3, 18) * (1 - smoothstep(v.length(), 15, 34)) * f,
-  );
-}
 export function inMovingHeart(p: T.Vector3, c: HeartCycle, t: number) {
-  narrow(l, p, L, leftAxis, contraction(c, t, "lv"));
-  narrow(r, p, R, rightAxis, contraction(c, t, "rv"));
-  p.sub(r.lerp(l, smoothstep(p.x - p.z, -10, 10)));
+  narrowWalls(p, contraction(c, t, "lv"), contraction(c, t, "rv"));
   const squeeze = (1 - atPhase(c.volume.lv, t) / c.summary.endDiastolic.lv) / 0.61;
   const atrium = 1 - atPhase(c.volume.la, t) / c.summary.endDiastolic.la;
   return poseHeart(p, squeeze, atrium);
