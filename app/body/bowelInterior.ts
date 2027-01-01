@@ -58,13 +58,17 @@ float levelIn(vec3 q,vec4 m,float t,float turn,float share){
  return y-height+11.*pools+1.52*sin(q.x*.37+1.8*t+q.z*.17)
         +15.*(1.-smoothstep(0.,.25,fill));
 }
-`;
-export const bowelInterior = `
-#ifdef BOWEL
-uniform float bowelCut,ringAt;
-varying float contour;
-uniform bool showKidneys;
-${bowelField}
+// The two wave components describe a circle. Project its change onto
+// the tangent to recover the forward direction even at a phase wrap.
+vec3 alongPocket(vec3 p,vec4 m){
+ vec3 x=vec3(1.6,0.,0.),y=x.yxz,z=x.yzx;
+ vec2 cycle=m.gb-vec2(128./255.);
+ vec2 tangent=vec2(-cycle.y,cycle.x);
+ vec3 delta=vec3(dot(tangent,loopAt(p+x).gb-loopAt(p-x).gb),
+                 dot(tangent,loopAt(p+y).gb-loopAt(p-y).gb),
+                 dot(tangent,loopAt(p+z).gb-loopAt(p-z).gb));
+ return delta*inversesqrt(max(.00001,dot(delta,delta)));
+}
 vec3 mucosaIn(vec3 q,vec3 eye,float depth){
  vec3 x=vec3(1.,0.,0.),y=x.yxz,z=x.yzx;
  vec4 m=loopAt(q),a=loopAt(q+x),b=loopAt(q+y),c=loopAt(q+z);
@@ -77,19 +81,31 @@ vec3 mucosaIn(vec3 q,vec3 eye,float depth){
  vec3 wall=mix(vec3(.44,.084,.074),vec3(1.,.417,.269),.47*ridge+.46*field(.164*q));
  return (wall*(.45+.52*lit)+.18*gloss)*(1.-.41*smoothstep(9.,38.,depth));
 }
+// The open coil integrates this field along each ray. The transverse
+// section samples it on the actual plane of the selected ring.
+vec3 chymeAt(vec3 q,vec4 layer,vec3 axis,float t,float roll,float crest,out float soft,out float pulp,out float fleck){
+   // A short return near the wall opposes the motion in the middle.
+   float y=(layer.a*255.-128.)/6.;
+   float shear=.47+.53*cos(.34*y);
+   float flow=(3.9*roll+1.61*crest)*(1.73*shear-.59);
+   vec3 carried=q-flow*axis+vec3(.42*sin(t+.36*q.y),.82*shear*crest,.39*cos(.38*q.x+t));
+   float grain=field(.22*carried+.18*sin(.67*carried));
+   fleck=field(.68*carried+.44*grain);
+   soft=smoothstep(.601,.73,grain+.18*(fleck-.5));
+   pulp=smoothstep(.723,.815,fleck+.21*(grain-.56));
+   vec3 broth=mix(vec3(.425,.192,.053),vec3(.788,.476,.185),.72*grain+.28*fleck);
+   vec3 piece=mix(vec3(.919,.78,.503),vec3(.83,.371,.174),pocket.y*smoothstep(.34,.73,fleck));
+   return mix(broth,piece,.91*soft)+pulp*vec3(.193,.158,.105);
+}
+`;
+export const bowelInterior = `
+#ifdef BOWEL
+uniform float bowelCut,ringAt;
+varying float contour;
+uniform bool showKidneys;
+${bowelField}
 float wetPocket(vec3 q){return loopAt(q).r;}
 ${luminalWater}
-// The two wave components describe a circle. Project its change onto
-// the tangent to recover the forward direction even at a phase wrap.
-vec3 alongPocket(vec3 p,vec4 m){
- vec3 x=vec3(1.6,0.,0.),y=x.yxz,z=x.yzx;
- vec2 cycle=m.gb-vec2(128./255.);
- vec2 tangent=vec2(-cycle.y,cycle.x);
- vec3 delta=vec3(dot(tangent,loopAt(p+x).gb-loopAt(p-x).gb),
-                 dot(tangent,loopAt(p+y).gb-loopAt(p-y).gb),
-                 dot(tangent,loopAt(p+z).gb-loopAt(p-z).gb));
- return delta*inversesqrt(max(.00001,dot(delta,delta)));
-}
 // Integrate from the cut to the far lining of this turn. A partly
 // filled sample contributes gradually, even at the edge of a fold.
 vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float throughDrink){
@@ -132,18 +148,8 @@ vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float thro
    lastMask=mask;
    if(wet<.001)continue;
 
-   // A short return near the wall opposes the motion in the middle.
-   float y=(layer.a*255.-128.)/6.;
-   float shear=.47+.53*cos(.34*y);
-   float flow=(3.9*roll+1.61*crest)*(1.73*shear-.59);
-   vec3 carried=q-flow*axis+vec3(.42*sin(t+.36*q.y),.82*shear*crest,.39*cos(.38*q.x+t));
-   float grain=field(.22*carried+.18*sin(.67*carried));
-   float fleck=field(.68*carried+.44*grain);
-   float soft=smoothstep(.601,.73,grain+.18*(fleck-.5));
-   float pulp=smoothstep(.723,.815,fleck+.21*(grain-.56));
-   vec3 broth=mix(vec3(.425,.192,.053),vec3(.788,.476,.185),.72*grain+.28*fleck);
-   vec3 piece=mix(vec3(.919,.78,.503),vec3(.83,.371,.174),pocket.y*smoothstep(.34,.73,fleck));
-   vec3 lit=mix(broth,piece,.91*soft)+pulp*vec3(.193,.158,.105);
+   float soft,pulp,fleck;
+   vec3 lit=chymeAt(q,layer,axis,t,roll,crest,soft,pulp,fleck);
    float opacity=1.-exp(-wet*ds*(.096+.221*soft+.25*pulp+.045*pocket.y));
    color+=remaining*opacity*lit*(1.-.41*smoothstep(2.,19.,s));
 

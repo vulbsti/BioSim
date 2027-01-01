@@ -2328,6 +2328,10 @@ export function BodyView(props: Props) {
   const bowelWave = useRef<HTMLInputElement>(null);
   const ringCard = useRef<HTMLDivElement>(null);
   const [ringId, pinRing] = useState<number | undefined>(mark?.ring);
+  const [largeRing, enlargeRing] = useState(!!mark?.ringLens);
+  useEffect(() => {
+    if (!ringId) enlargeRing(false);
+  }, [ringId]);
   const coil = smallBowel && bowelOpen ? selection?.id.split("~")[1] : "";
   const ringSection = coil === "jejunum" || coil === "ileum" ? coil : "";
   const ring = inTurn(ringSection, ringId);
@@ -5801,6 +5805,7 @@ export function BodyView(props: Props) {
       moving: props.moving || waterPlayback.playing,
       admittedSugar,
       ring,
+      ringLens: !!ring && largeRing,
       ringSection,
       trip,
       needsRidges,
@@ -5889,6 +5894,7 @@ export function BodyView(props: Props) {
     moving: props.moving || waterPlayback.playing,
     admittedSugar,
     ring,
+    ringLens: !!ring && largeRing,
     ringSection,
     trip,
     needsRidges,
@@ -12132,6 +12138,7 @@ export function BodyView(props: Props) {
         (!replay ||
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         canvas.dataset.ring === String(live.current.ring ?? "") &&
+        (canvas.dataset.ringDetail === "true") === live.current.ringLens &&
         lastWave === gastricTime.current &&
         lastMix === mixAt.current &&
         lastLowered === live.current.lowered &&
@@ -14138,6 +14145,8 @@ export function BodyView(props: Props) {
       }
       if (sliceWindow) sliceWindow.mesh.visible = false;
       const ring = live.current.ring;
+      if (live.current.ringLens) canvas.dataset.ringDetail = "true";
+      else if (canvas.dataset.ringDetail) delete canvas.dataset.ringDetail;
       if (canvas.dataset.ring !== String(ring ?? "")) canvas.dataset.ring = String(ring ?? "");
       if (enlarged && selection?.key === "gut" && enlarged.material.uniforms.ringAt) {
         if (watchedTurn?.id !== ring) watchedTurn = ring ? inspectTurn(enlarged.geometry, ring) : undefined;
@@ -26356,7 +26365,13 @@ export function BodyView(props: Props) {
         </>
       )}
       {state === "ready" && ring && (
-        <BowelRing card={ringCard} clear={() => pinRing(undefined)} drink={props.id === "drink"} />
+        <BowelRing
+          card={ringCard}
+          clear={() => pinRing(undefined)}
+          drink={props.id === "drink"}
+          large={largeRing}
+          resize={() => enlargeRing(!largeRing)}
+        />
       )}
       {state === "ready" && smallBowel && (
         <div className="wallCycle">
@@ -31045,6 +31060,7 @@ export function BodyView(props: Props) {
                       ? across.current
                       : undefined,
                   ring,
+                  ringLens: !!ring && largeRing,
                   mixAt:
                     depth?.kind === "tunnel" || depth?.kind === "passage" || !!depth?.colon
                       ? mixAt.current

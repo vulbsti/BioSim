@@ -52508,12 +52508,15 @@ async function inspectLiveExperiments(
       mix = p.getByLabel("Scrub intestinal mixing");
     await ring.waitFor();
     await cv.waitFor();
-    const camera = await cv.getAttribute("data-camera"),
-      box = (await cv.boundingBox())!;
-    const size = Math.min(box.width / 1.31, box.height);
+    const camera = await cv.getAttribute("data-camera");
     const sample = async (i: number) => {
       await time.fill(String(i));
       await p.waitForTimeout(550);
+      // Short viewports can scroll when the timeline gets focus. Sample
+      // the same part of the organ in the current frame.
+      await cv.scrollIntoViewIfNeeded();
+      const box = (await cv.boundingBox())!;
+      const size = Math.min(box.width / 1.31, box.height);
       assert.equal(await mix.inputValue(), "43");
       assert.equal(await cv.getAttribute("data-camera"), camera);
       const part = await p.screenshot({
@@ -52541,5 +52544,75 @@ async function inspectLiveExperiments(
       );
       assert.ok(!(await frameChanged(full[i], again[i], 1, 0, 0.34)));
     }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=20&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-ring='200'][data-camera]"),
+      ring = p.locator("svg.bendShape");
+    const time = p.getByLabel("Experiment time"),
+      mix = p.getByLabel("Scrub intestinal mixing");
+    const larger = p.getByRole("button", { name: "Enlarge cross section" }),
+      smaller = p.getByRole("button", { name: "Reduce cross section" });
+    await cv.waitFor();
+    await larger.waitFor();
+    await p.waitForTimeout(460);
+    const camera = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!,
+      small = (await ring.boundingBox())!;
+    if (p.viewportSize()!.width < 711) await larger.tap();
+    else {
+      await larger.focus();
+      await p.keyboard.press("Enter");
+    }
+    await p.locator("canvas[data-ring-detail=true]").waitFor();
+    await smaller.waitFor();
+    await p.waitForTimeout(420);
+    const big = (await ring.boundingBox())!;
+    assert.ok(
+      big.width > small.width * 1.6 && big.y >= box.y - 1 && big.y + big.height <= box.y + box.height + 1,
+    );
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.deepEqual(await cv.boundingBox(), box);
+    // Compare the tissue with focus on the slider each time. The keyboard
+    // outline around an enlarged lens also falls inside the SVG bounds.
+    const shot = async () => {
+      await mix.focus();
+      await p.mouse.move(1, 1);
+      await p.waitForTimeout(560);
+      return ring.screenshot();
+    };
+    const one = await shot();
+    await mix.fill("86");
+    assert.ok(await frameChanged(one, await shot(), 1, 0, 3));
+    await mix.fill("43");
+    assert.ok(!(await frameChanged(one, await shot(), 1, 0, 0.35)));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("ringLens"), "1");
+    await p.goto(link);
+    await ready();
+    await smaller.waitFor();
+    await cv.waitFor();
+    assert.equal(await time.inputValue(), "20");
+    assert.equal(await mix.inputValue(), "43");
+    assert.ok(!(await frameChanged(one, await shot(), 1, 0, 0.65)));
+    await smaller.click();
+    await larger.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    // The mixing slider can scroll a short landscape viewport. The ring
+    // should return to its original coordinates within the same canvas.
+    const back = (await cv.boundingBox())!,
+      reduced = (await ring.boundingBox())!;
+    assert.deepEqual(
+      { ...reduced, x: reduced.x - back.x, y: reduced.y - back.y },
+      { ...small, x: small.x - box.x, y: small.y - box.y },
+    );
+    await click("Clear muscle ring");
+    await ring.waitFor({ state: "hidden" });
   }
 }

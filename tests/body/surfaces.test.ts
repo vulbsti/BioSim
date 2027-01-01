@@ -7173,6 +7173,9 @@ test("A tap on a fitted loop follows this section of the wall, including when it
     }
     const site = inspectTurn(g, id)!;
     assert.equal(site.points.length, 34);
+    const next = inspectTurn(g, id + 1)!;
+    assert.ok(Math.abs(site.plane.length() - 1) < 1e-6);
+    assert.ok(next.center.clone().sub(site.center).normalize().dot(site.plane) > 0.7);
     assert.equal(site.outline(3, 0).d, site.rest);
     assert.equal(site.outline(0, 1).d, site.outline(squeezeSeconds, 1).d);
     const samples = Array.from({ length: 32 }, (_, i) => site.outline((i * squeezeSeconds) / 32, 1));
