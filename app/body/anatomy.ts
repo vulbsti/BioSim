@@ -1958,6 +1958,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
               ringAt: { value: 0 },
               showKidneys: { value: false },
               pocket: { value: new T.Vector4() },
+              passage: { value: new T.Vector2() },
             }
           : {}),
         ...(k === "stomach"
@@ -3284,6 +3285,7 @@ export function paint(
       if (open) {
         u.bowelMap.value ??= bowelVolume(obj.geometry);
         const state = intestinalState(f);
+        u.passage.value.set(state.delivered, state.taken);
         u.pocket.value.set(
           state.load,
           Math.min(1, f.gutProtein / 2),

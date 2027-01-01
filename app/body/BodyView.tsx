@@ -11616,7 +11616,7 @@ export function BodyView(props: Props) {
                 "meal",
                 "stomachWave",
                 "fill",
-                ...(selection.key === "gut" ? ["bowelMap", "bowelCut", "pocket"] : []),
+                ...(selection.key === "gut" ? ["bowelMap", "bowelCut", "pocket", "passage"] : []),
                 ...(selection.key === "kidneys" ? ["renalClip"] : []),
               ]) {
                 material.uniforms[name] = source.material.uniforms[name];

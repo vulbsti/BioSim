@@ -33,7 +33,21 @@ export function intestinalState(f: Frame) {
   const amount = water ? f.intestinalWater : food.gut;
   const incoming = water ? f.drinkOutflow : food.leaving;
   const uptake = water ? f.waterUptake : food.blood;
+  // How much of this example crossed each boundary? Count the mixed
+  // meal's fat once, including what entered lymph. These cumulative
+  // shares advance an illustration, not a segmental transit estimate.
+  const passed = water
+    ? f.absorbed
+    : f.mealCirculating +
+      f.mealStored +
+      f.mealUsed +
+      f.mealLost +
+      Math.max(0, f.proteinIn - f.proteinDigest) +
+      Math.max(0, f.fatIn - f.fatDigest);
+  const total = (water ? f.water : food.stomach) + amount + passed;
   return {
+    delivered: total > 0 ? (passed + amount) / total : 0,
+    taken: total > 0 ? passed / total : 0,
     water,
     amount,
     incoming,

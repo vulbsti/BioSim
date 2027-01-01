@@ -52496,4 +52496,50 @@ async function inspectLiveExperiments(
     assert.equal(await wave.inputValue(), "42");
     await play.waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-ring='200'][data-camera]"),
+      ring = p.locator("svg.bendShape");
+    const time = p.getByLabel("Experiment time"),
+      mix = p.getByLabel("Scrub intestinal mixing");
+    await ring.waitFor();
+    await cv.waitFor();
+    const camera = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const size = Math.min(box.width / 1.31, box.height);
+    const sample = async (i: number) => {
+      await time.fill(String(i));
+      await p.waitForTimeout(550);
+      assert.equal(await mix.inputValue(), "43");
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      const part = await p.screenshot({
+        clip: {
+          x: box.x + 0.5 * box.width - 0.024 * size,
+          y: box.y + 0.5 * box.height + 0.04 * size,
+          width: 0.18 * size,
+          height: 0.152 * size,
+        },
+      });
+      return [part, await ring.screenshot()];
+    };
+    const full = await sample(48),
+      after = await sample(212),
+      before = await sample(6),
+      again = await sample(48);
+    for (const i of [0, 1]) {
+      assert.ok(
+        await frameChanged(full[i], after[i], 1, 0, 5),
+        "The same turn drains on the late meal clock",
+      );
+      assert.ok(
+        await frameChanged(full[i], before[i], 1, 0, 5),
+        "The first portions have yet to reach this turn",
+      );
+      assert.ok(!(await frameChanged(full[i], again[i], 1, 0, 0.34)));
+    }
+  }
 }
