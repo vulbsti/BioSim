@@ -2443,6 +2443,11 @@ export function BodyView(props: Props) {
         depth.canal === undefined &&
         !depth.lumen &&
         (!depth.target || ["central", "blood", "portal", "artery"].includes(depth.target))));
+  const [firstWave, introduceWave] = useState(false);
+  const leadingWave = firstWave && props.guidedPassage && atSurface && !depth.followPit && !maximized;
+  useEffect(() => {
+    if (firstWave && !leadingWave) introduceWave(false);
+  }, [firstWave, leadingWave]);
   const [replaying, replayMeal] = useState<MealScene>();
   const replayHere = mealScene === replaying ? replaying : undefined;
   const wavePlaying = props.localMotion.enabled ? replayHere : undefined;
@@ -3323,6 +3328,14 @@ export function BodyView(props: Props) {
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
+      if (viewpoint === "first-wave") {
+        if (!followingAllowed(entryAt(props.frame, 0))) return;
+        introduceWave(true);
+        setOpenings((prev) => ({ ...prev, cutaway: 100 }));
+        if (props.moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          playMealScene("cutaway");
+        return;
+      }
       // Going to the vessel wall is an explicit trip. A simple Back still
       // returns to the same whole villus, cell frame or tracking shot.
       if (viewpoint === "branch-sac") {
@@ -15423,6 +15436,7 @@ export function BodyView(props: Props) {
       }
       ref={root}
       data-state={state}
+      data-first-wave={leadingWave || undefined}
       inert={props.drawing}
       aria-busy={props.drawing || undefined}
     >
@@ -21139,7 +21153,11 @@ export function BodyView(props: Props) {
                   depth.kind === "cutaway" &&
                   depth.target === "entry" &&
                   (props.id === "meal" || props.id === "drink") && (
-                    <button className="depthBack" onClick={() => props.startSwallow(props.view)}>
+                    <button
+                      data-first-action=""
+                      className="depthBack"
+                      onClick={() => props.startSwallow(props.view)}
+                    >
                       Swallow
                     </button>
                   )}
@@ -21178,6 +21196,7 @@ export function BodyView(props: Props) {
                   depth.arrival === undefined && (
                     <button
                       className="depthBack primaryVisit"
+                      data-first-action={depth.target === "juice" ? "" : undefined}
                       title="Follow juice from a pit down the fold"
                       onClick={() => {
                         const source = emergingPit(gastricTime.current / squeezeSeconds, foldHere);
@@ -21188,8 +21207,19 @@ export function BodyView(props: Props) {
                       {followJuice ? "Follow juice" : "Watch release"} <ChevronRight size={13} aria-hidden />
                     </button>
                   )}
+                {leadingWave && (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    data-first-action=""
+                    onClick={() => introduceWave(false)}
+                  >
+                    Inspect parts
+                  </button>
+                )}
                 {suggestedBite && (
                   <button
+                    data-first-action=""
                     type="button"
                     className="depthBack"
                     title={
@@ -21230,12 +21260,19 @@ export function BodyView(props: Props) {
                   </button>
                 )}
                 {atFold && !inStomach ? (
-                  <button className="depthBack primaryVisit" onClick={() => visitInlet(false, 57)}>
+                  <button
+                    className="depthBack primaryVisit"
+                    data-first-action=""
+                    onClick={() => visitInlet(false, 57)}
+                  >
                     Visit fold {foldHere} <ChevronRight size={13} aria-hidden />
                   </button>
                 ) : liquidSample && depth.kind === "cutaway" ? (
                   <button
                     className="depthBack primaryVisit"
+                    data-first-action={
+                      depth.target && depth.targetGroup !== "juice" && !fromBite ? "" : undefined
+                    }
                     hidden={!!landingPit && liquidSample.focus === "flake" && wetLanding !== "wet-piece"}
                     onClick={openCurrent}
                   >
@@ -21335,6 +21372,16 @@ export function BodyView(props: Props) {
                         !canSplit && !inStomach && !atFold && !liquidSample && !towardIntestine && !cutPiece
                           ? "depthBack primaryVisit"
                           : "depthBack"
+                      }
+                      data-first-action={
+                        fromBite ||
+                        (depth.target &&
+                          !liquidSample &&
+                          !atFold &&
+                          depth.targetGroup !== "juice" &&
+                          depth.target !== "entry")
+                          ? ""
+                          : undefined
                       }
                       onClick={goToOutlet}
                     >

@@ -6222,13 +6222,14 @@ export default function Body() {
     );
   // One route into the current moment. Leave free selection and the
   // separate first-bite and first-sip replays where they are.
-  const investigationStart = watchHome
-    ? id === "run"
-      ? readPath("run", false, "Oxygen.2")
-      : id === "heat"
-        ? readPath("heat", false, "Cooling.signal")
-        : pathSelection(id, mixed, "stomach", "cutaway", following, false)
-    : undefined;
+  const investigationStart =
+    watchHome && !swallowSample && !poolSample
+      ? id === "run"
+        ? readPath("run", false, "Oxygen.2")
+        : id === "heat"
+          ? readPath("heat", false, "Cooling.signal")
+          : pathSelection(id, mixed, "stomach", "cutaway", following, false)
+      : undefined;
   const revealControls = () => {
     setShowHome(false);
     maximize(false);
@@ -6397,6 +6398,10 @@ export default function Body() {
                     windows,
                   };
                   takeStop(investigationStart);
+                  // Only this deliberate start plays a single wave. A link,
+                  // a return trip and the full guide keep their held phase.
+                  if (investigationStart.path.stops[investigationStart.index].view === "cutaway")
+                    enterInside.current?.prepare("cutaway", false, "first-wave");
                 }}
               >
                 {

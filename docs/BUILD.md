@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow a return from the left lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1&view=surface~leftLower) · [PR 1153](https://github.com/vulbsti/BioSim/pull/1153). Select a vein in place, choose Close-up to watch blood cross its opening, or Enter atrium to look back from the receiving chamber. Return to the same wall and heartbeat.
+**Current work.** [Try a meal in the live body](http://localhost:3016/body/) · [PR 1154](https://github.com/vulbsti/BioSim/pull/1154). Choose Meal → Follow this meal. Pause the contraction, find a bite in the cutaway and follow it inside, or open Inspect parts to see the full key. Water has its own version of the wave.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a meal from a fresh start on a phone and desktop. Check which events are visible as a bite reaches the stomach, changes, empties and touches the intestinal lining. Make the first confusing transition easier to investigate.
+**Next visible work.** Continue through the outlet to the first fold. Keep visitors oriented when a wall opens and a portion crosses into the intestine. Check the transition on a phone, including pausing, going back and an empty stomach.
 
-**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. 51 focused checks passed. Direct taps, all six entrances, changing the beat, sharing, two inlet close-ups, inside picking and the existing Pulse and chest routes were exercised in production at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1150 passed all 770 Body and 20 Pulse checks. The long browser tour was exercised in sections. Verified one wave and the held body clock, pause, replay, scrubbing, a bite selection in place, full controls, a frozen visit, reduced motion and all four live investigation launches in production at 1366, 390 and 320 pixels. The revised file loader found the 17 heart regions using the versioned surface URL. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Open on a working stomach · [PR 1154](https://github.com/vulbsti/BioSim/pull/1154)
+
+A fresh Meal or Water investigation opens the wall and plays a single local wave at the held experiment time. Paused and reduced motion starts stay still. Pick a bite without moving the camera or reflowing the view. The extra controls wait behind Inspect parts. First bite and First sip retain their own timing and no longer compete with the main investigation while a mouthful is travelling. The test loaders now resolve the pathname of a versioned asset. Treating the cache query as a local filename had silently selected a fallback heart in the assembled-body tests.
 
 ### 1 January · Follow six individual returning veins into the atria · [PR 1153](https://github.com/vulbsti/BioSim/pull/1153)
 
