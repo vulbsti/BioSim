@@ -85,7 +85,7 @@ import { ureterDestination, upstreamUrine } from "./ureterStudy";
 import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
-import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
+import { clockFor, ReplaySteps, ReplayPlayer, SugarAction, type SceneClock } from "./SceneReplay";
 import { setWaterPath } from "./water";
 import { endingView } from "./adhGranule";
 import {
@@ -5888,8 +5888,58 @@ export default function Body() {
   const throughCups = guidedWater && depth?.kind === "nephron" && !renalIllustration();
   const followWave = guidedWater && depth?.kind === "kidney";
   const joinCooling = id === "heat" && depth?.kind === "heat-path" && !position && !preview;
+  const continueSugar =
+    clip && depth
+      ? depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)
+        ? () => {
+            const source = diverted ?? view;
+            navigateStudy(address("store-glucose", source) + "~~entered" + Math.round(100 * clip.current));
+          }
+        : depth.storeRing && /^reserve~(body|blood-trip)(~|$)/.test(unpackStudy(depth.parent).parent)
+          ? () => {
+              clip.pause();
+              run(false);
+              animate(false);
+              navigateStudy(
+                address("reserve", unpackStudy(unpackStudy(depth.parent).parent).parent, "glycogen"),
+              );
+            }
+          : depth.liverSugar
+            ? () => {
+                clip.pause();
+                run(false);
+                animate(false);
+                const origin = unpackStudy(depth.parent).parent;
+                if (unpackStudy(origin).name === "lobule") {
+                  const location = studyFor("liver", origin, id, mixed);
+                  if (location) {
+                    navigateStudy(variant(location, location.cellPair ? "pair" : "", "glycogen"));
+                    return;
+                  }
+                }
+                const source = address("lobule", view, liverCells[3]);
+                navigateStudy(address("lobule", source, "glycogen"));
+              }
+            : undefined
+      : undefined;
+  // Follow the same sugar while the route still has a possible
+  // storage event. The path arrows remain an explicit shortcut.
+  const guidedSugar = !!(
+    depth &&
+    clip &&
+    continueSugar &&
+    !maximized &&
+    !position?.detour &&
+    position?.path.label === "Carbs" &&
+    (!depth.liverPass || depth.liverPass.direction > 0)
+  );
+  const primarySugar =
+    guidedSugar && depth && clip && continueSugar ? (
+      <SugarAction d={depth} clock={clip} proceed={continueSugar} />
+    ) : null;
   const pathAction =
-    id === "heat" && depth?.skinFate && !position ? (
+    primarySugar ??
+    (id === "heat" && depth?.skinFate && !position ? (
       <button
         className="launch"
         disabled={pending}
@@ -6096,7 +6146,7 @@ export default function Body() {
       >
         {rideVillus ? "Ride with blood" : nextInPath.name} <ChevronRight size={15} />
       </button>
-    ) : null;
+    ) : null);
   const description = (
     <>
       <h1 aria-live="polite">{title}</h1>
@@ -7434,6 +7484,7 @@ export default function Body() {
           bookmark={bookmark}
           enterInside={enterInside}
           guidedPassage={guidedPassage}
+          guidedSugar={guidedSugar}
           reportCup={reportCup}
           reportRide={reportRide}
           breathStop={breathStop}
@@ -7889,6 +7940,7 @@ export default function Body() {
         <aside id="experiment" className={"experiment" + (expanded ? " open" : "")}>
           {clip && depth ? (
             <ReplaySteps
+              sugar={guidedSugar ? continueSugar : undefined}
               d={depth}
               clock={clip}
               reading={depth.reading(frame, k)}
@@ -8340,41 +8392,7 @@ export default function Body() {
                     }
                   : undefined
           }
-          continueSugar={
-            depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)
-              ? () => {
-                  const source = diverted ?? view;
-                  navigateStudy(
-                    address("store-glucose", source) + "~~entered" + Math.round(100 * clip.current),
-                  );
-                }
-              : depth.storeRing && /^reserve~(body|blood-trip)(~|$)/.test(unpackStudy(depth.parent).parent)
-                ? () => {
-                    clip.pause();
-                    run(false);
-                    animate(false);
-                    navigateStudy(
-                      address("reserve", unpackStudy(unpackStudy(depth.parent).parent).parent, "glycogen"),
-                    );
-                  }
-                : depth.liverSugar
-                  ? () => {
-                      clip.pause();
-                      run(false);
-                      animate(false);
-                      const origin = unpackStudy(depth.parent).parent;
-                      if (unpackStudy(origin).name === "lobule") {
-                        const location = studyFor("liver", origin, id, mixed);
-                        if (location) {
-                          navigateStudy(variant(location, location.cellPair ? "pair" : "", "glycogen"));
-                          return;
-                        }
-                      }
-                      const source = address("lobule", view, liverCells[3]);
-                      navigateStudy(address("lobule", source, "glycogen"));
-                    }
-                  : undefined
-          }
+          continueSugar={guidedSugar ? undefined : continueSugar}
         />
       ) : hearing ? (
         <EarPlayer s={sound} />

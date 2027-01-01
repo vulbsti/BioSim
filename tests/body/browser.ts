@@ -46711,13 +46711,13 @@ async function inspectBloodAndTissue(
     await through.waitFor();
     await at("Enter a lobule");
     assert.equal(await crossing.inputValue(), "10");
-    await click("Play this scene");
+    await click("Follow into cell");
     await p.waitForFunction(
       () =>
         Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub nutrient crossing"]')?.value) >
         19,
     );
-    await click("Pause this scene");
+    await click("Pause crossing");
     await crossing.fill("98");
     assert.equal(await crossing.getAttribute("aria-valuetext"), "Inside a cell");
     await click("Next stop");
@@ -46764,26 +46764,29 @@ async function inspectBloodAndTissue(
     const ring = p.locator("canvas[data-tissue=uptake][data-target=ring-6]");
     const store = p.getByRole("button", { name: "Store glucose", exact: true });
     const runHere = async (bar: string, value: number) => {
-      await click("Play this scene");
+      const attaching = bar === "Store glucose in the liver";
+      await click(attaching ? "Watch sugar attach" : "Play this scene");
       await p.waitForFunction(
         ([label, v]) =>
           Number(document.querySelector<HTMLInputElement>('input[aria-label="' + label + '"]')?.value) >
           Number(v),
         [bar, value],
       );
-      await click("Pause this scene");
+      await click(attaching ? "Pause storage" : "Pause this scene");
     };
     await at("Enter a lobule");
     await click("Store this sugar");
     await at("See liver storage");
     const key = p.locator(".bodyScene > .sites");
     await key.waitFor();
-    const visible = p.locator(".playMoment");
+    const visible = p.getByRole("button", { name: "Watch sugar attach", exact: true }).first();
     await visible.waitFor();
-    const play = (await visible.boundingBox())!;
+    assert.equal(await p.locator(".playMoment").count(), 0);
+    const play = (await visible.boundingBox())!,
+      sites = (await key.boundingBox())!;
     assert.ok(
-      play.y + play.height <= (await key.boundingBox())!.y,
-      "The play button leaves all parts selectable",
+      play.x >= sites.x + sites.width || play.y >= sites.y + sites.height || play.y + play.height <= sites.y,
+      "The primary action leaves all parts selectable",
     );
     await runHere("Store glucose in the liver", 9);
     await liver.fill("96");
@@ -49043,8 +49046,8 @@ async function inspectBloodAndTissue(
     await p.waitForTimeout(260);
     const camera = await eye.getAttribute("data-camera");
     const box = (await eye.boundingBox())!;
-    const x = box.x + box.width * 0.53,
-      y = box.y + box.height * 0.16;
+    const x = box.x + box.width * 0.42,
+      y = box.y + box.height * 0.15;
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
     else await p.mouse.click(x, y);
     await p.locator("canvas[data-tissue=villus][data-target=blood]").waitFor();
@@ -49173,5 +49176,46 @@ async function inspectBloodAndTissue(
     await time.fill("0");
     await p.getByRole("button", { name: "No uptake", exact: true }).waitFor();
     assert.equal(await slider.count(), 0);
+  }
+  {
+    // Follow a ring into the liver without opening the steps or
+    // assuming the initial camera is already at the lobule inlet.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&still=1&t=48&path=Carbs.drainage&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    await ready();
+    await click("Open the liver");
+    await click("Explore a lobule");
+    const label = p.locator('[data-lobule-sample="portal"]:visible');
+    const action = p.locator('.playMoment[data-shot="lobule"]');
+    await action.waitFor();
+    if (await label.count()) {
+      const l = (await label.boundingBox())!,
+        b = (await action.boundingBox())!;
+      assert.ok(l.x >= b.x + b.width || l.y >= b.y + b.height || l.y + l.height <= b.y);
+    }
+    await click("Track glucose");
+    const primary = p.locator("button[data-sugar-step]:visible");
+    const next = p.getByRole("button", { name: "Store this sugar", exact: true });
+    await primary.first().waitFor();
+    assert.equal(await primary.count(), 1);
+    assert.equal(await next.count(), 0);
+    await click("Follow into cell");
+    await next.first().waitFor();
+    const entry = p.getByLabel("Scrub nutrient crossing");
+    assert.ok(Number(await entry.inputValue()) >= 91);
+    await entry.fill("70");
+    await next.first().waitFor({ state: "hidden" });
+    await entry.fill("97");
+    await next.first().waitFor();
+    await next.first().click();
+    await click("Watch sugar attach");
+    const add = p.getByLabel("Store glucose in the liver");
+    await p.getByRole("button", { name: "See stores", exact: true }).first().waitFor();
+    assert.ok(Number(await add.inputValue()) >= 88);
+    await click("See stores");
+    await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

@@ -463,6 +463,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**From the sinusoid to glycogen.** Track glucose in a lobule on the Carbs route. Follow into cell plays the crossing. Only when the ring arrives inside a cell with a modeled storage flux can Store this sugar take it onto a glycogen branch. Rewind and the action returns to the crossing. Watch sugar attach, then see that cell in context. A different fraction of the meal remains in circulation. The replay illustrates that split and cannot identify the fate of a measured molecule.
+
 **[Compare what reaches the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealCirculating&sampleAt=lobule&organ=liver&scope=body)** · Keep the lobule selected and change **Carbs** to **Protein**. The same two windows now show the villus absorbing protein products and the portal vein carrying meal amino acids. **Carbs** restores the meal and total glucose curves. Time, the selected site and the villus slider stay put. The lymph route for **Fat** leaves this comparison.
 
 **[Inside the blood channel](TOURS.md#pancreas-and-liver)** · The view at red cell height shares the inlet and outlet readings and the direction of exchange with the open lobule. Touch the lining to see one crossing in detail. Go back to the same membrane, cell and meal minute.

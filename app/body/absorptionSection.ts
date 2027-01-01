@@ -130,15 +130,8 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
       // On the ride the lens follows a single enlarged molecule at
       // a fixed scale. It must fit between the coils on both faces.
       const inPlasma = travelling ? smooth(0.654, 0.763, t) : 0;
-      glucose.material.emissiveIntensity = 0.28 + 0.52 * inPlasma;
-      put(
-        glucose,
-        travelling
-          ? 0.255 + 0.105 * inPlasma + 0.133 * smooth(0.782, 0.906, t)
-          : windowed
-            ? w * (1 - 0.47 * contact)
-            : w,
-      );
+      glucose.material.emissiveIntensity = 0.28 + 0.85 * inPlasma;
+      put(glucose, travelling ? 0.255 : windowed ? w * (1 - 0.47 * contact) : w);
       // Hold the ring oblique to the section rather than turning it
       // edge-on at the exit. Orbit still reveals the three-dimensional shape.
       const angle = windowed || travelling ? 0.71 : close ? 0.266 : 0;
