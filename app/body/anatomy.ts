@@ -389,7 +389,7 @@ varying vec3 bloodway;
 #endif
 #ifdef CIRCULATION
 uniform vec4 transit;
-uniform float ejection;
+uniform float ejection,vesselFocus;
 uniform vec3 viaRight;
 varying float onPath,caliber,covered;
 varying vec4 circulation;
@@ -969,7 +969,13 @@ if(atOutlet&&detail.x<14.5)discard;
        // On rotation the posterior muscles come forward over the central vessels.
        float front=smoothstep(-.4,.61,(v*mat3(viewMatrix)).z);
        float leg=1.-smoothstep(745.,938.,P.y);
-       alpha*=mix(.032+.968*front,1.,max(leg,smoothstep(132.,204.,abs(P.x))));
+       // A selected heart exposes the vessels through the translucent back.
+      if(abs(vesselFocus)<.5)alpha*=mix(.032+.968*front,1.,max(leg,smoothstep(132.,204.,abs(P.x))));
+    }
+    if(vesselFocus>.5){
+      float selected=smoothstep(1.35,2.15,onPath);
+      alpha*=mix(.135,1.,selected);
+      c+=selected*(.15+.24*edge)*light;
     }
     gl_FragColor=vec4(c,alpha);
   }else{

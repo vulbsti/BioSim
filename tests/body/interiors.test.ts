@@ -17757,6 +17757,44 @@ test("A shared leg trace is reversible and does not alter the held pose", () => 
   where.searchParams.set("leg", "side");
   assert.equal(readView(where.searchParams)?.leg, undefined);
 });
+test("Circulation around a selected heart follows the direction of each named wall", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { heartPaths } = await import("../../app/body/heartPaths");
+  const graph: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readFileSync("public/models/vessel-graph.json", "utf8"),
+  );
+  const parts = JSON.parse(readFileSync("public/models/atlas.json", "utf8")).parts;
+  const routes = heartPaths(graph, parts);
+  for (const [id, path] of routes) {
+    assert.ok(path.position.every(Number.isFinite), id);
+    for (const other of path.after) {
+      const next = routes.get(other)!;
+      assert.ok(next.before.includes(id), id);
+      assert.equal(next.returning, path.returning);
+      assert.notEqual(next.name, path.name);
+    }
+  }
+  for (const order of [
+    ["FJ3413", "FJ3411", "FJ3479", "FJ2216", "FJ2219", "FJ2242"],
+    ["FJ2272", "FJ2269", "FJ3587", "FJ3583", "FJ3645"],
+    ["FJ2118", "FJ2117", "FJ2102", "FJ3484", "FJ3465", "FJ3659", "FJ3441"],
+    ["FJ2173", "FJ2171", "FJ2144"],
+    ["FJ1932", "FJ3476"],
+    ["FJ1932", "FJ3576"],
+  ]) {
+    for (let i = 1; i < order.length; i++)
+      assert.ok(routes.get(order[i - 1])?.after.includes(order[i]), order[i]);
+  }
+  assert.ok(!routes.get("FJ3576")?.after.includes("FJ3476"));
+  assert.ok(!routes.get("FJ2118")?.after.includes("FJ2183"));
+  // If a source label is missing, leave the gap. Do not connect
+  // the shoulder directly to the wrist.
+  const partial = heartPaths(
+    graph,
+    parts.filter((p: { id: string }) => p.id !== "FJ2219"),
+  );
+  assert.equal(partial.get("FJ2242")?.before.length, 0);
+});
 test("Leg vessel choices match every wall on the two recorded atlas routes", async () => {
   const {
     legSegments,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { Detail } from "./explore";
+import type { BodyVessel } from "./heartPaths";
 import type { Frame } from "./model";
 import type { outflowAt } from "./arterialCycle";
 import { localHeartReading } from "./chamberSection";
@@ -155,6 +156,10 @@ export function HeartInPlace({
   flow,
   parts,
   selected,
+  walls,
+  wall,
+  follow,
+  wallNote,
   switchView,
   compare,
   leave,
@@ -165,6 +170,10 @@ export function HeartInPlace({
   flow: boolean;
   parts: Detail[];
   selected: string;
+  walls: Map<string, BodyVessel>;
+  wall?: BodyVessel;
+  wallNote: RefObject<HTMLDivElement | null>;
+  follow: (id: string) => void;
   switchView: () => void;
   compare?: (recoil: boolean) => void;
   leave: () => void;
@@ -176,8 +185,8 @@ export function HeartInPlace({
       <div className="mealSwitch muscleChoice">
         <select
           aria-label={flow ? "Inspect circulation" : "Inspect heart surface"}
-          value={selected}
-          onChange={(e) => choose(e.target.value)}
+          value={wall?.id ?? selected}
+          onChange={(e) => (walls.has(e.target.value) ? follow(e.target.value) : choose(e.target.value))}
         >
           <option value="">{flow ? "Both pumps" : "Heart surface"}</option>
           {flow
@@ -191,10 +200,75 @@ export function HeartInPlace({
                   {part.name}
                 </option>
               ))}
+          {[false, true].map((back) => (
+            <optgroup key={String(back)} label={back ? "Body veins" : "Body arteries"}>
+              {Array.from(walls.values())
+                .filter((w) => w.returning === back)
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
         </select>
         <button onClick={switchView}>{flow ? "Surface" : "Flow"}</button>
         <button onClick={leave}>Full body</button>
       </div>
+      {wall && (
+        <div
+          ref={wallNote}
+          className="branchDetail"
+          role="group"
+          aria-label="Selected vessel"
+          data-wall={wall.id}
+          data-return={wall.returning}
+        >
+          <button className="branchClear" aria-label="Clear vessel" onClick={() => follow("")}>
+            ×
+          </button>
+          <b>{wall.name}</b>
+          <div>{wall.role}</div>
+          <i aria-hidden="true" />
+          {(
+            [
+              ["From", wall.before],
+              ["To", wall.after],
+            ] as const
+          ).map(([label, ids]) => {
+            if (!ids.length) return null;
+            const name = walls.get(ids[0])!.name;
+            return ids.length === 1 ? (
+              <button
+                key={label}
+                className="branchNext"
+                aria-label={label + " " + name}
+                onClick={() => follow(ids[0])}
+              >
+                <span>{label}</span>
+                {name}
+              </button>
+            ) : (
+              <select
+                key={label}
+                value=""
+                aria-label={label + " connected vessel"}
+                onChange={(e) => follow(e.target.value)}
+              >
+                <option value="" disabled>
+                  {label} {ids.length} branches
+                </option>
+                {ids.map((id) => (
+                  <option key={id} value={id}>
+                    {walls.get(id)!.name}
+                  </option>
+                ))}
+              </select>
+            );
+          })}
+        </div>
+      )}
       <div ref={panel} className="lungPhase pulsePhase">
         {compare && (
           <div className="archMoments" role="group" aria-label="Hold the arch">

@@ -103,6 +103,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
     signalTime = { value: -1 },
+    vesselFocus = { value: 0 },
     sharedPath = { value: 0 };
   const entryMm = { value: 0 };
   const portalDetail = { value: 0 };
@@ -164,6 +165,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
     wall.material.uniforms.signalTime = signalTime;
+    wall.material.uniforms.vesselFocus = vesselFocus;
     wall.material.uniforms.portalDetail = portalDetail;
     wall.material.uniforms.sharedPath = sharedPath;
     wall.material.uniforms.entryMm = entryMm;
@@ -298,7 +300,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       // Only cast through the posed tissue if a wall is in reach.
       // The projection uses eye depth. Correct for an off-axis ray.
       const cutawayLimit = () => {
-        if (!camera || !paired) return Infinity;
+        // On the selected heart the muscle and skeleton are translucent.
+        if (!camera || !paired || paired === "body") return Infinity;
         const muscle = meshes.get("muscle")!,
           bones = meshes.get("bones")!;
         const near = new T.Raycaster(ray.origin, ray.direction)
@@ -317,7 +320,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         hit = "";
       for (const id of parts)
         for (const { segment, from, dir, span } of paths.get(id) ?? []) {
-          const direction = lungs[segment] || calf[segment];
+          const direction =
+            paired === "body" ? branches[segment] || calf[segment] : lungs[segment] || calf[segment];
           if (!direction || (!paired && direction !== leg) || !levels[segment]) continue;
           const chest = !!lungs[segment];
           const base = graph.segments[segment].radiusMm;
@@ -338,7 +342,10 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             // Check the same rest height as the shader for a pick through
             // the heart, and leave the back available when turned around.
             const y = from.y + dir.y * ((span * (i - 0.5)) / n);
-            if (gap < best && !(paired && (atHeart(id, y) > 0.5 || (ray.direction.z > 0.05 && y > 855)))) {
+            if (
+              gap < best &&
+              !(paired && (atHeart(id, y) > 0.5 || (paired !== "body" && ray.direction.z > 0.05 && y > 855)))
+            ) {
               const wallDepth =
                 along.distanceTo(ray.origin) - Math.sqrt(Math.max(0, radius * radius - distance * distance));
               if (wallDepth <= (limit ??= cutawayLimit())) {
@@ -402,7 +409,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       if (returning && mode === 1) viaRight.set(returning.valve, returning.beds, returning.veins);
       else viaRight.x = -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
-      const selected = direction || mode === 3 ? chosen : "";
+      const selected = direction || mode === 3 || heartRoutes ? chosen : "";
+      vesselFocus.value = heartRoutes ? (selected ? 1 : -1) : 0;
       const includeBoth =
         returning && mode === 1 && key === "all" && !direction ? (heartRoutes ? "body" : "legs") : "";
       if (fibre) fibre.value = direction;
@@ -476,7 +484,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
                   : +parts.has(graph.segments[i].part);
         // Keep the signed distance and flow cadence of each wall during
         // inspection. The extra bit of emphasis marks just the chosen wall.
-        if (selected && leg) {
+        if (selected && (leg || paired === "body")) {
           const group = pulmonaryBranch(selected)?.parts;
           for (let i = 0; i < valid.length; i++) {
             const id = graph.segments[i].part;
