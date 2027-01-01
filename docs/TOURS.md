@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+* [Try the phone overview](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&readings=brief). Choose **Readings** by the camera to bring back the readings, sliders and the breakdown of the meal. **Less** restores the simpler view. A link remembers the choice. A wider screen has room to show these together. Older saved views keep the detailed controls.
+
 **[Start here](http://localhost:3016/body/)** · Choose one of the four experiments. A button beside it opens a scene at the current time. **Whole body** brings the overview back. The sliders icon opens **All controls** on a phone.
 
 **Start with a part.** Choose Skeleton, then **Knee joint**. Try bending the leg. **← Body** returns to the skeleton. On a phone, find the quick route by the camera and the other activities under **Views**. Pick Face & throat for the air passage, or Blood vessels to see where the blood goes.

@@ -665,3 +665,51 @@ export function LiveSections({
     </>
   );
 }
+
+// A single observation on small screens. It always refers to the selected
+// experiment minute. The modelled amounts remain available in Readings.
+export function overviewResult(id: Case, dose: number, f: Frame) {
+  switch (id) {
+    case "meal": {
+      const crossed = f.mealCirculating + f.mealStored + f.mealUsed + f.mealLost;
+      return { amount: crossed.toFixed(1) + " g", action: "of carbs absorbed", part: crossed / dose };
+    }
+    case "drink":
+      return { amount: Math.round(f.absorbed) + " mL", action: "of water absorbed", part: f.absorbed / dose };
+    case "heat": {
+      const total = f.vapor + f.runoff;
+      return {
+        amount: f.vapor.toFixed(1) + " mL",
+        action: "of sweat evaporated",
+        part: total > 0 ? f.vapor / total : 0,
+      };
+    }
+  }
+}
+export function OverviewReading({
+  frame,
+  id,
+  dose,
+  open,
+}: {
+  frame: Frame;
+  id: Case;
+  dose: number;
+  open: () => void;
+}) {
+  const now = overviewResult(id, dose, frame);
+  if (!now) return null;
+  return (
+    <button type="button" className="overviewReading" onClick={open}>
+      <span>
+        <b>{now.amount}</b> {now.action}
+      </span>
+      <span>
+        Details <ChevronRight size={13} aria-hidden />
+      </span>
+      <i aria-hidden>
+        <i style={{ width: Math.min(100, Math.max(0, 100 * now.part)) + "%" }} />
+      </i>
+    </button>
+  );
+}

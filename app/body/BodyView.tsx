@@ -569,6 +569,7 @@ import {
   useStageLayout,
   CompareSections,
   LiveReading,
+  OverviewReading,
   conditionFor,
 } from "./WatchTogether";
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
@@ -5980,6 +5981,26 @@ export function BodyView(props: Props) {
     !coolingPair &&
     !props.swallow?.sequence &&
     (onTube || (props.shares.length > 0 && (!inside || onLayer) && !monitoring));
+  // Existing saved studies may deliberately point at the local
+  // sliders. Preserve those controls when reopening an older view.
+  const [showNumbers, setShowNumbers] = useState(mark?.showReadings ?? !!mark);
+  const simpleHome =
+    props.watchingHome &&
+    !!together &&
+    !props.preview &&
+    !props.focus &&
+    !props.depth &&
+    !props.routeActive &&
+    !props.swallow?.sequence &&
+    !props.bloodVisit &&
+    !trip.active &&
+    !selectedPlace &&
+    !onTube &&
+    !props.followFinding &&
+    (props.series.trial === null ||
+      props.series.trial === "runoff" ||
+      typeof props.series.trial === "number") &&
+    (livePump || (showBar && portion === "Carbs" && props.waterBalance !== "kidneys"));
   const renalSplit = props.id === "drink" && renalSection;
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
@@ -16438,6 +16459,7 @@ export function BodyView(props: Props) {
       }
       ref={root}
       data-state={state}
+      data-readings={simpleHome ? (showNumbers ? "full" : "brief") : undefined}
       data-first-wave={leadingWave}
       inert={props.drawing}
       aria-busy={props.drawing || undefined}
@@ -30445,6 +30467,14 @@ export function BodyView(props: Props) {
                 </button>
               )}
             </div>
+            {simpleHome && !showNumbers && (
+              <OverviewReading
+                id={props.id}
+                dose={props.series.dose}
+                frame={props.frame}
+                open={() => setShowNumbers(true)}
+              />
+            )}
             <div className="stack">
               {props.shares.map(([key, , color]) => (
                 <i
@@ -30536,6 +30566,17 @@ export function BodyView(props: Props) {
         </div>
       ) : (
         <div className="camera">
+          {simpleHome && (
+            <button
+              type="button"
+              className="toggleNumbers"
+              aria-pressed={showNumbers}
+              aria-label={showNumbers ? "Hide live readings" : "Show live readings"}
+              onClick={() => setShowNumbers(!showNumbers)}
+            >
+              {showNumbers ? "Less" : "Readings"}
+            </button>
+          )}
           {state === "ready" && depth && props.focus && (
             <BodyLocation
               pause={props.share.pause}
@@ -30917,6 +30958,7 @@ export function BodyView(props: Props) {
                       ? strideAt.current
                       : undefined,
                   expanded: maximized,
+                  showReadings: props.watchingHome ? showNumbers : undefined,
                   filterAt:
                     props.id === "drink" && ((together && !drinking) || depth?.kind === "reservoir")
                       ? waterAt.current

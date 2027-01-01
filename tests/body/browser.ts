@@ -52137,4 +52137,103 @@ async function inspectBloodAndTissue(
     await pin.filter({ hasText: "In lymph" }).waitFor();
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(url);
+    await ready();
+    const camera = p.locator(".bodyScene canvas[data-camera]");
+    const toggle = p.locator(".camera .toggleNumbers"),
+      condensed = p.locator(".overviewReading");
+    const info = p.locator(".bodyScene .fieldCaption>div").first(),
+      clock = p.getByLabel("Experiment time");
+    const phone = p.viewportSize()!.width <= 709 && p.viewportSize()!.height >= 560;
+    const usable = async () =>
+      assert.deepEqual(
+        await p.locator(".bodyScene").evaluate((d) => {
+          const blocked: string[] = [];
+          for (const e of d.querySelectorAll<HTMLButtonElement>(
+            ".camera button,.fieldCaption>button,.overviewReading,.mealPeek button,.mealSwitch button",
+          )) {
+            const b = e.getBoundingClientRect();
+            if (!b.width || !b.height || e.disabled || getComputedStyle(e).visibility === "hidden") continue;
+            const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+            if (!e.contains(hit) || b.x < -0.5 || b.right > innerWidth + 0.5)
+              blocked.push(e.ariaLabel || e.innerText);
+          }
+          return blocked;
+        }),
+        [],
+      );
+    for (const [tab, reading] of [
+      ["Exercise", ""],
+      ["Meal", "8.1 g"],
+      ["Water", "320 mL"],
+      ["Heat", "43.6 mL"],
+    ]) {
+      if (tab !== "Exercise")
+        await p
+          .getByRole("group", { name: "Live experiments" })
+          .getByRole("button", { name: tab, exact: true })
+          .click();
+      await p
+        .locator(
+          ".whole[data-updating=false] .bodyScene[data-state=ready][data-readings=brief]:not([data-preparing]) canvas[data-camera]",
+        )
+        .waitFor();
+      await p
+        .getByRole("button", {
+          name:
+            "Enter · " +
+            (
+              { Exercise: "Air sac", Meal: "Stomach", Water: "Kidney tubule", Heat: "Sweat gland" } as Record<
+                string,
+                string
+              >
+            )[tab],
+          exact: true,
+        })
+        .waitFor();
+      await p.waitForTimeout(360);
+      if (!phone) {
+        assert.equal(await toggle.isVisible(), false);
+        await info.waitFor();
+        continue;
+      }
+      await toggle.waitFor();
+      const pose = await camera.getAttribute("data-camera"),
+        box = await camera.boundingBox(),
+        at = await clock.inputValue();
+      await usable();
+      assert.equal(await info.isVisible(), false);
+      if (reading) {
+        assert.equal(await condensed.locator("b").textContent(), reading);
+        await condensed.click();
+      } else await toggle.click();
+      await info.waitFor();
+      await usable();
+      assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+      assert.equal(await camera.getAttribute("data-camera"), pose);
+      assert.deepEqual(await camera.boundingBox(), box);
+      await toggle.click();
+      await info.waitFor({ state: "hidden" });
+      assert.equal(await clock.inputValue(), at);
+      if (tab === "Meal") {
+        await clock.fill("0");
+        await condensed.filter({ hasText: "0.0 g" }).waitFor();
+        await clock.fill(at);
+        await condensed.filter({ hasText: "8.1 g" }).waitFor();
+      }
+    }
+    if (phone) {
+      for (const setting of ["brief", "full"]) {
+        if (setting === "full") await toggle.click();
+        await click("Link to this view");
+        const link = await p.locator(".viewUrl input").inputValue();
+        assert.equal(new URL(link).searchParams.get("readings"), setting);
+        await p.goto(link);
+        await ready();
+        await toggle.waitFor();
+        assert.equal(await info.isVisible(), setting === "full");
+      }
+    }
+  }
 }

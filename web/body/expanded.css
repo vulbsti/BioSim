@@ -11184,3 +11184,180 @@ dialog.biteSheet {
     font-size: 11px;
   }
 }
+
+/* First visit on a narrow phone. Keep the same camera, selection
+   controls and tissue windows as the detailed view. */
+.whole .bodyScene .camera button.toggleNumbers,
+.whole .bodyScene button.overviewReading {
+  display: none;
+}
+@media (max-width: 709px) and (min-height: 560px) {
+  .whole.watchHome .bodyScene.maximized[data-readings] .camera button.toggleNumbers {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 12px;
+    min-width: 71px;
+    width: auto;
+    padding: 0 8px;
+    color: #b9efdf;
+    border: 1px solid #355961;
+    background: #12242d;
+    border-radius: 24px;
+    white-space: nowrap;
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings] .camera button.toggleNumbers[aria-pressed="true"] {
+    color: #fff;
+    background: #17473f;
+    border-color: #5a9988;
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings="brief"] {
+    & .fieldGlass:not(.focused) .fieldCaption {
+      min-width: 0;
+      padding-bottom: 0;
+      & > button {
+        min-height: 32px;
+        font-size: 12px;
+        padding-inline: 7px;
+        gap: 4px;
+      }
+      & > div,
+      & > .muscleFlow,
+      & > .fieldScrub {
+        display: none;
+      }
+    }
+    & .fieldGlass .sampleCue,
+    & .legChoice.withExchange > button:not(.tripStart) :is(b, em, i),
+    & .exercisingHeart .heartReading {
+      display: none;
+    }
+    & .balance {
+      & > .shares,
+      & > .stack,
+      & > .thermalFlow {
+        display: none;
+      }
+    }
+    & .balance button.overviewReading {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      gap: 5px;
+      padding: 5px 9px 9px;
+      margin-top: 3px;
+      min-height: 40px;
+      border: 1px solid #294451;
+      background: #10212de8;
+      color: #dae9f0;
+      font-size: 13px;
+      font-weight: 400;
+      border-radius: 10px;
+      cursor: pointer;
+      & span {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      & b {
+        color: #fff;
+        font-variant-numeric: tabular-nums;
+      }
+      & span + span {
+        font-size: 12px;
+        color: #98eed7;
+      }
+      & > i {
+        position: absolute;
+        left: 9px;
+        right: 9px;
+        bottom: 5px;
+        height: 3px;
+        background: #314252;
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      & > i i {
+        display: block;
+        height: 100%;
+        background: #79d5c1;
+      }
+    }
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings] .camera:has(.gaitToggle) {
+    gap: 0;
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings] .camera > .gaitToggle {
+    font-size: 11px;
+    padding-inline: 6px;
+    min-width: 0;
+    margin-inline: 3px;
+  }
+}
+@media (max-width: 379px) and (min-height: 560px) {
+  .whole.watchHome
+    .bodyScene.maximized[data-readings]
+    .camera:has(.gaitToggle)
+    button:not(.gaitToggle, .toggleNumbers) {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings] .camera button.toggleNumbers {
+    min-width: 63px;
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .whole.watchHome .bodyScene.maximized[data-readings="brief"] .balance button.overviewReading {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 709px) and (min-height: 560px) {
+  .whole.watchHome .bodyScene.maximized[data-readings] > .camera {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    margin-inline: 0;
+  }
+  .whole.watchHome
+    .bodyScene.maximized[data-readings="brief"]:has(.fieldGlass)
+    .fieldGlass
+    + .fieldGlass
+    .fieldCaption {
+    right: 0;
+  }
+  .whole.watchHome
+    .bodyScene.maximized[data-readings="brief"]:has(.fieldGlass)
+    .fieldGlass:not(.focused)
+    .fieldCaption {
+    max-width: none;
+    width: max-content;
+  }
+  .whole.watchHome
+    .bodyScene.maximized[data-readings="brief"]
+    .fieldGlass:not(.focused)
+    .fieldCaption
+    > button {
+    white-space: nowrap;
+  }
+}
+/* In a short portrait layout the cut shares its row with the camera.
+   Place Readings opposite the two replay buttons above that row. */
+@media (max-width: 474px) and (max-height: 704px) and (min-height: 560px) {
+  .whole.watchHome:is([data-experiment="meal"], [data-experiment="drink"])
+    .bodyScene.maximized.mealStage.accounting[data-readings]:has(.digestivePeek)
+    > .camera {
+    left: auto;
+    right: 0;
+    transform: none;
+    & button.toggleNumbers {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      right: 0;
+      min-height: 29px;
+    }
+  }
+}

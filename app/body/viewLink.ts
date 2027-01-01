@@ -149,6 +149,9 @@ export function readView(params: URLSearchParams) {
     ...(params.get("pulseRate") === "heart" ? { normalCSF: true } : {}),
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
+    ...(params.get("readings") === "brief" || params.get("readings") === "full"
+      ? { showReadings: params.get("readings") === "full" }
+      : {}),
     ...(params.get("full") === "1" && params.get("windows") === "off" ? { noWindows: true } : {}),
     frozen,
     ...(params.get("stance") === "stand" ? { stand: true } : {}),
@@ -244,6 +247,8 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("isolateRoom");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
+  if (mark.showReadings !== undefined) q.set("readings", mark.showReadings ? "full" : "brief");
+  else q.delete("readings");
   if (mark.expanded && mark.noWindows) q.set("windows", "off");
   else q.delete("windows");
   if (mark.frozen) q.set("still", "1");
