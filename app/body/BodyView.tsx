@@ -1493,15 +1493,15 @@ export function BodyView(props: Props) {
       ? heartVisit.to
       : undefined;
   const towardVeins = heartVisit && !heartVisit.to && heartVisit.from.endsWith("a");
-  const canTrace = depth?.kind === "chambers" && !heartVisit && !depth.surfaceWall;
+  const canTrace = depth?.kind === "chambers" && !heartVisit;
   const tracing = canTrace ? traceSide(depth.target) : undefined;
+  const wallBack = canTrace && depth.surfaceWall && depth.back === "Back to heart" ? "Heart" : undefined;
   const passageSide = riding ?? tracing;
   function locateCell() {
     if (!riding || !depth) return;
     setHeartTime(beatPhase.current);
-    if (depth.surfaceWall) setOpenings((old) => ({ ...old, chambers: 93 }));
     goInHeart("");
-    study(variant(depth, "", riding + "-cell"));
+    study(variant(depth, depth.surfaceWall ? "wall" : "", riding + "-cell"));
   }
   function traceCell() {
     if (!depth) return;
@@ -1509,14 +1509,14 @@ export function BodyView(props: Props) {
     if (!c) return;
     if (tracing) {
       setHeartTime(beatPhase.current);
-      study(variant(depth, "", tracing));
+      study(variant(depth, depth.surfaceWall ? "wall" : "", tracing));
       return;
     }
     const side = chamberIn(depth.target)[0] === "r" ? "rv" : "lv";
     // The route starts at the atrium. Selecting a structure alone
     // never moves the beat or the camera.
     beatPhase.current = rideClock(c, side).phase(0);
-    study(variant(depth, "", side + "-cell"));
+    study(variant(depth, depth.surfaceWall ? "wall" : "", side + "-cell"));
     if (!props.moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) props.toggleMotion();
   }
   function rideTracedCell() {
@@ -1524,7 +1524,7 @@ export function BodyView(props: Props) {
     setHeartTime(beatPhase.current);
     beforeCell.current = "section";
     goInHeart("cell-" + tracing);
-    study(variant(depth, "", ""));
+    study(variant(depth, depth.surfaceWall ? "wall" : "", ""));
   }
   const sampleRoom = !riding && heartVisit && depth && bloodRoom(depth.target);
   const enterCell = sampleRoom && (sampleRoom[0] === "l" ? "lv" : "rv");
@@ -12091,7 +12091,8 @@ export function BodyView(props: Props) {
         oldCycle = beatCycle.current;
         const side =
           mode === "chambers"
-            ? (rideRoom(zone) ?? (zone === "four-chambers" ? traceSide(target) : undefined))
+            ? (rideRoom(zone) ??
+              (zone === "four-chambers" || live.current.openOnSurface ? traceSide(target) : undefined))
             : undefined;
         if (moving && side && oldCycle) {
           const clock = rideClock(oldCycle, side);
@@ -16451,6 +16452,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
+              (canTrace && depth.surfaceWall ? " traceFromWall" : "") +
               (atFold && inStomach ? " foldTools" : "") +
               (inStomach && props.id === "meal" && (!depth.target || fromBite) ? " mealTools" : "") +
               (depth.kind === "bend" && withinBend(zone) ? " bendTools" : "") +
@@ -16577,7 +16579,8 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   aria-label="Back to section"
                   onClick={() => {
-                    if (riding && !depth.surfaceWall) return locateCell();
+                    if (riding && (!depth.surfaceWall || beforeCell.current === "section"))
+                      return locateCell();
                     goInHeart("");
                     const parent =
                       inletRoom(depth.target) ??
@@ -16890,7 +16893,8 @@ export function BodyView(props: Props) {
                                                                                                       ? depth.atTip
                                                                                                         ? "Villus"
                                                                                                         : "Folds"
-                                                                                                      : depth.back}
+                                                                                                      : (wallBack ??
+                                                                                                        depth.back)}
                 </button>
               ))}
             {depth.kind === "pleura" && (
@@ -21121,7 +21125,23 @@ export function BodyView(props: Props) {
                 <button className="depthBack" onClick={() => inspectValve(false)}>
                   Ejection
                 </button>
-                {heartVisit?.from === "rv" ||
+                {canTrace && depth.surfaceWall && (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    aria-pressed={!!tracing}
+                    title={
+                      tracing
+                        ? "Stop here in the ventricle"
+                        : "Follow one enlarged red cell on this side of the heart"
+                    }
+                    onClick={traceCell}
+                  >
+                    {tracing ? "End trace" : "Trace cell"}
+                  </button>
+                )}
+                {tracing === "rv" ||
+                heartVisit?.from === "rv" ||
                 heartVisit?.from === "la" ||
                 (!heartVisit && ["rv", "pulmonary", "la"].includes(depth.target)) ? (
                   <button
@@ -21153,7 +21173,8 @@ export function BodyView(props: Props) {
                   >
                     Veins
                   </button>
-                ) : heartVisit?.from === "lv" ||
+                ) : tracing === "lv" ||
+                  heartVisit?.from === "lv" ||
                   (!heartVisit && (!depth.target || depth.target === "lv" || depth.target === "aortic")) ? (
                   <button
                     className="depthBack"

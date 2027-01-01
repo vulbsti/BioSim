@@ -9628,3 +9628,33 @@ dialog.circuitList {
     color: #e0eaf5;
   }
 }
+
+/* Keep the two pressure stops and the cell passage together. The wall
+   slider below stays the same size even when the section first opens. */
+.lab.whole .bodyScene > .depthTop.traceFromWall .primaryVisit {
+  background: #194042;
+  border-color: #61d4c877;
+  color: #b3f9ef;
+  white-space: nowrap;
+}
+.lab.whole .bodyScene > .depthTop.traceFromWall .primaryVisit[aria-pressed="true"] {
+  background: #a0ebdb;
+  color: #10242a;
+}
+@media (max-width: 440px) {
+  .lab.whole .bodyScene > .depthTop.traceFromWall {
+    gap: 4px;
+  }
+  .lab.whole .bodyScene > .depthTop.traceFromWall > .depthBack {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 359px) {
+  .lab.whole .bodyScene > .depthTop.traceFromWall {
+    gap: 2px;
+  }
+  .lab.whole .bodyScene > .depthTop.traceFromWall > .depthBack {
+    padding-inline: 4px;
+  }
+}

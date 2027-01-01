@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the whole section fill](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.77&still=1&cut=92&full=1) · [PR 1169](https://github.com/vulbsti/BioSim/pull/1169). Compare the two sides of an open inlet, then choose Ejection and look through the aortic root.
+**Current work.** [Open the heart from the outside](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1) · [PR 1170](https://github.com/vulbsti/BioSim/pull/1170). Slide the wall open, select the right ventricle and choose Trace cell. Pause at Ejection. Ride inside and come back to the same cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the ordinary visitor from the heart surface through the wall slider. Close the gap between that view and the separate four-chamber study where you can already ride with a cell. Preserve the cut and the visitor's own angle.
+**Next visible work.** Look along the red cell journey at both crossings. Make it easy to watch the moment the cell passes an opening and return to the original view without losing the beat. Then investigate lung branch access from the whole body.
 
-**Verification so far.** Snapshot 1167 passed all 774 Body and 20 Pulse checks. The long browser tour has been exercised in sections. 21 Pulse and 17 targeted Body tests passed. Compared held views across the loop and four wall positions. At 1366, 390 and 320 pixels the browser selected all four chambers, entered and left the valve samples and tapped a cord in a deep cut. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1167 passed all 774 Body and 20 Pulse checks. The long browser tour has been exercised in sections. The browser selected both sides at 1366, 390 and 320 pixels. It followed a cell through the pulmonary valve, returned to the same 88% cut, restored the exterior, reopened a link at that crossing and chose the mitral side. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Bring the red cell journey to the heart wall slider · [PR 1170](https://github.com/vulbsti/BioSim/pull/1170)
+
+The surface slider and the dedicated chamber study now both offer Trace cell. The ring follows the selected side of the heart. Step into its moving view, return to the same instant and end the passage without losing the wall depth or camera. The nearby onward control follows that side to the lungs or aorta.
 
 ### 1 January · Carry the visible turn to the walls of all four chambers · [PR 1169](https://github.com/vulbsti/BioSim/pull/1169)
 

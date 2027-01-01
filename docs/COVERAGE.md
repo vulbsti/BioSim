@@ -632,6 +632,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**Trace from the wall slider.** With the wall open, choose a side by picking a chamber. Trace cell starts one passage from its atrium. The visitor's cut and camera stay in place. Ride inside changes the view at the held instant. Back to section finds the same cell, and End trace leaves the ventricle selected. The blood colour and route are illustrative.
+
 **Follow both ends of each chamber.** The moving blood exposed by the wall slider and the enlarged cells inside now share the timing of each chamber's own inflow and outflow. The broad turn includes an illustrative residual drift. Centring the view on a visible cell does not assign the chamber's flow rate to that cell. Compare filling and ejection with the valve shut, then scrub backward through the same beat.
 
 **See the inlet from both sides.** Inside either ventricle, light in the turning blood fades as it passes the eye. The same sample still moves through the opening and across the chamber. Compare the leaflet edge with the moving cells in the centre. Switch sides to view that opening from the atrium without advancing the beat.

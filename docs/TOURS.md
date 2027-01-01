@@ -1457,6 +1457,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[From the heart surface to a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1)**. Slide the wall open and tap the right ventricle, on your left. Choose **Trace cell**, then **Ejection**. The ring picks out one cell heading to the lungs. Use **Ride inside** on its label and **‹ Section** to come back. **End trace** keeps your wall setting. Choose the other ventricle and trace a cell toward the aorta.
+
 **[Watch the whole section fill](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.77&still=1&cut=92&full=1)**. Play the beat. Find the two inlets under the upper chambers. As the pale flaps part, follow the blood toward each opening from above and away from it below. Hold **Ejection**. The inlets shut while blood inside continues to turn. Drag the wall to expose the aortic root. Pick any chamber label to hold its current and compare the changing volume.
 
 **[Look through an open inlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-lv-mitral)**. Follow the edge of the mitral valve between the cords. **Other side** shows it from above. Choose **Ejection** and check which opening closes. Return to the ventricle and look at the **Outlet**. The light and enlarged cells illustrate direction and timing. The rate beside the valve comes from the simulated beat.
