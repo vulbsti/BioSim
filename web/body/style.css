@@ -20854,3 +20854,35 @@ body:has(.whereAtlas[open]) {
     display: none;
   }
 }
+
+/* A first visit from the live body introduces one contraction. The
+   cut, time controls and scene remain interactive with the key tucked away. */
+.whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave] {
+  & > .depthTop > :not(:first-child, [data-first-action]),
+  & > .sites,
+  &:has(> .playMoment) > .gastricCycle > .wavePlay {
+    display: none;
+  }
+  & > .depthTop {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  & > .gastricCycle > .waveRoute {
+    width: min(100%, 310px);
+  }
+}
+
+@media (max-width: 710px) {
+  .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave] > .depthTop {
+    width: 100%;
+    min-height: 37px;
+    flex-wrap: nowrap;
+    & button.depthBack {
+      font-size: clamp(10px, 3vw, 12px);
+      padding-inline: 4px;
+      min-width: 0;
+    }
+  }
+}

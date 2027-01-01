@@ -48599,4 +48599,76 @@ async function inspectBloodAndTissue(
       }
     }
   }
+  {
+    // A deliberate live start tells one short story at the held minute.
+    // Pause it, choose a bite in place and reveal the rest on demand.
+    const clock = p.getByLabel("Experiment time", { exact: true }),
+      phase = p.getByLabel("Scrub stomach contraction"),
+      panel = p.locator(".bodyScene[data-first-wave]"),
+      image = panel.locator("canvas[data-tissue=cutaway]"),
+      control = (name: string) => p.getByRole("button", { name, exact: true }).first();
+    const begin = async (drink = false) => {
+      await p.goto(url);
+      await ready();
+      await p
+        .getByRole("group", { name: "Live experiments" })
+        .getByRole("button", { name: drink ? "Water" : "Meal", exact: true })
+        .click();
+      await p
+        .locator(
+          ".whole[data-updating=false] .bodyScene[data-state=ready]:not([data-preparing]) canvas[data-camera]",
+        )
+        .waitFor();
+    };
+    await begin();
+    const minute = await clock.inputValue();
+    await click("Follow this meal");
+    await image.waitFor();
+    await click("Pause this scene");
+    await control("Resume this scene").waitFor();
+    const position = await phase.inputValue(),
+      angle = await image.getAttribute("data-camera");
+    const before = (await image.boundingBox())!;
+    assert.ok(before.height >= 230 && angle);
+    assert.ok(!(await panel.locator(".sites").isVisible()));
+    await click("Find a bite");
+    await p.locator('canvas[data-target^="bite-"]').waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await image.getAttribute("data-camera"), angle);
+    assert.deepEqual(await image.boundingBox(), before);
+    assert.equal(await phase.inputValue(), position);
+    await control("Follow this bite").waitFor();
+    await click("Inspect parts");
+    await p.locator(".bodyScene > .sites").waitFor();
+    await control("One gland").waitFor();
+    assert.equal(await phase.inputValue(), position);
+    assert.equal(await clock.inputValue(), minute);
+
+    await begin(true);
+    await click("Follow the water");
+    await control("Pause this scene").waitFor();
+    await control("Play this scene").waitFor();
+    assert.equal(await phase.inputValue(), "96");
+    await click("Play this scene");
+    await control("Pause this scene").waitFor();
+    await phase.fill("42");
+    await p.waitForTimeout(420);
+    assert.equal(await phase.inputValue(), "42");
+    await click("Inspect parts");
+    await control("One gland").waitFor();
+    assert.equal(await phase.inputValue(), "42");
+
+    await begin();
+    await click("Freeze motion");
+    await click("Follow this meal");
+    await control("Play this scene").waitFor();
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await begin();
+    await click("Follow this meal");
+    await control("Play this scene").waitFor();
+    const held = await phase.inputValue();
+    await p.waitForTimeout(390);
+    assert.equal(await phase.inputValue(), held);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+  }
 }
