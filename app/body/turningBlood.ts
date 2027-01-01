@@ -50,7 +50,7 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
      uniform float squeeze,atrium;
      uniform vec3 transported;
      uniform float sampleRadius;
-     varying vec3 local,viewDir;
+     varying vec3 local,viewDir,radialDir;
      varying vec2 materialCoord;
      varying float u;
      void main(){
@@ -67,6 +67,7 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
        local=p;
        vec4 eye=modelViewMatrix*vec4(p,1.);
        viewDir=-eye.xyz;
+       radialDir=normalMatrix*n;
        gl_Position=projectionMatrix*eye;
      }`,
       fragmentShader: `
@@ -77,7 +78,7 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
      uniform vec2 oxygenShade,tracerKeys;
      uniform vec3 tracerTint;
      uniform float roomKey;
-     varying vec3 local,viewDir;
+     varying vec3 local,viewDir,radialDir;
      varying vec2 materialCoord;
      varying float u;
      void main(){
@@ -89,6 +90,13 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
        vec2 radial=vec2(cos(a),sin(a));
        vec2 course=vec2(cos(s),sin(s));
        vec3 uvw=vec3(radial*(1.8+sampleRadius*1.7),sampleRadius*4.3)+vec3(course*.42,course.x*.95);
+       // Looking along the turn, the wall of a long, straight streak
+       // would project right across the valve. Wrap the texture around
+       // the stroke, keeping both axes moving even at a half turn.
+       if(sectionCells<.5){
+         vec2 ring=radial*(.72+sampleRadius*.86);
+         uvw=vec3((2.78+ring.x)*course,ring.y+sampleRadius*3.7);
+       }
        float broad=field(uvw);
        float tail=field(uvw*2.9+vec3(course.y,course.x,broad));
        float fine=field(uvw*5.6+vec3(course.x,course.y,tail)*1.9);
@@ -104,8 +112,12 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
          vec3 shade=mix(vec3(.26,.004,.035),vec3(.455,.014,.02),tint);
          vec3 glow=mix(vec3(.73,.094,.163),vec3(.99,.38,.157),tint);
          c=shade*(.53+.83*wet)+glow*(.17*wet+.34*thread+.25*thread*fine);
-         float depth=smoothstep(1.2,9.,length(viewDir));
-         alpha=(.045+.14*wet+.18*thread)*depth*end*(1.-onRide*.34);
+         // The eye lies in the stream. Fade sheets as they pass the
+         // eye plane and at grazing incidence to avoid a bright rim.
+         float facing=abs(dot(normalize(radialDir),normalize(viewDir)));
+         float depth=smoothstep(2.,12.,viewDir.z);
+         float mask=(.22+.78*smoothstep(.04,.91,facing))*depth;
+         alpha=(.016+.085*wet+.18*thread)*mask*end*(1.-onRide*.34);
          if(roomKey>0. && tracerKeys.y==roomKey && onRide<.5){
            // Move with this parcel's station and spin. Keep both
            // ends clear of the separate jets at the valves.

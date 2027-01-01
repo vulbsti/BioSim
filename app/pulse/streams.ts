@@ -192,9 +192,11 @@ uniform vec3 tracerTint;
       vec2 run=vec2(cos(course),sin(course));
       float a=st.y*6.283185-.89*st.x+.12*run.y;
       vec2 width=vec2(cos(a),sin(a));
-      vec3 sheet=vec3(width*3.2+run*.92,run.x*1.26);
+      // Two circular coordinates travel with the valve sample.
+      // Avoid a long stripe at a turning point in either coordinate.
+      vec3 sheet=vec3((4.18+1.83*width.x)*run,1.83*width.y);
       float base=field(sheet);
-      float turnLight=field(vec3(width*11.+run*1.84,run.y*2.7)+.84*base);
+      float turnLight=field(2.76*sheet+vec3(width,run.y)+.84*base);
       float gleam=smoothstep(.48,.78,.36*base+.64*turnLight);
       float lit=abs(dot(normalize(eye),normalize(N)));
       if(tracerKeys.x!=keyId){
@@ -203,7 +205,7 @@ uniform vec3 tracerTint;
         c=deep*(.68+.66*base)+pale*(.14*turnLight+.55*gleam*gleam+.24*wave);
         // Let the current break up towards its edge so the leaflet
         // border remains visible through the moving blood.
-        alpha=plume*aperture*(.19+.52*lit)*(.37+.41*gleam+.14*base);
+        alpha=plume*aperture*(.073+.52*lit)*(.3+.38*gleam+.11*base);
       }else{
         // In the ventricle the eye can be inside the stream. Keep a
         // clear margin along its edge and break up the far sheet of
@@ -216,7 +218,7 @@ uniform vec3 tracerTint;
         c=mix(plasma,highlight,.19+.63*wet+.17*thread);
         alpha=plume*aperture*(.12+.84*lit)*(.07+.45*wet+.48*thread);
       }
-      alpha*=smoothstep(1.,10.,length(eye))*(.86+.41*gleam);
+      alpha*=smoothstep(1.8,11.,eye.z)*(.86+.41*gleam);
     }
      // Keep a selected chamber connected through its open valve.
      float connected=max(emphasis(keyId),max(emphasis(linked.x),emphasis(linked.y)));

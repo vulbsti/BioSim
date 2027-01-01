@@ -632,6 +632,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**See the inlet from both sides.** Inside either ventricle, light in the turning blood fades as it passes the eye. The same sample still moves through the opening and across the chamber. Compare the leaflet edge with the moving cells in the centre. Switch sides to view that opening from the atrium without advancing the beat.
+
 **Watch an inlet while inspecting its support.** Select a papillary muscle in the ventricular view and choose See both ends. Unequal branches follow the individual flaps. During filling, enlarged cells can come through the opening. During ejection they still move in the ventricle. The Inlet reading drops to zero. Both sides of the heart use this inspection rule.
 
 **Enter from a vein.** Tap one of the four pulmonary returns or either vena cava. The small heading identifies the source and opening. **Close-up** brings the moving inlet into view. **Enter atrium** faces that opening from inside the chamber. **See flow** combines the returns on that side. The upper and lower names describe separate openings, while the rate is shared. Return to the original vein and check the time and angle.
