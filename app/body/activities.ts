@@ -138,6 +138,18 @@ const examples = {
   airway: ["Narrower by 40%", run + "&narrow=40"],
   exercise: ["Exercise · 8 min", run],
   iliac: ["Inside the pelvis · 8 min", run + "&phase=.39&still=1"],
+  "artery-current": [
+    "Left radial artery · 8 min",
+    run + "&live=1&back=heart&beat=.32&angle=wall-current&phase=.46&full=1&still=1",
+  ],
+  "vein-current": [
+    "Right cephalic vein · 8 min",
+    run + "&live=1&back=heart&beat=.32&angle=wall-current&phase=.46&full=1&still=1",
+  ],
+  "red-cell-window": [
+    "In the radial artery · 8 min",
+    run + "&live=1&back=heart&beat=.32&angle=wall-current&phase=.46&full=1&still=1&cellCut=95",
+  ],
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
@@ -1444,6 +1456,36 @@ export const destinations: Destination[] = [
     view: "hemoglobin~air-sac!!cells",
     preset: "blood",
     words: "iron oxygen haemoglobin hemoglobin heme binding molecular hb saturation",
+  },
+  {
+    subject: "Blood",
+    title: "Ride inside an artery",
+    region: "heart",
+    view: "vessel-wall~surface!route!FJ2242~~inside",
+    preset: "artery-current",
+    viewpoint: true,
+    words:
+      "inside blood vessel arteries arterial current stream radial wrist forearm left wall lining smooth muscle endothelium red blood cells flow lumen",
+  },
+  {
+    subject: "Blood",
+    title: "Ride back through a vein",
+    region: "heart",
+    view: "vessel-wall~surface!route!FJ2272~~inside",
+    preset: "vein-current",
+    viewpoint: true,
+    words:
+      "inside blood vessel veins venous current stream return cephalic arm right wall lining endothelium red blood cells flow lumen",
+  },
+  {
+    subject: "Blood",
+    title: "Open a moving red blood cell",
+    region: "heart",
+    view: "vessel-wall~surface!route!FJ2242~traveller~inside",
+    preset: "red-cell-window",
+    viewpoint: true,
+    words:
+      "look inside red blood cells RBC erythrocyte blood vessel radial artery oxygen carrying carries carry hemoglobin haemoglobin protein loading binding sites open shape disc biconcave",
   },
   {
     subject: "Blood",

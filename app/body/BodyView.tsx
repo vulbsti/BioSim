@@ -3559,6 +3559,11 @@ export function BodyView(props: Props) {
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
     prepare(destination: string, fromOutlet = false, viewpoint?: string) {
+      if (viewpoint === "red-cell-window" || viewpoint === "artery-current" || viewpoint === "vein-current") {
+        openCell(viewpoint === "red-cell-window" ? 95 : 0);
+        lightGlobin(0);
+        return;
+      }
       if (viewpoint === "surface-current") {
         if (leadingWave === "bend" && intestinalState(props.frame).visible) {
           lowerEye(true);

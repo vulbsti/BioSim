@@ -53201,4 +53201,54 @@ async function inspectLiveExperiments(
     assert.equal(await cv.getAttribute("data-camera"), original);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Search from a different running experiment. A live trip must
+    // not import the exercise level, time or sample on the example.
+    await p.goto(url + "?case=meal&dose=75&t=94&still=1&live=1");
+    await ready();
+    await click("Explore");
+    const field = p.getByLabel("Search activities"),
+      first = p.locator(".explorer .destination:visible").first();
+    await field.fill("red blood cell");
+    await first.locator('[data-scene="red-cell-window"]').waitFor();
+    const example = new URL((await first.getAttribute("href"))!, url);
+    assert.equal(example.searchParams.get("case"), "run");
+    await click("This experiment");
+    const go = first.filter({ hasText: "Open a moving red blood cell" });
+    if (p.viewportSize()!.width < 711) await go.tap();
+    else await go.click();
+    const ride = p.locator(
+      ".bodyScene[data-state=ready]:not([data-preparing]) canvas[data-extent=wall-current]",
+    );
+    const cut = p.getByLabel("Open red cell", { exact: true });
+    await ride.and(p.locator("[data-target=traveller]")).waitFor();
+    assert.equal(await cut.inputValue(), "95");
+    await click("Isolate hemoglobin");
+    await p.locator('button[data-in-cell="1"]').waitFor();
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("case"), "meal");
+    assert.equal(link.searchParams.get("t"), "94");
+    assert.equal(link.searchParams.get("globin"), "1");
+    await p.goto(url);
+    await ready();
+    await click("Explore");
+    await click("Step inside");
+    await field.fill("inside a blood vessel");
+    await first.locator('[data-scene="artery-current"]').waitFor();
+    await field.fill("inside a vein");
+    await first.locator('[data-scene="vein-current"]').waitFor();
+    await first.focus();
+    await p.keyboard.press("Enter");
+    await ride.waitFor();
+    await cut.fill("95");
+    const protein = p.getByRole("button", { name: "Isolate hemoglobin", exact: true });
+    await protein.waitFor();
+    assert.match(await protein.innerText(), /Mixed return/);
+    await click("Back to cut");
+    await click("Back to body");
+    await p.locator('[data-wall="FJ2272"]').first().waitFor();
+    await p.locator(".pulsePhase[data-phase]").waitFor();
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "32");
+  }
 }

@@ -91,6 +91,17 @@ guide("water|water drink|drink", "water-crossing kidney-loop collecting reservoi
 guide("water absorb|intestine water|colon water|absorb water colon", "crossing colon-wall colon-path");
 guide("kidney|kidney filter|blood filter|blood filter kidney", "nephron glomerulus filter-wall proximal");
 guide("urine|make urine|urine kidney", "nephron collecting ureter reservoir");
+guide("artery|arteries|blood artery|arterial blood", "artery-current iliac aorta");
+guide("vein|veins|blood vein|venous blood", "vein-current iliac");
+guide(
+  "blood vessel|blood vessels|blood flow|blood stream|bloodstream",
+  "artery-current vein-current oxygen-loop",
+);
+guide("red cell|red cells|hemoglobin|haemoglobin", "hemoglobin red-cell-window capacity");
+guide(
+  "red blood cell|red blood cells|rbc|erythrocyte|blood carry oxygen|red blood cell carry oxygen|red blood cells carry oxygen|blood oxygen transport",
+  "red-cell-window hemoglobin capacity",
+);
 guide("blood make|red blood cells make|red cells make", "island marrow heme");
 guide("fibre|gut microbes|gut bacteria", "fibre-fuel flora ride");
 export function sceneQuery(value: string) {
