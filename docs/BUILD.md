@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See glucose leave the passing liquid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&phase=1&still=1&pose=0,0,1,0,0,0&cut=0) · [PR 1157](https://github.com/vulbsti/BioSim/pull/1157). Choose What crosses? and follow glucose. Pause to inspect a pore, then go back to the wet edge and compare fat at the same minute.
+**Current work.** [Follow this meal](http://localhost:3016/body/) · [PR 1158](https://github.com/vulbsti/BioSim/pull/1158). Choose Meal, Follow this meal, Watch the outlet, Round the bend and Enter the intestine. After one short current, select the ring and choose Sugar uptake. Go back a step to check the same wave.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go from the bend into the moving intestine on the first meal path. Give the wet surface space, keep a deliberate pause, and check that going to sugar uptake uses the villus that actually met the wave.
+**Next visible work.** Check the fitted cell at the actual uptake site. Keep the crossing readable while moving from the section to the pore. Follow the gold ring to the portal branch and look at how a changed meal reaches muscle.
 
-**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. Browser checks at 1366, 390 and 320 pixels covered glucose travel, pausing, return to the same wave, a dry example, reduced motion, and the fat, amino acid and water routes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1154 passed all 771 Body and 20 Pulse checks, including the versioned heart. The long browser tour has been exercised in sections. 45 focused checks passed. Browser checks at 1366, 390 and 320 pixels covered the first guided wave, pin, pose and size, return, scrubbing and early entry into sugar uptake. Some angles hide the transfer site, in which case no pin appears. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Arrive on the moving meal at the intestinal folds · [PR 1158](https://github.com/vulbsti/BioSim/pull/1158)
+
+The first guided carbohydrate trip looks along the liquid surface. One current plays on its own clock and stops so a visible contact can be marked. During travel, Next looks for a real contact in the current frame. The villus, held wave and compact view survive a trip into uptake and back. A deliberate pause, reduced motion and ordinary tissue inspection remain available.
 
 ### 1 January · Play a crossing from the surface of the meal · [PR 1157](https://github.com/vulbsti/BioSim/pull/1157)
 

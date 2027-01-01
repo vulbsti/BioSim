@@ -20769,6 +20769,11 @@ body:has(.whereAtlas[open]) {
   font-weight: 600;
   white-space: nowrap;
 }
+.whole .bodyScene button.playMoment[data-shot="tunnel"] {
+  /* Leave the meeting point between the liquid and villi visible. */
+  top: calc(var(--moment-top, 0px) + 7px);
+  bottom: auto;
+}
 .whole .bodyScene button.playMoment[data-shot="inlet"] {
   /* The labels for the two incoming vessels occupy the left edge. */
   top: calc(var(--moment-top, 0px) + 7px);
@@ -20863,7 +20868,7 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene.study.gastricPanel.fittedRows[data-first-wave] {
   & > .depthTop > :not(:first-child, [data-first-action]),
   & > .sites,
-  &:has(> .playMoment) > .gastricCycle > .wavePlay {
+  &:has(> .playMoment) > .gastricCycle > .wavePlay:not(.waterline) {
     display: none;
   }
   & > .depthTop {

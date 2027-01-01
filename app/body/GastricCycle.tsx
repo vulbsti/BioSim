@@ -3,6 +3,7 @@ import type { Portion } from "./balance";
 import { display, type Frame } from "./model";
 import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
+import { mixSpan } from "./intestine";
 import { squeezeSeconds } from "./gastric";
 import { contractionAt, releaseAt } from "./gastricPits";
 import {
@@ -28,9 +29,12 @@ export const mealScenes = {
     speed: 0.41,
   },
   bend: { label: "Ride to the folds", start: releasePhase * squeezeSeconds, end: portionSeconds, speed: 1 },
+  // Stop shy of the wrap. The current keeps its own clock at this scale.
+  tunnel: { label: "Watch the current", start: 0, end: mixSpan * 0.96, speed: 0.79 },
 };
 export type MealScene = keyof typeof mealScenes;
 export function mealCue(scene: MealScene, t: number, water = false) {
+  if (scene === "tunnel") return t < mixSpan * 0.5 ? "Along the folds" : "Where liquid meets tissue";
   if (scene === "bend")
     return {
       stomach: "Toward the ring",
