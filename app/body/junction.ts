@@ -1,9 +1,18 @@
 import * as T from "three";
+import { passageEye } from "./insideBend";
 import { foldAt, mucosaAt } from "./esophagealFolds";
-import { gastricMargin, junctionLining } from "./junctionFinish";
+import { gastricMargin, junctionLining, foamSkin, inletLiquid } from "./junctionFinish";
 import { esophagealSurface } from "./esophagealSurface";
 import { v3, sheet, tissue, diorama, sin, cos, pi, bump, noise, smooth, type InteriorScene } from "./tissue";
 import { esophagealInput, junctionAt, probeHeight } from "../simulation/reflux";
+
+// A visitor can advance into the lower esophagus. Keep an air gap
+// above the moving front, even while it climbs past the sensor.
+export function junctionEye(top: number, relax: number, fraction: number) {
+  const end = 6 - 18 * smooth(0.54, 1, relax),
+    limit = Math.max(end, top + 6.45);
+  return { station: 74 - (74 - limit) * fraction, atLiquid: limit > end };
+}
 
 // Representative enlargement of the last stretch of esophagus in the
 // swallow view. Local y points towards the throat. Zero is the upper
@@ -34,22 +43,15 @@ export function junctionScene(): InteriorScene {
     };
   }
   const all = [wall("stomach", -54, -16), wall("gate", -16, 0), wall("lining", 0, 76)];
-  const liquid = tissue(0xffc354, "fluid", 0.17, 1.86, 0.12);
-  liquid.vertexColors = true;
-  const pool = patch("juice", 122, 80, liquid);
+  const eventSecond = { value: 0 };
+  const liquid = inletLiquid(eventSecond);
+  const pool = patch("juice", 152, 108, liquid);
   const salivaMat = tissue(0x85d6ee, "fluid", 0.14, 1.2, 0.04);
   const saliva = patch("saliva", 62, 48, salivaMat);
-  const beadPaint = new T.MeshPhysicalMaterial({
-    color: 0xffdda8,
-    roughness: 0.12,
-    clearcoat: 1,
-    transparent: true,
-    opacity: 0.57,
-    depthWrite: false,
-  });
+  const beadPaint = foamSkin();
   const froth = add(
     "juice",
-    new T.InstancedMesh(new T.SphereGeometry(1, 10, 9), beadPaint, 87),
+    new T.InstancedMesh(new T.SphereGeometry(1, 19, 16), beadPaint, 143),
   ) as T.InstancedMesh;
   const pose = new T.Object3D();
   const probe = new T.Group();
@@ -63,11 +65,9 @@ export function junctionScene(): InteriorScene {
     m.position.y = y;
     return m;
   };
-  const cable = instrument(new T.CylinderGeometry(0.67, 0.67, 26, 14), 0xa0bfbc, 13);
-  const sensor = instrument(new T.CapsuleGeometry(0.87, 3, 8, 18), 0x76ece4, 0.2);
-  const bands = [-1.17, 1.6].map((y) =>
-    instrument(new T.CylinderGeometry(0.93, 0.93, 0.55, 18), 0x686f61, y),
-  );
+  const cable = instrument(new T.CylinderGeometry(0.38, 0.38, 26, 18), 0xa0bfbc, 13);
+  const sensor = instrument(new T.CapsuleGeometry(0.74, 3, 8, 24), 0x76ece4, 0.2);
+  const bands = [-1.17, 1.6].map((y) => instrument(new T.CylinderGeometry(0.8, 0.8, 0.55, 24), 0x686f61, y));
   probe.position.y = probeHeight;
   const line = new T.Color(0xf8b6b0),
     stomach = new T.Color(0xb75a50),
@@ -103,12 +103,19 @@ export function junctionScene(): InteriorScene {
       const state = junctionAt(input, t);
       const { opening: relax, second: s, top, wash, squeeze } = state;
       const scope = !!d?.lumen;
+      eventSecond.value = s;
       scopeLight.value = scope ? 1 : 0;
       organ.rotation.x = scope ? pi / 2 : 0;
       const cut = scope ? 0 : opening * 1.52;
       const gastric = (y: number) => smooth(-11, -47, y);
       const mid = (y: number) => 25.8 * gastric(y) + 0.78 * sin(y * 0.091) - 1.6;
       const off = (y: number) => 0.72 * cos(y * 0.07) - 3.4 * gastric(y);
+      if (scope) {
+        const eye = junctionEye(top, relax, opening);
+        const { station } = eye;
+        group.userData.eye = eye;
+        organ.position.set(-mid(station), off(station), passageEye.radius - station);
+      } else organ.position.set(0, 0, 0);
       function profile(y: number) {
         const stomach = gastric(y),
           gate = smooth(-22, -13, y) * smooth(6, -1, y);
@@ -135,10 +142,13 @@ export function junctionScene(): InteriorScene {
         const crest = trunk * trunk + 0.28 * side * side * (1 - trunk);
         const groove =
           (1.46 + 3.31 * ab) * gastricPart * (crest - 0.28) +
-          (0.74 + 1.55 * (1 - r.filled)) * (1 - gastricPart) * roll * roll;
+          (0.41 + 1.91 * (1 - r.filled)) * (1 - gastricPart) * roll * roll;
         const inner = Math.max(
           0.12,
-          r.bore - groove * Math.min(1, r.bore * 0.134) + 0.118 * sin(14 * a + sin(0.45 * y + a * 4)),
+          r.bore -
+            (groove + 0.54 * cos(2 * a + 0.29 * sin(0.14 * y) + 0.44) + 0.27 * cos(3 * a - 0.09 * y)) *
+              Math.min(1, r.bore * 0.134) +
+            0.118 * sin(14 * a + sin(0.45 * y + a * 4)),
         );
         const outside = r.coat + 0.36 * cos(a * 3 + y * 0.13) + 0.19 * sin(a * 7 + y * 0.3);
         return { inner, outside, roll, crest, gastricPart };
@@ -185,7 +195,7 @@ export function junctionScene(): InteriorScene {
                 // The thin tint is fluid residue. Only a separate, localized
                 // finding produces a depression and a rim. It predates the event.
                 const film = r.shade * smooth(-21, 0, y);
-                paint.lerp(gold, film * (0.32 + 0.59 * (1 - roll)));
+                paint.lerp(gold, film * (0.24 + 0.54 * (1 - roll) * (0.85 + 0.15 * sin(7 * a + y * 0.74))));
                 rad = inner;
                 if (input.finding) {
                   const { wound, lip, d: dist, depth } = mucosaAt(y, a, input.finding)!;
@@ -241,9 +251,19 @@ export function junctionScene(): InteriorScene {
       }
       // The gastric pool, the rising front and the descending flow are
       // one continuous surface. The final rings bend across its meniscus.
+      // Waves run across the surface in two directions. A radial cone
+      // pinches the reflections to a point at the centre of the pool.
+      function topSurface(x: number, z: number, fraction: number, edge: number) {
+        const rim = fraction * fraction;
+        const broad =
+          0.25 * sin(x * 0.84 + 0.31 * z - s * 2.6 + 0.61 * cos(0.71 * z + 0.74 * s)) +
+          0.163 * cos(1.14 * z - 0.27 * x + 2.16 * s) +
+          0.055 * sin(1.9 * x - 1.45 * z + s * 2.3);
+        return (1 - rim) * (0.87 + broad) + rim * rim * edge;
+      }
       for (let i = 0; i <= pool.rows; i++) {
-        const q = i / pool.rows,
-          h = smooth(0.924, 1, q);
+        const q = i <= 116 ? (0.94 * i) / 116 : 0.94 + (0.06 * (i - 116)) / (pool.rows - 116),
+          h = smooth(0.937, 1, q);
         const y = -54 + (top + 54) * Math.min(1, q / 0.94),
           r = profile(y);
         for (let j = 0; j <= pool.columns; j++) {
@@ -261,14 +281,15 @@ export function junctionScene(): InteriorScene {
           const lift = smooth(0, 0.15, q) * smooth(0.76, 0.95, q);
           p.x -= (r.cx + 1.46) * column;
           p.z += 2.1 * stream;
-          if (cos(a) > cos(cut)) p.z = r.cz + 2.1 * stream + rad * 0.86 * cos(cut) + 0.54 * ripple;
-          pool.points.setXYZ(k, p.x, y + lift * ((1 - h) * ripple + 1.37 * h), p.z);
+          if (cos(a) > cos(cut)) p.z = r.cz + 2.1 * stream + rad * 0.86 * cos(cut) + 0.54 * ripple * (1 - h);
+          pool.points.setXYZ(k, p.x, y + lift * topSurface(p.x, p.z, 1 - h, ripple), p.z);
           const shine =
-            0.69 +
-            0.31 * lift +
-            0.13 * sin(5 * a + y * 0.21 + 0.7 * s + sin(y * 0.94 + s)) +
-            0.09 * cos(a * 7 - 0.48 * y - s * 1.6);
-          pool.color.setXYZ(k, shine, shine * (0.66 + 0.32 * h + 0.09 * sin(y * 0.8 - s)), 0.4 + 0.56 * h);
+            0.73 +
+            0.24 * lift +
+            (1 - h) *
+              (0.09 * sin(5 * a + y * 0.21 + 0.7 * s + sin(y * 0.94 + s)) +
+                0.078 * cos(a * 7 - 0.48 * y - s * 1.6));
+          pool.color.setXYZ(k, shine, shine * (0.65 + 0.23 * h + 0.09 * sin(y * 0.8 - s)), 0.4 + 0.56 * h);
         }
       }
       pool.finish();
@@ -277,16 +298,17 @@ export function junctionScene(): InteriorScene {
       for (let j = 0; j < froth.count; j++) {
         const a = noise(j + 31) * 2 * pi + 0.18 * sin(s + noise(j) * 16);
         const stream = smooth(-44, -34, top) * smooth(-14, -22, top);
-        const rad =
-          (0.14 + noise(j + 883) * 0.78) * (radii(front, top, a).inner * (1 - stream) + 8.55 * stream);
-        const h = top + (1 - rad / front.bore) * 1.47 + 0.24 * sin(s * 1.7 + j);
-        const size = (0.16 + 0.59 * noise(j + 179) ** 3) * (atRest ? 1.26 : 1) * Math.min(1, rad / 3);
-        surface(front, h, a, rad);
-        p.x -= (front.cx + 1.46) * stream;
+        const spread = 0.16 + 0.7 * noise(j + 883);
+        const rad = spread * ((radii(front, top, a).inner - 0.35) * (1 - stream) + 8.55 * stream) * 0.96;
+        const size = (0.061 + 0.5 * noise(j + 179) ** 4) * (atRest ? 1.48 : 1) * Math.min(1, rad / 2.3);
+        const ring = 0.48 * sin(a * 3 + 0.21 * top - s * 2.8) + 0.19 * sin(a * 5 + top * 0.31 + s * 3.3);
+        surface(front, top, a, rad);
+        p.x -= (front.cx + 1.46) * smooth(-44, -33, top) * smooth(-16, -23, top);
         p.z += 2.1 * stream;
         if (cos(a) > cos(cut)) p.z = front.cz + 2.1 * stream + rad * 0.88 * cos(cut);
+        p.y += topSurface(p.x, p.z, spread, ring) + size * (0.08 + 0.163 * sin(1.7 * s + j));
         pose.position.copy(p);
-        pose.scale.set(size, 0.93 * size, size);
+        pose.scale.set(size, 0.76 * size, size);
         pose.updateMatrix();
         froth.setMatrixAt(j, pose.matrix);
       }

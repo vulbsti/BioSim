@@ -26406,3 +26406,34 @@ test("The two sides of the junction share a moving seam and a fixed lining patte
   assert.ok(seam(24, 0.91)[0].a > 1);
   scene.dispose();
 });
+
+test("Inside the esophagus the eye stays above the moving front, stops at a closed gate and returns to the held cut", () => {
+  const frame = timeline("meal", 75)[48];
+  const d = studyFor("stomach", "reflux~cutaway!!entry~~finding", "meal")!;
+  const scene = junctionScene();
+  const organ = scene.group.getObjectByName("lining")!.parent!;
+  const position = (s: number, x: number) => {
+    scene.update(frame, 0, 0, "", x, s / 40, false, { ...d, lumen: true });
+    const { station, atLiquid } = scene.group.userData.eye;
+    const state = junctionAt(d.esophagus!, s / 40);
+    assert.ok(station - state.top >= 6.44);
+    assert.ok(station <= 74);
+    if (state.opening < 0.5) assert.ok(station >= 6 - 1e-6);
+    return { station, atLiquid };
+  };
+  assert.equal(position(0, 1).station, 6);
+  assert.ok(position(5.6, 1).station < -8);
+  for (const s of [6.4, 8, 11, 14, 19, 21, 22, 24, 33, 35, 39]) {
+    const high = position(s, 0),
+      near = position(s, 1);
+    assert.ok(high.station > near.station);
+    // At 8 seconds the rising pool has reached the open ring below
+    // the top of the closure zone. It already limits the view.
+    assert.equal(near.atLiquid, [8, 11, 14, 19].includes(s), "at second " + s);
+  }
+  assert.notEqual(organ.position.z, 0);
+  scene.update(frame, 0, 0, "", 0.74, 0.6, false, d);
+  assert.equal(organ.position.lengthSq(), 0);
+  assert.equal(organ.rotation.x, 0);
+  scene.dispose();
+});

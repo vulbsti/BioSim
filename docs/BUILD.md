@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Follow the lining into the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6) · [PR 1177](https://github.com/vulbsti/BioSim/pull/1177). At 5 seconds the two linings meet at the stomach entrance. Check the same spot as the column rises and clears. Switch to pH only and compare the same wall.
+**Current work.** [Watch the liquid rise from inside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=down-inlet&pose=0,0,1,0,0,0&phase=.13&cut=99) · [PR 1178](https://github.com/vulbsti/BioSim/pull/1178). Turn to face the folds and play. The available path shortens as the liquid rises to the pH sensor. The **Ring** end of the slider changes to **Juice**. Move back over the same film at 24 seconds or return to the section.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Travel from the sensor towards the ring in Look down. Keep sight of the liquid when it rises, give the froth real wet, transparent edges and test a return to the same wall and cut.
+**Next visible work.** Go from a fresh Meal to the first bite and check how a visitor carries it into the later meal. Make the next useful step obvious on a phone. Keep the swallowing replay separate from the digestion clock and retain the meal choice.
 
-**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Four targeted model checks include an exact match of both seams as the ring moves. At 1366, 390 and 320 pixels the browser compared the same tissue with and without the finding, returned from inside, picked the break, looked under the film and reopened a missing sample. Compared section and lumen renders before and after. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five targeted model checks cover the moving front, matching walls and independent pH and surface data. At 1366, 390 and 320 pixels the browser approached the ring, selected it in place, followed the rising liquid, visited wall detail, returned to the held cut and reopened a link. Checked frames during opening, rise, clearance and the later wash. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Travel between the pH sensor and the moving ring · [PR 1178](https://github.com/vulbsti/BioSim/pull/1178)
+
+Look down now lets a visitor pass the pH sensor, approach the sphincter and turn within the opening. The available space follows the same gate and juice as the section. The section, tube and patch keep their own controls. A shared link saves the current view and replay. The fluid now carries translucent bubbles over ripples that cross the meniscus.
 
 ### 1 January · Find the change in lining at the stomach entrance · [PR 1177](https://github.com/vulbsti/BioSim/pull/1177)
 
