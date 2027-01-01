@@ -326,7 +326,8 @@ export function villusScene(): InteriorScene {
     if (!route) time += dt;
     const local = route ? elapsed * 3.25 : time;
     const cut = route ? 1 : sat(opening);
-    wall(cut, !!route);
+    const neighbours = route === "glucose" && !target && group.userData.zone === "window";
+    wall(cut, !!route, neighbours ? f.absorption : 0, elapsed);
     capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
     showSample = !!study?.transfer;
     if (preview || (route && (target === "uptake" || (!target && group.userData.zone === "surface")))) {

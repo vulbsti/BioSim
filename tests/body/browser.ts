@@ -48627,6 +48627,16 @@ async function inspectBloodAndTissue(
     assert.equal(pageTag(), "Cooling.recovery");
     assert.equal(await body.inputValue(), "48");
   }
+  await inspectLiveExperiments(p, click, ready, heading, frameChanged);
+}
+
+async function inspectLiveExperiments(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+  frameChanged: FrameChanged,
+) {
   {
     // A fresh visit exposes one investigation per experiment, without
     // requiring a deep link or switching to the expanded control panel.
@@ -52305,5 +52315,44 @@ async function inspectBloodAndTissue(
     );
     await click("Pause timeline");
     assert.equal(await flag.count(), 0);
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=6&live=1&still=1&readings=full");
+    await ready();
+    const t = p.getByLabel("Experiment time"),
+      bar = p.getByLabel("Absorption in the villus window");
+    const glass = p.locator('.fieldGlass[data-loupe="absorb"][data-rect]'),
+      lens = glass.locator(".glass");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await bar.waitFor();
+    await bar.fill("34");
+    await p.waitForTimeout(670);
+    const pose = await cv.getAttribute("data-camera");
+    const read = async (at: number) => {
+      await t.fill(String(at));
+      await p.waitForTimeout(530);
+      assert.equal(await bar.inputValue(), "34");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      return lens.screenshot();
+    };
+    const start = await read(6),
+      active = await read(94);
+    assert.ok(await frameChanged(start, active, 1, 0, 0.21));
+    assert.ok(!(await frameChanged(start, await read(6), 1, 0, 0.08)));
+    await t.fill("0");
+    await glass.getByText("No uptake now").waitFor();
+    assert.equal(await bar.count(), 0);
+    await t.fill("94");
+    await bar.fill("51");
+    await lens.click();
+    await p.locator('.fieldGlass.focused[data-loupe="absorb"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Enter · Intestinal villus");
+    await p.locator("canvas[data-crossing=glucose]").waitFor();
+    assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "51");
+    await click("Back to body");
+    await bar.waitFor();
+    assert.equal(await t.inputValue(), "94");
+    assert.equal(await bar.inputValue(), "51");
   }
 }

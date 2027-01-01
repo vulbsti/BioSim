@@ -170,9 +170,9 @@ export function liveSections(
       metric: uptake,
       point: [63, 1031, 78],
       get scale() {
-        return follow ? crossingSpan(phase?.() ?? 0, food === "Fat") : 103;
+        return follow ? crossingSpan(phase?.() ?? 0, food === "Fat", food === "Carbs") : 103;
       },
-      direction: follow ? absorptionEye : undefined,
+      direction: follow ? (food === "Carbs" ? ([0.35, 0.055, 1] as const) : absorptionEye) : undefined,
       follow,
       offset: [0, 8, 0],
     },
@@ -211,7 +211,9 @@ export function sectionInfo(s: LiveSection, metric: Metric = s.metric) {
         ? "A blue cluster crosses this finger of the intestinal lining into blood. Absorbed water mixes with the rest of the body’s water. The kidneys filter blood from that shared supply."
         : s.metric === "fatUptake"
           ? "This projection of the intestinal lining takes up digested fat. Follow a package of fat into the central lymph vessel."
-          : "This projection of the intestinal lining is a villus. Nutrients cross the cells on its surface and enter small blood vessels.",
+          : s.metric === "absorption"
+            ? "The big glucose ring follows one crossing through a cell of this villus. More small rings cross beside it as the whole intestine absorbs more per minute. They illustrate the rate. Each cell’s share is unknown."
+            : "This projection of the intestinal lining is a villus. Nutrients cross the cells on its surface and enter small blood vessels.",
       "Total uptake in the small intestine",
     ],
     filter: [
