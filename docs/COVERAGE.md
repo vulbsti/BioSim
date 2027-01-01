@@ -344,6 +344,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+* **[Look down one bend](TOURS.md#intestines-and-digestion).** Select a stretch of circular muscle in the jejunum or ileum. Enlarge its cross section to see the wet folds and the meal or drink inside. Scrub mixing and meal time separately. The dashed outline marks the wall at rest. Sharing the view preserves magnification.
+
 * **Where did the meal go?** From the [same intestinal turn](TOURS.md#intestines-and-digestion), compare minutes 3, 10, 24 and 106. The first illustrated pockets spread from the inlet. Later, the contents thin upstream while some remain farther along. The local mixing slider moves these contents both ways. Locations are illustrative. The reported amounts describe the whole small intestine.
 
 * **How can the glucose and a red cell arrive together?** In the enlarged villus watch [two ways into blood](TOURS.md#intestines-and-digestion). One ring crosses an enlarged pore. A red cell arrives along a side capillary. Tap that cell to isolate the blood vessels without changing time or position. The side stream joins the same return vessel. The deformation is an illustration.

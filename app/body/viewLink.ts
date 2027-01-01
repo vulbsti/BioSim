@@ -84,7 +84,9 @@ export function readView(params: URLSearchParams) {
     ...(bloodAt !== undefined ? { bloodAt } : {}),
     ...(bloodFrom?.startsWith("sinusoids~") ? { bloodFrom } : {}),
     ...(filterAt !== undefined ? { filterAt } : {}),
-    ...(ring && Number.isInteger(ring) ? { ring } : {}),
+    ...(ring && Number.isInteger(ring)
+      ? { ring, ...(params.get("ringLens") === "1" ? { ringLens: true } : {}) }
+      : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
     ...(mixAt !== undefined ? { mixAt } : {}),
     ...(wallFlow !== undefined ? { wallFlow } : {}),
@@ -193,6 +195,8 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("tubeSite");
   if (mark.bladderFilling && mark.jetAt !== undefined) q.set("bladderWindow", "filling");
   else q.delete("bladderWindow");
+  if (mark.ring && mark.ringLens) q.set("ringLens", "1");
+  else q.delete("ringLens");
   if (mark.waterline) q.set("waterline", "1");
   else q.delete("waterline");
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
