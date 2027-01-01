@@ -1,7 +1,8 @@
 import * as T from "three";
 import { incomingJuice } from "./acidCurrent";
 import { fragment } from "./mealBreak";
-import { exposedLining } from "./juiceWall";
+import { juiceCell } from "./juiceStudy";
+import { exposedLining, surfaceHit } from "./juiceWall";
 import { juiceFlow, gelLevel } from "./juiceFlow";
 import { tissue, smooth, sin, cos, pi, sheet, noise, v3, diorama, type InteriorScene } from "./tissue";
 import { gastricState } from "./gastric";
@@ -167,18 +168,28 @@ export function juiceScene(): InteriorScene {
     if (lamp instanceof T.DirectionalLight) lamp.target = s.group;
     if (lamp instanceof T.Light && lamp !== key) lamp.intensity *= 0.78;
   }
+  let inspectCells = false;
   return {
     ...s,
     follow,
+    visibleCell: lining.nearest,
+    pick(ray) {
+      const hit = s.firstHit(ray);
+      if (!hit) return;
+      const n = inspectCells ? surfaceHit(hit) : 0;
+      return n ? "surface-cell-" + n : hit.object.name;
+    },
     update(f, dt, breath, target, opening, t = 0.39, _, study) {
       const low = !!study?.blocked,
         byGel = !!study?.byGel,
         withFood = s.group.userData.zone === "with-flake",
         withPair = s.group.userData.zone === "with-pair";
+      inspectCells = byGel;
+      const selected = byGel ? juiceCell(target) : 0;
       if (byGel) opening = 1;
       const state = gastricState(f);
       s.focus(
-        target,
+        selected ? "picked-surface-cell" : target,
         withFood && target === "flake" ? seam : withPair && target === "near" ? surface : undefined,
       );
       const show = smooth(0, 1, opening),
@@ -186,12 +197,16 @@ export function juiceScene(): InteriorScene {
       s.group.position.set(0, show * 24, -show * 9);
       fluid.draw(t, state, edge, nearAt(t));
       incoming(t, opening, byGel || withPair);
-      lining(t, edge, opening > 0, low, byGel || withPair);
+      lining(t, edge, opening > 0, low, byGel || withPair, selected);
       const drifter = cells(t),
         piece = food(state, t);
-      if (byGel || withPair) {
+      if (byGel) {
+        // Follow acid uses the wall as the reference. Keep the cell fixed
+        // while juice moves overhead. Follow pair still rides the passengers.
+        follow.set(-7, -6.4, 5);
+      } else if (withPair) {
         follow.copy(nearAt(t)).add(s.group.position);
-        follow.y -= byGel ? 13.4 : pairWindow(opening, 1).below;
+        follow.y -= pairWindow(opening, 1).below;
       } else if (withFood && piece) {
         // Keep both matching faces in the film. Widen from their
         // actual separation rather than the time on the replay.

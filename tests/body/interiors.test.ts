@@ -21458,7 +21458,7 @@ test("Search separates bile production, storage, and food-triggered discharge", 
   }
 });
 
-test("Following the mucus pair preserves the incoming pulse and changes the gel from below", () => {
+test("Following acid preserves the incoming pulse and changes the gel from below", () => {
   const path = "gastric-fluid~antrum!cutaway!juice";
   const wide = studyFor("stomach", path, "meal", true)!;
   const gel = studyFor("stomach", variant({ ...wide, parent: path }, "gel", ""), "meal", true)!;
@@ -21481,13 +21481,8 @@ test("Following the mucus pair preserves the incoming pulse and changes the gel 
   const draw = (t: number, d: typeof gel) => {
     scene.update(f, 1, 0, d.target, 0, t, false, d);
     assert.ok(gelFace.visible);
-    assert.ok(
-      scene.follow!.distanceTo(
-        nearAt(t)
-          .add(scene.group.position)
-          .add(new T.Vector3(0, -13.4, 0)),
-      ) < 1e-6,
-    );
+    // Follow acid stays on the same wall while the pair moves above it.
+    assert.ok(scene.follow!.distanceTo(new T.Vector3(-7, -6.4, 5)) < 1e-6);
     assert.ok(stream.every((m) => m.visible === (t > 0.045 && t < 0.77)));
     return Array.from(gelFace.geometry.getAttribute("color").array);
   };
@@ -26900,5 +26895,84 @@ test("The insulin route frames the same glucose with or without its additional c
       }
   } finally {
     room.dispose();
+  }
+});
+
+test("A mucus packet, its nucleus and the same cell across a moving acid challenge share one pick", () => {
+  const scene = juiceScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const gel = studyFor("stomach", "gastric-fluid~gastric-fluid!antrum%21cutaway%21juice~~gel", "meal", true)!;
+  const draw = (t: number, study = gel) => {
+    scene.update(f, 0, 0, study.target, 0, t, false, study);
+    scene.group.updateMatrixWorld(true);
+  };
+  try {
+    draw(0.69);
+    const cells = scene.group.getObjectByName("lining")!.parent!;
+    const strands = cells.children.filter(
+      (m): m is T.InstancedMesh => m instanceof T.InstancedMesh && !!m.userData.cellStride,
+    );
+    const nuclei = strands.find((m) => m.userData.cellStride === 2)!;
+    const caps = strands.find((m) => m.userData.cellStride === 48)!;
+    const bodies = cells.children.filter((o) => o.userData.surfaceCell);
+    assert.equal(bodies.length, 27);
+    for (const m of strands) assert.equal(m.count, bodies.length * m.userData.cellStride);
+    const p = new T.Vector3(),
+      transform = new T.Matrix4();
+    function sample(part: T.InstancedMesh, number: number) {
+      part.getMatrixAt((number - 1) * part.userData.cellStride, transform);
+      p.setFromMatrixPosition(transform).applyMatrix4(part.matrixWorld);
+      return scene.pick(new T.Raycaster(new T.Vector3(p.x, p.y, 48), new T.Vector3(0, 0, -1)));
+    }
+    const fixed = scene.follow!.clone();
+    const camera = new T.PerspectiveCamera(27, 1, 1, 1000);
+    camera.position
+      .set(0, 0.17, 1)
+      .setLength(25 / Math.tan((27 * Math.PI) / 360))
+      .add(fixed);
+    camera.lookAt(fixed);
+    camera.updateMatrixWorld();
+    for (const ratio of [1, 1.75, 0.65]) {
+      camera.aspect = ratio;
+      camera.updateProjectionMatrix();
+      assert.equal(scene.visibleCell!(camera), "surface-cell-13");
+    }
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    const card = (id: string) => studyFor("stomach", targetAddress(gel, id), "meal", true)!;
+    assert.equal(card("surface-cell-0").target, "");
+    assert.equal(card("surface-cell-28").target, "");
+    for (const n of [12, 13, 14]) {
+      const tag = "surface-cell-" + n;
+      const selected = card(tag);
+      assert.equal(selected.title, "Surface cell " + n);
+      assert.equal(selected.targetGroup, "lining");
+      assert.equal(studyFor("stomach", targetAddress(selected, tag), "meal", true)?.target, "");
+      for (const t of [0, 0.38, 0.69, 0.98, 1]) {
+        draw(t, selected);
+        assert.equal(sample(caps, n), tag);
+        assert.equal(sample(nuclei, n), tag);
+        assert.equal(sample(caps, n + 1), "surface-cell-" + (n + 1));
+        assert.deepEqual(scene.follow, fixed);
+        const active = scene.group.getObjectByName("picked-surface-cell") as T.Mesh;
+        assert.equal(active.geometry, (bodies[n - 1] as T.Mesh).geometry);
+        assert.ok(active.visible && active.material instanceof T.Material && active.material.opacity === 1);
+        assert.ok((bodies[n] as T.Mesh<T.BufferGeometry, T.Material>).material.opacity < 0.3);
+        assert.ok(Math.abs(p.clone().project(camera).y) < 0.95);
+        const pair = nearAt(t)
+          .add(scene.group.position)
+          .add(new T.Vector3(0, 3, 0))
+          .project(camera);
+        assert.ok(Math.abs(pair.y) < 0.95 && Math.abs(pair.x) < 0.9);
+      }
+    }
+    draw(0.69);
+    assert.equal(scene.group.getObjectByName("picked-surface-cell")?.visible, false);
+    const wide = studyFor("stomach", gel.parent, "meal", true)!;
+    scene.update(f, 0, 0, "", 1, 0.69, false, wide);
+    scene.group.updateMatrixWorld(true);
+    assert.equal(sample(caps, 13), "lining");
+  } finally {
+    scene.dispose();
   }
 });

@@ -26,6 +26,7 @@ export function gastricSurface(d: Section, radius = half) {
   const brush = scatter(d, "cells", smallBall(), spot(0xdd9072, 0.078), n * 39);
   const join = scatter(d, "cells", smallBall(), spot(0xb36946, 0.036), n * 7);
   const junction = scatter(d, "cells", smallBall(), spot(0x873840, 0.067), n * 2);
+  const bodies: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   const pores: Array<{ x: number; y: number }> = [];
   // Lamina propria between the epithelium and the exposed vessel.
   const support = sheet(62, 140);
@@ -80,7 +81,7 @@ export function gastricSurface(d: Section, radius = half) {
       }
     }
     cell.finish();
-    d.add("cells", new T.Mesh(cell.g, paint));
+    bodies.push(d.add("cells", new T.Mesh(cell.g, paint)));
     const b = y - length * (0.693 + 0.085 * noise(c + 7.13)),
       z = 0.35 + 0.21 * sin(c);
     nuclei.put(
@@ -183,7 +184,7 @@ export function gastricSurface(d: Section, radius = half) {
   const mist = wisp(0x6ce2dd, 0.46);
   const stream = scatter(d, "secretion", smallBall(), mist, pores.length * 5);
   stream.mesh.userData.buffer = true;
-  return (t: number, low: boolean) => {
+  const draw = (t: number, low: boolean) => {
     red(t * 0.62);
     for (const { x, y } of pores) {
       const phase = (1.52 * t + noise(12 + x)) % 1;
@@ -222,4 +223,18 @@ export function gastricSurface(d: Section, radius = half) {
     stream.end();
     mucus.end();
   };
+  // These batches store consecutive instances for each epithelial cell.
+  // Keep the correspondence through a tap on a granule or a moving wisp.
+  const rows = [
+    [nuclei.mesh, 2],
+    [chromatin.mesh, 25],
+    [cap.mesh, 1],
+    [droplets.mesh, 48],
+    [brush.mesh, 25],
+    [junction.mesh, 1],
+    [join.mesh, 2],
+    [mucus.mesh, 8],
+    [stream.mesh, 4],
+  ] as const;
+  return Object.assign(draw, { bodies, rows, pores });
 }

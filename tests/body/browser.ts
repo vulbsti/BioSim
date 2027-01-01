@@ -28055,7 +28055,7 @@ async function traceMaterialsAcrossScales(
     assert.equal(await bar.inputValue(), "44");
     const pose = await cv.getAttribute("data-camera"),
       box = (await cv.boundingBox())!,
-      k = Math.min(box.width / 46, box.height / 42.7);
+      k = Math.min(box.width / 46, box.height / 50);
     const pick = async (x: number, y: number, key: string) => {
       const a = box.x + box.width / 2 + x * k,
         b = box.y + box.height / 2 - y * k;
@@ -28068,17 +28068,24 @@ async function traceMaterialsAcrossScales(
     await pick(-2.5, 13.45, "near");
     await pick(8, 9, "juice");
     await pick(4.7, -4.2, "gel");
-    await pick(0, -12, "lining");
+    await pick(0, -12, "surface-cell-13");
+    await pick(7.4, -18, "surface-cell-14");
+    await pick(0, -18, "surface-cell-13");
+    const firstAcid = await cv.screenshot();
     await bar.fill("98");
     await p.locator(".bufferReadout[data-reading=Buffered]").waitFor();
     await p.waitForTimeout(470);
     const atEnd = await cv.getAttribute("data-camera");
-    assert.notEqual(atEnd, pose);
+    assert.equal(atEnd, pose);
+    assert.ok(
+      await frameChanged(firstAcid, await cv.screenshot(), 1, 0.005),
+      "The pulse moves while the wall stays in place",
+    );
     await click("Less bicarbonate");
     await p.locator('.bufferReadout[data-reading="Acid present"]').waitFor();
     await p.waitForTimeout(360);
     assert.equal(await cv.getAttribute("data-camera"), atEnd);
-    assert.equal(await cv.getAttribute("data-target"), "lining");
+    assert.equal(await cv.getAttribute("data-target"), "surface-cell-13");
     assert.equal(await bar.inputValue(), "98");
     await click("Probe mucus");
     const probe = p.getByLabel("Surface acid challenge");
@@ -28088,6 +28095,7 @@ async function traceMaterialsAcrossScales(
     await near.waitFor();
     await p.waitForTimeout(540);
     assert.equal(await cv.getAttribute("data-camera"), atEnd);
+    assert.equal(await cv.getAttribute("data-target"), "surface-cell-13");
     await click("Restore buffer");
     await p.locator(".bufferReadout[data-reading=Buffered]").waitFor();
     await click("Whole sample");
@@ -51084,5 +51092,38 @@ async function inspectBloodAndTissue(
       assert.equal(await menu.getByRole("button", { name: label, exact: true }).count(), 0);
     }
     await click("Close bite choices");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&path=Carbs.4&trace=absorption&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521%2521bite-4%2521bite-4~~gel&angle=beside-gel&cut=0&phase=.69&still=1",
+    );
+    await ready();
+    const clock = p.getByLabel("Scrub the current");
+    const cv = p.locator("canvas[data-extent=beside-gel]");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await click("Pick a cell");
+    const held = p.locator('canvas[data-target="surface-cell-13"]');
+    await held.waitFor();
+    await heading("Surface cell 13");
+    await clock.fill("98");
+    await click("Less bicarbonate");
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    assert.equal(await held.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")?.endsWith("~surface-cell-13~gel-low"));
+    await p.goto(link);
+    await ready();
+    await held.waitFor();
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    assert.equal(await clock.inputValue(), "98");
+    await click("Restore buffer");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    assert.equal(await held.getAttribute("data-camera"), pose);
+    await click("Cell 13 ×");
+    await p.getByRole("button", { name: "Pick a cell" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
   }
 }
