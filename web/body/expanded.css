@@ -10130,3 +10130,201 @@ dialog.insulinStopSheet {
     }
   }
 }
+
+dialog:is(.biteSheet, .insulinStopSheet) header {
+  height: auto;
+  align-items: center;
+  flex: none;
+}
+/* Above a tracked bite, leave the middle of the passage for motion.
+   Keep both rows the same height as the contraction starts or stops. */
+.whole .bodyScene.study.gastricPanel.biteTour {
+  & > .sites > button.biteNearby {
+    gap: 5px;
+    border-color: #82cbb980;
+    color: #c6f3e9;
+    background: #102c32ed;
+  }
+  & > .sites > select[aria-label="Track a bite"] {
+    order: -1;
+  }
+  @media (max-width: 710px) {
+    &:not(.maximized) > :is(.depthTop, .sites) {
+      display: flex;
+      flex-flow: row nowrap;
+      gap: 5px;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 45px;
+      min-height: 45px;
+      justify-content: center;
+      padding: 3px 0;
+    }
+    &:not(.maximized) > .depthTop .depthBack,
+    &:not(.maximized) > .sites > :is(button, select) {
+      padding-inline: clamp(4px, 1.9vw, 11px);
+      min-height: 34px;
+      min-width: 0;
+      font-size: clamp(10.5px, 3.12vw, 12px);
+      line-height: 1.12;
+      white-space: normal;
+      gap: 4px;
+      justify-content: center;
+    }
+    &:not(.maximized) > .sites select[aria-label="Track a bite"] {
+      flex: none;
+      width: clamp(78px, 23vw, 100px);
+    }
+  }
+  @media (max-width: 360px) {
+    & > .sites > button.biteNearby svg {
+      display: none;
+    }
+    &:not(.maximized) > .depthTop button.depthBack {
+      padding-inline: 5px;
+    }
+  }
+}
+dialog.biteSheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(424px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  background: #0c1d25;
+  border: 1px solid #47626a;
+  overflow: hidden;
+  color: #e8f2f0;
+  box-shadow: 0 24px 90px #040708bf;
+  &::backdrop {
+    background: #030c13a8;
+    backdrop-filter: blur(4px);
+  }
+  & > div {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 28px);
+  }
+  & header {
+    margin: 0;
+    padding: 12px 14px 12px 18px;
+  }
+  & header button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid #45616a;
+  }
+  & h2 {
+    font-size: 20px;
+    letter-spacing: -0.4px;
+    font-weight: 600;
+  }
+  & section {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    min-height: 0;
+    padding: 0 12px 14px;
+  }
+  & h3 {
+    font-size: 13px;
+    margin: 18px 4px 9px;
+    color: #a1c7cd;
+    font-weight: 500;
+  }
+  & .biteParts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  & .biteParts button {
+    font-size: 13px;
+    min-height: 38px;
+    padding: 5px 2px;
+    border-radius: 16px;
+    border: 1px solid #38535e;
+    background: #112934;
+    &[aria-pressed="true"] {
+      color: #8eead4;
+      background: #154041;
+      border-color: #409884;
+    }
+  }
+  & .biteVisit {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 12px;
+    padding: 6px 4px;
+    gap: 10px;
+    & img {
+      width: 62px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #132530;
+    }
+    & span {
+      flex: 1;
+      display: grid;
+      gap: 1px;
+    }
+    & strong {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    & small {
+      font-size: 12px;
+      color: #b7ccd2;
+      line-height: 1.35;
+    }
+    & svg {
+      flex: none;
+      color: #90d9cc;
+    }
+  }
+  & button:focus-visible {
+    outline: 2px solid #9de9dc;
+    outline-offset: -2px;
+  }
+  & button:hover {
+    background: #1c4148;
+  }
+  @media (max-width: 368px), (max-height: 680px) {
+    & header {
+      padding-block: 8px;
+    }
+    & h2 {
+      font-size: 18px;
+    }
+    & h3 {
+      margin: 10px 2px 7px;
+    }
+    & section {
+      padding: 0 9px 10px;
+    }
+    & .biteParts button {
+      min-height: 34px;
+      font-size: 12px;
+    }
+    & .biteVisit {
+      gap: 7px;
+      padding: 5px 2px;
+    }
+    & .biteVisit img {
+      width: 48px;
+      height: 42px;
+    }
+    & .biteVisit strong {
+      font-size: 14px;
+    }
+    & .biteVisit small {
+      font-size: 11.5px;
+    }
+  }
+}

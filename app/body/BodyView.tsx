@@ -1,3 +1,4 @@
+import { BiteChoices } from "./BiteChoices";
 import { airwayRow, cellOnFilm } from "./airwayRow";
 import { strokeAt } from "./ciliaryStroke";
 import { brushEntry, heldBrush, beyondBrush, entryAtCell, villusFold } from "./brushStudy";
@@ -2770,7 +2771,7 @@ export function BodyView(props: Props) {
     mark?.waveAt !== undefined &&
       stomachOrigin.startsWith("antrum~") &&
       biteId(unpackStudy(stomachOrigin).target)
-      ? { view: stomachOrigin, at: mark.waveAt }
+      ? { view: stomachOrigin, at: mark.waveAt, bite: biteId(unpackStudy(stomachOrigin).target) }
       : null,
   );
   useLayoutEffect(() => {
@@ -2778,15 +2779,19 @@ export function BodyView(props: Props) {
     if (!held) return;
     if (props.view === held.view && depth?.kind === "antrum") {
       gastricTime.current = held.at * squeezeSeconds;
-      traceBite(biteId(depth.target));
+      traceBite(held.bite);
       facePits(false);
       props.freeze();
       biteDeparture.current = null;
     } else if (!depth || props.id !== "meal") biteDeparture.current = null;
   }, [props.view, props.id]);
   function holdFollowedBite() {
-    if (depth?.kind === "antrum" && tracedBite && tracedBite === biteId(depth.target))
-      biteDeparture.current = { view: props.view, at: onWave(gastricTime.current) / squeezeSeconds };
+    if (depth?.kind === "antrum" && tracedBite)
+      biteDeparture.current = {
+        view: props.view,
+        at: onWave(gastricTime.current) / squeezeSeconds,
+        bite: tracedBite,
+      };
   }
   function goToOutlet() {
     if (!depth) return;
@@ -2880,6 +2885,26 @@ export function BodyView(props: Props) {
       (depth.targetGroup === "meal" || depth.target === "gate") &&
       followingAllowed(entryAt(props.frame, 0));
   const withBite = !submerged && depth?.kind === "antrum" && props.id === "meal" && tracedBite > 0;
+  const biteTour = withBite && !mealLens;
+  function faceOutlet() {
+    if (props.breakup?.next) props.freeze();
+    traceBite(0);
+    facePits(false);
+  }
+  function inspectJuice() {
+    holdFollowedBite();
+    passed?.pause();
+    props.freeze();
+    withCurrent("");
+    study(address("gastric-fluid", props.view));
+  }
+  function sortFood() {
+    if (!depth) return;
+    holdFollowedBite();
+    setOpenings((prev) => ({ ...prev, bend: 100 }));
+    moveInBend("pylorus");
+    study(address("bend", props.view, cutPiece ? depth.target : "sorting"));
+  }
   useEffect(() => {
     if (
       depth?.kind !== "antrum" &&
@@ -15784,6 +15809,7 @@ export function BodyView(props: Props) {
         (organ || depth ? " study" : "") +
         (wallKind || (depth?.kind === "chambers" && !immersed) ? " wallStudy" : "") +
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
+        (biteTour ? " biteTour" : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (stomachSurface || (depth?.kind === "cutaway" && !inStomach) ? " stomachWall" : "") +
         (depth?.kind === "passage" ? " passageWall" : "") +
@@ -18289,23 +18315,15 @@ export function BodyView(props: Props) {
                   Meal protein
                 </button>
               )}
-            {!mealLens &&
+            {!biteTour &&
+              !mealLens &&
               (depth.kind === "antrum" ||
                 (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
                 <button
                   className={
                     depth.kind === "antrum" && patch ? "depthBack inJuice primaryVisit" : "depthBack inJuice"
                   }
-                  onClick={
-                    patch
-                      ? openCurrent
-                      : () => {
-                          passed?.pause();
-                          props.freeze();
-                          withCurrent("");
-                          study(address("gastric-fluid", props.view));
-                        }
-                  }
+                  onClick={patch ? openCurrent : inspectJuice}
                 >
                   {patch === "lining" ? "Acid in mucus" : "In the juice"}
                 </button>
@@ -18673,7 +18691,7 @@ export function BodyView(props: Props) {
               (atCrumb ||
                 depth.kind === "chief-cell" ||
                 depth.kind === "gland" ||
-                (depth.kind === "antrum" && depth.targetGroup === "meal")) && (
+                (!biteTour && depth.kind === "antrum" && depth.targetGroup === "meal")) && (
                 <button
                   className="depthBack"
                   onClick={() => study(address("pepsin", atCrumb ? holdPiece(depth) : props.view))}
@@ -21780,19 +21798,14 @@ export function BodyView(props: Props) {
                     Watch food split
                   </button>
                 )}
-                {canSeeSorting && !(props.breakup?.mixUntil && props.breakup.next) && (
+                {!biteTour && canSeeSorting && !(props.breakup?.mixUntil && props.breakup.next) && (
                   <button
                     className={
                       cutPiece || (fromBite && !props.breakup?.mixUntil)
                         ? "depthBack primaryVisit"
                         : "depthBack"
                     }
-                    onClick={() => {
-                      holdFollowedBite();
-                      setOpenings((prev) => ({ ...prev, bend: 100 }));
-                      moveInBend("pylorus");
-                      study(address("bend", props.view, cutPiece ? depth.target : "sorting"));
-                    }}
+                    onClick={sortFood}
                   >
                     {fromBite ? "What gets through?" : "Watch sorting"}
                   </button>
@@ -21830,6 +21843,7 @@ export function BodyView(props: Props) {
                 ) : (
                   !inStomach &&
                   !canSeeSorting &&
+                  (!biteTour || depth.target === "duodenum") &&
                   !followJuice &&
                   depth.target !== "entry" && (
                     <button
@@ -21852,15 +21866,30 @@ export function BodyView(props: Props) {
                       Follow this bite
                     </button>
                   )}
-                {withBite ? (
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      if (props.breakup?.next) props.freeze();
-                      traceBite(0);
-                      facePits(false);
-                    }}
-                  >
+                {biteTour ? (
+                  !biteId(depth.target) && (
+                    <>
+                      {depth.target === "juice" ? (
+                        <button className="depthBack" onClick={inspectJuice}>
+                          In the juice
+                        </button>
+                      ) : (
+                        depth.target !== "duodenum" && (
+                          <button className="depthBack" onClick={faceOutlet}>
+                            Face outlet
+                          </button>
+                        )
+                      )}
+                      <button
+                        className="depthBack primaryVisit"
+                        onClick={() => study(address("antrum", depth.parent, "bite-" + tracedBite))}
+                      >
+                        Back to Bite {tracedBite}
+                      </button>
+                    </>
+                  )
+                ) : withBite ? (
+                  <button className="depthBack" onClick={faceOutlet}>
                     Face outlet
                   </button>
                 ) : (
@@ -21961,7 +21990,8 @@ export function BodyView(props: Props) {
                   <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                     One protein cut
                   </button>
-                ) : viewingEntry ||
+                ) : biteTour ||
+                  viewingEntry ||
                   offerDescent ||
                   (depth.target === "meal-oil" && props.frame.gutFat > 0.05) ? null : (
                   <button className="depthBack" onClick={() => study(address("gland", props.view))}>
@@ -24185,7 +24215,29 @@ export function BodyView(props: Props) {
                 }}
               />
             )}
-            {depth.kind === "oxygen-loop" && branchKey(depth.target) ? null : cardiac && !onSection ? (
+            {biteTour ? (
+              <BiteChoices
+                depth={depth}
+                bite={tracedBite}
+                hold={props.freeze}
+                pick={(id) => study(targetAddress(depth, id))}
+                juice={inspectJuice}
+                protein={
+                  props.digestion.mixed && depth.targetGroup === "meal"
+                    ? () => {
+                        holdFollowedBite();
+                        study(address("pepsin", props.view));
+                      }
+                    : undefined
+                }
+                gland={() => {
+                  holdFollowedBite();
+                  study(address("gland", props.view));
+                }}
+                sorting={canSeeSorting ? sortFood : undefined}
+                outlet={faceOutlet}
+              />
+            ) : depth.kind === "oxygen-loop" && branchKey(depth.target) ? null : cardiac && !onSection ? (
               <ChamberControls
                 mealSample={depth.bloodNutrient ? props.frame.mealBlood[depth.bloodNutrient] : undefined}
                 initialPhase={beatPhase.current}
@@ -25271,7 +25323,9 @@ export function BodyView(props: Props) {
                         : "Bites"
                       : depth.targetGroup === "meal"
                         ? "All contents"
-                        : "Track a bite"}
+                        : biteTour
+                          ? "All bites"
+                          : "Track a bite"}
                   </option>
                   {Array.from({ length: batches }, (_, index) => (
                     <option key={index} value={"bite-" + (index + 1)}>
