@@ -1,5 +1,29 @@
 import type { Site, Study } from "./depth";
 import type { Moment } from "./replaySteps";
+import { heldBrush } from "./brushStudy";
+
+// The two illustrations run at different speeds. Match the approach,
+// closure, release and cut without advancing the meal clock.
+const contact = [
+  [0, 0],
+  [0.14, 0.11],
+  [0.21, 0.326],
+  [0.247, 0.45],
+  [0.277, 0.73],
+  [0.293, 0.83],
+  [0.362, 0.985],
+  [1, 1],
+];
+export function pairPhase(t: number, toCell = false) {
+  const x = toCell ? 1 : 0,
+    y = 1 - x;
+  for (let i = 1; i < contact.length; i++) {
+    const a = contact[i - 1],
+      b = contact[i];
+    if (t <= b[x]) return a[y] + (b[y] - a[y]) * Math.max(0, (t - a[x]) / (b[x] - a[x]));
+  }
+  return 1;
+}
 export function peptideStudy(parent: string, target: string, blocked: boolean): Study {
   const sites: Site[] = [
     {
@@ -64,7 +88,11 @@ export function peptideStudy(parent: string, target: string, blocked: boolean): 
       (blocked
         ? "Hold the pocket closed. The peptide fits, but it cannot reach the enzyme in the cell. Let it open again at the same point in the replay."
         : "Look for the red bond between the gold and peach amino acids. The carrier takes both in from above. Watch where the bond breaks."),
-    back: parent.startsWith("proteolysis") ? "Back to trypsin" : "Back to villus",
+    back: heldBrush(parent)?.pair
+      ? "Back to cell"
+      : parent.startsWith("proteolysis")
+        ? "Back to trypsin"
+        : "Back to villus",
     scope: "Brush border",
     metrics: ["proteinReady", "proteinUptake"],
     opening: "Cut through PepT1",

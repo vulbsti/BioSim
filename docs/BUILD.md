@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Travel with the linked pair](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient) · [PR 1183](https://github.com/vulbsti/BioSim/pull/1183). Select Brush border. Clear the selection before sliding from Enter as a pair to Separate inside. Follow the peach ring out past the nucleus, through the pore and into blood.
+**Current work.** [Visit a carrier at the brush border](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Protein.7&trace=proteinUptake&organ=gut&view=villus~passage~~amino&still=1&phase=.25&angle=with-nutrient) · [PR 1184](https://github.com/vulbsti/BioSim/pull/1184). Choose Brush border → Inside PepT1 → Watch release. Let it stop and try Hold closed. Back to cell restores your view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Link PepT1 to its entry face. A visitor should be able to inspect an individual carrier without leaving the brush, enter the pocket deliberately, hold it closed, and return to the same material, fold and frame. Give the existing protein guide an equally clear continuation from the separate crossing to the whole cell.
+**Next visible work.** Follow the amino-acid example from the portal map into the liver. Keep lobule and blood-channel selection on its guide and check how clearly the sample can be recognized in blood and tissue fluid.
 
-**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five focused tests cover carrier registration, material switching, separation inside the cell and rewind. At 1366, 390 and 320 pixels the browser selected the brush in place, stepped through separation, changed to glucose and back and revisited the held crossing. The route from one stomach cut to PepT1 ran at all three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1178 passed all 777 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Six targeted checks cover the linked pair, its return address and the glucose controls. At 1366, 390 and 320 pixels the browser compared held and released positions, verified the action cleared the labels, opened the shared link and returned to the cell. The ordinary trypsin and villus route was also exercised. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Move from a selected cell into a working PepT1 carrier and back · [PR 1184](https://github.com/vulbsti/BioSim/pull/1184)
+
+The brush border at a fold, a particular villus or its enlarged cell opens the peptide carrier at a matching event. Watch release holds the pair near the enzyme. Hold closed shows where the pair would stay at that instant. A shared pocket link restores the cell, chosen projection, sample, viewing angle and phase. See in cell carries the independent protein guide onward from the separate molecular study.
 
 ### 1 January · See the pair separate inside the absorbing cell · [PR 1183](https://github.com/vulbsti/BioSim/pull/1183)
 

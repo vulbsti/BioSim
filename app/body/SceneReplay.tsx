@@ -160,6 +160,27 @@ export function ScenePlay({ d, clock, label, outflow }: Clip & { label: string; 
     </button>
   );
 }
+// Use the same end frame for the open and held pocket. A visitor can
+// toggle the gate while comparing the pair without restarting the meal.
+export function WatchPair({ d, clock, show }: Clip & { show: () => void }) {
+  const playing = useSyncExternalStore(clock.watch, () => clock.playing);
+  return (
+    <button
+      type="button"
+      className="playMoment"
+      onClick={() => {
+        if (playing) return clock.pause();
+        show();
+        clock.seek(0.326);
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) clock.seek(0.78);
+        else clock.playTo(0.78, 1.35);
+      }}
+    >
+      {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      {playing ? "Pause crossing" : d.blocked ? "Watch held pair" : "Watch release"}
+    </button>
+  );
+}
 // The bottom player can still scrub this same clock or continue past
 // the handoff. A visitor who pauses the close-up can resume in place.
 export function WatchEntry({ d, clock }: Clip) {

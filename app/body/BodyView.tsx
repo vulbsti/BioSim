@@ -273,7 +273,7 @@ import { glandState } from "./sweat";
 import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
-import { ScenePlay, WatchEntry, StorageEnzyme, type SceneClock } from "./SceneReplay";
+import { ScenePlay, WatchEntry, WatchPair, StorageEnzyme, type SceneClock } from "./SceneReplay";
 import {
   passageSeconds,
   passageLabel,
@@ -2730,7 +2730,9 @@ export function BodyView(props: Props) {
     );
   }
   const heldCell: ReturnType<typeof heldBrush> =
-    depth?.kind === "brush" || depth?.kind === "glut2" ? heldBrush(depth.parent) : depth?.cellFuel?.cell;
+    depth?.kind === "brush" || depth?.kind === "glut2" || depth?.kind === "pept1"
+      ? heldBrush(depth.parent)
+      : depth?.cellFuel?.cell;
   const [ride, trackNutrient] = useState<boolean | "cell">(
     mark?.zone === "at-enterocyte" || heldCell?.framed
       ? "cell"
@@ -2989,7 +2991,8 @@ export function BodyView(props: Props) {
       !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
-  const atBrush = depth?.transfer === "glucose" && depth.crossingPart === "brush";
+  const atPair = depth?.transfer === "amino" && depth.crossingPart === "brush";
+  const atBrush = atPair || (depth?.transfer === "glucose" && depth.crossingPart === "brush");
   const atExit = depth?.transfer === "glucose" && depth.crossingPart === "base";
   const pumpFromMotor = depth?.cellFuel?.cell?.pump;
   const atMitochondria = depth?.kind === "villus" && depth.crossingPart === "mitochondria";
@@ -3010,8 +3013,13 @@ export function BodyView(props: Props) {
           : atBrush || atExit
             ? () => {
                 props.clip?.pause();
-                if (atBrush) setBrushZoom("sglt");
-                setOpenings((prev) => ({ ...prev, [atExit ? "glut2" : "brush"]: atExit ? 96 : 82 }));
+                if (atPair)
+                  setPeptideView((props.clip?.current ?? 0) > 0.265 ? "peptide-release" : "peptide-pocket");
+                else if (atBrush) setBrushZoom("sglt");
+                setOpenings((prev) => ({
+                  ...prev,
+                  [atExit ? "glut2" : atPair ? "pept1" : "brush"]: atExit ? 96 : atPair ? 91 : 82,
+                }));
                 const orbit = new URLSearchParams(props.bookmark.current?.()).get("orbit");
                 study(
                   brushEntry(
@@ -3032,7 +3040,9 @@ export function BodyView(props: Props) {
         : atExit
           ? "Glucose exit"
           : atBrush
-            ? "Glucose entry"
+            ? atPair
+              ? "Inside PepT1"
+              : "Glucose entry"
             : props.id === "drink"
               ? "To gut veins"
               : depth.transfer === "fat"
@@ -6845,8 +6855,10 @@ export function BodyView(props: Props) {
           size = Math.max(6.45, 8.2 / camera.aspect);
           center.set(0.17, 0.26, 0.1);
         } else if (live.current.zone === "peptide-release") {
-          size = Math.max(5.9, 7.1 / camera.aspect);
-          center.set(0, -4, 0.68);
+          // Compare the position in a held pocket to the release at
+          // the enzyme below. Both need to fit during a gate change.
+          size = Math.max(8.38, 7.73 / camera.aspect);
+          center.set(0, -1.98, 0.48);
         } else {
           size = Math.max(15.7, 13.6 / camera.aspect);
           center.set(0.19, -0.23, 0.15);
@@ -8626,6 +8638,7 @@ export function BodyView(props: Props) {
           "villus",
           "tunnel",
           "gastric-fluid",
+          "pept1",
           "liver-cut",
           "sinusoids",
           "sinusoid-wall",
@@ -11243,7 +11256,7 @@ export function BodyView(props: Props) {
           travelTo.current(78);
         if (reframe)
           entryPoint =
-            depth?.kind === "brush" || depth?.kind === "glut2"
+            depth?.kind === "brush" || depth?.kind === "glut2" || depth?.kind === "pept1"
               ? heldBrush(depth.parent)
               : depth?.cellFuel?.cell;
         if (reframe) entryView = depth?.kind === "villus" ? entryAtCell(depth.parent) : undefined;
@@ -26830,6 +26843,16 @@ export function BodyView(props: Props) {
         inTransit(props.frame, depth.transfer) &&
         props.clip && <WatchEntry d={depth} clock={props.clip} />}
 
+      {state === "ready" && !maximized && depth?.kind === "pept1" && props.clip && (
+        <WatchPair
+          d={depth}
+          clock={props.clip}
+          show={() => {
+            setPeptideView("peptide-release");
+            setOpenings((prev) => ({ ...prev, pept1: 91 }));
+          }}
+        />
+      )}
       {state === "ready" && !maximized && props.guidedPassage && atCrumb && !depth.byGel && props.clip && (
         <ScenePlay d={depth} clock={props.clip} label="Watch it tear" />
       )}
