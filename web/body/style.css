@@ -18239,6 +18239,13 @@ body:has(.whereAtlas[open]) {
   border-color: transparent;
   background: transparent;
 }
+.whole .firstMouthful .arrivalStops button.firstMix {
+  color: #072524;
+  font-weight: 650;
+  background: #99eddb;
+  border-color: #99eddb;
+}
+.whole .firstMouthful .arrivalStops button:is(:hover, :focus-visible),
 .whole .firstMouthful button:is(:hover, :focus-visible) {
   color: #0d282d;
   background: #9de7d5;

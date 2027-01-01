@@ -493,11 +493,13 @@ export function FirstMouthful({
   s,
   water,
   clock,
+  onward,
   finish,
 }: {
   s: Replay;
   water: boolean;
   clock: number;
+  onward?: { at: string; open: () => void };
   finish: (play: boolean) => void;
 }) {
   const seq = s.sequence!;
@@ -559,9 +561,18 @@ export function FirstMouthful({
         <button type="button" onClick={() => seq.seek(seq.start)}>
           First {name}
         </button>
-        <button type="button" onClick={() => seq.seek(seq.join + 166)}>
-          Filling
-        </button>
+        {onward ? (
+          <button type="button" className="firstMix" onClick={onward.open}>
+            {water ? "Flow" : "Mix"} at {onward.at}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => seq.seek(s.filling && seq.at < seq.end ? seq.end : seq.join + 166)}
+          >
+            {s.filling && seq.at < seq.end ? (water ? "Full drink" : "Full meal") : "Filling"}
+          </button>
+        )}
         <button type="button" onClick={() => finish(true)}>
           Play from 0:00
         </button>

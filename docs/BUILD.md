@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [Watch the liquid rise from inside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=down-inlet&pose=0,0,1,0,0,0&phase=.13&cut=99) · [PR 1178](https://github.com/vulbsti/BioSim/pull/1178). Turn to face the folds and play. The available path shortens as the liquid rises to the pH sensor. The **Ring** end of the slider changes to **Juice**. Move back over the same film at 24 seconds or return to the section.
+**Current work.** [Go from the first bite into digestion](http://localhost:3016/body/) · [PR 1179](https://github.com/vulbsti/BioSim/pull/1179). Choose Meal → First bite. When the stomach fills, choose Mix at 0:30. Stop on a squeeze, then choose Watch the outlet. Water offers the equivalent route from the first sip.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go from a fresh Meal to the first bite and check how a visitor carries it into the later meal. Make the next useful step obvious on a phone. Keep the swallowing replay separate from the digestion clock and retain the meal choice.
+**Next visible work.** Follow the release of juice from the stomach wall into the pool and the food itself. Make this process visible in the first visit, check the connections between the section and the close view and compare the same event under different prepared inputs.
 
-**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Five targeted model checks cover the moving front, matching walls and independent pH and surface data. At 1366, 390 and 320 pixels the browser approached the ring, selected it in place, followed the rising liquid, visited wall detail, returned to the held cut and reopened a link. Checked frames during opening, rise, clearance and the later wash. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1174 passed all 775 Body and 21 Pulse checks. The long browser tour has been exercised in sections. At 1366, 390 and 320 pixels the browser started at the end of a mixed meal or the start of water, entered the first moving sample, held a squeeze through the outlet and continued into the gut. The earlier arrival, return and link checks also passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · Follow the first bite into the first moving sample · [PR 1179](https://github.com/vulbsti/BioSim/pull/1179)
+
+From the first swallow on the body, wait or skip to the full stomach. Start the guided squeeze at the first sampled outflow for that meal or drink. The current dose and recipe carry through. Play from zero, return to the original body time, and the separate time-zero view within the filling stomach remain available.
 
 ### 1 January · Travel between the pH sensor and the moving ring · [PR 1178](https://github.com/vulbsti/BioSim/pull/1178)
 

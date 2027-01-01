@@ -49892,4 +49892,42 @@ async function inspectBloodAndTissue(
     await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Start at opposite ends of the experiment. A complete arrival
+    // enters the first moving sample of this particular meal or drink.
+    const arrivals = p.getByLabel("First swallow through filling"),
+      time = p.getByLabel("Experiment time", { exact: true });
+    const wave = p.getByLabel("Scrub stomach contraction");
+    for (const water of [false, true]) {
+      await p.goto(
+        url +
+          (water ? "?case=drink&dose=600&t=0&live=1&still=1" : "?case=meal&dose=75&t=240&food=mixed&live=1"),
+      );
+      await ready();
+      await click(water ? "First sip" : "First bite");
+      await click("Filling");
+      const next = water ? "Flow at 0:30" : "Mix at 0:30";
+      assert.equal(await p.getByRole("button", { name: next }).count(), 0);
+      await click(water ? "Full drink" : "Full meal");
+      assert.equal(await arrivals.inputValue(), await arrivals.getAttribute("max"));
+      await click(next);
+      await p.locator(".bodyScene[data-first-wave=cutaway] canvas[data-tissue=cutaway]").waitFor();
+      await p
+        .getByRole("button", { name: water ? "Play this scene" : "Pause this scene", exact: true })
+        .waitFor();
+      assert.equal(await time.inputValue(), "1");
+      const query = new URL(p.url()).searchParams;
+      assert.equal(query.get("path"), water ? "Water.2" : "Carbs.3");
+      assert.equal(query.get("dose"), water ? "600" : "75");
+      if (!water) assert.equal(query.get("food"), "mixed");
+      await wave.fill("28");
+      await click("Watch the outlet");
+      await p.locator(".bodyScene[data-first-wave=antrum] canvas[data-tissue=antrum]").waitFor();
+      assert.equal(await wave.inputValue(), "28");
+      assert.equal(await time.inputValue(), "1");
+      await click(water ? "Move into the gut" : "Round the bend");
+      await p.locator("canvas[data-tissue=bend]").waitFor();
+      assert.equal(await time.inputValue(), "1");
+    }
+  }
 }

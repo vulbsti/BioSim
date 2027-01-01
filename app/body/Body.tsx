@@ -6320,6 +6320,12 @@ export default function Body() {
     );
   // One route into the current moment. Leave free selection and the
   // separate first-bite and first-sip replays where they are.
+  // Fills precede time zero. Use the first actual movement of this
+  // meal, even if the visitor started at a much later or empty frame.
+  const afterFilling =
+    swallowSample && replay.sequence && replay.sequence.at === replay.sequence.end && !pending
+      ? data.frames.findIndex((f) => followingAllowed(entryAt(f, 0)))
+      : -1;
   const investigationStart =
     watchHome && !swallowSample && !poolSample
       ? id === "run"
@@ -6328,6 +6334,15 @@ export default function Body() {
           ? readPath("heat", false, "Cooling.signal")
           : pathSelection(id, mixed, "stomach", "cutaway", following, false)
       : undefined;
+  function beginInvestigation(start: PathPosition, at?: number) {
+    homeGuide.current = { path: start.path.label, watch, trace: wholeMetric, windows };
+    if (at !== undefined) seek(at);
+    takeStop(start);
+    // Starting from home or completed arrivals can play one wave.
+    // A return trip and a link retain their held phase.
+    if (start.path.stops[start.index].view === "cutaway")
+      enterInside.current?.prepare("cutaway", false, at !== undefined ? "first-outflow" : "first-wave");
+  }
   const revealControls = () => {
     setShowHome(false);
     maximize(false);
@@ -6522,19 +6537,7 @@ export default function Body() {
                   type="button"
                   disabled={pending}
                   title={investigationStart.path.title}
-                  onClick={() => {
-                    homeGuide.current = {
-                      path: investigationStart.path.label,
-                      watch,
-                      trace: wholeMetric,
-                      windows,
-                    };
-                    takeStop(investigationStart);
-                    // Only this deliberate start plays a single wave. A link,
-                    // a return trip and the full guide keep their held phase.
-                    if (investigationStart.path.stops[investigationStart.index].view === "cutaway")
-                      enterInside.current?.prepare("cutaway", false, "first-wave");
-                  }}
+                  onClick={() => beginInvestigation(investigationStart)}
                 >
                   {
                     {
@@ -8471,6 +8474,18 @@ export default function Body() {
             s={replay}
             water={id === "drink"}
             clock={frame.time}
+            onward={
+              afterFilling >= 0
+                ? {
+                    at: timeLabel(data.frames[afterFilling].time),
+                    open: () =>
+                      beginInvestigation(
+                        pathSelection(id, mixed, "stomach", "cutaway", following, false),
+                        afterFilling,
+                      ),
+                  }
+                : undefined
+            }
             finish={(fromStart) => {
               replay.seek(replay.frame);
               choose(null);

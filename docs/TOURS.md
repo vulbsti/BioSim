@@ -283,6 +283,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[From the first bite into digestion](http://localhost:3016/body/).** Open **Meal → First bite**. Let the mouthfuls arrive or use **Filling → Full meal**. Choose **Mix at 0:30** to see the first sampled squeeze with outflow. Hold that squeeze and choose **Watch the outlet**. The cutaway and the inside view use the same moment. Try **Water → First sip** for the liquid version. **Play from 0:00** runs the body clock from intake instead.
+
 **[Watch the liquid rise from inside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=down-inlet&pose=0,0,1,0,0,0&phase=.13&cut=99).** Start at the dark folds inside the open ring. Play or slide to 14 seconds. Watch the froth approach and the sensor come into view as you travel up with the liquid. At 24 seconds move the upper slider toward **Ring**. Look for what stays behind. Open **Wall detail**, then return by **Tube** and **Section**.
 
 **[Follow the lining into the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6).** Move the event to 5 seconds. Follow the pale wall into the darker folds where the stomach begins. At 14 seconds juice covers the wall. At 24 seconds a film remains. Choose **pH only** to see which detail needed an independent observation.
