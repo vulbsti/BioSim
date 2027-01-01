@@ -5,7 +5,7 @@ import { protein } from "./muscleProteins";
 import { signalStation, veinAt, trunkAt, type IsletOutlet } from "./insulinRoute";
 import type { stations } from "./vascular";
 
-// The portal wall and contents use the same signed centreline distance.
+// The liver's vessel walls and contents share a signed centreline distance.
 // During this replay all sizes and spacing are illustrative. A sampled
 // outlet joins halfway along its own segment and cannot light its upstream arm.
 export function portalPhase(segment: VesselGraph["segments"][number], mm: number, entry = 0) {
@@ -46,9 +46,36 @@ function material(lit: boolean) {
   });
 }
 
-export function portalBlood(graph: VesselGraph, paths: ReturnType<typeof stations>) {
+// The graph assigns one radius to a whole segment. In the atlas a
+// branch can taper sharply. Measure clearance to that part's own
+// triangles at its centreline stations once, on first inspection.
+type VesselSurface = { geometry: T.BufferGeometry; start: number; count: number };
+function fitStation(surface: VesselSurface) {
+  const { geometry: g, start, count } = surface,
+    index = g.index!,
+    points = g.getAttribute("position");
+  const tri = new T.Triangle(),
+    foot = new T.Vector3();
+  return (centre: T.Vector3) => {
+    let closest = Infinity;
+    for (let i = start; i < start + count; i += 3) {
+      tri.a.fromBufferAttribute(points, index.getX(i));
+      tri.b.fromBufferAttribute(points, index.getX(i + 1));
+      tri.c.fromBufferAttribute(points, index.getX(i + 2));
+      tri.closestPointToPoint(centre, foot);
+      const sq = foot.distanceToSquared(centre);
+      if (sq < closest) closest = sq;
+    }
+    return Math.sqrt(closest);
+  };
+}
+export function portalBlood(
+  graph: VesselGraph,
+  paths: ReturnType<typeof stations>,
+  surfaces?: Map<string, VesselSurface>,
+) {
   const group = new T.Group();
-  group.name = "Portal contents";
+  group.name = "Blood in the liver vessels";
   group.renderOrder = 11;
   const cells = new T.InstancedMesh(biconcaveDisc(20, 14), material(false), 960);
   // Start a local depth pass inside the transparent cutaway. Surrounding
@@ -67,7 +94,14 @@ export function portalBlood(graph: VesselGraph, paths: ReturnType<typeof station
     batch.setColorAt(0, new T.Color());
     group.add(batch);
   }
-  const spans = [...paths.values()].flat().filter((l) => graph.segments[l.segment].circuit === "portal");
+  const all = [...paths.values()]
+    .flat()
+    .map((l) => ({ ...l, fit: undefined as [number, number] | undefined }));
+  const inflow = all.filter((l) => graph.segments[l.segment].circuit === "portal");
+  // These are separate vessels. The graph has no liver capillary bridge.
+  const outflow = all.filter(
+    (l) => graph.segments[l.segment].circuit === "venous" && graph.segments[l.segment].share.hepatic,
+  );
   const shift = new T.Vector3(),
     tangent = new T.Vector3(),
     east = new T.Vector3(),
@@ -83,50 +117,67 @@ export function portalBlood(graph: VesselGraph, paths: ReturnType<typeof station
     at: number,
     sections: readonly number[],
     levels: Float32Array,
-    signal: number,
+    signal: number | { leaving: number; mixed: number },
     via?: IsletOutlet,
     chosen = "",
   ) {
     // Match the magnified wall's saturating display. Keep the sample
     // fixed to a passing group so it does not flicker as the camera turns.
-    const density = signal / (signal + 5);
+    const returning = typeof signal !== "number";
     cells.count = insulin.count = 0;
-    for (const l of spans) {
+    for (const l of returning ? outflow : inflow) {
       const id = l.segment,
         s = graph.segments[id];
-      if (sections[id] !== 1 || !levels[id] || (chosen && s.part !== chosen)) continue;
-      const r = s.radiusMm;
+      const section = sections[id];
+      if (
+        (returning ? section !== 2 && section !== 6 : section !== 1) ||
+        !levels[id] ||
+        (chosen && s.part !== chosen)
+      )
+        continue;
+      const amount = returning ? (section === 6 ? signal.leaving : signal.mixed) : signal;
+      const density = amount / (amount + 5);
+      if (!l.fit) {
+        const surface = surfaces?.get(s.part),
+          sample = surface && fitStation(surface);
+        l.fit = sample
+          ? [sample(l.from), sample(tangent.copy(l.from).addScaledVector(l.dir, l.span))]
+          : [s.radiusMm, s.radiusMm];
+      }
       const a = l.base * l.sign,
         b = a + l.span * l.sign;
-      const lo = Math.max(Math.min(a, b), via?.segment === id ? via.mm : -Infinity),
+      const lo = Math.max(Math.min(a, b), !returning && via?.segment === id ? via.mm : -Infinity),
         hi = Math.max(a, b);
       if (lo >= hi) continue;
       tangent.copy(l.dir).multiplyScalar(l.sign);
       east.crossVectors(tangent, Math.abs(tangent.z) > 0.87 ? side : up).normalize();
       north.crossVectors(tangent, east);
-      const strands = r > 3.6 ? 3 : r > 2.65 ? 2 : 1;
+      const strands = s.radiusMm > 9 ? 5 : s.radiusMm > 3.6 ? 3 : s.radiusMm > 2.65 ? 2 : 1;
       for (let lane = 0; lane < strands; lane++) {
         const step = 6.57 + lane * 0.52;
-        const offset = at * (1940 - 94 * lane) + lane * 2.36;
+        const offset = at * ((returning ? 1700 : 1940) - 94 * lane) + lane * 2.36;
         for (let i = Math.floor((lo - offset) / step); ; i++) {
           const d = i * step + offset + step * 0.31 * Math.sin(i * 23.19 + lane * 14.82);
           if (d >= hi) break;
           if (d < lo) continue;
+          const local = (d - a) * l.sign;
+          const r = Math.min(s.radiusMm, T.MathUtils.lerp(l.fit[0], l.fit[1], local / l.span));
+          if (r < 0.16) continue;
           // Only the plasma carries insulin. Leave the discs opaque
           // and show folded protein between them as the signal arrives.
-          const age = at - portalPhase(s, d, via?.mm);
+          const age = at - (returning ? signalStation(s, d) : portalPhase(s, d, via?.mm));
           const cargo =
-            lane === 0 &&
+            (lane === 0 || (returning && r > 4.9 && lane === 2)) &&
             r > 1.22 &&
             age >= -0.003 &&
             age < 0.039 &&
-            T.MathUtils.euclideanModulo(i * 0.61803, 1) < density;
+            T.MathUtils.euclideanModulo(i * 0.61803 + lane * 0.22, 1) < density;
           const size = Math.min(r * (strands === 1 ? 0.649 : 0.488), 2.29);
           const angle = 0.75 + (lane * 2 * Math.PI) / strands + 1.14 * Math.sin(i * 16.83 + 0.092 * d);
           shift.copy(east).multiplyScalar(Math.cos(angle)).addScaledVector(north, Math.sin(angle));
           o.position
             .copy(l.from)
-            .addScaledVector(l.dir, (d - a) * l.sign)
+            .addScaledVector(l.dir, local)
             .addScaledVector(shift, r * (strands === 1 ? 0.18 : 0.4 + 0.095 * Math.sin(i * 1.95)));
           o.quaternion.setFromUnitVectors(axis, tangent);
           o.rotateY(i * 2.396 + lane);
@@ -140,10 +191,10 @@ export function portalBlood(graph: VesselGraph, paths: ReturnType<typeof station
           if (cargo && insulin.count < insulin.instanceMatrix.count) {
             o.position
               .copy(l.from)
-              .addScaledVector(l.dir, (d - a) * l.sign)
+              .addScaledVector(l.dir, local)
               .addScaledVector(shift, -0.22 * r)
-              .addScaledVector(north, 0.25 * r);
-            o.scale.setScalar(Math.min(r * 0.52, 2.77));
+              .addScaledVector(north, (lane === 0 ? 0.25 : -0.25) * r);
+            o.scale.setScalar(Math.min(r * 0.52, returning ? 3.42 : 2.77));
             o.rotateY(at * 67 + 1.61 * i);
             o.updateMatrix();
             insulin.setColorAt(insulin.count, pigment.setRGB(0.25, 1, 0.89));

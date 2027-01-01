@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 1 January 2027
 
-**Current work.** [See blood entering the liver](http://localhost:3016/body/?case=meal&dose=75&t=48&watch=insulin&signalAt=143&live=1&still=1) · [PR 1196](https://github.com/vulbsti/BioSim/pull/1196). Choose **See portal flow**. Drag toward the liver. Tap **Portal vein** to isolate it in place, then **Go inside** to ride with insulin.
+**Current work.** [What stays in the blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=insulin-capture~sinusoids!body!tissue&phase=.95&still=1&angle=whole-bud&pose=0,0,1,0,0,0&signalFrom=255&live=1) · [PR 1197](https://github.com/vulbsti/BioSim/pull/1197). Choose **Follow blood out** and **See blood leaving liver**. Move towards the heart. Tap a hepatic vein and the wide vein just under the heart. Compare the reading leaving the liver with the mixed return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the rest of the insulin after uptake. Check what the visitor can see between the closed sac and the heart, and whether the difference between liver inflow, removal and mixed venous blood is visible. Test the handoff with a single meal minute held.
+**Next visible work.** Make changing sensitivity visible in the body’s muscle window. Compare usual and half sensitivity at the same meal minute and the same replay position. At minute 24, stop eight, the current crop and caption conceal most of the difference that Compare both already shows. Make it possible to follow one sugar and distinguish the signal, carrier and outcome. Check early and unchanged cases.
 
-**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Tested flow along the selected centreline, limits at the islet outlet, phase reversal and changes in simulated insulin. Opened a phone link on desktop and back. Checked the release, vessel, lumen, liver, receptor and return at widths 320, 390 and 1366. Cell sizes and speeds are illustrative. The examples do not track a particular molecule across branches. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Snapshot 1195 passed all 785 Body and 21 Pulse checks. The long browser tour has been exercised in sections. Checked the liver outlet and return separately, inspected the original mesh edges and compared both sides of the liver at close range. Replayed the handoff from the closed sac and tapped the vena cava at widths 320, 390 and 1366, including saved views and the exit to the heart. Particle clearance between surface samples is approximate. This illustrates a pooled level, not a measurement at the tap. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -137,6 +137,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 1 January · See the insulin that stays in circulation · [PR 1197](https://github.com/vulbsti/BioSim/pull/1197)
+
+At the fourth insulin stop, trace red cells and enlarged insulin through the hepatic veins toward the vena cava. The examples use the liver-outflow and pooled venous levels on the respective sides. Both liver views keep the original atlas walls at close range. Cells taper with the measured room inside each branch.
 
 ### 1 January · Follow insulin in a moving portal vein · [PR 1196](https://github.com/vulbsti/BioSim/pull/1196)
 

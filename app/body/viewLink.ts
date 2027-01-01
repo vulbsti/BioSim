@@ -9,9 +9,9 @@ function bounded(params: URLSearchParams, name: string, max: number) {
   if (Number.isFinite(x) && x >= 0 && x <= max) return x;
 }
 export function readView(params: URLSearchParams) {
-  // Only the portal stop offers a magnified fit within a whole-body orbit.
+  // The two liver vessel stops offer a closer fit within a whole-body orbit.
   const at = Number(params.get("signalAt"));
-  const portal = params.get("angle") === "insulin" && at >= 76 && at < 201;
+  const portal = params.get("angle") === "insulin" && ((at >= 76 && at < 201) || (at >= 301 && at < 393));
   const pose = cameraOrbit(params.get("pose"), portal ? 0.05 : undefined);
   const frozen = params.get("still") === "1";
   const tubeSite = params.get("tubeSite");

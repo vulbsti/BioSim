@@ -50796,4 +50796,62 @@ async function inspectBloodAndTissue(
     assert.notEqual(await angle(), close);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=insulin-capture~sinusoids!body!tissue&phase=.95&still=1&angle=whole-bud&pose=0,0,1,0,0,0&signalFrom=255&live=1",
+    );
+    await ready();
+    await click("Follow blood out");
+    const stage = p.locator(".bodyScene[data-state=ready]:not([data-preparing])"),
+      cv = stage.locator("canvas[data-camera]"),
+      rail = p.getByLabel("Follow insulin through blood");
+    await cv.and(p.locator('[data-signal-at="0.301"]')).waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    const home = await camera();
+    await click("See blood leaving liver");
+    const outlet = stage.and(p.locator('[data-portal-close="outflow"]'));
+    await outlet.waitFor();
+    await rail.fill("334");
+    await outlet.locator('canvas[data-signal-at="0.334"]').waitFor();
+    const focus = await camera();
+    assert.notEqual(focus, home);
+    assert.match(
+      await p.locator(".signalReplay").innerText(),
+      /Leaving liver 4\.16×[\s\S]*Mixed return[\s\S]*3\.01×/,
+    );
+    await click("Inspect lit vessel");
+    await outlet.locator("canvas[data-signal-wall]").waitFor();
+    assert.equal(await camera(), focus);
+    await click("Clear vessel selection");
+    await rail.fill("379");
+    await outlet.locator('canvas[data-signal-at="0.379"]').waitFor();
+    const box = (await cv.boundingBox())!;
+    // The vena cava enters the right atrium near (-15,1253,15) mm.
+    const span = (+focus!.split(",")[2] - 35) * 0.48;
+    const x = box.x + box.width / 2 + (9 * box.height) / span,
+      y = box.y + box.height / 2 - (38 * box.height) / span;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const cava = outlet.locator('canvas[data-signal-wall="FJ3441"]');
+    await cava.waitFor();
+    assert.equal(await camera(), focus);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Clear vessel selection");
+    await click("Return to route view");
+    await outlet.waitFor({ state: "detached" });
+    await p.waitForTimeout(270);
+    assert.equal(await camera(), home);
+    await p.goto(saved);
+    await ready();
+    await cava.waitFor();
+    assert.equal(await camera(), focus);
+    await click("Clear vessel selection");
+    await rail.fill("393");
+    await cv.and(p.locator('[data-signal-at="0.393"]')).waitFor();
+    assert.notEqual(await camera(), focus);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

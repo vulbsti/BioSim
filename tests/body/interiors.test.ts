@@ -26821,3 +26821,41 @@ test("Only the portal stop can reopen a magnified route pose", () => {
   q.set("angle", "pump");
   assert.equal(readView(q), undefined);
 });
+
+test("Insulin remaining after the liver enters the return without crossing a fictitious vessel", async () => {
+  const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  const { portalBlood } = await import("../../app/body/portalBlood");
+  const { insulinSections } = await import("../../app/body/insulinRoute");
+  const { stations, connectedSegments } = await import("../../app/body/vascular");
+  const paths = stations(g),
+    marks = insulinSections(g, connectedSegments(g));
+  const levels = new Float32Array(marks.length).fill(1);
+  const view = portalBlood(g, paths),
+    f = timeline("meal", 75)[48];
+  const sample = (id: string, t: number, leaving = f.liverInsulin, mixed = f.venousInsulin) => {
+    view.draw(t, marks, levels, { leaving, mixed }, undefined, id);
+    return [view.cells.count, view.insulin.count];
+  };
+  const right = "FJ2416",
+    cava = "FJ3441";
+  assert.deepEqual(sample("FJ1853", 0.334), [0, 0], "the portal vein belongs to the earlier stop");
+  const early = sample(right, 0.334),
+    late = sample(cava, 0.379);
+  assert.ok(early[0] > 0 && early[1] > 0 && late[0] > 0 && late[1] > 0);
+  assert.equal(sample(cava, 0.334)[1], 0);
+  assert.equal(sample(right, 0.379)[1], 0);
+  assert.deepEqual(sample(right, 0.334, 0), [early[0], 0]);
+  assert.deepEqual(sample(cava, 0.379, 0), late);
+  assert.deepEqual(sample(cava, 0.379, 9, 0), [late[0], 0]);
+  assert.deepEqual(sample(right, 0.334, f.liverInsulin, 0), early);
+  for (const n of [301, 334, 357, 379, 392]) {
+    sample("", n / 1000);
+    assert.ok(
+      view.cells.count < view.cells.instanceMatrix.count &&
+        view.insulin.count < view.insulin.instanceMatrix.count,
+    );
+  }
+  view.dispose();
+});

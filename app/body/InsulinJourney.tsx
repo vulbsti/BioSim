@@ -514,10 +514,29 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
-      {index === 1 && !replay.paths && !replay.wall && (
-        <button type="button" className="depotStart portalFit" onClick={portalFit}>
-          {nearPortal && <span aria-hidden="true">Teal insulin · Enlarged</span>}
-          {nearPortal ? "Return to route view" : "See portal flow"}{" "}
+      {(index === 1 || index === 3) && !replay.paths && !replay.wall && (
+        <button
+          type="button"
+          className="depotStart portalFit"
+          onClick={portalFit}
+          aria-description={
+            nearPortal
+              ? index === 3
+                ? "Insulin leaving the liver is " +
+                  display(frame, "liverInsulin") +
+                  " times resting arterial insulin."
+                : "Teal folds show enlarged insulin."
+              : undefined
+          }
+        >
+          {nearPortal && (
+            <span aria-hidden="true">
+              {index === 3
+                ? "Leaving liver " + display(frame, "liverInsulin") + "×"
+                : "Teal insulin · Enlarged"}
+            </span>
+          )}
+          {nearPortal ? "Return to route view" : index === 3 ? "See blood leaving liver" : "See portal flow"}{" "}
           <ChevronRight size={15} aria-hidden="true" />
         </button>
       )}
@@ -613,9 +632,13 @@ export function RoutePlayer({
           >
             <small>
               {index + 1 - first} of {signalStops.length - first} ·{" "}
-              {replay.paths ? "Shared path · meal only" : "Illustrated sequence"}
+              {replay.paths
+                ? "Shared path · meal only"
+                : nearPortal && index === 3
+                  ? "Teal insulin · enlarged"
+                  : "Illustrated sequence"}
             </small>
-            <strong>{title}</strong>
+            <strong>{nearPortal && index === 3 ? "Mixed return" : title}</strong>
           </button>
         )}
         <b>

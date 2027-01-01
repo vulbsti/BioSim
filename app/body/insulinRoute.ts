@@ -158,6 +158,7 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=bloodRoute(6.);
   if(sharedPath>0. && (segment==1.||segment==6.)) segment=0.;
  float cue=hormoneLevels.w;
+ if(portalDetail==2. && segment==1.)return vec4(baseColor*.57,.021+.018*edge);
  if(segment<.5 || circulation.w<=0.) return vec4(baseColor*.59,.025+.027*edge);
  bool portal=segment==1.;
  bool hepatic=segment==6.;
@@ -189,10 +190,11 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
    float outline=(portal||hepatic)?.56:mix(.19,.5,major);
    float detail=portal||hepatic?1.:mix(.24,1.,major);
    float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
-   if(portalDetail>0. && portal){
+   if((portalDetail==1. && portal)||(portalDetail==2. && returning && circulation.z<.5)){
      // Keep a dark red lumen while the band of plasma moves past.
      vec3 wet=mix(vec3(.34,.115,.149),vec3(.88,.47,.43),edge)*(.71+.45*relief);
      vec3 flush=mix(wet,signal,.059*arrived+.14*trail)+vec3(.01,.11,.084)*front;
+     if(portalDetail==2.) flush=mix(wet,vec3(.24,.69,.63)*relief,.084*arrived+.34*trail)+vec3(.014,.13,.076)*front;
      return inspectWall(flush,wet,.24*signal,edge,major,.71+.26*edge);
    }
    // Hold the selected wall in place, with the original moving band.
