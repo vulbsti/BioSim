@@ -516,7 +516,7 @@ import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
-import { beadAge, beadPresent, beadStage, evaporates, skinClock } from "./skinSurface";
+import { beadAge, beadPresent, beadStage, evaporates, skinClock, surfaceClock } from "./skinSurface";
 import {
   atEmission,
   chosenSkin,
@@ -572,6 +572,13 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck, ciliaSetting } from "./airwayStudy";
+import {
+  CoolingPair,
+  coolingReadings,
+  coolingLens,
+  type SweatView,
+  type CoolingReading,
+} from "./CoolingPair";
 import { EffortPair, effortLens, type EffortReading } from "./EffortPair";
 import { GlobinSites, placeGlobinSites } from "./GlobinSites";
 import { bloodSaturation, boundSites, lungProtein } from "./bloodStudy";
@@ -2263,7 +2270,7 @@ export function BodyView(props: Props) {
   const tracedSkin = props.preview === "skin" && !depth ? chosenSkin(view) : skinDetail;
   const inBodyDrop = props.preview === "skin" ? tracedSkin?.source : undefined;
   const onSkin = !!skinDetail?.anchor || tracedSkin?.source !== undefined;
-  const skinAt = useRef(onSkin ? (mark?.moment ?? 0) : 0);
+  const skinAt = useRef(onSkin || mark?.sweatPair ? (mark?.moment ?? 0) : 0);
   const dropStage = useRef<HTMLSpanElement>(null);
   // A keyboard alternative to catching a plume in the air. This sample
   // on the outer right hand switches fate between the two heat settings.
@@ -4987,6 +4994,69 @@ export function BodyView(props: Props) {
     return () => window.clearTimeout(pending);
   }, [props.switchingTo]);
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
+  const heatAllowed =
+    props.id === "heat" &&
+    !props.focus &&
+    !props.preview &&
+    !depth &&
+    offerPair &&
+    props.windows &&
+    !!props.watch &&
+    !!props.evaporation &&
+    !monitoring &&
+    (props.series.trial === null || props.series.trial === "runoff");
+  const [sweatView, showSweat] = useState<SweatView | undefined>(
+    mark?.sweatPair && props.id === "heat" && props.series.trial === "runoff"
+      ? { original: mark.sweatPair, source: mark.trackedPore }
+      : undefined,
+  );
+  const coolingPair = heatAllowed && props.series.trial === "runoff" ? sweatView : undefined;
+  const coolingReading: CoolingReading =
+    props.metric in coolingReadings ? (props.metric as CoolingReading) : "cooling";
+  const porePath = useRef("");
+  const suggestedPore = useRef(handSite);
+  const [priorSweat, rememberSweat] = useState<{ view: SweatView; reading: CoolingReading }>();
+  function restoreSweat() {
+    if (!priorSweat || !props.evaporation) return;
+    props.skinPreview("");
+    if (!props.evaporation.limited) props.evaporation.change(true);
+    showSweat(priorSweat.view);
+    props.trace(priorSweat.reading);
+    rememberSweat(undefined);
+  }
+  function compareSweat() {
+    if (!props.evaporation) return;
+    const low = props.evaporation.limited;
+    showSweat({ original: low ? "limited" : "usual" });
+    skinAt.current = 0;
+    if (!low) props.evaporation.change(true);
+    props.trace("cooling");
+  }
+  function leaveSweat(low = sweatView?.original === "limited", inspect = false) {
+    showSweat(undefined);
+    if (props.evaporation && low !== props.evaporation.limited) props.evaporation.change(low);
+    if (inspect && porePath.current && sweatView) {
+      rememberSweat({ view: sweatView, reading: coolingReading });
+      props.freeze();
+      props.skinPreview(porePath.current);
+    } else props.trace("sweat");
+  }
+  function holdPore(value: number) {
+    live.current.moving = false;
+    props.freeze();
+    skinAt.current = value;
+  }
+  function trackSweat(source?: number, age = 0.68) {
+    if (source !== undefined) holdPore(age);
+    else if (live.current.coolingPair?.source !== undefined)
+      skinAt.current = surfaceClock(live.current.coolingPair.source, skinAt.current);
+    showSweat((s) => (s ? { ...s, source } : s));
+  }
+  useEffect(() => {
+    if (!heatAllowed && sweatView) showSweat(undefined);
+    if (priorSweat && (props.id !== "heat" || tracedSkin?.source !== priorSweat.view.source))
+      rememberSweat(undefined);
+  }, [heatAllowed, props.id, sweatView, priorSweat, tracedSkin?.source]);
   const compareExercise =
     runningLabels &&
     !legTrace &&
@@ -5103,7 +5173,12 @@ export function BodyView(props: Props) {
   // While a particular vessel is selected, make space for its own
   // explanation and local sample. Clearing restores the same pair.
   const together =
-    offerPair && showWindows && !legSite && !comparingEfforts && (!waterPair || glomerulusState === "ready")
+    offerPair &&
+    showWindows &&
+    !legSite &&
+    !comparingEfforts &&
+    !coolingPair &&
+    (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
   const branchExample = together && livePump ? arteryExample : null;
@@ -5647,6 +5722,7 @@ export function BodyView(props: Props) {
       sectionsShown,
       runningLabels,
       comparingEfforts,
+      coolingPair,
       effortPart,
       allLabels,
       intakeStudy,
@@ -5733,6 +5809,7 @@ export function BodyView(props: Props) {
     sectionsShown,
     runningLabels,
     comparingEfforts,
+    coolingPair,
     effortPart,
     allLabels,
     intakeStudy,
@@ -5803,7 +5880,9 @@ export function BodyView(props: Props) {
   const receivedSoFar = intake ? Math.round(fullAmount * intake.share * 10) / 10 : undefined;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
-    !props.swallow?.sequence && (onTube || (props.shares.length > 0 && (!inside || onLayer) && !monitoring));
+    !coolingPair &&
+    !props.swallow?.sequence &&
+    (onTube || (props.shares.length > 0 && (!inside || onLayer) && !monitoring));
   const renalSplit = props.id === "drink" && renalSection;
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
@@ -6338,7 +6417,8 @@ export function BodyView(props: Props) {
     let chestGlass: { id: string; item: ReturnType<typeof chestLens> } | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
     const oilLens = new T.PerspectiveCamera();
-    const effortCameras = effortLens();
+    const effortCameras = effortLens(),
+      sweatCameras = coolingLens();
 
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -9135,6 +9215,27 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      if (live.current.coolingPair && effects) {
+        const chosen = live.current.coolingPair.source;
+        const at = chosen === undefined ? skinAt.current : surfaceClock(chosen, skinAt.current);
+        const found = sweatCameras.pick(
+          ray,
+          meshes,
+          effects,
+          e.clientX - b.left,
+          e.clientY - b.top,
+          live.current.frame,
+          live.current.reference,
+          at,
+          e.pointerType === "touch",
+          chosen,
+        );
+        if (found)
+          return choice("Sweat · " + skinName(effects.water.sites[found.source].point), () =>
+            trackSweat(found.source, found.age),
+          );
+        return chosen === undefined ? undefined : choice("Show all sweat", () => trackSweat());
+      }
       if (live.current.comparingEfforts) {
         const part = effortCameras.pick(ray, meshes, e.clientX - b.left, e.clientY - b.top);
         if (!part && !live.current.effortPart) return;
@@ -11087,11 +11188,14 @@ export function BodyView(props: Props) {
       const pairMeal = !glucoseSite && pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const effortMode = live.current.comparingEfforts;
-      const sectionKey = effortMode
-        ? effortMode + "." + (live.current.effortPart?.id ?? "")
-        : glucoseSite
-          ? "sensitivity"
-          : (trialView ?? bloodView ?? pair?.[0].key ?? "");
+      const pairHeat = live.current.coolingPair;
+      const sectionKey = pairHeat
+        ? "sweatPair." + (pairHeat.source ?? "all")
+        : effortMode
+          ? effortMode + "." + (live.current.effortPart?.id ?? "")
+          : glucoseSite
+            ? "sensitivity"
+            : (trialView ?? bloodView ?? pair?.[0].key ?? "");
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
         (glucoseSite &&
@@ -11776,7 +11880,7 @@ export function BodyView(props: Props) {
         inflowSeek.current === null &&
         ((!exercisingPair && !fibreLens.current) || lastUse === passage.current) &&
         (!wet || (lastFilm === filmAt.current && lastSkinPass === skinPass.current)) &&
-        ((!skin?.anchor && skin?.source === undefined) || lastBead === skinAt.current) &&
+        ((!pairHeat && !skin?.anchor && skin?.source === undefined) || lastBead === skinAt.current) &&
         (!filtrate || (lastFiltrate === waterAt.current && !!nephronBar.current?.title)) &&
         lastFood === pairedUptake &&
         (!pairedUptake || lastAcross === across.current) &&
@@ -13566,7 +13670,9 @@ export function BodyView(props: Props) {
           );
         }
       }
-      if ((skin?.anchor || skin?.source !== undefined) && moving)
+      if (pairHeat && moving)
+        skinAt.current = wrap(skinAt.current + dt * (pairHeat.source === undefined ? 0.43 : 1 / 6));
+      else if ((skin?.anchor || skin?.source !== undefined) && moving)
         skinAt.current = wrap(skinAt.current + dt / 6);
       lastBead = skinAt.current;
       effects?.update(
@@ -14019,6 +14125,23 @@ export function BodyView(props: Props) {
           } finally {
             swallowTube.side();
           }
+        } else if (pairHeat && effects) {
+          const id = pairHeat.source;
+          porePath.current = id === undefined ? "" : atEmission(effects.water.sites[id].point, id);
+          suggestedPore.current = sweatCameras.draw(
+            renderer,
+            scene,
+            camera,
+            canvas,
+            meshes,
+            effects,
+            f,
+            live.current.reference,
+            live.current.rest,
+            skinAt.current,
+            handSite,
+            id,
+          );
         } else if (effortMode) {
           effortCameras.draw(
             renderer,
@@ -15960,7 +16083,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
-        (comparingEfforts ? " pairedEfforts" : "") +
+        (comparingEfforts || coolingPair ? " pairedEfforts" : "") +
         (depth?.kind === "pancreas-cut" ? " pancreaticCut" : "") +
         (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
@@ -16634,6 +16757,18 @@ export function BodyView(props: Props) {
             />
           ) : monitoring && props.watch?.blood ? (
             <HemoglobinChoice choice={props.watch.blood} />
+          ) : coolingPair ? (
+            <div className="pairCondition choosePore">
+              <button
+                type="button"
+                aria-label={coolingPair.source !== undefined ? "Show all sweat" : "Find one sweat bead"}
+                onClick={() =>
+                  trackSweat(coolingPair.source !== undefined ? undefined : suggestedPore.current)
+                }
+              >
+                {coolingPair.source === undefined ? "One bead" : "All sweat"}
+              </button>
+            </div>
           ) : pairChoice && props.changeCondition ? (
             <CompareSections
               choice={pairChoice}
@@ -26137,7 +26272,13 @@ export function BodyView(props: Props) {
                 skinAt.current = skinClock(0, Number(e.currentTarget.value) / 100);
               }}
             />
-            <button onClick={() => props.skinPreview("")}>Clear</button>
+            {priorSweat?.view.source === inBodyDrop ? (
+              <button aria-label="Return to both sweat beads" onClick={restoreSweat}>
+                Compare
+              </button>
+            ) : (
+              <button onClick={() => props.skinPreview("")}>Clear</button>
+            )}
           </div>
         </>
       )}
@@ -28320,6 +28461,17 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
+      {coolingPair && state === "ready" && (
+        <CoolingPair
+          frame={props.frame}
+          base={props.reference}
+          reading={coolingReading}
+          source={coolingPair.source}
+          age={skinAt.current}
+          hold={holdPore}
+          enter={(low) => leaveSweat(low, true)}
+        />
+      )}
       {comparingEfforts && state === "ready" && (
         <EffortPair
           series={props.series}
@@ -28338,21 +28490,27 @@ export function BodyView(props: Props) {
           type="button"
           className="showSections"
           aria-label={
-            comparingEfforts
-              ? "Back to exercise overview"
-              : lungWindow
-                ? showWindows
-                  ? "Show lobe names"
-                  : "Show live air sac"
-                : inspectingMuscle
+            coolingPair
+              ? "Back to heat overview"
+              : comparingEfforts
+                ? "Back to exercise overview"
+                : lungWindow
                   ? showWindows
-                    ? "Show muscle names"
-                    : "Show live fibres"
-                  : props.windows
-                    ? "Hide close-ups"
-                    : "Show close-ups"
+                    ? "Show lobe names"
+                    : "Show live air sac"
+                  : inspectingMuscle
+                    ? showWindows
+                      ? "Show muscle names"
+                      : "Show live fibres"
+                    : props.windows
+                      ? "Hide close-ups"
+                      : "Show close-ups"
           }
           onClick={() => {
+            if (coolingPair) {
+              leaveSweat();
+              return;
+            }
             if (comparingEfforts) {
               measureEffort();
               return;
@@ -28364,7 +28522,7 @@ export function BodyView(props: Props) {
             }
           }}
         >
-          {comparingEfforts
+          {comparingEfforts || coolingPair
             ? "Done"
             : lungWindow
               ? showWindows
@@ -28682,7 +28840,20 @@ export function BodyView(props: Props) {
         ))}
       {props.watch && !organ && state === "ready" && (
         <>
-          {comparingEfforts ? (
+          {coolingPair ? (
+            <div className="mealSwitch coolingMeasure" role="group" aria-label="Compare sweat on two bodies">
+              {(Object.keys(coolingReadings) as CoolingReading[]).map((k) => (
+                <button
+                  type="button"
+                  key={k}
+                  aria-pressed={coolingReading === k}
+                  onClick={() => props.trace(k)}
+                >
+                  {coolingReadings[k][1]}
+                </button>
+              ))}
+            </div>
+          ) : comparingEfforts ? (
             <div className="mealSwitch effortRoute" role="group" aria-label="Compare both efforts">
               <button
                 type="button"
@@ -28808,7 +28979,17 @@ export function BodyView(props: Props) {
                 {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
                 {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
                 {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
-                {compareExercise ? (
+                {heatAllowed ? (
+                  <button
+                    type="button"
+                    className="startEfforts"
+                    aria-label="Compare cooling"
+                    disabled={props.evaporation?.pending}
+                    onClick={compareSweat}
+                  >
+                    Compare
+                  </button>
+                ) : compareExercise ? (
                   <button
                     type="button"
                     className="startEfforts"
@@ -30431,7 +30612,9 @@ export function BodyView(props: Props) {
                                       ? live.current.opening
                                       : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
-                  moment,
+                  sweatPair: coolingPair?.original,
+                  trackedPore: coolingPair?.source,
+                  moment: coolingPair ? skinAt.current : moment,
                   wide: wide === props.id,
                   stand: standing,
                   stride:

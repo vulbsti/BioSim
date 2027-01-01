@@ -280,6 +280,16 @@ export function beadCount(sweat: number) {
 // Keep each pore's phase and evaporation threshold stable between runs.
 // These are samples illustrating a fraction, never measured local outcomes.
 
+// The wide field staggers 780 sites. Its period differs from the local
+// droplet pattern. Offset by only a fraction to avoid wrapping birth to 1.
+export function surfaceAge(source: number, clock: number) {
+  return (clock + ((source * 0.3917) % 1)) % 1;
+}
+export function surfaceClock(source: number, age: number) {
+  const start = (source * 0.3917) % 1;
+  const t = Math.min(age, 0.99999) - start;
+  return t < 0 ? t + 1 : t;
+}
 export function emissionCount(sweat: number) {
   return Math.min(surfaceSamples, Math.round(sweat * 91));
 }

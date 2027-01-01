@@ -27365,3 +27365,42 @@ test("two exercise figures use matched scales and separate muscle use from flow 
   url.searchParams.set("efforts", "wrong");
   assert.equal(readView(url.searchParams)?.effort, undefined);
 });
+
+import { beadOutcome } from "../../app/body/CoolingPair";
+import { surfaceAge, surfaceClock, emissionCount } from "../../app/body/skinSurface";
+
+test("sweat comparison holds a spot and its phase, including birth, loss and a missing bead", () => {
+  const usual = timeline("heat", 36),
+    limited = timeline("heat", 36, false, "runoff");
+  const a = usual[48],
+    b = limited[48];
+  assert.equal(a.air, b.air);
+  assert.equal(a.time, b.time);
+  assert.ok(a.sweat < b.sweat && a.cooling > b.cooling && a.runoff < b.runoff);
+  assert.equal(beadOutcome(a, 35), "mist");
+  assert.equal(beadOutcome(b, 35), "runoff");
+  assert.equal(beadOutcome(usual[0], 35), "absent");
+  assert.equal(beadOutcome(limited[0], 35), "absent");
+  const extra = emissionCount(a.sweat);
+  assert.equal(beadOutcome(a, extra), "absent");
+  assert.notEqual(beadOutcome(b, extra), "absent");
+  for (let i = 0; i < 780; i++) {
+    for (const phase of [0, 0.001, 0.68, 0.99]) {
+      assert.ok(Math.abs(surfaceAge(i, surfaceClock(i, phase)) - phase) < 1e-10);
+    }
+  }
+  const url = new URL(
+    "https://example.org/body/?case=heat&dose=36&t=48&live=1&compare=runoff&trace=cooling&angle=surface&sweatPair=usual&still=1&trackedPore=35&phase=.68",
+  );
+  const mark = readView(url.searchParams)!;
+  assert.equal(mark.sweatPair, "usual");
+  assert.equal(mark.trackedPore, 35);
+  assert.equal(readView(new URL(viewLink(url.href, mark)).searchParams)?.moment, 0.68);
+  for (const raw of ["-1", "780", "1.1", "Infinity", "NaN", ""]) {
+    url.searchParams.set("trackedPore", raw);
+    assert.equal(readView(url.searchParams)?.trackedPore, undefined);
+  }
+  url.searchParams.set("sweatPair", "off");
+  url.searchParams.set("trackedPore", "4");
+  assert.equal(readView(url.searchParams)?.trackedPore, undefined);
+});
