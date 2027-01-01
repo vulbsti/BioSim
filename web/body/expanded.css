@@ -9658,3 +9658,24 @@ dialog.circuitList {
     padding-inline: 4px;
   }
 }
+
+/* Leave the same space for the return direction on a moving ride. */
+.lab.whole .bodyScene .depthTop button.turnByCell {
+  min-width: 93px;
+  white-space: nowrap;
+  color: #acfaeb;
+  border-color: #6fcfc270;
+  background: #153638;
+}
+@media (max-width: 420px) {
+  .lab.whole .bodyScene .depthTop:has(.turnByCell) {
+    gap: 3px;
+  }
+  .lab.whole .bodyScene .depthTop:has(.turnByCell) > .depthBack {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .lab.whole .bodyScene .depthTop button.turnByCell {
+    min-width: 72px;
+  }
+}

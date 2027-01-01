@@ -1457,6 +1457,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+**[See the aortic valve close behind you](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv)**. Choose **Ejection**, then **Look back**. You are facing the open valve from ahead of the enlarged red cell. Play the rest of the ride. Watch the three leaflets meet. Drag backward to see them open, then use **Look ahead**. Try it again on the [way to the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-rv).
+
 **[From the heart surface to a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1&back=body&live=1)**. Slide the wall open and tap the right ventricle, on your left. Choose **Trace cell**, then **Ejection**. The ring picks out one cell heading to the lungs. Use **Ride inside** on its label and **‹ Section** to come back. **End trace** keeps your wall setting. Choose the other ventricle and trace a cell toward the aorta.
 
 **[Watch the whole section fill](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.77&still=1&cut=92&full=1)**. Play the beat. Find the two inlets under the upper chambers. As the pale flaps part, follow the blood toward each opening from above and away from it below. Hold **Ejection**. The inlets shut while blood inside continues to turn. Drag the wall to expose the aortic root. Pick any chamber label to hold its current and compare the changing volume.

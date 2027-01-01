@@ -1476,6 +1476,8 @@ export function BodyView(props: Props) {
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
   const beforeCord = useRef("");
   const beforeCell = useRef("");
+  const cellDirection = useRef<HTMLButtonElement>(null);
+  const turnByCell = useRef(() => {});
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
   const supportingHead = heartVisit?.fan && isHead(depth?.target) ? depth.target : undefined;
   const ridgeSide: "lv" | "rv" | undefined =
@@ -1907,7 +1909,9 @@ export function BodyView(props: Props) {
     const c = beatCycle.current;
     if (!c || !cardiac || !depth) return;
     if (passageSide) {
-      setHeartTime(rideClock(c, passageSide).phase(fill ? 0.14 : 0.8));
+      const journey = rideClock(c, passageSide);
+      const crossing = fill ? journey.entry : journey.exit;
+      if (crossing !== null) setHeartTime(crossing);
       return;
     }
     const part = sectionAt(c, heartVisit?.from ?? chamberIn(depth.target), fill);
@@ -8658,6 +8662,14 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     };
+    turnByCell.current = () => {
+      if (!rideRoom(live.current.zone)) return;
+      // The moving frame puts the cell at its origin. Reverse the
+      // viewing axis about the target, keeping the orbit radius.
+      camera.position.sub(orbit.target).negate().add(orbit.target);
+      orbit.update();
+      dirty = true;
+    };
     faceSection.current = (back) => {
       if (live.current.focus !== "heart" || !distance) return;
       if (back) {
@@ -11295,7 +11307,7 @@ export function BodyView(props: Props) {
                   ? Math.max(1.12, Math.min(2.72, 1.36 / camera.aspect))
                   : zone === "aortic-root"
                     ? Math.max(1, Math.min(2.2, 1.07 / camera.aspect))
-                    : mode === "chambers" && zone.startsWith("in-")
+                    : mode === "chambers" && (zone.startsWith("in-") || rideRoom(zone))
                       ? chamberSpread(zone, camera.aspect, seat.fov)
                       : zone.startsWith("cord-")
                         ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
@@ -11629,6 +11641,11 @@ export function BodyView(props: Props) {
       if (inset) canvas.dataset.inset = sampleKey;
       else if (canvas.dataset.inset) delete canvas.dataset.inset;
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
+      if (cellDirection.current) {
+        // Also follow a manual orbit and a restored view link.
+        const look = camera.position.z < orbit.target.z ? "Look ahead" : "Look back";
+        if (cellDirection.current.textContent !== look) cellDirection.current.textContent = look;
+      }
       if (neckView.current) {
         // The neck study starts behind the thyroid, reversing the
         // screen position of a gland selected on the facing body.
@@ -21125,6 +21142,17 @@ export function BodyView(props: Props) {
                 <button className="depthBack" onClick={() => inspectValve(false)}>
                   Ejection
                 </button>
+                {riding && (
+                  <button
+                    ref={cellDirection}
+                    type="button"
+                    className="depthBack turnByCell"
+                    title="Stay with the cell and reverse the view along its path"
+                    onClick={() => turnByCell.current()}
+                  >
+                    Look back
+                  </button>
+                )}
                 {canTrace && depth.surfaceWall && (
                   <button
                     type="button"

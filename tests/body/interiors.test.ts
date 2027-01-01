@@ -16308,7 +16308,14 @@ test("Portrait chamber views recover the sides of the valve without moving the e
       assert.ok(Math.abs(s.center.distanceTo(s.eye) - s.radius) < 1e-6);
     }
   }
-  assert.equal(chamberSpread("cell-rv", 0.47, 76), 1);
+  for (const side of ["cell-lv", "cell-rv"]) {
+    for (const aspect of [0.47, 0.52, 0.65, 0.77, 0.93]) {
+      const spread = chamberSpread(side, aspect, 76);
+      assert.ok(spread * aspect > 0.94, "Leave room for the valve alongside the cell");
+      assert.ok((360 / Math.PI) * Math.atan(Math.tan((38 * Math.PI) / 180) * spread) <= 118.001);
+    }
+    assert.equal(chamberSpread(side, 1.1, 76), 1);
+  }
 });
 test("The muscle views retain the ventricular side and stay distinct from the inlet and outlet views", () => {
   const tips = viewsInHeart.filter((s) => !s.to);
@@ -19738,6 +19745,19 @@ test("One ride spans filling and the next ejection, with both crossings through 
       }
       assert.equal(resets, 1);
       assert.deepEqual([...passages], [inlet, outlet]);
+      // The two one-tap stops follow the current beat, including fast
+      // filling intervals that straddle phase zero.
+      for (const [when, valve] of [
+        [ride.entry, inlet],
+        [ride.exit, outlet],
+      ] as const) {
+        assert.notEqual(when, null);
+        const phase = when!;
+        followHeartCell(group, cell, c, side, phase);
+        assert.equal(ride.at(phase).site, valve);
+        assert.ok(cell.distanceTo(valveOrigin(valve)) < 0.001, valve + " seat at " + heartRate);
+        assert.ok(valveSample(c, valve, phase).show);
+      }
       assert.deepEqual(
         [...locations],
         side === "lv"
