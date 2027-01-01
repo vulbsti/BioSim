@@ -14965,7 +14965,13 @@ test("Following an absorption route keeps its place on either branch and leaves 
     }
     const next = path.stops[index + 1];
     if (label !== "Water") assert.equal(next.view, mealRoute(label).view);
-    else assert.equal(next.region, "kidneys");
+    else {
+      assert.equal(next.region, "vessels");
+      assert.equal(pathAt({ path, index: index + 1 }), "Water.pool");
+      assert.equal(next.view, "body-water~absorption-route");
+      assert.equal(pathAt({ path, index: index + 2 }), "Water.5");
+      assert.equal(path.stops[index + 2].region, "kidneys");
+    }
   }
   assert.equal(pictures.size, 4);
   for (const [id, key, kind] of [
@@ -26105,5 +26111,36 @@ test("Two endings of the same sweat bead preserve the selected passage and show 
     assert.deepEqual(see(dry, 0.33), start);
   } finally {
     scene.dispose();
+  }
+});
+
+test("A Cooling stop accounts for sweat once before following ADH and water recovery", async () => {
+  const { sweatDestination } = await import("../../app/body/paths");
+  const { upstreamSweat } = await import("../../app/body/sweat");
+  const pool = readPath("heat", false, "Cooling.balance")!;
+  const step = (by: number) => pool.path.stops[pool.index + by];
+  const pore = step(-3).view;
+  const last = sweatDestination(sweatDestination(pore, step(-2)), step(-1));
+  const view = sweatDestination(last, step(0));
+  const body = studyFor("vessels", view, "heat")!;
+  assert.equal(body.parent, last);
+  assert.equal(sweatDestination(view, step(-1)), last);
+  assert.deepEqual(upstreamSweat(body), upstreamSweat(studyFor("skin", last, "heat")!));
+  assert.equal(pathAt(onPath(pool, "vessels", targetAddress(body, "cell-shift"), false)!), "Cooling.balance");
+  assert.equal(pathAt(onPath(pool, null, "", true)!), "Cooling.response");
+  assert.equal(step(2).region, "pituitary");
+  assert.equal(step(3).metric, "adh");
+  assert.equal(pathAt({ ...pool, index: pool.index + 4 }), "Cooling.6");
+  for (const trial of [null, "runoff"] as const) {
+    const f = timeline("heat", 38, false, trial);
+    for (const s of f) {
+      assert.ok(
+        Math.abs(s.waterGain - (s.metabolicWater - s.vapor - s.runoff - s.otherVapor - s.urineTotal)) < 1e-6,
+      );
+    }
+    assert.equal(f[48].time, 720);
+    assert.ok(f[48].tissueShift < 0 && f[48].cellShift < 0);
+    assert.ok(f[48].adhRelease > f[48].adh && f[48].adh > f[0].adh);
+    assert.ok(f[48].urine < f[0].urine);
   }
 });

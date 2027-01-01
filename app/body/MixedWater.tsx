@@ -102,7 +102,9 @@ type Props = {
 export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const minute = f.time / 60;
-  const at = (at: number) => seek(at * 2);
+  const heat = data.id === "heat";
+  const seconds = data.frames[1].time - data.frames[0].time;
+  const at = (minute: number) => seek(Math.round((minute * 60) / seconds));
   const close = () => ref.current?.close();
   const inCells = f.cellShift > 0,
     toBlood = f.tissueShift < 0;
@@ -119,7 +121,7 @@ export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
     <>
       <button
         type="button"
-        className="depthBack waterTotal"
+        className={"depthBack waterTotal" + (heat ? " heatBalance" : "")}
         aria-haspopup="dialog"
         aria-label="Explain the water balance"
         onClick={() => {
@@ -127,7 +129,7 @@ export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
           ref.current?.showModal();
         }}
       >
-        <span>{Math.round(f.absorbed)} mL in</span>
+        <span>{heat ? Math.round(f.vapor + f.runoff) + " mL sweat" : Math.round(f.absorbed) + " mL in"}</span>
         <b>Body {change(f.waterGain)}</b>
         <Info size={14} aria-hidden />
       </button>
@@ -137,7 +139,7 @@ export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
         value={minute}
         onChange={(e) => at(+e.target.value)}
       >
-        {[...new Set([0, 24, 50, 100, 120, minute])]
+        {[...new Set(heat ? [0, 3, 12, 30, 60, minute] : [0, 24, 50, 100, 120, minute])]
           .sort((a, b) => a - b)
           .map((t) => (
             <option key={t} value={t}>
@@ -148,7 +150,7 @@ export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
       <dialog ref={ref} className="waterLedger" aria-labelledby="mixedTitle">
         <div className="waterHeader">
           <div>
-            {data.dose} mL drink · {minute} min · Simulation
+            {heat ? data.dose + " °C air" : data.dose + " mL drink"} · {minute} min · Simulation
           </div>
           <button type="button" aria-label="Close water balance" onClick={close}>
             <X size={17} />
@@ -156,36 +158,58 @@ export function WaterBalance({ frame: f, data, seek, trace, pick }: Props) {
         </div>
         <h2 id="mixedTitle">Where did the water go?</h2>
         <p>
-          {Math.round(f.water + f.intestinalWater)} mL left in the gut. The rest has mixed into the body's
-          water. We can track the change in each space, but can't tell which water came from the drink.
+          {heat ? (
+            <>
+              {Math.round(f.vapor + f.runoff)} mL left as sweat. Both parts reduce body water. Only the part
+              that evaporates cools the skin this way.
+            </>
+          ) : (
+            <>
+              {Math.round(f.water + f.intestinalWater)} mL left in the gut. The rest has mixed into the body's
+              water. We can track the change in each space, but can't tell which water came from the drink.
+            </>
+          )}
         </p>
         <dl>
-          <dt>Absorbed from this drink</dt>
-          <dd>{change(f.absorbed)}</dd>
+          {heat ? (
+            <>
+              <dt>Sweat evaporated</dt>
+              <dd>{change(-f.vapor)}</dd>
+              <dt>Sweat ran off</dt>
+              <dd>{change(-f.runoff)}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Absorbed from this drink</dt>
+              <dd>{change(f.absorbed)}</dd>
+            </>
+          )}
           <dt>Made by metabolism</dt>
           <dd>{change(f.metabolicWater)}</dd>
           <dt>Urine made</dt>
           <dd>{change(-f.urineTotal)}</dd>
-          <dt>Skin and breath</dt>
-          <dd>{change(-f.evaporated)}</dd>
+          <dt>{heat ? "Other skin and breath loss" : "Skin and breath"}</dt>
+          <dd>{change(heat ? -f.otherVapor : -f.evaporated)}</dd>
           <dt>Change in body water</dt>
           <dd>{change(f.waterGain)}</dd>
         </dl>
         <p>{pattern}</p>
         <p>
-          Blue shows net shifts over 30 seconds. Return to blood includes lymph. Values are rounded whole-body
-          totals, illustrated on one patch of tissue.
+          Blue shows net shifts over {seconds} seconds. Return to blood includes lymph. Values are rounded
+          whole-body totals, illustrated on one patch of tissue.
         </p>
         <div className="waterLinks">
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              trace("absorbed");
-            }}
-          >
-            Gut veins <ChevronRight size={14} />
-          </button>
+          {!heat && (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                trace("absorbed");
+              }}
+            >
+              Gut veins <ChevronRight size={14} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

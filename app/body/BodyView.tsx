@@ -2954,13 +2954,18 @@ export function BodyView(props: Props) {
   const poreArrival = depth?.kind === "sweat" && depth?.parent.startsWith("sweat-duct");
   const [beadPore, magnifyBead] = useState(mark?.zone !== "sweat-gland");
   const watchedPore = depth?.kind === "sweat" && depth.skinBead !== undefined;
-  const [originalPore, magnifyOriginal] = useState(!poreArrival && mark?.zone === "sweat-pore");
+  const [originalPore, magnifyOriginal] = useState(
+    !poreArrival &&
+      (mark?.zone === "sweat-pore" || (depth?.kind === "body-water" && mark?.poreAt !== undefined)),
+  );
   const [sentPore, magnifySent] = useState(poreArrival ? mark?.zone !== "sweat-gland" : true);
   const atPore = watchedPore ? beadPore : poreArrival ? sentPore : originalPore;
   const filmAt = useRef(
-    depth?.kind === "sweat" || (!depth && props.id === "heat" && (props.watchingHome || mark?.expanded))
-      ? (mark?.moment ?? 0.42)
-      : 0.42,
+    depth?.kind === "body-water" && mark?.poreAt !== undefined
+      ? mark.poreAt
+      : depth?.kind === "sweat" || (!depth && props.id === "heat" && (props.watchingHome || mark?.expanded))
+        ? (mark?.moment ?? 0.42)
+        : 0.42,
   );
   const mixedWaterAt = useRef(resumePhase("body-water", 0));
   const inReturn = depth?.kind === "loop-return";
@@ -29152,6 +29157,10 @@ export function BodyView(props: Props) {
                       ? airPhase.current
                       : undefined,
                   skinPass: dermalView ? skinPass.current : undefined,
+                  poreAt:
+                    depth?.kind === "body-water" && depth.parent.startsWith("sweat")
+                      ? filmAt.current
+                      : undefined,
                   fibreAt: oxygenMatch
                     ? transitFraction(musclePairPhase(oxygenMatch.clock), 0)
                     : fromFibre && travelCell
